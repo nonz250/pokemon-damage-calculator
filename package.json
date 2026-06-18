@@ -1,0 +1,23 @@
+{
+  "name": "pokemon-damage-calculator",
+  "version": "0.0.1",
+  "description": "pokemon damage calculator (funmade tool)",
+  "keywords": [
+    "pokemon"
+  ],
+  "homepage": "https://github.com/nonz250/pokemon-damage-calculator#readme",
+  "bugs": {
+    "url": "https://github.com/nonz250/pokemon-damage-calculator/issues"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nonz250/pokemon-damage-calculator.git"
+  },
+  "license": "MIT",
+  "author": "nonz250",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  }
+}
