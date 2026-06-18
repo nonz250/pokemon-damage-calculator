@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { calculateRealABCDS, calculateRealHP } from "./pokemon"
 
 describe("calculateRealHP", () => {
-    it("Real hit point can be calculated (Espathra).", () => {
+    it("HP 実数値が計算できること（クエスパトラ）", () => {
         expect(calculateRealHP(95, 32)).toBe(202)
     })
 })
