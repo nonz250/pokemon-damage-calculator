@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calculateRealABCDS, calculateRealHP } from "./pokemon"
+import { calculateRealABCDS, calculateRealHP } from "@/domain/pokemon"
 
 describe("calculateRealHP", () => {
     it("HP 実数値が計算できること（クエスパトラ）", () => {
