@@ -1,0 +1,102 @@
+{
+  "Lonely": {
+    "increase": "a",
+    "decrease": "b"
+  },
+  "Adamant": {
+    "increase": "a",
+    "decrease": "c"
+  },
+  "Naughty": {
+    "increase": "a",
+    "decrease": "d"
+  },
+  "Brave": {
+    "increase": "a",
+    "decrease": "s"
+  },
+  "Bold": {
+    "increase": "b",
+    "decrease": "a"
+  },
+  "Impish": {
+    "increase": "b",
+    "decrease": "c"
+  },
+  "Lax": {
+    "increase": "b",
+    "decrease": "d"
+  },
+  "Relaxed": {
+    "increase": "b",
+    "decrease": "s"
+  },
+  "Modest": {
+    "increase": "c",
+    "decrease": "a"
+  },
+  "Mild": {
+    "increase": "c",
+    "decrease": "b"
+  },
+  "Rash": {
+    "increase": "c",
+    "decrease": "d"
+  },
+  "Quiet": {
+    "increase": "c",
+    "decrease": "s"
+  },
+  "Calm": {
+    "increase": "d",
+    "decrease": "a"
+  },
+  "Gentle": {
+    "increase": "d",
+    "decrease": "b"
+  },
+  "Careful": {
+    "increase": "d",
+    "decrease": "c"
+  },
+  "Sassy": {
+    "increase": "d",
+    "decrease": "s"
+  },
+  "Timid": {
+    "increase": "s",
+    "decrease": "a"
+  },
+  "Hasty": {
+    "increase": "s",
+    "decrease": "b"
+  },
+  "Jolly": {
+    "increase": "s",
+    "decrease": "c"
+  },
+  "Naive": {
+    "increase": "s",
+    "decrease": "d"
+  },
+  "Hardy": {
+    "increase": null,
+    "decrease": null
+  },
+  "Docile": {
+    "increase": null,
+    "decrease": null
+  },
+  "Bashful": {
+    "increase": null,
+    "decrease": null
+  },
+  "Quirky": {
+    "increase": null,
+    "decrease": null
+  },
+  "Serious": {
+    "increase": null,
+    "decrease": null
+  }
+}
