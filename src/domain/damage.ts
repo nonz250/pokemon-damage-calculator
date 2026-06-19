@@ -49,12 +49,15 @@ export const calculateDamage = (
     if (target === null)
         throw new Error(`Invalid targetBuild: ${JSON.stringify(targetBuild)}`)
 
-    const typePart = 0.5
+    const typeMain = 1.5
+    const typeTarget = 0.5
     const { a, d } = calculateAD(move, main, target)
     const random = (Math.floor(Math.random() * 16) + 85) / 100
 
     const part1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-    const part2 = Math.floor((part1 * move.power * typePart * a) / d)
+    const part2 = Math.floor(
+        (part1 * move.power * typeMain * typeTarget * a) / d,
+    )
     const part3 = Math.floor(part2 / 50 + 2)
     const part4 = Math.floor(part3 * random)
 
