@@ -5,7 +5,7 @@ import {
     type NatureModifier,
 } from "@/domain/nature"
 
-type PokemonId = string
+export type PokemonId = string
 
 type H = number
 type A = number
@@ -27,7 +27,7 @@ interface StatsValues {
 interface BaseStats extends StatsValues {}
 
 // 努力値
-interface StatPoints extends StatsValues {}
+export interface StatPoints extends StatsValues {}
 
 // 実数値
 interface RealStats extends StatsValues {}
@@ -36,7 +36,7 @@ interface PokemonBase {
 }
 type BasePokemons = Record<string, PokemonBase>
 
-interface Pokemon {
+export interface Pokemon {
     realStats: RealStats
 }
 
@@ -45,17 +45,17 @@ interface Pokemon {
  * en: Returns the actual Pokémon based on how you trained which Pokémon.
  * @param id
  * @param sps
- * @param nature
+ * @param natureId
  */
 export const pokemon = (
     id: PokemonId,
     sps: StatPoints,
-    nature: NatureId,
+    natureId: NatureId,
 ): Pokemon | null => {
     const pokemons: BasePokemons = pokemonsJson
     const pokemon = pokemons[id]
     if (pokemon === undefined) return null
-    const natures = getNatureModifiers(nature)
+    const natures = getNatureModifiers(natureId)
     if (natures === null) return null
     return {
         realStats: {
