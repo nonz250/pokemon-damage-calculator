@@ -1,0 +1,1 @@
+export const POKEMON_CHAMPIONS_LEVEL = 50
