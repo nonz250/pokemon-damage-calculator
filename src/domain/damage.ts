@@ -17,14 +17,16 @@ interface Build {
 export type Adjustment = number
 
 /**
- * ja: ダメージ = 攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
- *     * 物理技(特殊技)の威力 × タイプ相性 × 攻撃側のこうげき(とくこう) ÷ 防御側のぼうぎょ(とくぼう) → 切り捨て
- *     / 50 + 2 -> 切り捨て
- *     × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
- * en: damage = level * 2 / 5 + 2 -> floor
- *     * move power × type effectiveness × attack / defense -> floor
- *     / 50 + 2 -> floor
- *     * random(0.85 ~ 1.00) -> floor
+ * ja: ダメージ =
+ *     1.   攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
+ *     2. * 物理技(特殊技)の威力 × タイプ相性 × 攻撃側のこうげき(とくこう) ÷ 防御側のぼうぎょ(とくぼう) → 切り捨て
+ *     3. / 50 + 2 -> 切り捨て
+ *     4. × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
+ * en: damage =
+ *     1. level * 2 / 5 + 2 -> floor
+ *     2. * move power × type effectiveness × attack / defense -> floor
+ *     3. / 50 + 2 -> floor
+ *     4. * random(0.85 ~ 1.00) -> floor
  */
 export const calculateDamage = (
     moveId: MoveId,
@@ -47,23 +49,22 @@ export const calculateDamage = (
     if (target === null)
         throw new Error(`Invalid targetBuild: ${JSON.stringify(targetBuild)}`)
 
-    const levelPart = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-    const powerPart = move.power
-    const typePart = 1
-    const statPart = calculateAD(move, main, target)
+    const typePart = 0.5
+    const { a, d } = calculateAD(move, main, target)
+    const random = (Math.floor(Math.random() * 16) + 85) / 100
 
-    const partA = Math.floor(levelPart * powerPart * typePart * statPart)
-    const partB = Math.floor(partA / 50 + 2)
-    const random = Math.random() * (1 - 0.85) + 0.85
-    const partC = Math.floor(partB * random)
+    const part1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
+    const part2 = Math.floor((part1 * move.power * typePart * a) / d)
+    const part3 = Math.floor(part2 / 50 + 2)
+    const part4 = Math.floor(part3 * random)
 
-    return partC * (adjustment ?? 1)
+    return Math.floor(part4 * (adjustment ?? 1))
 }
 
 export const calculateAD = (move: Move, main: Pokemon, target: Pokemon) => {
     if (move.category === "physical")
-        return main.realStats.a / target.realStats.b
+        return { a: main.realStats.a, d: target.realStats.b }
     else if (move.category === "special")
-        return main.realStats.c / target.realStats.d
+        return { a: main.realStats.c, d: target.realStats.d }
     throw new Error("Invalid move category")
 }
