@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { calculateRealABCDS, calculateRealHP } from "@/domain/pokemon"
+import { calculateRealABCDS, calculateRealHP, pokemon } from "@/domain/pokemon"
 
 describe("calculateRealHP", () => {
     it("HP 実数値が計算できること（クエスパトラ）", () => {
@@ -16,5 +16,33 @@ describe("calculateABCDS", () => {
     })
     it("ABCDS 実数値が計算できること（クエスパトラ - おくびょう - S - 6）", () => {
         expect(calculateRealABCDS(105, 6, 1.1)).toBe(144)
+    })
+})
+
+describe("pokemon", () => {
+    it("クエスパトラの実数値が計算できること", () => {
+        expect(
+            pokemon(
+                "Espathra",
+                {
+                    h: 32,
+                    a: 0,
+                    b: 28,
+                    c: 0,
+                    d: 0,
+                    s: 6,
+                },
+                "Timid",
+            ),
+        ).toStrictEqual({
+            realStats: {
+                h: 202,
+                a: 72,
+                b: 108,
+                c: 121,
+                d: 80,
+                s: 144,
+            },
+        })
     })
 })

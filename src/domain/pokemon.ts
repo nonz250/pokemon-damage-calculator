@@ -1,11 +1,73 @@
+import pokemonsJson from "@/data/pokemons.json"
+import {
+    getNatureModifiers,
+    type NatureId,
+    type NatureModifier,
+} from "@/domain/nature"
+
+type PokemonId = string
+
 type H = number
 type A = number
 type B = number
 type C = number
 type D = number
 type S = number
-type NatureModifier = 0.9 | 1.0 | 1.1
 
+interface StatsValues {
+    h: H // HP
+    a: A // Attack
+    b: B // Defence
+    c: C // Special Attack
+    d: D // Special Defence
+    s: S // Speed
+}
+
+// 種族値
+interface BaseStats extends StatsValues {}
+
+// 努力値
+interface StatPoints extends StatsValues {}
+
+// 実数値
+interface RealStats extends StatsValues {}
+interface PokemonBase {
+    baseStats: BaseStats
+}
+type BasePokemons = Record<string, PokemonBase>
+
+interface Pokemon {
+    realStats: RealStats
+}
+
+/**
+ * ja: どのポケモンをどう育てたかで実際のポケモンを返します。
+ * en: Returns the actual Pokémon based on how you trained which Pokémon.
+ * @param id
+ * @param sps
+ * @param nature
+ */
+export const pokemon = (
+    id: PokemonId,
+    sps: StatPoints,
+    nature: NatureId,
+): Pokemon | null => {
+    const pokemons: BasePokemons = pokemonsJson
+    const pokemon = pokemons[id]
+    if (pokemon === undefined) return null
+    const natures = getNatureModifiers(nature)
+    if (natures === null) return null
+    return {
+        realStats: {
+            h: calculateRealHP(pokemon.baseStats.h, sps.h),
+            a: calculateRealABCDS(pokemon.baseStats.a, sps.a, natures.a),
+            b: calculateRealABCDS(pokemon.baseStats.b, sps.b, natures.b),
+            c: calculateRealABCDS(pokemon.baseStats.c, sps.c, natures.c),
+            d: calculateRealABCDS(pokemon.baseStats.d, sps.d, natures.d),
+            s: calculateRealABCDS(pokemon.baseStats.s, sps.s, natures.s),
+        },
+    }
+}
 
 /**
  * 最大HP: 種族値+能力ポイント+75
