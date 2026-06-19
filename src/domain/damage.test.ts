@@ -36,10 +36,6 @@ describe("calculateDamage", () => {
         }
         for (let i = 0; i < 100; i++) {
             const actual = calculateDamage("Lumina-Crash", build, build)
-            console.log(`----${actual}----`)
-            // 46～55 (等倍)
-            // expect(46 <= actual && actual <= 55).toBe(true)
-            // 34～41（半減）
             expect(34 <= actual && actual <= 41).toBe(true)
         }
     })
