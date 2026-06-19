@@ -1,5 +1,10 @@
 {
   "Lumina-Crash": {
+    "category": "special",
     "power": 80
+  },
+  "Psycho-Cut": {
+    "category": "physical",
+    "power": 70
   }
 }
