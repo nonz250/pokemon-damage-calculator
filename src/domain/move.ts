@@ -3,6 +3,7 @@ export type MoveId = string
 export type Power = number
 
 export interface Move {
+    category: string /* "physical" | "special" | "status" */
     power: Power
 }
 
