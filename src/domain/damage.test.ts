@@ -34,9 +34,12 @@ describe("calculateDamage", () => {
             sp: sp,
             natureId: "Timid",
         }
-        for (let i = 0; i < 100; i++) {
-            const actual = calculateDamage("Lumina-Crash", build, build)
-            expect(34 <= actual && actual <= 41).toBe(true)
-        }
+        const actual = calculateDamage("Lumina-Crash", build, build)
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
     })
 })
