@@ -32,8 +32,10 @@ describe("calculateDamage", () => {
             sp: sp,
             natureId: "Timid",
         }
-        const actual = calculateDamage("Lumina-Crash", build, build)
-        // 46～55
-        expect(46 <= actual && actual <= 55).toBe(true)
+        for (let i = 0; i < 100; i++) {
+            const actual = calculateDamage("Lumina-Crash", build, build)
+            // 46～55
+            expect(46 <= actual && actual <= 55).toBe(true)
+        }
     })
 })
