@@ -9,8 +9,9 @@ describe("calculateAD", () => {
         const sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }
         const main = pokemon("Espathra", sp, "Timid") as Pokemon
         const target = pokemon("Espathra", sp, "Timid") as Pokemon
-        const ad = calculateAD(move, main, target)
-        expect(ad).toBe(72 / 108)
+        const { a, d } = calculateAD(move, main, target)
+        expect(a).toStrictEqual(main.realStats.a)
+        expect(d).toStrictEqual(main.realStats.b)
     })
 
     it("とくしゅの AD 計算が正しいこと", () => {
@@ -18,8 +19,9 @@ describe("calculateAD", () => {
         const sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }
         const main = pokemon("Espathra", sp, "Timid") as Pokemon
         const target = pokemon("Espathra", sp, "Timid") as Pokemon
-        const ad = calculateAD(move, main, target)
-        expect(ad).toBe(121 / 80)
+        const { a, d } = calculateAD(move, main, target)
+        expect(a).toStrictEqual(main.realStats.c)
+        expect(d).toStrictEqual(target.realStats.d)
     })
 })
 
@@ -34,8 +36,11 @@ describe("calculateDamage", () => {
         }
         for (let i = 0; i < 100; i++) {
             const actual = calculateDamage("Lumina-Crash", build, build)
-            // 46～55
-            expect(46 <= actual && actual <= 55).toBe(true)
+            console.log(`----${actual}----`)
+            // 46～55 (等倍)
+            // expect(46 <= actual && actual <= 55).toBe(true)
+            // 34～41（半減）
+            expect(34 <= actual && actual <= 41).toBe(true)
         }
     })
 })
