@@ -51,10 +51,12 @@ export const calculateDamage = (
     const powerPart = move.power
     const typePart = 1
     const statPart = calculateAD(move, main, target)
+
     const partA = Math.floor(levelPart * powerPart * typePart * statPart)
     const partB = Math.floor(partA / 50 + 2)
     const random = Math.random() * (1 - 0.85) + 0.85
     const partC = Math.floor(partB * random)
+
     return partC * (adjustment ?? 1)
 }
 
@@ -62,6 +64,6 @@ export const calculateAD = (move: Move, main: Pokemon, target: Pokemon) => {
     if (move.category === "physical")
         return main.realStats.a / target.realStats.b
     else if (move.category === "special")
-        return main.realStats.c / main.realStats.d
+        return main.realStats.c / target.realStats.d
     throw new Error("Invalid move category")
 }
