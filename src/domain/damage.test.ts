@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { getMoves, type Move } from "@/domain/move"
 import { type Pokemon, pokemon } from "@/domain/pokemon"
-import { calculateAD, calculateDamage } from "./calc"
+import { calculateAD, calculateDamage } from "./damage"
 
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
