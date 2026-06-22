@@ -27,7 +27,6 @@ describe("calculateAD", () => {
 
 describe("calculateDamage", () => {
     it("クエスパトラがクエスパトラにたいしてのルミナコリジョンの威力が計算できること", () => {
-        // const pokemon
         const sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }
         const build = {
             pokemonId: "Espathra",
