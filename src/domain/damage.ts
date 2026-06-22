@@ -2,8 +2,8 @@ import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import type { NatureId } from "@/domain/nature"
 import {
-    type Pokemon,
     type PokemonId,
+    type PokemonReal,
     pokemon,
     type StatPoints,
 } from "@/domain/pokemon"
@@ -72,7 +72,11 @@ export const calculateDamage = (
     })
 }
 
-export const calculateAD = (move: Move, main: Pokemon, target: Pokemon) => {
+export const calculateAD = (
+    move: Move,
+    main: PokemonReal,
+    target: PokemonReal,
+) => {
     if (move.category === "physical")
         return { a: main.realStats.a, d: target.realStats.b }
     else if (move.category === "special")
