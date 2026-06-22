@@ -7,7 +7,7 @@ import {
     pokemon,
     type StatPoints,
 } from "@/domain/pokemon"
-import type { TypeId } from "@/domain/type"
+import { getType, getTypeEffectiveness, type TypeId } from "@/domain/type"
 
 interface Build {
     pokemonId: PokemonId
@@ -55,8 +55,9 @@ export const calculateDamage = (
     if (target === null)
         throw new Error(`Invalid targetBuild: ${JSON.stringify(targetBuild)}`)
 
-    const sameTypeAttackBonus = 1.5
-    const typeEffectiveness = 0.5
+    const sameTypeAttackBonus = getSameTypeAttackBonus(main.type, move)
+    const typeEffectiveness = getTypeEffectiveness(move.type, target.type)
+
     const { a, d } = calculateAD(move, main, target)
 
     const part1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
