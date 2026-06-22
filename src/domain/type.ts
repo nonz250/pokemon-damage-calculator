@@ -1,6 +1,6 @@
 import typesJson from "@/data/types.json"
 
-type TypeId = string
+export type TypeId = string
 
 export type Type = Record<TypeId, number>
 export type Types = Record<string, Type>
