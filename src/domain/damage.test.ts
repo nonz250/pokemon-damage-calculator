@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { getMoves, type Move } from "@/domain/move"
-import { type Pokemon, pokemon } from "@/domain/pokemon"
+import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import { calculateAD, calculateDamage, getSameTypeAttackBonus } from "./damage"
 
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
         const move = getMoves("Psycho-Cut") as Move
         const sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }
-        const main = pokemon("Espathra", sp, "Timid") as Pokemon
-        const target = pokemon("Espathra", sp, "Timid") as Pokemon
+        const main = pokemon("Espathra", sp, "Timid") as PokemonReal
+        const target = pokemon("Espathra", sp, "Timid") as PokemonReal
         const { a, d } = calculateAD(move, main, target)
         expect(a).toStrictEqual(main.realStats.a)
         expect(d).toStrictEqual(main.realStats.b)
@@ -17,8 +17,8 @@ describe("calculateAD", () => {
     it("とくしゅの AD 計算が正しいこと", () => {
         const move = getMoves("Lumina-Crash") as Move
         const sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }
-        const main = pokemon("Espathra", sp, "Timid") as Pokemon
-        const target = pokemon("Espathra", sp, "Timid") as Pokemon
+        const main = pokemon("Espathra", sp, "Timid") as PokemonReal
+        const target = pokemon("Espathra", sp, "Timid") as PokemonReal
         const { a, d } = calculateAD(move, main, target)
         expect(a).toStrictEqual(main.realStats.c)
         expect(d).toStrictEqual(target.realStats.d)
