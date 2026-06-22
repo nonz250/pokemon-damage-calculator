@@ -1,12 +1,18 @@
 import { describe, expect, it } from "vitest"
-import { getTypeEffectiveness } from "@/domain/type"
+import { getType, getTypeEffectiveness } from "@/domain/type"
 
-describe("getTypeEffectiveness", () => {
+describe("getType", () => {
     it("ノーマルのタイプ相性が取得できること", () => {
-        expect(getTypeEffectiveness("Normal")).toStrictEqual({
+        expect(getType("Normal")).toStrictEqual({
             Rock: 0.5,
             Steel: 0.5,
             Ghost: 0,
         })
+    })
+})
+
+describe("getTypeEffectiveness", () => {
+    it("かくとうはノーマルに抜群", () => {
+        expect(getTypeEffectiveness("Fighting", "Normal")).toBe(2)
     })
 })
