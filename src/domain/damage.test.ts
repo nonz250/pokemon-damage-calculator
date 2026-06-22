@@ -41,6 +41,27 @@ describe("calculateDamage", () => {
             expect(actual[i]).toBe(expected)
         })
     })
+
+    it("クエスパトラがカバルドンにたいしてルミナコリジョンの威力が計算できること", () => {
+        const mainBuild = {
+            pokemonId: "Espathra",
+            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+            natureId: "Timid",
+        }
+        const targetBuild = {
+            pokemonId: "Hippowdon",
+            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+            natureId: "Impish",
+        }
+        const actual = calculateDamage("Lumina-Crash", mainBuild, targetBuild)
+        console.log(actual)
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
 })
 
 describe("getSameTypeAttackBonus", () => {
