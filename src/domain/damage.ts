@@ -52,7 +52,7 @@ export const calculateDamage = (
     if (target === null)
         throw new Error(`Invalid targetBuild: ${JSON.stringify(targetBuild)}`)
 
-    const stab = 1.5
+    const sameTypeAttackBonus = 1.5
     const typeEffectiveness = 0.5
     const { a, d } = calculateAD(move, main, target)
 
@@ -63,7 +63,7 @@ export const calculateDamage = (
     return Array.from({ length: 16 }, (_, i) => {
         const random = (i + 85) / 100
         const part4 = Math.floor(part3 * random)
-        const part5 = Math.floor(part4 * stab)
+        const part5 = Math.floor(part4 * sameTypeAttackBonus)
         return Math.floor(part5 * typeEffectiveness)
     })
 }
