@@ -6,6 +6,8 @@ describe("getMoves", () => {
     it("ルミナコリジョンのわざ情報が取得できること", () => {
         const id = "Lumina-Crash"
         const luminaCrash = getMoves(id)
+        expect(luminaCrash?.type).toBe(expeteds[id].type)
+        expect(luminaCrash?.category).toBe(expeteds[id].category)
         expect(luminaCrash?.power).toBe(expeteds[id].power)
     })
 })

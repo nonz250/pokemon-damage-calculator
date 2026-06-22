@@ -1,8 +1,10 @@
 import movesJson from "@/data/moves.json"
+import type { TypeId } from "@/domain/type"
 export type MoveId = string
 export type Power = number
 
 export interface Move {
+    type: TypeId
     category: string /* "physical" | "special" | "status" */
     power: Power
 }
