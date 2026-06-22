@@ -55,9 +55,11 @@ export const calculateDamage = (
     if (target === null)
         throw new Error(`Invalid targetBuild: ${JSON.stringify(targetBuild)}`)
 
+    // 補正関連
     const sameTypeAttackBonus = getSameTypeAttackBonus(main.type, move)
     const typeEffectiveness = getTypeEffectiveness(move.type, target.type)
 
+    // 計算開始
     const { a, d } = calculateAD(move, main, target)
 
     const part1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
