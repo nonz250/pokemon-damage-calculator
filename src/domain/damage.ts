@@ -7,6 +7,7 @@ import {
     pokemon,
     type StatPoints,
 } from "@/domain/pokemon"
+import type { TypeId } from "@/domain/type"
 
 interface Build {
     pokemonId: PokemonId
@@ -15,6 +16,8 @@ interface Build {
 }
 
 export type Adjustment = number
+
+const SAME_ATTACK_BONUS = 1.5
 
 /**
  * ja: ダメージ =
@@ -75,4 +78,8 @@ export const calculateAD = (move: Move, main: Pokemon, target: Pokemon) => {
     else if (move.category === "special")
         return { a: main.realStats.c, d: target.realStats.d }
     throw new Error("Invalid move category")
+}
+
+export const getSameTypeAttackBonus = (typeId: TypeId, move: Move) => {
+    return typeId === move.type ? SAME_ATTACK_BONUS : 1.0
 }

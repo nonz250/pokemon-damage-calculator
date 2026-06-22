@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { getMoves, type Move } from "@/domain/move"
 import { type Pokemon, pokemon } from "@/domain/pokemon"
-import { calculateAD, calculateDamage } from "./damage"
+import { calculateAD, calculateDamage, getSameTypeAttackBonus } from "./damage"
 
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
@@ -41,5 +41,13 @@ describe("calculateDamage", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
+    })
+})
+
+describe("getSameTypeAttackBonus", () => {
+    it("タイプ一致が正しく取得できること", () => {
+        const move = getMoves("Lumina-Crash") as Move
+        expect(getSameTypeAttackBonus("Normal", move)).toBe(1)
+        expect(getSameTypeAttackBonus("Psychic", move)).toBe(1.5)
     })
 })
