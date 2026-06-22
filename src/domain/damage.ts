@@ -7,7 +7,7 @@ import {
     pokemon,
     type StatPoints,
 } from "@/domain/pokemon"
-import { getType, getTypeEffectiveness, type TypeId } from "@/domain/type"
+import { getTypeEffectiveness, type TypeId } from "@/domain/type"
 
 interface Build {
     pokemonId: PokemonId
