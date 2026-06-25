@@ -73,14 +73,14 @@ export const calculateDamage = (
     const weatherStrengthen = weatherId
         ? getWeatherStrengthen(weatherId, move.type)
         : 1.0
-    const sameTypeAttackBonus = getSameTypeAttackBonus(main.type, move)
-    const typeEffectiveness = getTypeEffectiveness(move.type, target.type)
+    const sameTypeAttackBonus = getSameTypeAttackBonus(main.types, move)
+    const typeEffectiveness = getTypeEffectiveness(move.type, target.types)
 
     // 計算開始
     const ad = calculateAD(move, main, target)
     const a = ad.a
     const d = weatherId
-        ? getWeatherDefenseBoost(weatherId, target.type, move.category, ad.d)
+        ? getWeatherDefenseBoost(weatherId, target.types, move.category, ad.d)
         : ad.d
 
     const part1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
@@ -109,6 +109,6 @@ export const calculateAD = (
     throw new Error("Invalid move category")
 }
 
-export const getSameTypeAttackBonus = (typeId: TypeId, move: Move) => {
-    return typeId === move.type ? SAME_ATTACK_BONUS : 1.0
+export const getSameTypeAttackBonus = (typeIds: TypeId[], move: Move) => {
+    return typeIds.includes(move.type) ? SAME_ATTACK_BONUS : 1.0
 }

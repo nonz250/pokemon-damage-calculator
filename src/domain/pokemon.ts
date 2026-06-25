@@ -37,7 +37,7 @@ export interface StatPoints extends StatsValues {}
 interface RealStats extends StatsValues {}
 
 interface Pokemon {
-    type: TypeId
+    types: TypeId[]
 }
 
 interface PokemonBase extends Pokemon {
@@ -67,7 +67,7 @@ export const pokemon = (
     const natures = getNatureModifiers(natureId)
     if (natures === null) return null
     return {
-        type: pokemon.type,
+        types: pokemon.types,
         realStats: {
             h: calculateRealHP(pokemon.baseStats.h, sps.h),
             a: calculateRealABCDS(pokemon.baseStats.a, sps.a, natures.a),
