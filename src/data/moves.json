@@ -8,5 +8,10 @@
     "type": "Psychic",
     "category": "physical",
     "power": 70
+  },
+  "Wave-Crash": {
+    "type": "Water",
+    "category": "physical",
+    "power": 120
   }
 }
