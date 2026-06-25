@@ -14,6 +14,8 @@ type B = number
 type C = number
 type D = number
 type S = number
+
+export type StatKey = "h" | "a" | "b" | "c" | "d" | "s"
 export type Stat = H | A | B | C | D | S
 
 interface StatsValues {
