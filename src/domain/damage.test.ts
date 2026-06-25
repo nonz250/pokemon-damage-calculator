@@ -54,7 +54,6 @@ describe("calculateDamage", () => {
             natureId: "Impish",
         }
         const actual = calculateDamage("Lumina-Crash", mainBuild, targetBuild)
-        console.log(actual)
         const expected = [
             45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
         ]
