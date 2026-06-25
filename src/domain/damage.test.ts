@@ -204,6 +204,53 @@ describe("calculateDamage", () => {
             expect(actual[i]).toBe(expected)
         })
     })
+
+    it("イダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
+        const mainBuild = {
+            pokemonId: "Basculegion",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+        }
+        const targetBuild = {
+            pokemonId: "Rhyperior",
+            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
+            natureId: "Adamant",
+        }
+        const actual = calculateDamage("Wave-Crash", mainBuild, targetBuild)
+        const expected = [
+            300, 300, 304, 304, 312, 316, 316, 324, 324, 328, 336, 336, 340,
+            340, 348, 352,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("あめ下でイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
+        const mainBuild = {
+            pokemonId: "Basculegion",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+        }
+        const targetBuild = {
+            pokemonId: "Rhyperior",
+            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
+            natureId: "Adamant",
+        }
+        const actual = calculateDamage(
+            "Wave-Crash",
+            mainBuild,
+            targetBuild,
+            "Rain",
+        )
+        const expected = [
+            444, 448, 456, 460, 468, 472, 480, 480, 484, 492, 496, 504, 508,
+            516, 520, 528,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
 })
 
 describe("getSameTypeAttackBonus", () => {

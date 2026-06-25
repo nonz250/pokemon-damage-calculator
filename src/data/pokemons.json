@@ -86,5 +86,16 @@
       "d": 55,
       "s": 40
     }
+  },
+  "Basculegion": {
+    "types": ["Water", "Ghost"],
+    "baseStats": {
+      "h": 120,
+      "a": 112,
+      "b": 65,
+      "c": 80,
+      "d": 75,
+      "s": 78
+    }
   }
 }
