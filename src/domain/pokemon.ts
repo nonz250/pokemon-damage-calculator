@@ -14,6 +14,7 @@ type B = number
 type C = number
 type D = number
 type S = number
+export type Stat = H | A | B | C | D | S
 
 interface StatsValues {
     h: H // HP

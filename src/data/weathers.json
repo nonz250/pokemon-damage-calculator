@@ -1,0 +1,18 @@
+{
+  "Sunny": {
+    "moveDamage": { "Fire": 1.5, "Water": 0.5 },
+    "statBoost": {}
+  },
+  "Rain": {
+    "moveDamage": { "Water": 1.5, "Fire": 0.5 },
+    "statBoost": {}
+  },
+  "Sandstorm": {
+    "moveDamage": {},
+    "statBoost": { "Rock": { "d": 1.5 } }
+  },
+  "Snow": {
+    "moveDamage": {},
+    "statBoost": { "Ice": { "b": 1.5 } }
+  }
+}
