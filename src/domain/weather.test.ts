@@ -66,29 +66,42 @@ describe("getWeatherStrengthen", () => {
 describe("getWeatherDefenseBoost", () => {
     it("砂嵐でいわタイプのとくぼうが1.5倍", () => {
         expect(
-            getWeatherDefenseBoost("Sandstorm", "Rock", "special", 100),
+            getWeatherDefenseBoost("Sandstorm", ["Rock"], "special", 100),
         ).toBe(150)
     })
 
     it("雪でこおりタイプのぼうぎょが1.5倍", () => {
-        expect(getWeatherDefenseBoost("Snow", "Ice", "physical", 100)).toBe(150)
+        expect(getWeatherDefenseBoost("Snow", ["Ice"], "physical", 100)).toBe(
+            150,
+        )
     })
 
     it("砂嵐でいわタイプでも物理技には補正なし", () => {
         expect(
-            getWeatherDefenseBoost("Sandstorm", "Rock", "physical", 100),
+            getWeatherDefenseBoost("Sandstorm", ["Rock"], "physical", 100),
         ).toBe(100)
     })
 
     it("砂嵐で影響のないタイプは補正なし", () => {
         expect(
-            getWeatherDefenseBoost("Sandstorm", "Fire", "special", 100),
+            getWeatherDefenseBoost("Sandstorm", ["Fire"], "special", 100),
         ).toBe(100)
     })
 
     it("晴れではステータス補正なし", () => {
-        expect(getWeatherDefenseBoost("Sunny", "Fire", "physical", 100)).toBe(
+        expect(getWeatherDefenseBoost("Sunny", ["Fire"], "physical", 100)).toBe(
             100,
         )
+    })
+
+    it("複合タイプで該当するタイプがあれば補正される", () => {
+        expect(
+            getWeatherDefenseBoost(
+                "Sandstorm",
+                ["Rock", "Ground"],
+                "special",
+                100,
+            ),
+        ).toBe(150)
     })
 })

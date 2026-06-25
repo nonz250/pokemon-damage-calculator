@@ -13,6 +13,14 @@ describe("getType", () => {
 
 describe("getTypeEffectiveness", () => {
     it("かくとうはノーマルに抜群", () => {
-        expect(getTypeEffectiveness("Fighting", "Normal")).toBe(2)
+        expect(getTypeEffectiveness("Fighting", ["Normal"])).toBe(2)
+    })
+
+    it("複合タイプに対して倍率を掛け合わせる", () => {
+        expect(getTypeEffectiveness("Fighting", ["Normal", "Ghost"])).toBe(0)
+    })
+
+    it("ほのおはむし/はがねに4倍", () => {
+        expect(getTypeEffectiveness("Fire", ["Bug", "Steel"])).toBe(4)
     })
 })

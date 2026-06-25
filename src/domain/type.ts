@@ -14,12 +14,12 @@ export const getType = (typeId: TypeId) => {
 
 export const getTypeEffectiveness = (
     attackerTypeId: TypeId,
-    defenderTypeId: TypeId,
+    defenderTypeIds: TypeId[],
 ) => {
     const attackerType = getType(attackerTypeId)
-    const defenderType = getType(defenderTypeId)
-    if (attackerType === null || defenderType === null)
-        throw new Error("Invalid type ID")
+    if (attackerType === null) throw new Error("Invalid type ID")
 
-    return attackerType[defenderTypeId] ?? 1.0
+    return defenderTypeIds.reduce((acc, defenderTypeId) => {
+        return acc * (attackerType[defenderTypeId] ?? 1.0)
+    }, 1.0)
 }

@@ -35,7 +35,7 @@ describe("pokemon", () => {
                 "Timid",
             ),
         ).toStrictEqual({
-            type: "Psychic",
+            types: ["Psychic"],
             realStats: {
                 h: 202,
                 a: 72,
