@@ -10,18 +10,19 @@ export interface AbilityContext {
     defender: PokemonReal
 }
 
-type Modifier = (ctx: AbilityContext) => number
+type ModifierHook = (ctx: AbilityContext) => number
+type ValueHook = (ctx: AbilityContext) => number
 
 interface AttackerHooks {
-    powerModifier?: Modifier
-    attackModifier?: Modifier
-    stabModifier?: Modifier
-    damageModifier?: Modifier
+    powerModifier?: ModifierHook
+    attackModifier?: ModifierHook
+    stabValue?: ValueHook
+    damageModifier?: ModifierHook
 }
 
 interface DefenderHooks {
-    defenseModifier?: Modifier
-    damageModifier?: Modifier
+    defenseModifier?: ModifierHook
+    damageModifier?: ModifierHook
 }
 
 interface AbilityHooks {
@@ -31,6 +32,11 @@ interface AbilityHooks {
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
+    Adaptability: {
+        attacker: {
+            stabValue: () => 2.0,
+        },
+    },
 }
 
 type Ability = Record<string, unknown>
@@ -43,11 +49,11 @@ export const getAbility = (abilityId: AbilityId) => {
     return ability
 }
 
-const callHook = (
+const callModifier = (
     abilityId: AbilityId | undefined,
-    pick: (hooks: AbilityHooks) => Modifier | undefined,
+    pick: (hooks: AbilityHooks) => ModifierHook | undefined,
     ctx: AbilityContext,
-) => {
+): number => {
     if (abilityId === undefined) return 1.0
     const hooks = abilityHooks[abilityId]
     if (hooks === undefined) return 1.0
@@ -57,29 +63,32 @@ const callHook = (
 export const getAttackerPowerModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callHook(abilityId, (h) => h.attacker?.powerModifier, ctx)
+) => callModifier(abilityId, (h) => h.attacker?.powerModifier, ctx)
 
 export const getAttackerAttackModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callHook(abilityId, (h) => h.attacker?.attackModifier, ctx)
-
-export const getAttackerStabModifier = (
-    abilityId: AbilityId | undefined,
-    ctx: AbilityContext,
-) => callHook(abilityId, (h) => h.attacker?.stabModifier, ctx)
+) => callModifier(abilityId, (h) => h.attacker?.attackModifier, ctx)
 
 export const getAttackerDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callHook(abilityId, (h) => h.attacker?.damageModifier, ctx)
+) => callModifier(abilityId, (h) => h.attacker?.damageModifier, ctx)
 
 export const getDefenderDefenseModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callHook(abilityId, (h) => h.defender?.defenseModifier, ctx)
+) => callModifier(abilityId, (h) => h.defender?.defenseModifier, ctx)
 
 export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callHook(abilityId, (h) => h.defender?.damageModifier, ctx)
+) => callModifier(abilityId, (h) => h.defender?.damageModifier, ctx)
+
+export const getAttackerStabValue = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): number | undefined => {
+    if (abilityId === undefined) return undefined
+    return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
+}

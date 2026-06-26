@@ -3,6 +3,7 @@ import {
     getAbility,
     getAttackerAttackModifier,
     getAttackerPowerModifier,
+    getAttackerStabValue,
     getDefenderDefenseModifier,
 } from "@/domain/ability"
 import { getMoves, type Move } from "@/domain/move"
@@ -38,5 +39,19 @@ describe("ability modifiers", () => {
 
     it("未登録のabilityIdは1.0を返すこと", () => {
         expect(getAttackerPowerModifier("Unknown", ctx)).toBe(1.0)
+    })
+})
+
+describe("getAttackerStabValue", () => {
+    it("てきおうりょくは2.0を返すこと", () => {
+        expect(getAttackerStabValue("Adaptability", ctx)).toBe(2.0)
+    })
+
+    it("stabValueを持たないとくせいはundefinedを返すこと", () => {
+        expect(getAttackerStabValue("Speed-Boost", ctx)).toBe(undefined)
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getAttackerStabValue(undefined, ctx)).toBe(undefined)
     })
 })
