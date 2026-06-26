@@ -18,8 +18,17 @@ import {
 
 export type Adjustment = number
 
+export type StatusCondition =
+    | "burn"
+    | "poison"
+    | "badly-poisoned"
+    | "paralysis"
+    | "sleep"
+    | "freeze"
+
 const SAME_ATTACK_BONUS = 1.5
 const CRITICAL_MODIFIER = 1.5
+const BURN_MODIFIER = 0.5
 
 interface CalculateDamageInput {
     moveId: MoveId
@@ -27,6 +36,7 @@ interface CalculateDamageInput {
     target: PokemonReal
     weatherId?: WeatherId
     isCritical?: boolean
+    mainStatus?: StatusCondition
     adjustment?: Adjustment
 }
 
@@ -55,6 +65,7 @@ export const calculateDamage = ({
     target,
     weatherId,
     isCritical,
+    mainStatus,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
@@ -69,6 +80,11 @@ export const calculateDamage = ({
         : 1.0
     // 急所補正
     const criticalModifier = isCritical ? CRITICAL_MODIFIER : 1.0
+    // やけど補正（物理技のみ）
+    const burnModifier =
+        mainStatus === "burn" && move.category === "physical"
+            ? BURN_MODIFIER
+            : 1.0
     // タイプ相性補正
     const typeEffectiveness = getTypeEffectiveness(move.type, target.types)
     // タイプ一致補正（てきおうりょく考慮）
@@ -105,7 +121,8 @@ export const calculateDamage = ({
         const part7 = Math.floor(part6 * random)
         const part8 = Math.floor(part7 * sameTypeAttackBonus)
         const part9 = Math.floor(part8 * typeEffectiveness)
-        return Math.floor(part9 * damageModifier)
+        const part10 = Math.floor(part9 * burnModifier)
+        return Math.floor(part10 * damageModifier)
     })
 }
 

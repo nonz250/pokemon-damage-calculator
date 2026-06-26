@@ -262,6 +262,41 @@ describe("calculateDamage", () => {
         })
     })
 
+    it("やけどイダイトウがドサイドンにたいしてウェーブタックルは半減すること", () => {
+        const main = asBasculegion() as PokemonReal
+        const target = adRhyperior() as PokemonReal
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+            mainStatus: "burn",
+        })
+        const expected = [
+            150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170,
+            170, 174, 176,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("やけどクエスパトラがクエスパトラにたいしてルミナコリジョン(特殊)は半減しないこと", () => {
+        const main = myEspathra()
+        const target = myEspathra()
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+            mainStatus: "burn",
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
     it("イダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
         const main = asBasculegion() as PokemonReal
         const target = adRhyperior() as PokemonReal
