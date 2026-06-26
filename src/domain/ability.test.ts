@@ -23,8 +23,8 @@ describe("getAbility", () => {
         expect(getAbility("Speed-Boost")).toStrictEqual({})
     })
 
-    it("存在しないとくせいはnullを返すこと", () => {
-        expect(getAbility("Unknown")).toBe(null)
+    it("存在しないとくせいはundefinedを返すこと", () => {
+        expect(getAbility("Unknown")).toBe(undefined)
     })
 })
 
