@@ -62,12 +62,12 @@ export interface PokemonReal extends Pokemon {
  * ja: 育成内容から実際のポケモン（実数値・タイプ・とくせい）を返します。
  * en: Returns the actual Pokémon (real stats, types, ability) from the build.
  */
-export const pokemon = (build: Build): PokemonReal | null => {
+export const pokemon = (build: Build): PokemonReal | undefined => {
     const pokemons: BasePokemons = pokemonsJson
     const pokemon = pokemons[build.pokemonId]
-    if (pokemon === undefined) return null
+    if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)
-    if (natures === null) return null
+    if (natures === undefined) return undefined
     return {
         types: pokemon.types,
         realStats: {

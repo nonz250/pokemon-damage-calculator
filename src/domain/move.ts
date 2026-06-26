@@ -14,6 +14,5 @@ export type Moves = Record<string, Move>
 export const getMoves = (id: MoveId) => {
     const moves: Moves = movesJson
     const move = moves[id]
-    if (move === undefined) return null
     return move
 }

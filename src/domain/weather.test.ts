@@ -14,8 +14,8 @@ describe("getWeather", () => {
         })
     })
 
-    it("存在しない天候はnullを返すこと", () => {
-        expect(getWeather("Unknown")).toBe(null)
+    it("存在しない天候はundefinedを返すこと", () => {
+        expect(getWeather("Unknown")).toBe(undefined)
     })
 })
 

@@ -16,14 +16,12 @@ type Weathers = Record<string, Weather>
 
 export const getWeather = (weatherId: WeatherId) => {
     const weathers: Weathers = weathersJson
-    const weather = weathers[weatherId]
-    if (weather === undefined) return null
-    return weather
+    return weathers[weatherId]
 }
 
 export const getWeatherWeaken = (weatherId: WeatherId, moveTypeId: TypeId) => {
     const weather = getWeather(weatherId)
-    if (weather === null) return 1.0
+    if (weather === undefined) return 1.0
     const modifier = weather.moveDamage[moveTypeId] ?? 1.0
     return modifier === WEATHER_WEAKEN ? WEATHER_WEAKEN : 1.0
 }
@@ -33,7 +31,7 @@ export const getWeatherStrengthen = (
     moveTypeId: TypeId,
 ) => {
     const weather = getWeather(weatherId)
-    if (weather === null) return 1.0
+    if (weather === undefined) return 1.0
     const modifier = weather.moveDamage[moveTypeId] ?? 1.0
     return modifier === WEATHER_STRENGTHEN ? WEATHER_STRENGTHEN : 1.0
 }
@@ -45,7 +43,7 @@ export const getWeatherDefenseBoost = (
     defense: number,
 ) => {
     const weather = getWeather(weatherId)
-    if (weather === null) return defense
+    if (weather === undefined) return defense
     const key: StatKey = moveCategory === "physical" ? "b" : "d"
     return defenderTypeIds.reduce((def, typeId) => {
         const statBoost = weather.statBoost[typeId]

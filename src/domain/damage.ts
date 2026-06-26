@@ -44,7 +44,7 @@ export const calculateDamage = (
     _adjustment?: Adjustment,
 ) => {
     const move = getMoves(moveId)
-    if (move === null) throw new Error(`Invalid moveId: ${moveId}`)
+    if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
 
     // 補正関連
     // 天気補正

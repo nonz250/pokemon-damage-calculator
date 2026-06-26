@@ -12,7 +12,7 @@ export type Natures = Record<string, Nature>
 export const getNatureModifiers = (id: NatureId) => {
     const natures: Natures = naturesJson
     const nature = natures[id]
-    if (nature === undefined) return null
+    if (nature === undefined) return undefined
     return {
         h: getNatureModifier(nature, "h"),
         a: getNatureModifier(nature, "a"),

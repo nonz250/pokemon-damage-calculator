@@ -44,9 +44,7 @@ type Abilities = Record<string, Ability>
 
 export const getAbility = (abilityId: AbilityId) => {
     const abilities: Abilities = abilitiesJson
-    const ability = abilities[abilityId]
-    if (ability === undefined) return null
-    return ability
+    return abilities[abilityId]
 }
 
 const callModifier = (

@@ -13,9 +13,9 @@ describe("getNatureModifier", () => {
 })
 
 describe("getNatureModifiers", () => {
-    it("存在しない性格を入れると null になること", () => {
-        expect(getNatureModifiers("")).toBe(null)
-        expect(getNatureModifiers("unknown")).toBe(null)
+    it("存在しない性格を入れると undefined になること", () => {
+        expect(getNatureModifiers("")).toBe(undefined)
+        expect(getNatureModifiers("unknown")).toBe(undefined)
     })
 
     it("おくびょうは S↑ A↓", () => {
