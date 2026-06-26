@@ -118,6 +118,23 @@ describe("calculateDamage", () => {
         })
     })
 
+    it("クエスパトラがクエスパトラにたいしてのルミナコリジョンのきゅうしょが計算できること", () => {
+        const main = myEspathra()
+        const target = myEspathra()
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+            isCritical: true,
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
     it("クエスパトラがカバルドンにたいしてルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
         const target = hdHippowdon() as PokemonReal
