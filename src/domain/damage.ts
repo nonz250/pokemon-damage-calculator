@@ -19,6 +19,16 @@ import {
 export type Adjustment = number
 
 const SAME_ATTACK_BONUS = 1.5
+const CRITICAL_MODIFIER = 1.5
+
+interface CalculateDamageInput {
+    moveId: MoveId
+    main: PokemonReal
+    target: PokemonReal
+    weatherId?: WeatherId
+    isCritical?: boolean
+    adjustment?: Adjustment
+}
 
 /**
  * 【8】最終ダメージ =
@@ -38,13 +48,13 @@ const SAME_ATTACK_BONUS = 1.5
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
  *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入
  */
-export const calculateDamage = (
-    moveId: MoveId,
-    main: PokemonReal,
-    target: PokemonReal,
-    weatherId?: WeatherId,
-    _adjustment?: Adjustment,
-) => {
+export const calculateDamage = ({
+    moveId,
+    main,
+    target,
+    weatherId,
+    isCritical,
+}: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
 
@@ -56,6 +66,8 @@ export const calculateDamage = (
     const weatherStrengthen = weatherId
         ? getWeatherStrengthen(weatherId, move.type)
         : 1.0
+    // 急所補正
+    const criticalModifier = isCritical ? CRITICAL_MODIFIER : 1.0
     // タイプ相性補正
     const typeEffectiveness = getTypeEffectiveness(move.type, target.types)
     // タイプ一致補正（てきおうりょく考慮）
@@ -85,13 +97,14 @@ export const calculateDamage = (
     const part3 = Math.floor(part2 / 50 + 2)
     const part4 = Math.floor(part3 * weatherWeaken)
     const part5 = Math.floor(part4 * weatherStrengthen)
+    const part6 = Math.floor(part5 * criticalModifier)
 
     return Array.from({ length: 16 }, (_, i) => {
         const random = (i + 85) / 100
-        const part6 = Math.floor(part5 * random)
-        const part7 = Math.floor(part6 * sameTypeAttackBonus)
-        const part8 = Math.floor(part7 * typeEffectiveness)
-        return Math.floor(part8 * damageModifier)
+        const part7 = Math.floor(part6 * random)
+        const part8 = Math.floor(part7 * sameTypeAttackBonus)
+        const part9 = Math.floor(part8 * typeEffectiveness)
+        return Math.floor(part9 * damageModifier)
     })
 }
 

@@ -105,7 +105,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがクエスパトラにたいしてのルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
         const target = myEspathra()
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
         ]
@@ -117,7 +121,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがカバルドンにたいしてルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
         const target = hdHippowdon() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
         ]
@@ -129,7 +137,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがアーマーガアにたいしてルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
         const target = hdCorviknight() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             21, 21, 21, 21, 21, 21, 22, 22, 22, 23, 23, 23, 24, 24, 24, 24,
         ]
@@ -141,7 +153,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがネイティオにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
         const target = hdXatu() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             22, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27,
         ]
@@ -153,7 +169,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがハッサムにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
         const target = asScizor() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             27, 27, 28, 28, 29, 29, 30, 30, 30, 30, 30, 31, 31, 32, 32, 33,
         ]
@@ -165,7 +185,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがメタグロスにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
         const target = asMetagross() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 15,
         ]
@@ -177,7 +201,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがバンギラスにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
         const target = myTyranitar() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
@@ -187,7 +215,11 @@ describe("calculateDamage", () => {
     it("クエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
         const target = adRhyperior() as PokemonReal
-        const actual = calculateDamage("Lumina-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
         const expected = [
             51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60, 60, 61,
         ]
@@ -199,12 +231,12 @@ describe("calculateDamage", () => {
     it("すなあらし下でクエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
         const target = adRhyperior() as PokemonReal
-        const actual = calculateDamage(
-            "Lumina-Crash",
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
             main,
             target,
-            "Sandstorm",
-        )
+            weatherId: "Sandstorm",
+        })
         const expected = [
             34, 36, 36, 36, 36, 37, 37, 37, 39, 39, 39, 39, 40, 40, 40, 42,
         ]
@@ -216,7 +248,11 @@ describe("calculateDamage", () => {
     it("イダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
         const main = asBasculegion() as PokemonReal
         const target = adRhyperior() as PokemonReal
-        const actual = calculateDamage("Wave-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+        })
         const expected = [
             300, 300, 304, 304, 312, 316, 316, 324, 324, 328, 336, 336, 340,
             340, 348, 352,
@@ -229,7 +265,12 @@ describe("calculateDamage", () => {
     it("あめ下でイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
         const main = asBasculegion() as PokemonReal
         const target = adRhyperior() as PokemonReal
-        const actual = calculateDamage("Wave-Crash", main, target, "Rain")
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+            weatherId: "Rain",
+        })
         const expected = [
             444, 448, 456, 460, 468, 472, 480, 480, 484, 492, 496, 504, 508,
             516, 520, 528,
@@ -242,7 +283,11 @@ describe("calculateDamage", () => {
     it("てきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
         const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
         const target = adRhyperior() as PokemonReal
-        const actual = calculateDamage("Wave-Crash", main, target)
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+        })
         const expected = [
             400, 400, 408, 408, 416, 424, 424, 432, 432, 440, 448, 448, 456,
             456, 464, 472,
@@ -255,7 +300,12 @@ describe("calculateDamage", () => {
     it("あめ下でてきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
         const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
         const target = adRhyperior() as PokemonReal
-        const actual = calculateDamage("Wave-Crash", main, target, "Rain")
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+            weatherId: "Rain",
+        })
         const expected = [
             592, 600, 608, 616, 624, 632, 640, 640, 648, 656, 664, 672, 680,
             688, 696, 704,
@@ -268,7 +318,12 @@ describe("calculateDamage", () => {
     it("あめ下でてきおうりょくイダイトウがハードロックドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
         const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
         const target = adRhyperior({ abilityId: "Solid-Rock" }) as PokemonReal
-        const actual = calculateDamage("Wave-Crash", main, target, "Rain")
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+            weatherId: "Rain",
+        })
         const expected = [
             444, 450, 456, 462, 468, 474, 480, 480, 486, 492, 498, 504, 510,
             516, 522, 528,
