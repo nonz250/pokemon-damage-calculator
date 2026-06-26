@@ -1,4 +1,5 @@
 import pokemonsJson from "@/data/pokemons.json"
+import type { AbilityId } from "@/domain/ability"
 import {
     getNatureModifiers,
     type NatureId,
@@ -7,6 +8,13 @@ import {
 import type { TypeId } from "@/domain/type"
 
 export type PokemonId = string
+
+export interface Build {
+    pokemonId: PokemonId
+    sp: StatPoints
+    natureId: NatureId
+    abilityId: AbilityId
+}
 
 type H = number
 type A = number
@@ -47,35 +55,30 @@ type BasePokemons = Record<string, PokemonBase>
 
 export interface PokemonReal extends Pokemon {
     realStats: RealStats
+    abilityId: AbilityId
 }
 
 /**
- * ja: どのポケモンをどう育てたかで実際のポケモンを返します。
- * en: Returns the actual Pokémon based on how you trained which Pokémon.
- * @param id
- * @param sps
- * @param natureId
+ * ja: 育成内容から実際のポケモン（実数値・タイプ・とくせい）を返します。
+ * en: Returns the actual Pokémon (real stats, types, ability) from the build.
  */
-export const pokemon = (
-    id: PokemonId,
-    sps: StatPoints,
-    natureId: NatureId,
-): PokemonReal | null => {
+export const pokemon = (build: Build): PokemonReal | null => {
     const pokemons: BasePokemons = pokemonsJson
-    const pokemon = pokemons[id]
+    const pokemon = pokemons[build.pokemonId]
     if (pokemon === undefined) return null
-    const natures = getNatureModifiers(natureId)
+    const natures = getNatureModifiers(build.natureId)
     if (natures === null) return null
     return {
         types: pokemon.types,
         realStats: {
-            h: calculateRealHP(pokemon.baseStats.h, sps.h),
-            a: calculateRealABCDS(pokemon.baseStats.a, sps.a, natures.a),
-            b: calculateRealABCDS(pokemon.baseStats.b, sps.b, natures.b),
-            c: calculateRealABCDS(pokemon.baseStats.c, sps.c, natures.c),
-            d: calculateRealABCDS(pokemon.baseStats.d, sps.d, natures.d),
-            s: calculateRealABCDS(pokemon.baseStats.s, sps.s, natures.s),
+            h: calculateRealHP(pokemon.baseStats.h, build.sp.h),
+            a: calculateRealABCDS(pokemon.baseStats.a, build.sp.a, natures.a),
+            b: calculateRealABCDS(pokemon.baseStats.b, build.sp.b, natures.b),
+            c: calculateRealABCDS(pokemon.baseStats.c, build.sp.c, natures.c),
+            d: calculateRealABCDS(pokemon.baseStats.d, build.sp.d, natures.d),
+            s: calculateRealABCDS(pokemon.baseStats.s, build.sp.s, natures.s),
         },
+        abilityId: build.abilityId,
     }
 }
 

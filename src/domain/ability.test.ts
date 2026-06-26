@@ -9,9 +9,13 @@ import {
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 
-const sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }
 const move = getMoves("Lumina-Crash") as Move
-const main = pokemon("Espathra", sp, "Timid") as PokemonReal
+const main = pokemon({
+    pokemonId: "Espathra",
+    sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+    natureId: "Timid",
+    abilityId: "Speed-Boost",
+}) as PokemonReal
 const ctx = { move, attacker: main, defender: main }
 
 describe("getAbility", () => {

@@ -13,5 +13,10 @@
     "type": "Water",
     "category": "physical",
     "power": 120
+  },
+  "Giga-Impact": {
+    "type": "Normal",
+    "category": "physical",
+    "power": 150
   }
 }
