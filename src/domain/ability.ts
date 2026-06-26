@@ -99,3 +99,12 @@ export const getAttackerStabValue = (
     if (abilityId === undefined) return undefined
     return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
 }
+
+const PARENTAL_BOND_SECOND_HIT_MODIFIER = 0.25
+
+export const isParentalBond = (abilityId: AbilityId | undefined) =>
+    abilityId === "Parental-Bond"
+
+export const getParentalBondSecondHitModifier = (
+    abilityId: AbilityId | undefined,
+) => (isParentalBond(abilityId) ? PARENTAL_BOND_SECOND_HIT_MODIFIER : 1.0)
