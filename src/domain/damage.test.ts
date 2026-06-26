@@ -1,21 +1,91 @@
 import { describe, expect, it } from "vitest"
+import type { AbilityId } from "@/domain/ability"
 import { getMoves, type Move } from "@/domain/move"
-import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
 import { calculateAD, calculateDamage, getSameTypeAttackBonus } from "./damage"
 
-const espathra = (sp = { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 }) =>
+interface buildOptions {
+    sp?: StatsValues
+    abilityId?: AbilityId
+}
+
+const myEspathra = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Espathra",
-        sp,
+        sp: options?.sp ?? { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
         natureId: "Timid",
-        abilityId: "Speed-Boost",
+        abilityId: options?.abilityId ?? "Speed-Boost",
     }) as PokemonReal
+
+const hdHippowdon = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Hippowdon",
+        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: options?.abilityId ?? "Sand-Stream",
+    })
+
+const hdCorviknight = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Corviknight",
+        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: options?.abilityId ?? "Pressure",
+    })
+
+const hdXatu = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Xatu",
+        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: options?.abilityId ?? "Synchronize",
+    })
+
+const asScizor = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Scizor",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Technician",
+    })
+
+const asMetagross = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Metagross",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Clear-Body",
+    })
+
+const myTyranitar = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Tyranitar",
+        sp: options?.sp ?? { h: 32, a: 27, b: 0, c: 0, d: 0, s: 7 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Sand-Stream",
+    })
+
+const adRhyperior = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Rhyperior",
+        sp: options?.sp ?? { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Lightning-Rod",
+    })
+
+const asBasculegion = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Basculegion",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Jolly",
+        abilityId: options?.abilityId ?? "Swift-Swim",
+    })
 
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
         const move = getMoves("Psycho-Cut") as Move
-        const main = espathra()
-        const target = espathra()
+        const main = myEspathra()
+        const target = myEspathra()
         const { a, d } = calculateAD(move, main, target)
         expect(a).toStrictEqual(main.realStats.a)
         expect(d).toStrictEqual(main.realStats.b)
@@ -23,8 +93,8 @@ describe("calculateAD", () => {
 
     it("とくしゅの AD 計算が正しいこと", () => {
         const move = getMoves("Lumina-Crash") as Move
-        const main = espathra()
-        const target = espathra()
+        const main = myEspathra()
+        const target = myEspathra()
         const { a, d } = calculateAD(move, main, target)
         expect(a).toStrictEqual(main.realStats.c)
         expect(d).toStrictEqual(target.realStats.d)
@@ -33,8 +103,8 @@ describe("calculateAD", () => {
 
 describe("calculateDamage", () => {
     it("クエスパトラがクエスパトラにたいしてのルミナコリジョンの威力が計算できること", () => {
-        const main = espathra()
-        const target = espathra()
+        const main = myEspathra()
+        const target = myEspathra()
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
@@ -45,13 +115,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがカバルドンにたいしてルミナコリジョンの威力が計算できること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Hippowdon",
-            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
-            natureId: "Impish",
-            abilityId: "Sand-Stream",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = hdHippowdon() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
@@ -62,13 +127,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがアーマーガアにたいしてルミナコリジョンの威力が計算できること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Corviknight",
-            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
-            natureId: "Impish",
-            abilityId: "Pressure",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = hdCorviknight() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             21, 21, 21, 21, 21, 21, 22, 22, 22, 23, 23, 23, 24, 24, 24, 24,
@@ -79,13 +139,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがネイティオにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Xatu",
-            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
-            natureId: "Impish",
-            abilityId: "Synchronize",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = hdXatu() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             22, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27,
@@ -96,13 +151,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがハッサムにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Scizor",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Adamant",
-            abilityId: "Technician",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = asScizor() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             27, 27, 28, 28, 29, 29, 30, 30, 30, 30, 30, 31, 31, 32, 32, 33,
@@ -113,13 +163,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがメタグロスにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Metagross",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Adamant",
-            abilityId: "Clear-Body",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = asMetagross() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 15,
@@ -130,13 +175,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがバンギラスにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Tyranitar",
-            sp: { h: 32, a: 27, b: 0, c: 0, d: 0, s: 7 },
-            natureId: "Adamant",
-            abilityId: "Sand-Stream",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = myTyranitar() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expected.forEach((expected: number, i: number) => {
@@ -145,13 +185,8 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Lightning-Rod",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = adRhyperior() as PokemonReal
         const actual = calculateDamage("Lumina-Crash", main, target)
         const expected = [
             51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60, 60, 61,
@@ -162,13 +197,8 @@ describe("calculateDamage", () => {
     })
 
     it("すなあらし下でクエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = espathra()
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Lightning-Rod",
-        }) as PokemonReal
+        const main = myEspathra()
+        const target = adRhyperior() as PokemonReal
         const actual = calculateDamage(
             "Lumina-Crash",
             main,
@@ -184,18 +214,8 @@ describe("calculateDamage", () => {
     })
 
     it("イダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Swift-Swim",
-        }) as PokemonReal
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Lightning-Rod",
-        }) as PokemonReal
+        const main = asBasculegion() as PokemonReal
+        const target = adRhyperior() as PokemonReal
         const actual = calculateDamage("Wave-Crash", main, target)
         const expected = [
             300, 300, 304, 304, 312, 316, 316, 324, 324, 328, 336, 336, 340,
@@ -207,18 +227,8 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Swift-Swim",
-        }) as PokemonReal
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Lightning-Rod",
-        }) as PokemonReal
+        const main = asBasculegion() as PokemonReal
+        const target = adRhyperior() as PokemonReal
         const actual = calculateDamage("Wave-Crash", main, target, "Rain")
         const expected = [
             444, 448, 456, 460, 468, 472, 480, 480, 484, 492, 496, 504, 508,
@@ -230,18 +240,8 @@ describe("calculateDamage", () => {
     })
 
     it("てきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Adaptability",
-        }) as PokemonReal
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Lightning-Rod",
-        }) as PokemonReal
+        const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
+        const target = adRhyperior() as PokemonReal
         const actual = calculateDamage("Wave-Crash", main, target)
         const expected = [
             400, 400, 408, 408, 416, 424, 424, 432, 432, 440, 448, 448, 456,
@@ -253,18 +253,8 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でてきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Adaptability",
-        }) as PokemonReal
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Lightning-Rod",
-        }) as PokemonReal
+        const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
+        const target = adRhyperior() as PokemonReal
         const actual = calculateDamage("Wave-Crash", main, target, "Rain")
         const expected = [
             592, 600, 608, 616, 624, 632, 640, 640, 648, 656, 664, 672, 680,
@@ -276,18 +266,8 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でてきおうりょくイダイトウがハードロックドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Adaptability",
-        }) as PokemonReal
-        const target = pokemon({
-            pokemonId: "Rhyperior",
-            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
-            natureId: "Adamant",
-            abilityId: "Solid-Rock",
-        }) as PokemonReal
+        const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
+        const target = adRhyperior({ abilityId: "Solid-Rock" }) as PokemonReal
         const actual = calculateDamage("Wave-Crash", main, target, "Rain")
         const expected = [
             444, 450, 456, 462, 468, 474, 480, 480, 486, 492, 498, 504, 510,
@@ -302,7 +282,7 @@ describe("calculateDamage", () => {
 describe("getSameTypeAttackBonus", () => {
     it("タイプ一致が正しく取得できること", () => {
         const move = getMoves("Lumina-Crash") as Move
-        const psychicPokemon = espathra()
+        const psychicPokemon = myEspathra()
         const normalPokemon = {
             ...psychicPokemon,
             types: ["Normal"],
@@ -325,7 +305,7 @@ describe("getSameTypeAttackBonus", () => {
 
     it("複合タイプでいずれかが一致すればタイプ一致", () => {
         const move = getMoves("Lumina-Crash") as Move
-        const base = espathra()
+        const base = myEspathra()
         const dualType = {
             ...base,
             types: ["Normal", "Psychic"],
