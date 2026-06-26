@@ -1,6 +1,7 @@
 import abilitiesJson from "@/data/abilities.json"
 import type { Move } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
+import { getTypeEffectiveness } from "@/domain/type"
 
 export type AbilityId = string
 
@@ -35,6 +36,14 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     Adaptability: {
         attacker: {
             stabValue: () => 2.0,
+        },
+    },
+    "Solid-Rock": {
+        defender: {
+            damageModifier: ({ move, defender }) => {
+                const eff = getTypeEffectiveness(move.type, defender.types)
+                return eff > 1.0 ? 0.75 : 1.0
+            },
         },
     },
 }
