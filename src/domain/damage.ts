@@ -1,25 +1,18 @@
+import {
+    type AbilityContext,
+    type AbilityId,
+    getAttackerStabValue,
+} from "@/domain/ability"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
-import type { NatureId } from "@/domain/nature"
-import {
-    type PokemonId,
-    type PokemonReal,
-    pokemon,
-    type StatPoints,
-} from "@/domain/pokemon"
-import { getTypeEffectiveness, type TypeId } from "@/domain/type"
+import type { PokemonReal } from "@/domain/pokemon"
+import { getTypeEffectiveness } from "@/domain/type"
 import {
     getWeatherDefenseBoost,
     getWeatherStrengthen,
     getWeatherWeaken,
     type WeatherId,
 } from "@/domain/weather"
-
-interface Build {
-    pokemonId: PokemonId
-    sp: StatPoints
-    natureId: NatureId
-}
 
 export type Adjustment = number
 
@@ -45,35 +38,34 @@ const SAME_ATTACK_BONUS = 1.5
  */
 export const calculateDamage = (
     moveId: MoveId,
-    mainBuild: Build,
-    targetBuild: Build,
+    main: PokemonReal,
+    target: PokemonReal,
     weatherId?: WeatherId,
     _adjustment?: Adjustment,
 ) => {
     const move = getMoves(moveId)
     if (move === null) throw new Error(`Invalid moveId: ${moveId}`)
 
-    const main = pokemon(mainBuild.pokemonId, mainBuild.sp, mainBuild.natureId)
-    if (main === null)
-        throw new Error(`Invalid mainBuild: ${JSON.stringify(mainBuild)}`)
-
-    const target = pokemon(
-        targetBuild.pokemonId,
-        targetBuild.sp,
-        targetBuild.natureId,
-    )
-    if (target === null)
-        throw new Error(`Invalid targetBuild: ${JSON.stringify(targetBuild)}`)
-
     // 補正関連
+    // 天気補正
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
         : 1.0
     const weatherStrengthen = weatherId
         ? getWeatherStrengthen(weatherId, move.type)
         : 1.0
-    const sameTypeAttackBonus = getSameTypeAttackBonus(main.types, move)
+    // タイプ相性補正
     const typeEffectiveness = getTypeEffectiveness(move.type, target.types)
+    // タイプ一致補正（てきおうりょく考慮）
+    const abilityCtx: AbilityContext = {
+        move,
+        attacker: main,
+        defender: target,
+    }
+    const sameTypeAttackBonus = getSameTypeAttackBonus(
+        abilityCtx,
+        main.abilityId,
+    )
 
     // 計算開始
     const ad = calculateAD(move, main, target)
@@ -108,6 +100,14 @@ export const calculateAD = (
     throw new Error("Invalid move category")
 }
 
-export const getSameTypeAttackBonus = (typeIds: TypeId[], move: Move) => {
-    return typeIds.includes(move.type) ? SAME_ATTACK_BONUS : 1.0
+export const getSameTypeAttackBonus = (
+    ctx: AbilityContext,
+    abilityId?: AbilityId,
+) => {
+    if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0
+    if (abilityId !== undefined) {
+        const override = getAttackerStabValue(abilityId, ctx)
+        if (override !== undefined) return override
+    }
+    return SAME_ATTACK_BONUS
 }

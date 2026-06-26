@@ -22,18 +22,12 @@ describe("calculateABCDS", () => {
 describe("pokemon", () => {
     it("クエスパトラの実数値が計算できること", () => {
         expect(
-            pokemon(
-                "Espathra",
-                {
-                    h: 32,
-                    a: 0,
-                    b: 28,
-                    c: 0,
-                    d: 0,
-                    s: 6,
-                },
-                "Timid",
-            ),
+            pokemon({
+                pokemonId: "Espathra",
+                sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+                natureId: "Timid",
+                abilityId: "Speed-Boost",
+            }),
         ).toStrictEqual({
             types: ["Psychic"],
             realStats: {
@@ -44,6 +38,7 @@ describe("pokemon", () => {
                 d: 80,
                 s: 144,
             },
+            abilityId: "Speed-Boost",
         })
     })
 })
