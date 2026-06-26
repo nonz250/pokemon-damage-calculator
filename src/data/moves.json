@@ -18,5 +18,10 @@
     "type": "Normal",
     "category": "physical",
     "power": 150
+  },
+  "Fake-Out": {
+    "type": "Normal",
+    "category": "physical",
+    "power": 40
   }
 }

@@ -4,6 +4,8 @@ import {
     getAttackerDamageModifier,
     getAttackerStabValue,
     getDefenderDamageModifier,
+    getParentalBondSecondHitModifier,
+    isParentalBond,
 } from "@/domain/ability"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
@@ -49,7 +51,7 @@ interface CalculateDamageInput {
  *     5. × おやこあい補正(2発目) 1024/4096 -> 五捨五超入
  *     6. × 天気弱化 2048/4096 -> 五捨五超入
  *     7. × 天気強化 6144/4096 -> 五捨五超入
- *     8. × きょけんとつげき 8192/4096 -> 五捨五超入
+ *     8. × きょけんとつげき 8192/4096 -> 五捨五超入 // セグレイブはポケモンチャンピオンズに未内定
  *     9. × 急所補正 6144/4096 -> 五捨五超入
  *    10. × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
  *    11. × タイプ一致(STAB) 6144/4096 -> 五捨五超入
@@ -109,21 +111,34 @@ export const calculateDamage = ({
         ? getWeatherDefenseBoost(weatherId, target.types, move.category, ad.d)
         : ad.d
 
-    const part1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-    const part2 = Math.floor((part1 * move.power * a) / d)
-    const part3 = Math.floor(part2 / 50 + 2)
-    const part4 = Math.floor(part3 * weatherWeaken)
-    const part5 = Math.floor(part4 * weatherStrengthen)
-    const part6 = Math.floor(part5 * criticalModifier)
+    const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
+    const step2 = Math.floor((step1 * move.power * a) / d)
+    const step3 = Math.floor(step2 / 50 + 2)
 
-    return Array.from({ length: 16 }, (_, i) => {
-        const random = (i + 85) / 100
-        const part7 = Math.floor(part6 * random)
-        const part8 = Math.floor(part7 * sameTypeAttackBonus)
-        const part9 = Math.floor(part8 * typeEffectiveness)
-        const part10 = Math.floor(part9 * burnModifier)
-        return Math.floor(part10 * damageModifier)
-    })
+    const computeHit = (parentalBondModifier: number) => {
+        const step5 = Math.floor(step3 * parentalBondModifier)
+        const step6 = Math.floor(step5 * weatherWeaken)
+        const step7 = Math.floor(step6 * weatherStrengthen)
+        // きょけんとつげきはポケモンチャンピオンズで未解禁
+        const step9 = Math.floor(step7 * criticalModifier)
+        return Array.from({ length: 16 }, (_, i) => {
+            const random = (i + 85) / 100
+            const step10 = Math.floor(step9 * random)
+            const step11 = Math.floor(step10 * sameTypeAttackBonus)
+            const step12 = Math.floor(step11 * typeEffectiveness)
+            const step13 = Math.floor(step12 * burnModifier)
+            return Math.floor(step13 * damageModifier)
+        })
+    }
+
+    const hit1 = computeHit(1.0)
+
+    // おやこあいの2発目がない場合は1発目のダメージを返す
+    if (!isParentalBond(main.abilityId)) return hit1
+
+    // おやこあいの2発目がある場合は2発目のダメージを計算して合計する
+    const hit2 = computeHit(getParentalBondSecondHitModifier(main.abilityId))
+    return hit1.map((h1, i) => h1 + (hit2[i] ?? 0))
 }
 
 export const calculateAD = (

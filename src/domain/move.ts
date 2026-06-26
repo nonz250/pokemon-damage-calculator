@@ -1,5 +1,6 @@
 import movesJson from "@/data/moves.json"
 import type { TypeId } from "@/domain/type"
+
 export type MoveId = string
 export type Power = number
 
@@ -13,6 +14,5 @@ export type Moves = Record<string, Move>
 
 export const getMoves = (id: MoveId) => {
     const moves: Moves = movesJson
-    const move = moves[id]
-    return move
+    return moves[id]
 }

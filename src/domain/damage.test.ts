@@ -23,7 +23,7 @@ const hdHippowdon = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
         natureId: "Impish",
         abilityId: options?.abilityId ?? "Sand-Stream",
-    })
+    }) as PokemonReal
 
 const hdCorviknight = (options?: buildOptions) =>
     pokemon({
@@ -31,7 +31,7 @@ const hdCorviknight = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
         natureId: "Impish",
         abilityId: options?.abilityId ?? "Pressure",
-    })
+    }) as PokemonReal
 
 const hdXatu = (options?: buildOptions) =>
     pokemon({
@@ -39,7 +39,7 @@ const hdXatu = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
         natureId: "Impish",
         abilityId: options?.abilityId ?? "Synchronize",
-    })
+    }) as PokemonReal
 
 const asScizor = (options?: buildOptions) =>
     pokemon({
@@ -47,7 +47,7 @@ const asScizor = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Technician",
-    })
+    }) as PokemonReal
 
 const asMetagross = (options?: buildOptions) =>
     pokemon({
@@ -55,7 +55,7 @@ const asMetagross = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Clear-Body",
-    })
+    }) as PokemonReal
 
 const myTyranitar = (options?: buildOptions) =>
     pokemon({
@@ -63,7 +63,7 @@ const myTyranitar = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 27, b: 0, c: 0, d: 0, s: 7 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Sand-Stream",
-    })
+    }) as PokemonReal
 
 const adRhyperior = (options?: buildOptions) =>
     pokemon({
@@ -71,7 +71,7 @@ const adRhyperior = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Lightning-Rod",
-    })
+    }) as PokemonReal
 
 const asBasculegion = (options?: buildOptions) =>
     pokemon({
@@ -79,7 +79,15 @@ const asBasculegion = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Jolly",
         abilityId: options?.abilityId ?? "Swift-Swim",
-    })
+    }) as PokemonReal
+
+const asMegaKangaskhan = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Mega-Kangaskhan",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Jolly",
+        abilityId: options?.abilityId ?? "Parental-Bond",
+    }) as PokemonReal
 
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
@@ -137,7 +145,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがカバルドンにたいしてルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
-        const target = hdHippowdon() as PokemonReal
+        const target = hdHippowdon()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -153,7 +161,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがアーマーガアにたいしてルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
-        const target = hdCorviknight() as PokemonReal
+        const target = hdCorviknight()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -169,7 +177,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがネイティオにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
-        const target = hdXatu() as PokemonReal
+        const target = hdXatu()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -185,7 +193,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがハッサムにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
-        const target = asScizor() as PokemonReal
+        const target = asScizor()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -201,7 +209,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがメタグロスにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
-        const target = asMetagross() as PokemonReal
+        const target = asMetagross()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -217,7 +225,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがバンギラスにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
-        const target = myTyranitar() as PokemonReal
+        const target = myTyranitar()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -231,7 +239,7 @@ describe("calculateDamage", () => {
 
     it("クエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
-        const target = adRhyperior() as PokemonReal
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -247,7 +255,7 @@ describe("calculateDamage", () => {
 
     it("すなあらし下でクエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
         const main = myEspathra()
-        const target = adRhyperior() as PokemonReal
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             main,
@@ -263,8 +271,8 @@ describe("calculateDamage", () => {
     })
 
     it("やけどイダイトウがドサイドンにたいしてウェーブタックルは半減すること", () => {
-        const main = asBasculegion() as PokemonReal
-        const target = adRhyperior() as PokemonReal
+        const main = asBasculegion()
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             main,
@@ -298,8 +306,8 @@ describe("calculateDamage", () => {
     })
 
     it("イダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion() as PokemonReal
-        const target = adRhyperior() as PokemonReal
+        const main = asBasculegion()
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             main,
@@ -315,8 +323,8 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion() as PokemonReal
-        const target = adRhyperior() as PokemonReal
+        const main = asBasculegion()
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             main,
@@ -333,8 +341,8 @@ describe("calculateDamage", () => {
     })
 
     it("てきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
-        const target = adRhyperior() as PokemonReal
+        const main = asBasculegion({ abilityId: "Adaptability" })
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             main,
@@ -350,8 +358,8 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でてきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
-        const target = adRhyperior() as PokemonReal
+        const main = asBasculegion({ abilityId: "Adaptability" })
+        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             main,
@@ -368,8 +376,8 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でてきおうりょくイダイトウがハードロックドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion({ abilityId: "Adaptability" }) as PokemonReal
-        const target = adRhyperior({ abilityId: "Solid-Rock" }) as PokemonReal
+        const main = asBasculegion({ abilityId: "Adaptability" })
+        const target = adRhyperior({ abilityId: "Solid-Rock" })
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             main,
@@ -384,6 +392,22 @@ describe("calculateDamage", () => {
             expect(actual[i]).toBe(expected)
         })
     })
+
+    it("おやこあいメガガルーラがドサイドンにたいしてねこだましは2発合算されること", () => {
+        const main = asMegaKangaskhan()
+        const target = adRhyperior()
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main,
+            target,
+        })
+        const expected = [
+            16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18, 19,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
 })
 
 describe("getSameTypeAttackBonus", () => {
@@ -393,7 +417,7 @@ describe("getSameTypeAttackBonus", () => {
         const normalPokemon = {
             ...psychicPokemon,
             types: ["Normal"],
-        } as PokemonReal
+        }
         expect(
             getSameTypeAttackBonus({
                 move,
@@ -416,7 +440,7 @@ describe("getSameTypeAttackBonus", () => {
         const dualType = {
             ...base,
             types: ["Normal", "Psychic"],
-        } as PokemonReal
+        }
         expect(
             getSameTypeAttackBonus({
                 move,
@@ -428,24 +452,14 @@ describe("getSameTypeAttackBonus", () => {
 
     it("てきおうりょくならタイプ一致は2.0倍", () => {
         const move = getMoves("Wave-Crash") as Move
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Adaptability",
-        }) as PokemonReal
+        const main = asBasculegion()
         const ctx = { move, attacker: main, defender: main }
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(2.0)
     })
 
     it("てきおうりょくでもタイプ一致しない技は1.0倍", () => {
         const move = getMoves("Giga-Impact") as Move
-        const main = pokemon({
-            pokemonId: "Basculegion",
-            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-            natureId: "Jolly",
-            abilityId: "Adaptability",
-        }) as PokemonReal
+        const main = asBasculegion()
         const ctx = { move, attacker: main, defender: main }
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(1.0)
     })
