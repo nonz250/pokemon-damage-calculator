@@ -1,7 +1,9 @@
 import {
     type AbilityContext,
     type AbilityId,
+    getAttackerDamageModifier,
     getAttackerStabValue,
+    getDefenderDamageModifier,
 } from "@/domain/ability"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
@@ -66,6 +68,10 @@ export const calculateDamage = (
         abilityCtx,
         main.abilityId,
     )
+    // ダメージ補正値（とくせい等）
+    const damageModifier =
+        getAttackerDamageModifier(main.abilityId, abilityCtx) *
+        getDefenderDamageModifier(target.abilityId, abilityCtx)
 
     // 計算開始
     const ad = calculateAD(move, main, target)
@@ -84,7 +90,8 @@ export const calculateDamage = (
         const random = (i + 85) / 100
         const part6 = Math.floor(part5 * random)
         const part7 = Math.floor(part6 * sameTypeAttackBonus)
-        return Math.floor(part7 * typeEffectiveness)
+        const part8 = Math.floor(part7 * typeEffectiveness)
+        return Math.floor(part8 * damageModifier)
     })
 }
 

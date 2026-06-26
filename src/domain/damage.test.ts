@@ -274,6 +274,29 @@ describe("calculateDamage", () => {
             expect(actual[i]).toBe(expected)
         })
     })
+
+    it("あめ下でてきおうりょくイダイトウがハードロックドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
+        const main = pokemon({
+            pokemonId: "Basculegion",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+            abilityId: "Adaptability",
+        }) as PokemonReal
+        const target = pokemon({
+            pokemonId: "Rhyperior",
+            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
+            natureId: "Adamant",
+            abilityId: "Solid-Rock",
+        }) as PokemonReal
+        const actual = calculateDamage("Wave-Crash", main, target, "Rain")
+        const expected = [
+            444, 450, 456, 462, 468, 474, 480, 480, 486, 492, 498, 504, 510,
+            516, 522, 528,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
 })
 
 describe("getSameTypeAttackBonus", () => {
