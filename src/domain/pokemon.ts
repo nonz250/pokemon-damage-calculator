@@ -26,7 +26,7 @@ type S = number
 export type StatKey = "h" | "a" | "b" | "c" | "d" | "s"
 export type Stat = H | A | B | C | D | S
 
-interface StatsValues {
+export interface StatsValues {
     h: H // HP
     a: A // Attack
     b: B // Defence
