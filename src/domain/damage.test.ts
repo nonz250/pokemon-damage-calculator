@@ -228,6 +228,52 @@ describe("calculateDamage", () => {
             expect(actual[i]).toBe(expected)
         })
     })
+
+    it("てきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
+        const main = pokemon({
+            pokemonId: "Basculegion",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+            abilityId: "Adaptability",
+        }) as PokemonReal
+        const target = pokemon({
+            pokemonId: "Rhyperior",
+            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
+            natureId: "Adamant",
+            abilityId: "Lightning-Rod",
+        }) as PokemonReal
+        const actual = calculateDamage("Wave-Crash", main, target)
+        const expected = [
+            400, 400, 408, 408, 416, 424, 424, 432, 432, 440, 448, 448, 456,
+            456, 464, 472,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("あめ下でてきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
+        const main = pokemon({
+            pokemonId: "Basculegion",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+            abilityId: "Adaptability",
+        }) as PokemonReal
+        const target = pokemon({
+            pokemonId: "Rhyperior",
+            sp: { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
+            natureId: "Adamant",
+            abilityId: "Lightning-Rod",
+        }) as PokemonReal
+        const actual = calculateDamage("Wave-Crash", main, target, "Rain")
+        const expected = [
+            592, 600, 608, 616, 624, 632, 640, 640, 648, 656, 664, 672, 680,
+            688, 696, 704,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
 })
 
 describe("getSameTypeAttackBonus", () => {
