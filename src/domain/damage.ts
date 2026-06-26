@@ -58,7 +58,7 @@ interface CalculateDamageInput {
  *    12. × タイプ相性 -> 切り捨て
  *    13. × やけど補正 2048/4096 -> 五捨五超入
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
- *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入
+ *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入 // ポケモンチャンピオンズには未実装
  * @see https://champions.pokewiki.net/%E3%83%80%E3%83%A1%E3%83%BC%E3%82%B8%E8%A8%88%E7%AE%97%E5%BC%8F
  */
 export const calculateDamage = ({
