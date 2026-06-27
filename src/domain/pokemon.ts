@@ -1,5 +1,6 @@
 import pokemonsJson from "@/data/pokemons.json"
 import type { AbilityId } from "@/domain/ability"
+import type { ItemId } from "@/domain/item"
 import {
     getNatureModifiers,
     type NatureId,
@@ -14,6 +15,7 @@ export interface Build {
     sp: StatPoints
     natureId: NatureId
     abilityId: AbilityId
+    itemId?: ItemId
 }
 
 type H = number
@@ -56,6 +58,7 @@ type BasePokemons = Record<string, PokemonBase>
 export interface PokemonReal extends Pokemon {
     realStats: RealStats
     abilityId: AbilityId
+    itemId?: ItemId
 }
 
 /**
@@ -79,6 +82,7 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
             s: calculateRealABCDS(pokemon.baseStats.s, build.sp.s, natures.s),
         },
         abilityId: build.abilityId,
+        ...(build.itemId !== undefined && { itemId: build.itemId }),
     }
 }
 
