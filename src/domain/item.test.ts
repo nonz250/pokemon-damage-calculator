@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest"
-import { getAttackerItemDamageModifier, getItem } from "@/domain/item"
+import {
+    getAttackerItemAttackModifier,
+    getAttackerItemDamageModifier,
+    getAttackerItemPowerModifier,
+    getItem,
+} from "@/domain/item"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 
 const move = getMoves("Lumina-Crash") as Move
+const physicalMove = getMoves("Psycho-Cut") as Move
 const waterMove = getMoves("Wave-Crash") as Move
+
+const pikachu = pokemon({
+    pokemonId: "Pikachu",
+    sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 32 },
+    natureId: "Jolly",
+    abilityId: "Speed-Boost",
+}) as PokemonReal
 
 const main = pokemon({
     pokemonId: "Espathra",
@@ -71,6 +84,50 @@ describe("getAttackerItemDamageModifier", () => {
     it("itemIdがundefinedのときは1.0倍", () => {
         expect(
             getAttackerItemDamageModifier(undefined, {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerItemAttackModifier", () => {
+    it("でんきだまはピカチュウのとき2.0倍", () => {
+        expect(
+            getAttackerItemAttackModifier("Light-Ball", {
+                move,
+                attacker: pikachu,
+                defender: targetEspathra,
+            }),
+        ).toBe(2.0)
+    })
+
+    it("でんきだまはピカチュウ以外のとき1.0倍", () => {
+        expect(
+            getAttackerItemAttackModifier("Light-Ball", {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerItemPowerModifier", () => {
+    it("ちからのハチマキは物理技で1.1倍", () => {
+        expect(
+            getAttackerItemPowerModifier("Muscle-Band", {
+                move: physicalMove,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(1.1)
+    })
+
+    it("ちからのハチマキは特殊技で1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier("Muscle-Band", {
                 move,
                 attacker: main,
                 defender: targetEspathra,
