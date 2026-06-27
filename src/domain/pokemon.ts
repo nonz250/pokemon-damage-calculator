@@ -56,6 +56,7 @@ interface PokemonBase extends Pokemon {
 type BasePokemons = Record<string, PokemonBase>
 
 export interface PokemonReal extends Pokemon {
+    pokemonId: PokemonId
     realStats: RealStats
     abilityId: AbilityId
     itemId?: ItemId
@@ -72,6 +73,7 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
     const natures = getNatureModifiers(build.natureId)
     if (natures === undefined) return undefined
     return {
+        pokemonId: build.pokemonId,
         types: pokemon.types,
         realStats: {
             h: calculateRealHP(pokemon.baseStats.h, build.sp.h),

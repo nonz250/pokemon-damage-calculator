@@ -29,6 +29,7 @@ describe("pokemon", () => {
                 abilityId: "Speed-Boost",
             }),
         ).toStrictEqual({
+            pokemonId: "Espathra",
             types: ["Psychic"],
             realStats: {
                 h: 202,
