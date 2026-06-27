@@ -1,13 +1,21 @@
 import {
     type AbilityContext,
     type AbilityId,
+    getAttackerAttackModifier,
     getAttackerDamageModifier,
     getAttackerStabValue,
     getDefenderDamageModifier,
+    getDefenderDefenseModifier,
     getParentalBondSecondHitModifier,
     isParentalBond,
 } from "@/domain/ability"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
+import {
+    getAttackerItemAttackModifier,
+    getAttackerItemDamageModifier,
+    getDefenderItemDamageModifier,
+    getDefenderItemDefenseModifier,
+} from "@/domain/item"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { getTypeEffectiveness } from "@/domain/type"
@@ -31,6 +39,12 @@ export type StatusCondition =
 const SAME_ATTACK_BONUS = 1.5
 const CRITICAL_MODIFIER = 1.5
 const BURN_MODIFIER = 0.5
+
+// 五捨五超入: 小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨て
+const roundHalfDown = (x: number) => {
+    const floor = Math.floor(x)
+    return x - floor > 0.5 ? floor + 1 : floor
+}
 
 interface CalculateDamageInput {
     moveId: MoveId
@@ -98,35 +112,46 @@ export const calculateDamage = ({
         abilityCtx,
         main.abilityId,
     )
-    // ダメージ補正値（とくせい等）
+    // ダメージ補正値（とくせい・もちもの）
     const damageModifier =
         getAttackerDamageModifier(main.abilityId, abilityCtx) *
-        getDefenderDamageModifier(target.abilityId, abilityCtx)
+        getDefenderDamageModifier(target.abilityId, abilityCtx) *
+        getAttackerItemDamageModifier(main.itemId, abilityCtx) *
+        getDefenderItemDamageModifier(target.itemId, abilityCtx)
 
     // 計算開始
     const ad = calculateAD(move, main, target)
-    const a = ad.a
-    const d = weatherId
+    // 攻撃補正（とくせい・もちもの）
+    const attackModifier =
+        getAttackerAttackModifier(main.abilityId, abilityCtx) *
+        getAttackerItemAttackModifier(main.itemId, abilityCtx)
+    const a = Math.floor(ad.a * attackModifier)
+    // 防御補正（天候・とくせい・もちもの）
+    const baseDefense = weatherId
         ? getWeatherDefenseBoost(weatherId, target.types, move.category, ad.d)
         : ad.d
+    const defenseModifier =
+        getDefenderDefenseModifier(target.abilityId, abilityCtx) *
+        getDefenderItemDefenseModifier(target.itemId, abilityCtx)
+    const d = Math.floor(baseDefense * defenseModifier)
 
     const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
     const step2 = Math.floor((step1 * move.power * a) / d)
     const step3 = Math.floor(step2 / 50 + 2)
 
     const computeHit = (parentalBondModifier: number) => {
-        const step5 = Math.floor(step3 * parentalBondModifier)
-        const step6 = Math.floor(step5 * weatherWeaken)
-        const step7 = Math.floor(step6 * weatherStrengthen)
+        const step5 = roundHalfDown(step3 * parentalBondModifier)
+        const step6 = roundHalfDown(step5 * weatherWeaken)
+        const step7 = roundHalfDown(step6 * weatherStrengthen)
         // きょけんとつげきはポケモンチャンピオンズで未解禁
-        const step9 = Math.floor(step7 * criticalModifier)
+        const step9 = roundHalfDown(step7 * criticalModifier)
         return Array.from({ length: 16 }, (_, i) => {
             const random = (i + 85) / 100
             const step10 = Math.floor(step9 * random)
-            const step11 = Math.floor(step10 * sameTypeAttackBonus)
+            const step11 = roundHalfDown(step10 * sameTypeAttackBonus)
             const step12 = Math.floor(step11 * typeEffectiveness)
-            const step13 = Math.floor(step12 * burnModifier)
-            return Math.floor(step13 * damageModifier)
+            const step13 = roundHalfDown(step12 * burnModifier)
+            return roundHalfDown(step13 * damageModifier)
         })
     }
 

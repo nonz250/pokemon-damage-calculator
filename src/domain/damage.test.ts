@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
+import type { ItemId } from "@/domain/item"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
 import { calculateAD, calculateDamage, getSameTypeAttackBonus } from "./damage"
@@ -7,6 +8,7 @@ import { calculateAD, calculateDamage, getSameTypeAttackBonus } from "./damage"
 interface buildOptions {
     sp?: StatsValues
     abilityId?: AbilityId
+    itemId?: ItemId
 }
 
 const myEspathra = (options?: buildOptions) =>
@@ -15,6 +17,7 @@ const myEspathra = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
         natureId: "Timid",
         abilityId: options?.abilityId ?? "Speed-Boost",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const hdHippowdon = (options?: buildOptions) =>
@@ -23,6 +26,7 @@ const hdHippowdon = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
         natureId: "Impish",
         abilityId: options?.abilityId ?? "Sand-Stream",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const hdCorviknight = (options?: buildOptions) =>
@@ -31,6 +35,7 @@ const hdCorviknight = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
         natureId: "Impish",
         abilityId: options?.abilityId ?? "Pressure",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const hdXatu = (options?: buildOptions) =>
@@ -39,6 +44,7 @@ const hdXatu = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
         natureId: "Impish",
         abilityId: options?.abilityId ?? "Synchronize",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const asScizor = (options?: buildOptions) =>
@@ -47,6 +53,7 @@ const asScizor = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Technician",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const asMetagross = (options?: buildOptions) =>
@@ -55,6 +62,7 @@ const asMetagross = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Clear-Body",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const myTyranitar = (options?: buildOptions) =>
@@ -63,6 +71,7 @@ const myTyranitar = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 32, a: 27, b: 0, c: 0, d: 0, s: 7 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Sand-Stream",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const adRhyperior = (options?: buildOptions) =>
@@ -71,6 +80,7 @@ const adRhyperior = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 1, a: 32, b: 1, c: 0, d: 32, s: 0 },
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Lightning-Rod",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const asBasculegion = (options?: buildOptions) =>
@@ -79,6 +89,7 @@ const asBasculegion = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Jolly",
         abilityId: options?.abilityId ?? "Swift-Swim",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 const asMegaKangaskhan = (options?: buildOptions) =>
@@ -87,6 +98,7 @@ const asMegaKangaskhan = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Jolly",
         abilityId: options?.abilityId ?? "Parental-Bond",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
 describe("calculateAD", () => {
@@ -112,6 +124,22 @@ describe("calculateAD", () => {
 describe("calculateDamage", () => {
     it("クエスパトラがクエスパトラにたいしてのルミナコリジョンの威力が計算できること", () => {
         const main = myEspathra()
+        const target = myEspathra()
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("たつじんのおびクエスパトラがクエスパトラ(抜群でない)にたいしてルミナコリジョンは1.0倍のまま", () => {
+        const main = myEspathra({ itemId: "Expert-Belt" })
         const target = myEspathra()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
@@ -403,6 +431,40 @@ describe("calculateDamage", () => {
         })
         const expected = [
             16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18, 19,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("いのちのたまイダイトウがドサイドンにたいしてウェーブタックルは1.3倍されること", () => {
+        const main = asBasculegion({ itemId: "Life-Orb" })
+        const target = adRhyperior()
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+        })
+        const expected = [
+            390, 390, 395, 395, 406, 411, 411, 421, 421, 426, 437, 437, 442,
+            442, 452, 458,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("たつじんのおびイダイトウがドサイドン(抜群)にたいしてウェーブタックルは1.2倍されること", () => {
+        const main = asBasculegion({ itemId: "Expert-Belt" })
+        const target = adRhyperior()
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+        })
+        const expected = [
+            360, 360, 365, 365, 374, 379, 379, 389, 389, 394, 403, 403, 408,
+            408, 418, 422,
         ]
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
