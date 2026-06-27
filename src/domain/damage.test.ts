@@ -123,12 +123,10 @@ describe("calculateAD", () => {
 
 describe("calculateDamage", () => {
     it("クエスパトラがクエスパトラにたいしてのルミナコリジョンの威力が計算できること", () => {
-        const main = myEspathra()
-        const target = myEspathra()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: myEspathra(),
         })
         const expected = [
             34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
@@ -139,12 +137,10 @@ describe("calculateDamage", () => {
     })
 
     it("たつじんのおびクエスパトラがクエスパトラ(抜群でない)にたいしてルミナコリジョンは1.0倍のまま", () => {
-        const main = myEspathra({ itemId: "Expert-Belt" })
-        const target = myEspathra()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra({ itemId: "Expert-Belt" }),
+            target: myEspathra(),
         })
         const expected = [
             34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
@@ -155,12 +151,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがクエスパトラにたいしてのルミナコリジョンのきゅうしょが計算できること", () => {
-        const main = myEspathra()
-        const target = myEspathra()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: myEspathra(),
             isCritical: true,
         })
         const expected = [
@@ -172,12 +166,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがカバルドンにたいしてルミナコリジョンの威力が計算できること", () => {
-        const main = myEspathra()
-        const target = hdHippowdon()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: hdHippowdon(),
         })
         const expected = [
             45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
@@ -188,12 +180,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがアーマーガアにたいしてルミナコリジョンの威力が計算できること", () => {
-        const main = myEspathra()
-        const target = hdCorviknight()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: hdCorviknight(),
         })
         const expected = [
             21, 21, 21, 21, 21, 21, 22, 22, 22, 23, 23, 23, 24, 24, 24, 24,
@@ -204,12 +194,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがネイティオにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = myEspathra()
-        const target = hdXatu()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: hdXatu(),
         })
         const expected = [
             22, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27,
@@ -220,12 +208,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがハッサムにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = myEspathra()
-        const target = asScizor()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: asScizor(),
         })
         const expected = [
             27, 27, 28, 28, 29, 29, 30, 30, 30, 30, 30, 31, 31, 32, 32, 33,
@@ -236,12 +222,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがメタグロスにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = myEspathra()
-        const target = asMetagross()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: asMetagross(),
         })
         const expected = [
             12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 15,
@@ -252,12 +236,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがバンギラスにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = myEspathra()
-        const target = myTyranitar()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: myTyranitar(),
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expected.forEach((expected: number, i: number) => {
@@ -266,12 +248,10 @@ describe("calculateDamage", () => {
     })
 
     it("クエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = myEspathra()
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: adRhyperior(),
         })
         const expected = [
             51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60, 60, 61,
@@ -282,12 +262,10 @@ describe("calculateDamage", () => {
     })
 
     it("すなあらし下でクエスパトラがドサイドンにたいしてルミナコリジョンの威力計算ができること", () => {
-        const main = myEspathra()
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: adRhyperior(),
             weatherId: "Sandstorm",
         })
         const expected = [
@@ -299,12 +277,10 @@ describe("calculateDamage", () => {
     })
 
     it("やけどイダイトウがドサイドンにたいしてウェーブタックルは半減すること", () => {
-        const main = asBasculegion()
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion(),
+            target: adRhyperior(),
             mainStatus: "burn",
         })
         const expected = [
@@ -317,12 +293,10 @@ describe("calculateDamage", () => {
     })
 
     it("やけどクエスパトラがクエスパトラにたいしてルミナコリジョン(特殊)は半減しないこと", () => {
-        const main = myEspathra()
-        const target = myEspathra()
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main,
-            target,
+            main: myEspathra(),
+            target: myEspathra(),
             mainStatus: "burn",
         })
         const expected = [
@@ -334,12 +308,10 @@ describe("calculateDamage", () => {
     })
 
     it("イダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion()
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion(),
+            target: adRhyperior(),
         })
         const expected = [
             300, 300, 304, 304, 312, 316, 316, 324, 324, 328, 336, 336, 340,
@@ -351,12 +323,10 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion()
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion(),
+            target: adRhyperior(),
             weatherId: "Rain",
         })
         const expected = [
@@ -369,12 +339,10 @@ describe("calculateDamage", () => {
     })
 
     it("てきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion({ abilityId: "Adaptability" })
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion({ abilityId: "Adaptability" }),
+            target: adRhyperior(),
         })
         const expected = [
             400, 400, 408, 408, 416, 424, 424, 432, 432, 440, 448, 448, 456,
@@ -386,12 +354,10 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でてきおうりょくイダイトウがドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion({ abilityId: "Adaptability" })
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion({ abilityId: "Adaptability" }),
+            target: adRhyperior(),
             weatherId: "Rain",
         })
         const expected = [
@@ -404,12 +370,10 @@ describe("calculateDamage", () => {
     })
 
     it("あめ下でてきおうりょくイダイトウがハードロックドサイドンにたいしてウェーブタックルの威力計算ができること", () => {
-        const main = asBasculegion({ abilityId: "Adaptability" })
-        const target = adRhyperior({ abilityId: "Solid-Rock" })
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion({ abilityId: "Adaptability" }),
+            target: adRhyperior({ abilityId: "Solid-Rock" }),
             weatherId: "Rain",
         })
         const expected = [
@@ -422,12 +386,10 @@ describe("calculateDamage", () => {
     })
 
     it("おやこあいメガガルーラがドサイドンにたいしてねこだましは2発合算されること", () => {
-        const main = asMegaKangaskhan()
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Fake-Out",
-            main,
-            target,
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
         })
         const expected = [
             16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18, 19,
@@ -438,12 +400,10 @@ describe("calculateDamage", () => {
     })
 
     it("いのちのたまイダイトウがドサイドンにたいしてウェーブタックルは1.3倍されること", () => {
-        const main = asBasculegion({ itemId: "Life-Orb" })
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion({ itemId: "Life-Orb" }),
+            target: adRhyperior(),
         })
         const expected = [
             390, 390, 395, 395, 406, 411, 411, 421, 421, 426, 437, 437, 442,
@@ -455,12 +415,10 @@ describe("calculateDamage", () => {
     })
 
     it("たつじんのおびイダイトウがドサイドン(抜群)にたいしてウェーブタックルは1.2倍されること", () => {
-        const main = asBasculegion({ itemId: "Expert-Belt" })
-        const target = adRhyperior()
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main,
-            target,
+            main: asBasculegion({ itemId: "Expert-Belt" }),
+            target: adRhyperior(),
         })
         const expected = [
             360, 360, 365, 365, 374, 379, 379, 389, 389, 394, 403, 403, 408,
