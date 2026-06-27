@@ -3,6 +3,7 @@ import {
     type AbilityId,
     getAttackerAttackModifier,
     getAttackerDamageModifier,
+    getAttackerPowerModifier,
     getAttackerStabValue,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -13,6 +14,7 @@ import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import {
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
+    getAttackerItemPowerModifier,
     getDefenderItemDamageModifier,
     getDefenderItemDefenseModifier,
 } from "@/domain/item"
@@ -121,6 +123,11 @@ export const calculateDamage = ({
 
     // 計算開始
     const ad = calculateAD(move, main, target)
+    // 威力補正（とくせい・もちもの）
+    const powerModifier =
+        getAttackerPowerModifier(main.abilityId, abilityCtx) *
+        getAttackerItemPowerModifier(main.itemId, abilityCtx)
+    const finalPower = Math.floor(move.power * powerModifier)
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
         getAttackerAttackModifier(main.abilityId, abilityCtx) *
@@ -136,7 +143,7 @@ export const calculateDamage = ({
     const d = Math.floor(baseDefense * defenseModifier)
 
     const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-    const step2 = Math.floor((step1 * move.power * a) / d)
+    const step2 = Math.floor((step1 * finalPower * a) / d)
     const step3 = Math.floor(step2 / 50 + 2)
 
     const computeHit = (parentalBondModifier: number) => {

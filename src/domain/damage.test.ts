@@ -101,6 +101,15 @@ const asMegaKangaskhan = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const csPikachu = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Pikachu",
+        sp: options?.sp ?? { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+        natureId: "Timid",
+        abilityId: options?.abilityId ?? "Speed-Boost",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
         const move = getMoves("Psycho-Cut") as Move
@@ -423,6 +432,40 @@ describe("calculateDamage", () => {
         const expected = [
             360, 360, 365, 365, 374, 379, 379, 389, 389, 394, 403, 403, 408,
             408, 418, 422,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("ちからのハチマキイダイトウがドサイドンにたいしてウェーブタックルは威力1.1倍されること", () => {
+        const main = asBasculegion({ itemId: "Muscle-Band" })
+        const target = adRhyperior()
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main,
+            target,
+        })
+        const expected = [
+            328, 328, 336, 340, 340, 348, 352, 352, 360, 364, 364, 372, 376,
+            376, 384, 388,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("でんきだまピカチュウがアーマーガアにたいして10まんボルトはとくこう2倍されること", () => {
+        const main = csPikachu({ itemId: "Light-Ball" })
+        const target = hdCorviknight()
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            main,
+            target,
+        })
+        const expected = [
+            152, 152, 156, 156, 158, 162, 162, 164, 164, 168, 170, 170, 174,
+            174, 176, 180,
         ]
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
