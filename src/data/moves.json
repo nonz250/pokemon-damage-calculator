@@ -23,5 +23,10 @@
     "type": "Normal",
     "category": "physical",
     "power": 40
+  },
+  "Thunderbolt": {
+    "type": "Electric",
+    "category": "special",
+    "power": 90
   }
 }
