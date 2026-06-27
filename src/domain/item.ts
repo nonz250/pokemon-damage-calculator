@@ -26,6 +26,8 @@ interface ItemHooks {
 
 const EXPERT_BELT_MODIFIER = 1.2
 const LIFE_ORB_MODIFIER = 1.3
+const LIGHT_BALL_MODIFIER = 2.0
+const MUSCLE_BAND_MODIFIER = 1.1
 
 const itemHooks: Record<ItemId, ItemHooks> = {
     "Expert-Belt": {
@@ -39,6 +41,18 @@ const itemHooks: Record<ItemId, ItemHooks> = {
     "Life-Orb": {
         attacker: {
             damageModifier: () => LIFE_ORB_MODIFIER,
+        },
+    },
+    "Light-Ball": {
+        attacker: {
+            attackModifier: ({ attacker }) =>
+                attacker.pokemonId === "Pikachu" ? LIGHT_BALL_MODIFIER : 1.0,
+        },
+    },
+    "Muscle-Band": {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.category === "physical" ? MUSCLE_BAND_MODIFIER : 1.0,
         },
     },
 }
