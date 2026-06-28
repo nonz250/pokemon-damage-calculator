@@ -48,6 +48,21 @@ const roundHalfDown = (x: number) => {
     return x - floor > 0.5 ? floor + 1 : floor
 }
 
+// 能力ランク補正値
+// 正: (2+rank)/2、負: 2/(2+|rank|)
+export const rankMultiplier = (rank: number): number => {
+    if (rank >= 0) return (2 + rank) / 2
+    return 2 / (2 + Math.abs(rank))
+}
+
+export interface Ranks {
+    a?: number
+    b?: number
+    c?: number
+    d?: number
+    s?: number
+}
+
 interface CalculateDamageInput {
     moveId: MoveId
     main: PokemonReal
@@ -55,6 +70,8 @@ interface CalculateDamageInput {
     weatherId?: WeatherId
     isCritical?: boolean
     mainStatus?: StatusCondition
+    mainRanks?: Ranks
+    targetRanks?: Ranks
     adjustment?: Adjustment
 }
 
@@ -84,6 +101,8 @@ export const calculateDamage = ({
     weatherId,
     isCritical,
     mainStatus,
+    mainRanks,
+    targetRanks,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
@@ -124,24 +143,43 @@ export const calculateDamage = ({
 
     // 計算開始
     const ad = calculateAD(move, main, target)
+    // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
+    const attackRankRaw =
+        move.category === "physical" ? (mainRanks?.a ?? 0) : (mainRanks?.c ?? 0)
+    const attackRank = isCritical ? Math.max(attackRankRaw, 0) : attackRankRaw
+    const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
+    // 能力ランク補正: ぼうぎょ、とくぼう
+    const defenseRankRaw =
+        move.category === "physical"
+            ? (targetRanks?.b ?? 0)
+            : (targetRanks?.d ?? 0)
+    const defenseRank = isCritical
+        ? Math.min(defenseRankRaw, 0)
+        : defenseRankRaw
+    const rankedDefense = Math.floor(ad.d * rankMultiplier(defenseRank))
     // 威力補正（とくせい・もちもの）
     const powerModifier =
         getAttackerPowerModifier(main.abilityId, abilityCtx) *
         getAttackerItemPowerModifier(main.itemId, abilityCtx)
-    const finalPower = Math.floor(move.power * powerModifier)
+    const finalPower = roundHalfDown(move.power * powerModifier)
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
         getAttackerAttackModifier(main.abilityId, abilityCtx) *
         getAttackerItemAttackModifier(main.itemId, abilityCtx)
-    const a = Math.floor(ad.a * attackModifier)
+    const a = roundHalfDown(rankedAttack * attackModifier)
     // 防御補正（天候・とくせい・もちもの）
     const baseDefense = weatherId
-        ? getWeatherDefenseBoost(weatherId, target.types, move.category, ad.d)
-        : ad.d
+        ? getWeatherDefenseBoost(
+              weatherId,
+              target.types,
+              move.category,
+              rankedDefense,
+          )
+        : rankedDefense
     const defenseModifier =
         getDefenderDefenseModifier(target.abilityId, abilityCtx) *
         getDefenderItemDefenseModifier(target.itemId, abilityCtx)
-    const d = Math.floor(baseDefense * defenseModifier)
+    const d = roundHalfDown(baseDefense * defenseModifier)
 
     const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
     const step2 = Math.floor((step1 * finalPower * a) / d)
