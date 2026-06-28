@@ -3,12 +3,26 @@ import { getNatureModifier, getNatureModifiers } from "@/domain/nature"
 
 describe("getNatureModifier", () => {
     it("おくびょうは S↑ A↓", () => {
-        expect(getNatureModifier({ increase: "s", decrease: "a" }, "s")).toBe(
-            1.1,
-        )
-        expect(getNatureModifier({ increase: "s", decrease: "a" }, "a")).toBe(
-            0.9,
-        )
+        expect(
+            getNatureModifier(
+                {
+                    name: { ja: "おくびょう", en: "Timid" },
+                    increase: "s",
+                    decrease: "a",
+                },
+                "s",
+            ),
+        ).toBe(1.1)
+        expect(
+            getNatureModifier(
+                {
+                    name: { ja: "おくびょう", en: "Timid" },
+                    increase: "s",
+                    decrease: "a",
+                },
+                "a",
+            ),
+        ).toBe(0.9)
     })
 })
 

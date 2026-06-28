@@ -48,10 +48,12 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     },
 }
 
-type Ability = Record<string, unknown>
+interface Ability {
+    name: { ja: string; en: string }
+}
 type Abilities = Record<string, Ability>
 
-export const getAbility = (abilityId: AbilityId) => {
+export const getAbility = (abilityId: AbilityId): Ability | undefined => {
     const abilities: Abilities = abilitiesJson
     return abilities[abilityId]
 }

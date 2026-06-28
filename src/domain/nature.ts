@@ -3,6 +3,7 @@ export type NatureId = string
 export type NatureModifier = 0.9 | 1.0 | 1.1
 
 export interface Nature {
+    name: { ja: string; en: string }
     increase: string /* "a" | "b" | "c" | "d" | "s" */ | null
     decrease: string /* "a" | "b" | "c" | "d" | "s" */ | null
 }

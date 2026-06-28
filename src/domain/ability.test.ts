@@ -20,7 +20,9 @@ const ctx = { move, attacker: main, defender: main }
 
 describe("getAbility", () => {
     it("登録されているとくせいが取得できること", () => {
-        expect(getAbility("Speed-Boost")).toStrictEqual({})
+        expect(getAbility("Speed-Boost")).toStrictEqual({
+            name: { ja: "かそく", en: "Speed Boost" },
+        })
     })
 
     it("存在しないとくせいはundefinedを返すこと", () => {

@@ -1,101 +1,126 @@
 {
   "Lonely": {
+    "name": { "ja": "さみしがり", "en": "Lonely" },
     "increase": "a",
     "decrease": "b"
   },
   "Adamant": {
+    "name": { "ja": "いじっぱり", "en": "Adamant" },
     "increase": "a",
     "decrease": "c"
   },
   "Naughty": {
+    "name": { "ja": "やんちゃ", "en": "Naughty" },
     "increase": "a",
     "decrease": "d"
   },
   "Brave": {
+    "name": { "ja": "ゆうかん", "en": "Brave" },
     "increase": "a",
     "decrease": "s"
   },
   "Bold": {
+    "name": { "ja": "ずぶとい", "en": "Bold" },
     "increase": "b",
     "decrease": "a"
   },
   "Impish": {
+    "name": { "ja": "わんぱく", "en": "Impish" },
     "increase": "b",
     "decrease": "c"
   },
   "Lax": {
+    "name": { "ja": "のうてんき", "en": "Lax" },
     "increase": "b",
     "decrease": "d"
   },
   "Relaxed": {
+    "name": { "ja": "のんき", "en": "Relaxed" },
     "increase": "b",
     "decrease": "s"
   },
   "Modest": {
+    "name": { "ja": "ひかえめ", "en": "Modest" },
     "increase": "c",
     "decrease": "a"
   },
   "Mild": {
+    "name": { "ja": "おっとり", "en": "Mild" },
     "increase": "c",
     "decrease": "b"
   },
   "Rash": {
+    "name": { "ja": "うっかりや", "en": "Rash" },
     "increase": "c",
     "decrease": "d"
   },
   "Quiet": {
+    "name": { "ja": "れいせい", "en": "Quiet" },
     "increase": "c",
     "decrease": "s"
   },
   "Calm": {
+    "name": { "ja": "おだやか", "en": "Calm" },
     "increase": "d",
     "decrease": "a"
   },
   "Gentle": {
+    "name": { "ja": "おとなしい", "en": "Gentle" },
     "increase": "d",
     "decrease": "b"
   },
   "Careful": {
+    "name": { "ja": "しんちょう", "en": "Careful" },
     "increase": "d",
     "decrease": "c"
   },
   "Sassy": {
+    "name": { "ja": "なまいき", "en": "Sassy" },
     "increase": "d",
     "decrease": "s"
   },
   "Timid": {
+    "name": { "ja": "おくびょう", "en": "Timid" },
     "increase": "s",
     "decrease": "a"
   },
   "Hasty": {
+    "name": { "ja": "せっかち", "en": "Hasty" },
     "increase": "s",
     "decrease": "b"
   },
   "Jolly": {
+    "name": { "ja": "ようき", "en": "Jolly" },
     "increase": "s",
     "decrease": "c"
   },
   "Naive": {
+    "name": { "ja": "むじゃき", "en": "Naive" },
     "increase": "s",
     "decrease": "d"
   },
   "Hardy": {
+    "name": { "ja": "がんばりや", "en": "Hardy" },
     "increase": null,
     "decrease": null
   },
   "Docile": {
+    "name": { "ja": "すなお", "en": "Docile" },
     "increase": null,
     "decrease": null
   },
   "Bashful": {
+    "name": { "ja": "てれや", "en": "Bashful" },
     "increase": null,
     "decrease": null
   },
   "Quirky": {
+    "name": { "ja": "きまぐれ", "en": "Quirky" },
     "increase": null,
     "decrease": null
   },
   "Serious": {
+    "name": { "ja": "まじめ", "en": "Serious" },
     "increase": null,
     "decrease": null
   }

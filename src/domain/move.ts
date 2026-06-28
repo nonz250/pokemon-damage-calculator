@@ -5,6 +5,7 @@ export type MoveId = string
 export type Power = number
 
 export interface Move {
+    name: { ja: string; en: string }
     type: TypeId
     category: string /* "physical" | "special" | "status" */
     power: Power

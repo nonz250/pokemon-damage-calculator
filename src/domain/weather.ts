@@ -8,6 +8,7 @@ const WEATHER_STRENGTHEN = 1.5
 export type WeatherId = string
 
 type Weather = {
+    name: { ja: string; en: string }
     moveDamage: Record<TypeId, number>
     statBoost: Record<TypeId, Partial<Record<StatKey, number>>>
 }
