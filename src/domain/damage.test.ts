@@ -3,7 +3,12 @@ import type { AbilityId } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
-import { calculateAD, calculateDamage, getSameTypeAttackBonus } from "./damage"
+import {
+    calculateAD,
+    calculateDamage,
+    getSameTypeAttackBonus,
+    rankMultiplier,
+} from "./damage"
 
 interface buildOptions {
     sp?: StatsValues
@@ -470,6 +475,134 @@ describe("calculateDamage", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
+    })
+})
+
+describe("rankMultiplier", () => {
+    it("0ランクは1.0倍", () => {
+        expect(rankMultiplier(0)).toBe(1.0)
+    })
+
+    it("+1ランクは1.5倍", () => {
+        expect(rankMultiplier(1)).toBe(1.5)
+    })
+
+    it("+2ランクは2.0倍", () => {
+        expect(rankMultiplier(2)).toBe(2.0)
+    })
+
+    it("+6ランクは4.0倍", () => {
+        expect(rankMultiplier(6)).toBe(4.0)
+    })
+
+    it("-1ランクは約0.667倍", () => {
+        expect(rankMultiplier(-1)).toBeCloseTo(2 / 3)
+    })
+
+    it("-2ランクは0.5倍", () => {
+        expect(rankMultiplier(-2)).toBe(0.5)
+    })
+
+    it("-6ランクは0.25倍", () => {
+        expect(rankMultiplier(-6)).toBe(0.25)
+    })
+})
+
+describe("calculateDamage: 能力ランク補正", () => {
+    it("c+1ランクでクエスパトラがクエスパトラにルミナコリジョン", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+            mainRanks: { c: 1 },
+        })
+        const expected = [
+            51, 51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("c-1ランクでクエスパトラがクエスパトラにルミナコリジョン", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+            mainRanks: { c: -1 },
+        })
+        const expected = [
+            23, 23, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 26, 27, 27, 27,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("きゅうしょのとき攻撃側の負ランクは無視される", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+            isCritical: true,
+            mainRanks: { c: -2 },
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("きゅうしょのとき防御側の正ランクは無視される", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+            isCritical: true,
+            targetRanks: { d: 2 },
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+
+    })
+
+    it("防御側 b+2 でハッサムにルミナコリジョン", () => {
+        const main = myEspathra()
+        const target = asScizor()
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+            targetRanks: { d: 2 },
+        })
+        const expected = [
+            14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 17,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("ランク無指定なら既存の挙動と同じ", () => {
+        const main = myEspathra()
+        const target = myEspathra()
+        expect(calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+            mainRanks: {},
+            targetRanks: {},
+        })).toStrictEqual(calculateDamage({
+            moveId: "Lumina-Crash",
+            main,
+            target,
+        }))
     })
 })
 
