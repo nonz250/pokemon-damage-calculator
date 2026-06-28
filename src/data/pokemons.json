@@ -1,5 +1,6 @@
 {
   "Espathra": {
+    "name": { "ja": "クエスパトラ", "en": "Espathra" },
     "types": ["Psychic"],
     "baseStats": {
       "h": 95,
@@ -11,6 +12,7 @@
     }
   },
   "Hippowdon": {
+    "name": { "ja": "カバルドン", "en": "Hippowdon" },
     "types": ["Ground"],
     "baseStats": {
       "h": 108,
@@ -22,6 +24,7 @@
     }
   },
   "Corviknight": {
+    "name": { "ja": "アーマーガア", "en": "Corviknight" },
     "types": ["Flying", "Steel"],
     "baseStats": {
       "h": 98,
@@ -33,6 +36,7 @@
     }
   },
   "Xatu": {
+    "name": { "ja": "ネイティオ", "en": "Xatu" },
     "types": ["Flying", "Psychic"],
     "baseStats": {
       "h": 65,
@@ -44,6 +48,7 @@
     }
   },
   "Scizor": {
+    "name": { "ja": "ハッサム", "en": "Scizor" },
     "types": ["Steel", "Bug"],
     "baseStats": {
       "h": 70,
@@ -55,6 +60,7 @@
     }
   },
   "Metagross": {
+    "name": { "ja": "メタグロス", "en": "Metagross" },
     "types": ["Steel", "Psychic"],
     "baseStats": {
       "h": 80,
@@ -66,6 +72,7 @@
     }
   },
   "Tyranitar": {
+    "name": { "ja": "バンギラス", "en": "Tyranitar" },
     "types": ["Rock", "Dark"],
     "baseStats": {
       "h": 100,
@@ -77,6 +84,7 @@
     }
   },
   "Rhyperior": {
+    "name": { "ja": "ドサイドン", "en": "Rhyperior" },
     "types": ["Ground", "Rock"],
     "baseStats": {
       "h": 115,
@@ -88,6 +96,7 @@
     }
   },
   "Basculegion": {
+    "name": { "ja": "イダイトウ", "en": "Basculegion" },
     "types": ["Water", "Ghost"],
     "baseStats": {
       "h": 120,
@@ -99,6 +108,7 @@
     }
   },
   "Mega-Kangaskhan": {
+    "name": { "ja": "メガガルーラ", "en": "Mega Kangaskhan" },
     "types": ["Normal"],
     "baseStats": {
       "h": 105,
@@ -110,6 +120,7 @@
     }
   },
   "Pikachu": {
+    "name": { "ja": "ピカチュウ", "en": "Pikachu" },
     "types": ["Electric"],
     "baseStats": {
       "h": 35,

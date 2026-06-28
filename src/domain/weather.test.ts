@@ -9,6 +9,7 @@ import {
 describe("getWeather", () => {
     it("晴れの天候データが取得できること", () => {
         expect(getWeather("Sunny")).toStrictEqual({
+            name: { ja: "にほんばれ", en: "Sunny" },
             moveDamage: { Fire: 1.5, Water: 0.5 },
             statBoost: {},
         })

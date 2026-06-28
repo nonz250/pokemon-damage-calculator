@@ -57,10 +57,12 @@ const itemHooks: Record<ItemId, ItemHooks> = {
     },
 }
 
-type Item = Record<string, unknown>
+interface Item {
+    name: { ja: string; en: string }
+}
 type Items = Record<string, Item>
 
-export const getItem = (itemId: ItemId) => {
+export const getItem = (itemId: ItemId): Item | undefined => {
     const items: Items = itemsJson
     return items[itemId]
 }

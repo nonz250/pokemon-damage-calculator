@@ -51,6 +51,7 @@ interface Pokemon {
 }
 
 interface PokemonBase extends Pokemon {
+    name: { ja: string; en: string }
     baseStats: BaseStats
 }
 type BasePokemons = Record<string, PokemonBase>

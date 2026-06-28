@@ -4,9 +4,12 @@ import { getType, getTypeEffectiveness } from "@/domain/type"
 describe("getType", () => {
     it("ノーマルのタイプ相性が取得できること", () => {
         expect(getType("Normal")).toStrictEqual({
-            Rock: 0.5,
-            Steel: 0.5,
-            Ghost: 0,
+            name: { ja: "ノーマル", en: "Normal" },
+            matchups: {
+                Rock: 0.5,
+                Steel: 0.5,
+                Ghost: 0,
+            },
         })
     })
 })

@@ -42,7 +42,9 @@ const targetHippowdon = pokemon({
 
 describe("getItem", () => {
     it("登録されているもちものが取得できること", () => {
-        expect(getItem("Expert-Belt")).toStrictEqual({})
+        expect(getItem("Expert-Belt")).toStrictEqual({
+            name: { ja: "たつじんのおび", en: "Expert Belt" },
+        })
     })
 
     it("存在しないもちものはundefinedを返すこと", () => {
