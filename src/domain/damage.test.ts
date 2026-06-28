@@ -569,7 +569,6 @@ describe("calculateDamage: 能力ランク補正", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
-
     })
 
     it("防御側 b+2 でハッサムにルミナコリジョン", () => {
@@ -592,17 +591,21 @@ describe("calculateDamage: 能力ランク補正", () => {
     it("ランク無指定なら既存の挙動と同じ", () => {
         const main = myEspathra()
         const target = myEspathra()
-        expect(calculateDamage({
-            moveId: "Lumina-Crash",
-            main,
-            target,
-            mainRanks: {},
-            targetRanks: {},
-        })).toStrictEqual(calculateDamage({
-            moveId: "Lumina-Crash",
-            main,
-            target,
-        }))
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main,
+                target,
+                mainRanks: {},
+                targetRanks: {},
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main,
+                target,
+            }),
+        )
     })
 })
 
