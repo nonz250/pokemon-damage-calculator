@@ -49,6 +49,9 @@ const roundHalfDown = (x: number) => {
     return x - floor > 0.5 ? floor + 1 : floor
 }
 
+const uniformRolls = (damage: number) =>
+    Array.from({ length: DAMAGE_ROLL_COUNT }, () => damage)
+
 // 能力ランク補正値
 // 正: (2+rank)/2、負: 2/(2+|rank|)
 export const rankMultiplier = (rank: number): number => {
@@ -107,6 +110,9 @@ export const calculateDamage = ({
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
+
+    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
+    if (move.category === "status") return uniformRolls(0)
 
     // 補正関連
     // 天気補正

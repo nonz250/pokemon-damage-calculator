@@ -133,6 +133,15 @@ describe("calculateAD", () => {
         expect(a).toStrictEqual(main.realStats.c)
         expect(d).toStrictEqual(target.realStats.d)
     })
+
+    it("変化技の AD 計算は例外になること", () => {
+        const move = getMoves("Protect") as Move
+        const main = myEspathra()
+        const target = myEspathra()
+        expect(() => calculateAD(move, main, target)).toThrow(
+            "Invalid move category",
+        )
+    })
 })
 
 describe("calculateDamage", () => {
@@ -475,6 +484,18 @@ describe("calculateDamage", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
+    })
+})
+
+describe("calculateDamage: 変化技", () => {
+    it("まもるはすべての乱数で 0 ダメージになること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            main: myEspathra(),
+            target: adRhyperior(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
     })
 })
 
