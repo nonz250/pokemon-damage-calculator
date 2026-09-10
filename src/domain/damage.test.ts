@@ -1942,11 +1942,211 @@ describe("calculateDamage: おやこあいと複数対象補正の排他", () =>
 })
 
 describe("calculateDamage: フィールド", () => {
+    it("エレキフィールドでは防御側がひこうタイプでも10まんボルトの威力が1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            main: csPikachu(),
+            target: hdCorviknight(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114,
+            116, 116, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドなしでは10まんボルトの威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            main: csPikachu(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ふゆうの攻撃側にはエレキフィールドの威力上昇が乗らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                main: csPikachu({ abilityId: "Levitate" }),
+                target: hdCorviknight(),
+                terrainId: "Electric-Terrain",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                main: csPikachu(),
+                target: hdCorviknight(),
+            }),
+        )
+    })
+
+    it("ふうせんの攻撃側にはエレキフィールドの威力上昇が乗らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                main: csPikachu({ itemId: "Air-Balloon" }),
+                target: hdCorviknight(),
+                terrainId: "Electric-Terrain",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                main: csPikachu(),
+                target: hdCorviknight(),
+            }),
+        )
+    })
+
+    it("サイコフィールドではルミナコリジョンの威力が1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+            terrainId: "Psychic-Terrain",
+        })
+        const expected = [
+            45, 45, 45, 46, 47, 47, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドなしではルミナコリジョンの威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドではエナジーボールの威力が1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            main: myEspathra(),
+            target: adRhyperior(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            204, 204, 208, 208, 212, 216, 216, 220, 220, 224, 228, 228, 232,
+            232, 236, 240,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドなしではエナジーボールの威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            main: myEspathra(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            156, 156, 160, 160, 160, 164, 164, 168, 168, 172, 172, 176, 176,
+            180, 180, 184,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドでは受けるじしんの威力が0.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            main: myTyranitar(),
+            target: adRhyperior(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            50, 50, 52, 52, 52, 54, 54, 54, 54, 56, 56, 56, 58, 58, 58, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ミストフィールドでは受けるドラゴンクローの威力が0.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior(),
+            terrainId: "Misty-Terrain",
+        })
+        const expected = [
+            21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドなしではドラゴンクローの威力が下がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ふゆうの防御側にはミストフィールドの半減が乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior({ abilityId: "Levitate" }),
+            terrainId: "Misty-Terrain",
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ふうせんの防御側にはミストフィールドの半減が乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior({ itemId: "Air-Balloon" }),
+            terrainId: "Misty-Terrain",
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("ふうせんを持つ相手にはじしんが無効になること", () => {
         const actual = calculateDamage({
             moveId: "Earthquake",
             main: myTyranitar(),
             target: adRhyperior({ itemId: "Air-Balloon" }),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドは固定ダメージ技に影響しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Night-Shade",
+            main: myEspathra(),
+            target: adRhyperior(),
+            terrainId: "Psychic-Terrain",
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドは変化技に影響しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            main: myEspathra(),
+            target: adRhyperior(),
+            terrainId: "Psychic-Terrain",
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expect(actual).toStrictEqual(expected)
