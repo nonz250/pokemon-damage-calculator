@@ -8,6 +8,8 @@ export interface Type {
 }
 export type Types = Record<string, Type>
 
+export const NO_EFFECT = 0
+
 export const getType = (typeId: TypeId): Type | undefined => {
     const types: Types = typesJson
     return types[typeId]
