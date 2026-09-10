@@ -11,6 +11,7 @@ export type ItemContext = AbilityContext
 
 type ModifierHook = (ctx: ItemContext) => number
 type StageHook = (ctx: ItemContext) => number
+type PredicateHook = (ctx: ItemContext) => boolean
 
 interface AttackerItemHooks {
     powerModifier?: ModifierHook
@@ -22,6 +23,7 @@ interface AttackerItemHooks {
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
     damageModifier?: ModifierHook
+    immune?: PredicateHook
 }
 
 interface ItemHooks {
@@ -90,6 +92,9 @@ const itemHooks: Record<ItemId, ItemHooks> = {
         },
     },
     "Air-Balloon": {
+        defender: {
+            immune: ({ move }) => move.type === "Ground",
+        },
         ungrounded: true,
     },
 }
@@ -154,6 +159,14 @@ export const getAttackerItemCriticalStage = (
 ): number => {
     if (itemId === undefined) return 0
     return itemHooks[itemId]?.attacker?.criticalStage?.(ctx) ?? 0
+}
+
+export const isImmuneByItem = (
+    itemId: ItemId | undefined,
+    ctx: ItemContext,
+): boolean => {
+    if (itemId === undefined) return false
+    return itemHooks[itemId]?.defender?.immune?.(ctx) ?? false
 }
 
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
