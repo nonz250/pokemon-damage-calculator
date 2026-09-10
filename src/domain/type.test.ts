@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { getType, getTypeEffectiveness, getTypeMatchup } from "@/domain/type"
+import { getType, getTypeMatchup } from "@/domain/type"
 
 describe("getType", () => {
     it("ノーマルのタイプ相性が取得できること", () => {
@@ -31,19 +31,5 @@ describe("getTypeMatchup", () => {
         expect(() => getTypeMatchup("Unknown", "Normal")).toThrow(
             "Invalid type ID",
         )
-    })
-})
-
-describe("getTypeEffectiveness", () => {
-    it("かくとうはノーマルに抜群", () => {
-        expect(getTypeEffectiveness("Fighting", ["Normal"])).toBe(2)
-    })
-
-    it("複合タイプに対して倍率を掛け合わせる", () => {
-        expect(getTypeEffectiveness("Fighting", ["Normal", "Ghost"])).toBe(0)
-    })
-
-    it("ほのおはむし/はがねに4倍", () => {
-        expect(getTypeEffectiveness("Fire", ["Bug", "Steel"])).toBe(4)
     })
 })

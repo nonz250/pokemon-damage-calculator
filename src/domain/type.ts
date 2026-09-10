@@ -24,13 +24,3 @@ export const getTypeMatchup = (
 
     return attackerType.matchups[defenderTypeId] ?? 1.0
 }
-
-export const getTypeEffectiveness = (
-    attackerTypeId: TypeId,
-    defenderTypeIds: TypeId[],
-) =>
-    defenderTypeIds.reduce(
-        (acc, defenderTypeId) =>
-            acc * getTypeMatchup(attackerTypeId, defenderTypeId),
-        1.0,
-    )
