@@ -1,6 +1,8 @@
 import itemsJson from "@/data/items.json"
-import type { AbilityContext } from "@/domain/ability"
-import { getTypeEffectiveness } from "@/domain/type"
+import {
+    type AbilityContext,
+    getFinalTypeEffectiveness,
+} from "@/domain/ability"
 
 export type ItemId = string
 
@@ -32,8 +34,8 @@ const MUSCLE_BAND_MODIFIER = 1.1
 const itemHooks: Record<ItemId, ItemHooks> = {
     "Expert-Belt": {
         attacker: {
-            damageModifier: ({ move, defender }) =>
-                getTypeEffectiveness(move.type, defender.types) > 1.0
+            damageModifier: (ctx) =>
+                getFinalTypeEffectiveness(ctx) > 1.0
                     ? EXPERT_BELT_MODIFIER
                     : 1.0,
         },

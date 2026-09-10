@@ -1104,6 +1104,20 @@ describe("calculateDamage: 技固有のタイプ相性", () => {
         })
     })
 
+    it("たつじんのおびフリーズドライはイダイトウに1.2倍されること", () => {
+        const actual = calculateDamage({
+            moveId: "Freeze-Dry",
+            main: myEspathra({ itemId: "Expert-Belt" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            82, 84, 84, 86, 86, 86, 89, 89, 91, 91, 91, 94, 94, 96, 96, 98,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
     it("フライングプレスはバンギラスにかくとうとひこうの複合相性で2倍になること", () => {
         const actual = calculateDamage({
             moveId: "Flying-Press",
