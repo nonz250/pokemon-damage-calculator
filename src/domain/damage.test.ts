@@ -1941,6 +1941,18 @@ describe("calculateDamage: おやこあいと複数対象補正の排他", () =>
     })
 })
 
+describe("calculateDamage: フィールド", () => {
+    it("ふうせんを持つ相手にはじしんが無効になること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            main: myTyranitar(),
+            target: adRhyperior({ itemId: "Air-Balloon" }),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
