@@ -1,0 +1,176 @@
+import { describe, expect, it } from "vitest"
+import type { AbilityId } from "@/domain/ability"
+import {
+    criticalRate,
+    getCriticalRate,
+    resolveCriticalHit,
+} from "@/domain/critical"
+import type { ItemId } from "@/domain/item"
+import { getMoves, type Move, type MoveId } from "@/domain/move"
+import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+
+const build = (
+    pokemonId: PokemonId,
+    abilityId: AbilityId,
+    itemId?: ItemId,
+): PokemonReal =>
+    pokemon({
+        pokemonId,
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Serious",
+        abilityId,
+        ...(itemId !== undefined && { itemId }),
+    }) as PokemonReal
+
+const rateOf = (
+    moveId: MoveId,
+    attacker: PokemonReal,
+    defender: PokemonReal,
+    criticalStage?: number,
+) =>
+    getCriticalRate(
+        { move: getMoves(moveId) as Move, attacker, defender },
+        criticalStage,
+    )
+
+const espathra = build("Espathra", "Speed-Boost")
+
+describe("criticalRate", () => {
+    it("急所ランク0は1/24であること", () => {
+        expect(criticalRate(0)).toBe(1 / 24)
+    })
+
+    it("急所ランク1は1/8であること", () => {
+        expect(criticalRate(1)).toBe(1 / 8)
+    })
+
+    it("急所ランク2は1/2であること", () => {
+        expect(criticalRate(2)).toBe(1 / 2)
+    })
+
+    it("急所ランク3は必ず急所になること", () => {
+        expect(criticalRate(3)).toBe(1)
+    })
+
+    it("急所ランク4も必ず急所になること", () => {
+        expect(criticalRate(4)).toBe(1)
+    })
+
+    it("負の急所ランクは0として扱われること", () => {
+        expect(criticalRate(-1)).toBe(1 / 24)
+    })
+})
+
+describe("getCriticalRate", () => {
+    it("加算要素が無いときは1/24であること", () => {
+        expect(rateOf("Lumina-Crash", espathra, espathra)).toBe(1 / 24)
+    })
+
+    it("サイコカッターは急所ランクを1上げること", () => {
+        expect(rateOf("Psycho-Cut", espathra, espathra)).toBe(1 / 8)
+    })
+
+    it("きょううんは急所ランクを1上げること", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Super-Luck"), espathra),
+        ).toBe(1 / 8)
+    })
+
+    it("ピントレンズは急所ランクを1上げること", () => {
+        expect(
+            rateOf(
+                "Lumina-Crash",
+                build("Espathra", "Speed-Boost", "Scope-Lens"),
+                espathra,
+            ),
+        ).toBe(1 / 8)
+    })
+
+    it("技ととくせいの急所ランクは加算されること", () => {
+        expect(
+            rateOf("Psycho-Cut", build("Espathra", "Super-Luck"), espathra),
+        ).toBe(1 / 2)
+    })
+
+    it("技ととくせいともちもので確定急所になること", () => {
+        expect(
+            rateOf(
+                "Psycho-Cut",
+                build("Espathra", "Super-Luck", "Scope-Lens"),
+                espathra,
+            ),
+        ).toBe(1)
+    })
+
+    it("入力の急所ランクが加算されること", () => {
+        expect(rateOf("Lumina-Crash", espathra, espathra, 2)).toBe(1 / 2)
+    })
+
+    it("やまあらしは加算要素が無くても確定急所であること", () => {
+        expect(rateOf("Storm-Throw", espathra, espathra)).toBe(1)
+    })
+
+    it("ながねぎはネギガナイトが持つと急所ランクを2上げること", () => {
+        expect(
+            rateOf(
+                "Lumina-Crash",
+                build("Sirfetchd", "Speed-Boost", "Leek"),
+                espathra,
+            ),
+        ).toBe(1 / 2)
+    })
+
+    it("ながねぎはカモネギが持つと急所ランクを2上げること", () => {
+        expect(
+            rateOf(
+                "Lumina-Crash",
+                build("Farfetchd", "Speed-Boost", "Leek"),
+                espathra,
+            ),
+        ).toBe(1 / 2)
+    })
+
+    it("ながねぎは持ち主以外では急所ランクを上げないこと", () => {
+        expect(
+            rateOf(
+                "Lumina-Crash",
+                build("Espathra", "Speed-Boost", "Leek"),
+                espathra,
+            ),
+        ).toBe(1 / 24)
+    })
+
+    it("シェルアーマーには急所が当たらないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", espathra, build("Espathra", "Shell-Armor")),
+        ).toBe(0)
+    })
+
+    it("カブトアーマーには急所が当たらないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", espathra, build("Espathra", "Battle-Armor")),
+        ).toBe(0)
+    })
+
+    it("シェルアーマーには確定急所技も当たらないこと", () => {
+        expect(
+            rateOf("Storm-Throw", espathra, build("Espathra", "Shell-Armor")),
+        ).toBe(0)
+    })
+})
+
+describe("resolveCriticalHit", () => {
+    it("確定急所は指定が無くても急所になること", () => {
+        expect(resolveCriticalHit(1, undefined)).toBe(true)
+    })
+
+    it("急所無効は指定があっても非急所になること", () => {
+        expect(resolveCriticalHit(0, true)).toBe(false)
+    })
+
+    it("確率が中間なら指定に従うこと", () => {
+        expect(resolveCriticalHit(1 / 24, true)).toBe(true)
+        expect(resolveCriticalHit(1 / 24, false)).toBe(false)
+        expect(resolveCriticalHit(1 / 24, undefined)).toBe(false)
+    })
+})
