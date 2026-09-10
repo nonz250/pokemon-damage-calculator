@@ -32,6 +32,7 @@ interface AttackerHooks {
     damageModifier?: ModifierHook
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
+    forcesMaxHits?: PredicateHook
 }
 
 interface DefenderHooks {
@@ -141,6 +142,11 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
             blocksCritical: () => true,
         },
     },
+    "Skill-Link": {
+        attacker: {
+            forcesMaxHits: () => true,
+        },
+    },
 }
 
 interface Ability {
@@ -218,6 +224,15 @@ export const getAttackerCriticalStage = (
 ): number => {
     if (abilityId === undefined) return 0
     return abilityHooks[abilityId]?.attacker?.criticalStage?.(ctx) ?? 0
+}
+
+/** 攻撃側特性が連続技を最大回数に固定するか判定する。 */
+export const forcesMaxHitsByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.attacker?.forcesMaxHits?.(ctx) ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
