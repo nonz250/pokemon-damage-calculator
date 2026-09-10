@@ -1,6 +1,7 @@
 import {
     type AbilityContext,
     type AbilityId,
+    forcesMaxHitsByAbility,
     getAttackerAttackModifier,
     getAttackerDamageModifier,
     getAttackerPowerModifier,
@@ -54,6 +55,7 @@ const BURN_MODIFIER = 0.5
 // 下限は【8】で使うほか、現行データでは到達しない【2】【4】【6】にもチャンピオンズのダメージ計算式に従って適用する
 const LOWER_LIMIT = 1
 const DAMAGE_ROLL_COUNT = 16
+const SINGLE_HIT_RANGE = { min: 1, max: 1 }
 
 // 五捨五超入: 小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨て
 const roundHalfDown = (x: number) => {
@@ -95,6 +97,8 @@ interface CalculateDamageInput {
     mainStatus?: StatusCondition
     mainRanks?: Ranks
     targetRanks?: Ranks
+    /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
+    hits?: number
     adjustment?: Adjustment
 }
 
@@ -127,18 +131,21 @@ export const calculateDamage = ({
     mainStatus,
     mainRanks,
     targetRanks,
+    hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
-
-    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
-    if (move.category === "status") return uniformRolls(0)
 
     const abilityCtx: AbilityContext = {
         move,
         attacker: main,
         defender: target,
     }
+    const hitCount = resolveHitCount(abilityCtx, hits)
+
+    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
+    if (move.category === "status") return uniformRolls(0)
+
     const typeEffectiveness = getFinalTypeEffectiveness(abilityCtx)
 
     if (move.fixedDamage !== undefined) {
@@ -261,17 +268,19 @@ export const calculateDamage = ({
         })
     }
 
-    const hit1 = computeHit(move.power, 1.0)
+    const total = Array.from({ length: hitCount }, (_, i) =>
+        computeHit(move.power + (move.powerIncrement ?? 0) * i, 1.0),
+    ).reduce(sumRolls, uniformRolls(0))
 
-    // おやこあいの2発目がない場合は1発目のダメージを返す
-    if (!isParentalBond(main.abilityId)) return hit1
+    // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
+    const isMultiHitMove = move.hits !== undefined
+    if (isMultiHitMove || !isParentalBond(main.abilityId)) return total
 
-    // おやこあいの2発目がある場合は2発目のダメージを計算して合計する
-    const hit2 = computeHit(
+    const secondHit = computeHit(
         move.power,
         getParentalBondSecondHitModifier(main.abilityId),
     )
-    return sumRolls(hit1, hit2)
+    return sumRolls(total, secondHit)
 }
 
 export const calculateAD = (
@@ -284,6 +293,18 @@ export const calculateAD = (
     else if (move.category === "special")
         return { a: main.realStats.c, d: target.realStats.d }
     throw new Error("Invalid move category")
+}
+
+export const resolveHitCount = (ctx: AbilityContext, hits?: number): number => {
+    const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    if (
+        hits !== undefined &&
+        (!Number.isInteger(hits) || hits < min || hits > max)
+    )
+        throw new Error(`Invalid hits: ${hits}`)
+    // スキルリンクは入力の hits より優先する。確定急所が isCritical を無視するのと同じ扱い
+    if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
+    return hits ?? min
 }
 
 const HALF_REMAINING_HP_DIVISOR = 2

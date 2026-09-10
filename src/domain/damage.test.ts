@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
-import type { AbilityId } from "@/domain/ability"
+import type { AbilityContext, AbilityId } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
-import { getMoves, type Move } from "@/domain/move"
+import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
 import {
     calculateAD,
@@ -9,6 +9,7 @@ import {
     calculateFixedDamage,
     getSameTypeAttackBonus,
     rankMultiplier,
+    resolveHitCount,
 } from "./damage"
 
 interface buildOptions {
@@ -1387,5 +1388,345 @@ describe("calculateDamage: 急所", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
+    })
+})
+
+describe("calculateDamage: 連続技", () => {
+    it("ダブルウイングは2回ぶん合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Dual-Wingbeat",
+            main: asMetagross(),
+            target: hdXatu(),
+        })
+        const expected = [
+            62, 62, 64, 64, 64, 66, 66, 68, 68, 68, 70, 70, 70, 72, 72, 74,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("つららばりはhits省略時に最小回数の2回になること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            30, 30, 30, 30, 32, 32, 32, 32, 32, 32, 34, 34, 34, 34, 34, 36,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("つららばりのhits2の明示指定は省略時と一致すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+                hits: 2,
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+            }),
+        )
+    })
+
+    it("つららばりはhitsに指定した3回ぶん合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross(),
+            target: hdCorviknight(),
+            hits: 3,
+        })
+        const expected = [
+            45, 45, 45, 45, 48, 48, 48, 48, 48, 48, 51, 51, 51, 51, 51, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("つららばりはhitsに指定した5回ぶん合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross(),
+            target: hdCorviknight(),
+            hits: 5,
+        })
+        const expected = [
+            75, 75, 75, 75, 80, 80, 80, 80, 80, 80, 85, 85, 85, 85, 85, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スキルリンクのつららばりは最高回数の5回になること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross({ abilityId: "Skill-Link" }),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            75, 75, 75, 75, 80, 80, 80, 80, 80, 80, 85, 85, 85, 85, 85, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スキルリンクはhitsの指定より優先されること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross({ abilityId: "Skill-Link" }),
+            target: hdCorviknight(),
+            hits: 2,
+        })
+        const expected = [
+            75, 75, 75, 75, 80, 80, 80, 80, 80, 80, 85, 85, 85, 85, 85, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スキルリンクでも範囲外のhitsは例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross({ abilityId: "Skill-Link" }),
+                target: hdCorviknight(),
+                hits: 6,
+            }),
+        ).toThrow("Invalid hits: 6")
+    })
+
+    it("スキルリンクでも連続技でない技は1回のままであること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra({ abilityId: "Skill-Link" }),
+                target: myEspathra(),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra({ abilityId: "Speed-Boost" }),
+                target: myEspathra(),
+            }),
+        )
+    })
+
+    it("トリプルアクセルは1回ごとに威力が上がって合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Triple-Axel",
+            main: asMetagross(),
+            target: hdXatu(),
+        })
+        const expected = [
+            186, 188, 190, 192, 192, 198, 200, 202, 204, 204, 210, 210, 212,
+            214, 216, 222,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("トリプルアクセルはスキルリンクでも3回のままであること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Triple-Axel",
+                main: asMetagross({ abilityId: "Skill-Link" }),
+                target: hdXatu(),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Triple-Axel",
+                main: asMetagross(),
+                target: hdXatu(),
+            }),
+        )
+    })
+
+    it("ネズミざんは5回ぶん各回同じ威力で合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Population-Bomb",
+            main: asMegaKangaskhan(),
+            target: hdCorviknight(),
+            hits: 5,
+        })
+        const expected = [
+            40, 40, 40, 40, 40, 40, 40, 40, 45, 45, 45, 45, 45, 45, 45, 45,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいは連続技には乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMegaKangaskhan(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            26, 26, 26, 28, 28, 28, 28, 28, 28, 30, 30, 30, 30, 30, 30, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("1回しか当たらない連続技でもおやこあいは乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Population-Bomb",
+            main: asMegaKangaskhan(),
+            target: hdCorviknight(),
+            hits: 1,
+        })
+        const expected = [8, 8, 8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 9]
+        expect(actual).toStrictEqual(expected)
+        expect(actual).toStrictEqual(
+            calculateDamage({
+                moveId: "Population-Bomb",
+                main: asMegaKangaskhan({ abilityId: "Speed-Boost" }),
+                target: hdCorviknight(),
+                hits: 1,
+            }),
+        )
+    })
+
+    it("相性で無効な連続技はすべて0になること", () => {
+        const actual = calculateDamage({
+            moveId: "Population-Bomb",
+            main: asMegaKangaskhan(),
+            target: asBasculegion(),
+            hits: 10,
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+
+    it("回数が上限を超えると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+                hits: 6,
+            }),
+        ).toThrow("Invalid hits: 6")
+    })
+
+    it("回数が下限を下回ると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+                hits: 1,
+            }),
+        ).toThrow("Invalid hits: 1")
+    })
+
+    it("2回固定の技に3回を指定すると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Dual-Wingbeat",
+                main: asMetagross(),
+                target: hdXatu(),
+                hits: 3,
+            }),
+        ).toThrow("Invalid hits: 3")
+    })
+
+    it("整数でない回数は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+                hits: 2.5,
+            }),
+        ).toThrow("Invalid hits: 2.5")
+    })
+
+    it("NaNの回数は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+                hits: Number.NaN,
+            }),
+        ).toThrow("Invalid hits: NaN")
+    })
+
+    it("連続技でない技に2回を指定すると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra(),
+                target: myEspathra(),
+                hits: 2,
+            }),
+        ).toThrow("Invalid hits: 2")
+    })
+
+    it("固定ダメージ技に2回を指定すると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Night-Shade",
+                main: myEspathra(),
+                target: adRhyperior(),
+                hits: 2,
+            }),
+        ).toThrow("Invalid hits: 2")
+    })
+
+    it("連続技でない技のhits1は無指定と同じであること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra(),
+                target: myEspathra(),
+                hits: 1,
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra(),
+                target: myEspathra(),
+            }),
+        )
+    })
+})
+
+const contextOf = (moveId: MoveId, attacker: PokemonReal): AbilityContext => ({
+    move: getMoves(moveId) as Move,
+    attacker,
+    defender: hdCorviknight(),
+})
+
+describe("resolveHitCount", () => {
+    it("連続技でない技は1回になること", () => {
+        expect(resolveHitCount(contextOf("Lumina-Crash", myEspathra()))).toBe(1)
+    })
+
+    it("連続技のhits省略時は最小回数になること", () => {
+        expect(resolveHitCount(contextOf("Icicle-Spear", asMetagross()))).toBe(
+            2,
+        )
+    })
+
+    it("指定した回数がそのまま返ること", () => {
+        expect(
+            resolveHitCount(contextOf("Icicle-Spear", asMetagross()), 4),
+        ).toBe(4)
+    })
+
+    it("スキルリンクは最高回数になること", () => {
+        const ctx = contextOf(
+            "Icicle-Spear",
+            asMetagross({ abilityId: "Skill-Link" }),
+        )
+        expect(resolveHitCount(ctx)).toBe(5)
+    })
+
+    it("スキルリンクでも範囲外の回数は例外になること", () => {
+        const ctx = contextOf(
+            "Icicle-Spear",
+            asMetagross({ abilityId: "Skill-Link" }),
+        )
+        expect(() => resolveHitCount(ctx, 6)).toThrow("Invalid hits: 6")
     })
 })
