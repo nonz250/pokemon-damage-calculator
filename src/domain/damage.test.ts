@@ -655,6 +655,30 @@ describe("calculateDamage: 固定ダメージ", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("きもったまのいかりのまえばはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きもったまのちきゅうなげはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateFixedDamage", () => {
