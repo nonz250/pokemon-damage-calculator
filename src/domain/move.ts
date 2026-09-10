@@ -7,7 +7,7 @@ export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
 
-export const SPREAD_RANGES: MoveRange[] = ["all-foes", "all-adjacent"]
+export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
 
 export interface Move {
     name: { ja: string; en: string }
