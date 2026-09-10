@@ -47,6 +47,11 @@ interface DefenderHooks {
 interface AbilityHooks {
     attacker?: AttackerHooks
     defender?: DefenderHooks
+    /**
+     * 地面にいない扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない。
+     * このフラグ自体はじめん技の無効化を与えない。無効化は defender.immune で別に宣言する
+     */
+    ungrounded?: boolean
 }
 
 /** ハードロックが効果抜群の技に掛けるダメージ補正。 */
@@ -77,6 +82,7 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
         defender: {
             immune: ({ move }) => move.type === "Ground",
         },
+        ungrounded: true,
     },
     "Volt-Absorb": {
         defender: {
@@ -243,6 +249,13 @@ export const isImmuneByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
+}
+
+export const isUngroundedByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.ungrounded === true
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */

@@ -27,6 +27,11 @@ interface DefenderItemHooks {
 interface ItemHooks {
     attacker?: AttackerItemHooks
     defender?: DefenderItemHooks
+    /**
+     * 地面にいない扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない。
+     * このフラグ自体はじめん技の無効化を与えない。無効化は defender.immune で別に宣言する
+     */
+    ungrounded?: boolean
 }
 
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
@@ -83,6 +88,9 @@ const itemHooks: Record<ItemId, ItemHooks> = {
                     ? LEEK_CRITICAL_STAGE
                     : 0,
         },
+    },
+    "Air-Balloon": {
+        ungrounded: true,
     },
 }
 
@@ -146,4 +154,9 @@ export const getAttackerItemCriticalStage = (
 ): number => {
     if (itemId === undefined) return 0
     return itemHooks[itemId]?.attacker?.criticalStage?.(ctx) ?? 0
+}
+
+export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
+    if (itemId === undefined) return false
+    return itemHooks[itemId]?.ungrounded === true
 }
