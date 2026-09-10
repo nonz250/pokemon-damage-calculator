@@ -13,14 +13,22 @@ export const getType = (typeId: TypeId): Type | undefined => {
     return types[typeId]
 }
 
-export const getTypeEffectiveness = (
+export const getTypeMatchup = (
     attackerTypeId: TypeId,
-    defenderTypeIds: TypeId[],
+    defenderTypeId: TypeId,
 ) => {
     const attackerType = getType(attackerTypeId)
     if (attackerType === undefined) throw new Error("Invalid type ID")
 
-    return defenderTypeIds.reduce((acc, defenderTypeId) => {
-        return acc * (attackerType.matchups[defenderTypeId] ?? 1.0)
-    }, 1.0)
+    return attackerType.matchups[defenderTypeId] ?? 1.0
 }
+
+export const getTypeEffectiveness = (
+    attackerTypeId: TypeId,
+    defenderTypeIds: TypeId[],
+) =>
+    defenderTypeIds.reduce(
+        (acc, defenderTypeId) =>
+            acc * getTypeMatchup(attackerTypeId, defenderTypeId),
+        1.0,
+    )
