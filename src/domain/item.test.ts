@@ -11,6 +11,9 @@ import { type PokemonReal, pokemon } from "@/domain/pokemon"
 const move = getMoves("Lumina-Crash") as Move
 const physicalMove = getMoves("Psycho-Cut") as Move
 const waterMove = getMoves("Wave-Crash") as Move
+const freezeDry = getMoves("Freeze-Dry") as Move
+const flyingPress = getMoves("Flying-Press") as Move
+const groundMove = getMoves("Earthquake") as Move
 
 const pikachu = pokemon({
     pokemonId: "Pikachu",
@@ -38,6 +41,27 @@ const targetHippowdon = pokemon({
     sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
     natureId: "Impish",
     abilityId: "Sand-Stream",
+}) as PokemonReal
+
+const targetBasculegion = pokemon({
+    pokemonId: "Basculegion",
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Serious",
+    abilityId: "Swift-Swim",
+}) as PokemonReal
+
+const targetTyranitar = pokemon({
+    pokemonId: "Tyranitar",
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Serious",
+    abilityId: "Sand-Stream",
+}) as PokemonReal
+
+const targetLevitateRhyperior = pokemon({
+    pokemonId: "Rhyperior",
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Serious",
+    abilityId: "Levitate",
 }) as PokemonReal
 
 describe("getItem", () => {
@@ -89,6 +113,36 @@ describe("getAttackerItemDamageModifier", () => {
                 move,
                 attacker: main,
                 defender: targetEspathra,
+            }),
+        ).toBe(1.0)
+    })
+
+    it("たつじんのおびは技固有の相性で抜群になった場合も1.2倍", () => {
+        expect(
+            getAttackerItemDamageModifier("Expert-Belt", {
+                move: freezeDry,
+                attacker: main,
+                defender: targetBasculegion,
+            }),
+        ).toBe(1.2)
+    })
+
+    it("たつじんのおびはフライングプレスの複合相性でも1.2倍", () => {
+        expect(
+            getAttackerItemDamageModifier("Expert-Belt", {
+                move: flyingPress,
+                attacker: main,
+                defender: targetTyranitar,
+            }),
+        ).toBe(1.2)
+    })
+
+    it("たつじんのおびはとくせいで無効化された相手には1.0倍", () => {
+        expect(
+            getAttackerItemDamageModifier("Expert-Belt", {
+                move: groundMove,
+                attacker: main,
+                defender: targetLevitateRhyperior,
             }),
         ).toBe(1.0)
     })
