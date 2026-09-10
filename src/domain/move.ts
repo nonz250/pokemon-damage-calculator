@@ -14,6 +14,10 @@ export interface Move {
     fixedDamage?: FixedDamageId
     flags?: MoveFlag[]
     criticalStage?: number
+    /** 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う */
+    hits?: { min: number; max: number }
+    /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
+    powerIncrement?: Power
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     extraMatchupTypes?: TypeId[]
     matchupOverrides?: Record<TypeId, number>

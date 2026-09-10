@@ -122,5 +122,34 @@
     "category": "physical",
     "power": 60,
     "criticalStage": 3
+  },
+  "Icicle-Spear": {
+    "name": { "ja": "つららばり", "en": "Icicle Spear" },
+    "type": "Ice",
+    "category": "physical",
+    "power": 25,
+    "hits": { "min": 2, "max": 5 }
+  },
+  "Dual-Wingbeat": {
+    "name": { "ja": "ダブルウイング", "en": "Dual Wingbeat" },
+    "type": "Flying",
+    "category": "physical",
+    "power": 40,
+    "hits": { "min": 2, "max": 2 }
+  },
+  "Triple-Axel": {
+    "name": { "ja": "トリプルアクセル", "en": "Triple Axel" },
+    "type": "Ice",
+    "category": "physical",
+    "power": 20,
+    "hits": { "min": 3, "max": 3 },
+    "powerIncrement": 20
+  },
+  "Population-Bomb": {
+    "name": { "ja": "ネズミざん", "en": "Population Bomb" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 20,
+    "hits": { "min": 1, "max": 10 }
   }
 }
