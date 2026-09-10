@@ -16,6 +16,7 @@ import {
 } from "@/domain/ability"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
+import { isGrounded } from "@/domain/grounded"
 import {
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
@@ -33,6 +34,11 @@ import {
     SPREAD_RANGES,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
+import {
+    getTerrainAttackerPowerModifier,
+    getTerrainDefenderPowerModifier,
+    type TerrainId,
+} from "@/domain/terrain"
 import { NO_EFFECT } from "@/domain/type"
 import {
     getWeatherDefenseBoost,
@@ -100,6 +106,7 @@ interface CalculateDamageInput {
     main: PokemonReal
     target: PokemonReal
     weatherId?: WeatherId
+    terrainId?: TerrainId
     battleFormat?: BattleFormat
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
     isLoneTarget?: boolean
@@ -138,6 +145,7 @@ export const calculateDamage = ({
     main,
     target,
     weatherId,
+    terrainId,
     battleFormat,
     isLoneTarget,
     isCritical,
@@ -232,11 +240,21 @@ export const calculateDamage = ({
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
     const rankedDefense = Math.floor(ad.d * rankMultiplier(defenseRank))
-    // 威力補正（とくせい・もちもの）
+    // 威力補正（とくせい・もちもの・フィールド）
+    const terrainAttackerPower =
+        terrainId !== undefined && isGrounded(main)
+            ? getTerrainAttackerPowerModifier(terrainId, move.type)
+            : 1.0
+    const terrainDefenderPower =
+        terrainId !== undefined && isGrounded(target)
+            ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
+            : 1.0
     const powerModifier =
         getAttackerPowerModifier(main.abilityId, abilityCtx) *
         getDefenderPowerModifier(target.abilityId, abilityCtx) *
-        getAttackerItemPowerModifier(main.itemId, abilityCtx)
+        getAttackerItemPowerModifier(main.itemId, abilityCtx) *
+        terrainAttackerPower *
+        terrainDefenderPower
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
         getAttackerAttackModifier(main.abilityId, abilityCtx) *
