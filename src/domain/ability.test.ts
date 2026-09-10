@@ -140,6 +140,14 @@ describe("isImmuneByAbility", () => {
     it("abilityIdがundefinedのときは false を返すこと", () => {
         expect(isImmuneByAbility(undefined, ctx)).toBe(false)
     })
+
+    it("未登録のabilityIdは false を返すこと", () => {
+        expect(isImmuneByAbility("Unknown", ctx)).toBe(false)
+    })
+
+    it("defenderフックはあるが無効化フックを持たないとくせいは false を返すこと", () => {
+        expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
+    })
 })
 
 describe("getFinalTypeEffectiveness: とくせいによる無効化", () => {
