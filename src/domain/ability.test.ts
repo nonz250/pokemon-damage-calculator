@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest"
 import {
     type AbilityId,
+    blocksCriticalByAbility,
     getAbility,
     getAttackerAttackModifier,
+    getAttackerCriticalStage,
     getAttackerPowerModifier,
     getAttackerStabValue,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getFinalTypeEffectiveness,
+    getSniperCriticalDamageModifier,
     isImmuneByAbility,
 } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
@@ -479,5 +482,71 @@ describe("getDefenderDamageModifier", () => {
                 defender: rhyperior,
             }),
         ).toBe(1.0)
+    })
+})
+
+describe("getAttackerCriticalStage", () => {
+    it("きょううんは急所ランクを1上げること", () => {
+        expect(getAttackerCriticalStage("Super-Luck", ctx)).toBe(1)
+    })
+
+    it("急所ランクのフックを持たないとくせいは0を返すこと", () => {
+        expect(getAttackerCriticalStage("Speed-Boost", ctx)).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは0を返すこと", () => {
+        expect(getAttackerCriticalStage(undefined, ctx)).toBe(0)
+    })
+
+    it("未登録のabilityIdは0を返すこと", () => {
+        expect(getAttackerCriticalStage("Unknown", ctx)).toBe(0)
+    })
+})
+
+describe("blocksCriticalByAbility", () => {
+    it("シェルアーマーは急所を無効にすること", () => {
+        expect(blocksCriticalByAbility("Shell-Armor", ctx)).toBe(true)
+    })
+
+    it("カブトアーマーは急所を無効にすること", () => {
+        expect(blocksCriticalByAbility("Battle-Armor", ctx)).toBe(true)
+    })
+
+    it("急所無効のフックを持たないとくせいはfalseを返すこと", () => {
+        expect(blocksCriticalByAbility("Speed-Boost", ctx)).toBe(false)
+    })
+
+    it("defenderフックはあるが急所無効を持たないとくせいはfalseを返すこと", () => {
+        expect(blocksCriticalByAbility("Solid-Rock", ctx)).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(blocksCriticalByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(blocksCriticalByAbility("Unknown", ctx)).toBe(false)
+    })
+})
+
+describe("getSniperCriticalDamageModifier", () => {
+    it("スナイパーは急所のとき1.5倍になること", () => {
+        expect(getSniperCriticalDamageModifier("Sniper", true)).toBe(1.5)
+    })
+
+    it("スナイパーは非急所のとき1.0倍であること", () => {
+        expect(getSniperCriticalDamageModifier("Sniper", false)).toBe(1.0)
+    })
+
+    it("スナイパー以外のとくせいは急所でも1.0倍であること", () => {
+        expect(getSniperCriticalDamageModifier("Speed-Boost", true)).toBe(1.0)
+    })
+
+    it("abilityIdがundefinedのときは1.0倍であること", () => {
+        expect(getSniperCriticalDamageModifier(undefined, true)).toBe(1.0)
+    })
+
+    it("未登録のabilityIdは1.0倍であること", () => {
+        expect(getSniperCriticalDamageModifier("Unknown", true)).toBe(1.0)
     })
 })
