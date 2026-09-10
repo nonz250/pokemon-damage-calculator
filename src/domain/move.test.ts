@@ -10,4 +10,12 @@ describe("getMoves", () => {
         expect(luminaCrash?.category).toBe(expeteds[id].category)
         expect(luminaCrash?.power).toBe(expeteds[id].power)
     })
+
+    it("ナイトヘッドは固定ダメージの種別が level であること", () => {
+        expect(getMoves("Night-Shade")?.fixedDamage).toBe("level")
+    })
+
+    it("ルミナコリジョンは固定ダメージの種別を持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.fixedDamage).toBeUndefined()
+    })
 })
