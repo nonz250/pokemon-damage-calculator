@@ -41,6 +41,7 @@ export type StatusCondition =
 const SAME_ATTACK_BONUS = 1.5
 const CRITICAL_MODIFIER = 1.5
 const BURN_MODIFIER = 0.5
+const DAMAGE_ROLL_COUNT = 16
 
 // 五捨五超入: 小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨て
 const roundHalfDown = (x: number) => {
@@ -191,7 +192,7 @@ export const calculateDamage = ({
         const step7 = roundHalfDown(step6 * weatherStrengthen)
         // きょけんとつげきはポケモンチャンピオンズで未解禁
         const step9 = roundHalfDown(step7 * criticalModifier)
-        return Array.from({ length: 16 }, (_, i) => {
+        return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
             const random = (i + 85) / 100
             const step10 = Math.floor(step9 * random)
             const step11 = roundHalfDown(step10 * sameTypeAttackBonus)
