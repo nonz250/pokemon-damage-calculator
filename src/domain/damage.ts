@@ -27,6 +27,7 @@ import {
     getMoves,
     type Move,
     type MoveId,
+    type Power,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { NO_EFFECT } from "@/domain/type"
@@ -65,6 +66,9 @@ const roundHalfDown = (x: number) => {
  */
 const uniformRolls = (damage: number) =>
     Array.from({ length: DAMAGE_ROLL_COUNT }, () => damage)
+
+const sumRolls = (acc: number[], rolls: number[]) =>
+    acc.map((sum, i) => sum + (rolls[i] ?? 0))
 
 // 能力ランク補正値
 // 正: (2+rank)/2、負: 2/(2+|rank|)
@@ -205,10 +209,6 @@ export const calculateDamage = ({
         getAttackerPowerModifier(main.abilityId, abilityCtx) *
         getDefenderPowerModifier(target.abilityId, abilityCtx) *
         getAttackerItemPowerModifier(main.itemId, abilityCtx)
-    const finalPower = Math.max(
-        roundHalfDown(move.power * powerModifier),
-        LOWER_LIMIT,
-    )
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
         getAttackerAttackModifier(main.abilityId, abilityCtx) *
@@ -235,10 +235,14 @@ export const calculateDamage = ({
     )
 
     const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-    const step2 = Math.floor((step1 * finalPower * a) / d)
-    const step3 = Math.floor(step2 / 50 + 2)
 
-    const computeHit = (parentalBondModifier: number) => {
+    const computeHit = (power: Power, parentalBondModifier: number) => {
+        const finalPower = Math.max(
+            roundHalfDown(power * powerModifier),
+            LOWER_LIMIT,
+        )
+        const step2 = Math.floor((step1 * finalPower * a) / d)
+        const step3 = Math.floor(step2 / 50 + 2)
         const step5 = roundHalfDown(step3 * parentalBondModifier)
         const step6 = roundHalfDown(step5 * weatherWeaken)
         const step7 = roundHalfDown(step6 * weatherStrengthen)
@@ -257,14 +261,17 @@ export const calculateDamage = ({
         })
     }
 
-    const hit1 = computeHit(1.0)
+    const hit1 = computeHit(move.power, 1.0)
 
     // おやこあいの2発目がない場合は1発目のダメージを返す
     if (!isParentalBond(main.abilityId)) return hit1
 
     // おやこあいの2発目がある場合は2発目のダメージを計算して合計する
-    const hit2 = computeHit(getParentalBondSecondHitModifier(main.abilityId))
-    return hit1.map((h1, i) => h1 + (hit2[i] ?? 0))
+    const hit2 = computeHit(
+        move.power,
+        getParentalBondSecondHitModifier(main.abilityId),
+    )
+    return sumRolls(hit1, hit2)
 }
 
 export const calculateAD = (
