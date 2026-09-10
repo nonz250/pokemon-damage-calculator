@@ -22,6 +22,7 @@ import {
     getAttackerItemPowerModifier,
     getDefenderItemDamageModifier,
     getDefenderItemDefenseModifier,
+    isImmuneByItem,
 } from "@/domain/item"
 import {
     type FixedDamageId,
@@ -159,7 +160,11 @@ export const calculateDamage = ({
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
 
-    const typeEffectiveness = getFinalTypeEffectiveness(abilityCtx)
+    // ふうせんのじめん無効はここで合成する。item.ts が ability.ts に依存しているため、
+    // ability.ts の getFinalTypeEffectiveness からもちもののフックを呼べない
+    const typeEffectiveness = isImmuneByItem(target.itemId, abilityCtx)
+        ? NO_EFFECT
+        : getFinalTypeEffectiveness(abilityCtx)
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
