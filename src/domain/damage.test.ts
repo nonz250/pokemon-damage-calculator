@@ -2693,6 +2693,90 @@ describe("calculateDamage: フレンドガード", () => {
     })
 })
 
+describe("calculateDamage: てだすけ", () => {
+    it("てだすけでバンギラスのドラゴンクローの威力が1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdXatu(),
+            isHelpingHand: true,
+        })
+        const expected = [
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てだすけでクエスパトラのハイパーボイスの威力が1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra(),
+            target: adRhyperior(),
+            isHelpingHand: true,
+        })
+        const expected = [
+            29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てだすけの明示的なfalseは無指定と一致すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                main: myTyranitar(),
+                target: hdXatu(),
+                isHelpingHand: false,
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                main: myTyranitar(),
+                target: hdXatu(),
+            }),
+        )
+    })
+
+    it("てだすけのつららばりは1回ごとに1.5倍が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross(),
+            target: hdCorviknight(),
+            isHelpingHand: true,
+        })
+        const expected = [
+            44, 44, 44, 44, 46, 46, 46, 46, 48, 48, 48, 48, 50, 50, 50, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てだすけでもちきゅうなげは50固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra(),
+            target: adRhyperior(),
+            isHelpingHand: true,
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てだすけでもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            main: myEspathra(),
+            target: adRhyperior(),
+            isHelpingHand: true,
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
