@@ -9,7 +9,8 @@
     "name": { "ja": "サイコカッター", "en": "Psycho Cut" },
     "type": "Psychic",
     "category": "physical",
-    "power": 70
+    "power": 70,
+    "criticalStage": 1
   },
   "Wave-Crash": {
     "name": { "ja": "ウェーブタックル", "en": "Wave Crash" },
@@ -114,5 +115,12 @@
     "category": "physical",
     "power": 100,
     "extraMatchupTypes": ["Flying"]
+  },
+  "Storm-Throw": {
+    "name": { "ja": "やまあらし", "en": "Storm Throw" },
+    "type": "Fighting",
+    "category": "physical",
+    "power": 60,
+    "criticalStage": 3
   }
 }

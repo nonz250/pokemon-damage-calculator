@@ -13,6 +13,8 @@ export interface Move {
     power: Power
     fixedDamage?: FixedDamageId
     flags?: MoveFlag[]
+    /** 急所ランクの加算段階。3 以上で確定急所になる */
+    criticalStage?: number
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     extraMatchupTypes?: TypeId[]
     matchupOverrides?: Record<TypeId, number>
