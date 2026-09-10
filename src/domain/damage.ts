@@ -29,6 +29,7 @@ import {
     type Move,
     type MoveId,
     type Power,
+    SPREAD_RANGES,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { NO_EFFECT } from "@/domain/type"
@@ -38,6 +39,8 @@ import {
     getWeatherWeaken,
     type WeatherId,
 } from "@/domain/weather"
+
+export type BattleFormat = "singles" | "doubles"
 
 export type StatusCondition =
     | "burn"
@@ -56,6 +59,7 @@ const BURN_MODIFIER = 0.5
 /** 【8】の下限。現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する。 */
 const LOWER_LIMIT = 1
 /** ダメージ乱数のパターン数。 */
+const SPREAD_MODIFIER = 0.75
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
@@ -95,6 +99,9 @@ interface CalculateDamageInput {
     main: PokemonReal
     target: PokemonReal
     weatherId?: WeatherId
+    battleFormat?: BattleFormat
+    /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
+    isLoneTarget?: boolean
     isCritical?: boolean
     criticalStage?: number
     mainStatus?: StatusCondition
@@ -131,6 +138,8 @@ export const calculateDamage = ({
     main,
     target,
     weatherId,
+    battleFormat,
+    isLoneTarget,
     isCritical,
     criticalStage,
     mainStatus,
@@ -176,6 +185,9 @@ export const calculateDamage = ({
     const weatherStrengthen = weatherId
         ? getWeatherStrengthen(weatherId, move.type)
         : 1.0
+    // 複数対象補正
+    const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
+    const spreadModifier = spreadHit ? SPREAD_MODIFIER : 1.0
     // 急所補正
     const criticalRate = getCriticalRate(abilityCtx, criticalStage)
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
@@ -256,7 +268,8 @@ export const calculateDamage = ({
         )
         const step2 = Math.floor((step1 * finalPower * a) / d)
         const step3 = Math.floor(step2 / 50 + 2)
-        const step5 = roundHalfDown(step3 * parentalBondModifier)
+        const step4 = roundHalfDown(step3 * spreadModifier)
+        const step5 = roundHalfDown(step4 * parentalBondModifier)
         const step6 = roundHalfDown(step5 * weatherWeaken)
         const step7 = roundHalfDown(step6 * weatherStrengthen)
         // きょけんとつげきはポケモンチャンピオンズで未解禁
@@ -280,7 +293,8 @@ export const calculateDamage = ({
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (isMultiHitMove || !isParentalBond(main.abilityId)) return total
+    if (isMultiHitMove || spreadHit || !isParentalBond(main.abilityId))
+        return total
 
     const secondHit = computeHit(
         move.power,
@@ -316,6 +330,16 @@ export const resolveHitCount = (ctx: AbilityContext, hits?: number): number => {
 }
 
 /** 残り HP の半分を求める除数。 */
+export const isSpreadHit = (
+    move: Move,
+    battleFormat?: BattleFormat,
+    isLoneTarget?: boolean,
+): boolean => {
+    if (battleFormat !== "doubles") return false
+    if (isLoneTarget === true) return false
+    return move.range !== undefined && SPREAD_RANGES.includes(move.range)
+}
+
 const HALF_REMAINING_HP_DIVISOR = 2
 /** 残り HP の半分を固定ダメージとするときの下限。 */
 const HALF_REMAINING_HP_MINIMUM = 1
