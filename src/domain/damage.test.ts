@@ -622,6 +622,18 @@ describe("calculateDamage: 固定ダメージ", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("きもったまのいかりのまえばはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("おやこあいメガガルーラのちきゅうなげはゴーストタイプに 0 であること", () => {
         const actual = calculateDamage({
             moveId: "Seismic-Toss",
@@ -629,6 +641,18 @@ describe("calculateDamage: 固定ダメージ", () => {
             target: asBasculegion(),
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きもったまのちきゅうなげはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
         expect(actual).toStrictEqual(expected)
     })
 })
@@ -914,5 +938,224 @@ describe("getSameTypeAttackBonus", () => {
         const main = asBasculegion()
         const ctx = { move, attacker: main, defender: main }
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(1.0)
+    })
+})
+
+describe("calculateDamage: とくせいによる無効化", () => {
+    const zero = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    it("ふゆうドサイドンにじしんは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: myEspathra(),
+                target: adRhyperior({ abilityId: "Levitate" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("ちくでんアーマーガアに10まんボルトは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                main: csPikachu(),
+                target: hdCorviknight({ abilityId: "Volt-Absorb" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("ひらいしんアーマーガアに10まんボルトは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                main: csPikachu(),
+                target: hdCorviknight({ abilityId: "Lightning-Rod" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("ちょすいドサイドンにウェーブタックルは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Wave-Crash",
+                main: asBasculegion(),
+                target: adRhyperior({ abilityId: "Water-Absorb" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("もらいびアーマーガアにかえんほうしゃは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Flamethrower",
+                main: myEspathra(),
+                target: hdCorviknight({ abilityId: "Flash-Fire" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("そうしょくドサイドンにエナジーボールは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Energy-Ball",
+                main: myEspathra(),
+                target: adRhyperior({ abilityId: "Sap-Sipper" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("かんそうはだドサイドンにウェーブタックルは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Wave-Crash",
+                main: asBasculegion(),
+                target: adRhyperior({ abilityId: "Dry-Skin" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("ぼうおんネイティオにハイパーボイスは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                main: myEspathra(),
+                target: hdXatu({ abilityId: "Soundproof" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("ぼうおんネイティオにルミナコリジョンは通ること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: hdXatu({ abilityId: "Soundproof" }),
+        })
+        const expected = [
+            22, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("ぼうだんメタグロスにシャドーボールは通らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Shadow-Ball",
+                main: myEspathra(),
+                target: asMetagross({ abilityId: "Bulletproof" }),
+            }),
+        ).toStrictEqual(zero)
+    })
+
+    it("ぼうだんメタグロスにルミナコリジョンは通ること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: asMetagross({ abilityId: "Bulletproof" }),
+        })
+        const expected = [
+            12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 15,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+})
+
+describe("calculateDamage: きもったま", () => {
+    it("きもったまクエスパトラのハイパーボイスはイダイトウに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("きもったまでないクエスパトラのハイパーボイスはイダイトウに通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra(),
+            target: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 技固有のタイプ相性", () => {
+    it("フリーズドライはイダイトウ(みず)に抜群になること", () => {
+        const actual = calculateDamage({
+            moveId: "Freeze-Dry",
+            main: myEspathra(),
+            target: asBasculegion(),
+        })
+        const expected = [
+            68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80, 80, 82,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("フライングプレスはバンギラスにかくとうとひこうの複合相性で2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Flying-Press",
+            main: asScizor(),
+            target: myTyranitar(),
+        })
+        const expected = [
+            116, 118, 120, 120, 122, 124, 124, 126, 128, 128, 130, 132, 132,
+            134, 136, 138,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("フライングプレスはイダイトウ(ゴースト)に通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flying-Press",
+            main: asScizor(),
+            target: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: かんそうはだ", () => {
+    it("かんそうはだアーマーガアはかえんほうしゃの威力が1.25倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            main: myEspathra(),
+            target: hdCorviknight({ abilityId: "Dry-Skin" }),
+        })
+        const expected = [
+            76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88, 88, 90,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("かんそうはだでないアーマーガアはかえんほうしゃの威力が素のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            main: myEspathra(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
     })
 })
