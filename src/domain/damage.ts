@@ -69,6 +69,8 @@ const SPREAD_MODIFIER = 0.75
 const MODIFIER_SCALE = 4096
 // 0.75 と同値だが、【7】の表の分子をそのまま書いて壁の 2048/4096 と出所を揃える
 const FRIEND_GUARD_MODIFIER = 3072 / 4096
+/** てだすけを受けた技に掛ける威力補正。 */
+const HELPING_HAND_MODIFIER = 1.5
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
@@ -115,6 +117,8 @@ export interface CalculateDamageInput {
     isLoneTarget?: boolean
     screens?: ScreenState
     isFriendGuarded?: boolean
+    /** 攻撃側が味方のてだすけを受けている状態。 */
+    isHelpingHand?: boolean
     isCritical?: boolean
     criticalStage?: number
     attackerStatus?: StatusCondition
@@ -210,6 +214,7 @@ export interface ResolveDamageModifiersInput {
     isLoneTarget?: boolean | undefined
     screens?: ScreenState | undefined
     isFriendGuarded?: boolean | undefined
+    isHelpingHand?: boolean | undefined
     attackerStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
@@ -221,6 +226,7 @@ export interface PowerModifiers {
     attackerItem: number
     attackerTerrain: number
     defenderTerrain: number
+    helpingHand: number
 }
 
 export interface FinalDamageModifiers {
@@ -258,7 +264,8 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.defenderAbility *
     power.attackerItem *
     power.attackerTerrain *
-    power.defenderTerrain
+    power.defenderTerrain *
+    power.helpingHand
 
 /**
  * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
@@ -294,6 +301,7 @@ export const resolveDamageModifiers = (
         isLoneTarget,
         screens,
         isFriendGuarded,
+        isHelpingHand,
         attackerStatus,
         isCriticalHit,
         typeEffectiveness,
@@ -336,6 +344,8 @@ export const resolveDamageModifiers = (
             attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
             attackerTerrain: terrainAttackerPower,
             defenderTerrain: terrainDefenderPower,
+            helpingHand:
+                isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
         },
         spread,
         weather: {
@@ -461,6 +471,7 @@ export const calculateDamage = ({
     isLoneTarget,
     screens,
     isFriendGuarded,
+    isHelpingHand,
     isCritical,
     criticalStage,
     attackerStatus,
@@ -518,6 +529,7 @@ export const calculateDamage = ({
             isLoneTarget,
             screens,
             isFriendGuarded,
+            isHelpingHand,
             attackerStatus,
             isCriticalHit,
             typeEffectiveness,
