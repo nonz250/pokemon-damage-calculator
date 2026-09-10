@@ -1320,3 +1320,25 @@ describe("getDefenderDefenseModifier: ファーコート", () => {
         ).toBe(1.0)
     })
 })
+
+describe("forcesMaxHitsByAbility", () => {
+    it("スキルリンクは連続技を最高回数にすること", () => {
+        expect(forcesMaxHitsByAbility("Skill-Link", ctx)).toBe(true)
+    })
+
+    it("abilityIdがundefinedのときはfalseになること", () => {
+        expect(forcesMaxHitsByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("フックを持たないとくせいはfalseになること", () => {
+        expect(forcesMaxHitsByAbility("Speed-Boost", ctx)).toBe(false)
+    })
+
+    it("attackerフックはあるがforcesMaxHitsを持たないとくせいはfalseになること", () => {
+        expect(forcesMaxHitsByAbility("Adaptability", ctx)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseになること", () => {
+        expect(forcesMaxHitsByAbility("Unknown", ctx)).toBe(false)
+    })
+})
