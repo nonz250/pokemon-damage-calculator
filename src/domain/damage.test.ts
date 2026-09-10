@@ -1662,6 +1662,17 @@ describe("calculateDamage: 連続技", () => {
         ).toThrow("Invalid hits: 2")
     })
 
+    it("変化技に2回を指定すると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Protect",
+                main: myEspathra(),
+                target: adRhyperior(),
+                hits: 2,
+            }),
+        ).toThrow("Invalid hits: 2")
+    })
+
     it("固定ダメージ技に2回を指定すると例外になること", () => {
         expect(() =>
             calculateDamage({
