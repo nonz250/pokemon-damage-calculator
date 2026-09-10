@@ -14,6 +14,7 @@ import {
     getFinalTypeEffectiveness,
     getSniperCriticalDamageModifier,
     isImmuneByAbility,
+    isUngroundedByAbility,
 } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -571,5 +572,23 @@ describe("forcesMaxHitsByAbility", () => {
 
     it("未登録のabilityIdはfalseになること", () => {
         expect(forcesMaxHitsByAbility("Unknown", ctx)).toBe(false)
+    })
+})
+
+describe("isUngroundedByAbility", () => {
+    it("ふゆうは true を返すこと", () => {
+        expect(isUngroundedByAbility("Levitate")).toBe(true)
+    })
+
+    it("接地フラグを持たないとくせいは false を返すこと", () => {
+        expect(isUngroundedByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは false を返すこと", () => {
+        expect(isUngroundedByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdは false を返すこと", () => {
+        expect(isUngroundedByAbility("Unknown")).toBe(false)
     })
 })
