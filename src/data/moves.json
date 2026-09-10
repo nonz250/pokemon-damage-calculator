@@ -40,5 +40,32 @@
     "type": "Electric",
     "category": "special",
     "power": 90
+  },
+  "Night-Shade": {
+    "name": { "ja": "ナイトヘッド", "en": "Night Shade" },
+    "type": "Ghost",
+    "category": "special",
+    "power": 0,
+    "fixedDamage": "level"
+  },
+  "Seismic-Toss": {
+    "name": { "ja": "ちきゅうなげ", "en": "Seismic Toss" },
+    "type": "Fighting",
+    "category": "physical",
+    "power": 0,
+    "fixedDamage": "level"
+  },
+  "Super-Fang": {
+    "name": { "ja": "いかりのまえば", "en": "Super Fang" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 0,
+    "fixedDamage": "half-remaining-hp"
+  },
+  "Protect": {
+    "name": { "ja": "まもる", "en": "Protect" },
+    "type": "Normal",
+    "category": "status",
+    "power": 0
   }
 }
