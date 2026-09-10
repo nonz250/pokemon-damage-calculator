@@ -1,7 +1,7 @@
 import abilitiesJson from "@/data/abilities.json"
-import type { Move } from "@/domain/move"
+import { getMoveMatchup, type Move } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
-import { getTypeEffectiveness } from "@/domain/type"
+import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = string
 
@@ -11,25 +11,42 @@ export interface AbilityContext {
     defender: PokemonReal
 }
 
+interface MatchupContext {
+    move: Move
+    defenderTypeId: TypeId
+    matchup: number
+}
+
 type ModifierHook = (ctx: AbilityContext) => number
 type ValueHook = (ctx: AbilityContext) => number
+// immune と typeMatchup は最終的な相性そのものを決めるフックなので、
+// この中から getFinalTypeEffectiveness を呼ぶと再帰する
+type ImmunityHook = (ctx: AbilityContext) => boolean
+type MatchupHook = (ctx: MatchupContext) => number
 
 interface AttackerHooks {
     powerModifier?: ModifierHook
     attackModifier?: ModifierHook
     stabValue?: ValueHook
     damageModifier?: ModifierHook
+    typeMatchup?: MatchupHook
 }
 
 interface DefenderHooks {
+    powerModifier?: ModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: ModifierHook
+    immune?: ImmunityHook
 }
 
 interface AbilityHooks {
     attacker?: AttackerHooks
     defender?: DefenderHooks
 }
+
+const SOLID_ROCK_MODIFIER = 0.75
+const DRY_SKIN_FIRE_MODIFIER = 1.25
+const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
@@ -40,10 +57,65 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     },
     "Solid-Rock": {
         defender: {
-            damageModifier: ({ move, defender }) => {
-                const eff = getTypeEffectiveness(move.type, defender.types)
-                return eff > 1.0 ? 0.75 : 1.0
-            },
+            damageModifier: (ctx) =>
+                getFinalTypeEffectiveness(ctx) > 1.0
+                    ? SOLID_ROCK_MODIFIER
+                    : 1.0,
+        },
+    },
+    Levitate: {
+        defender: {
+            immune: ({ move }) => move.type === "Ground",
+        },
+    },
+    "Volt-Absorb": {
+        defender: {
+            immune: ({ move }) => move.type === "Electric",
+        },
+    },
+    "Water-Absorb": {
+        defender: {
+            immune: ({ move }) => move.type === "Water",
+        },
+    },
+    "Flash-Fire": {
+        defender: {
+            immune: ({ move }) => move.type === "Fire",
+        },
+    },
+    "Lightning-Rod": {
+        defender: {
+            immune: ({ move }) => move.type === "Electric",
+        },
+    },
+    "Sap-Sipper": {
+        defender: {
+            immune: ({ move }) => move.type === "Grass",
+        },
+    },
+    "Dry-Skin": {
+        defender: {
+            immune: ({ move }) => move.type === "Water",
+            powerModifier: ({ move }) =>
+                move.type === "Fire" ? DRY_SKIN_FIRE_MODIFIER : 1.0,
+        },
+    },
+    Soundproof: {
+        defender: {
+            immune: ({ move }) => move.flags?.includes("sound") === true,
+        },
+    },
+    Bulletproof: {
+        defender: {
+            immune: ({ move }) => move.flags?.includes("bullet") === true,
+        },
+    },
+    Scrappy: {
+        attacker: {
+            typeMatchup: ({ move, matchup }) =>
+                matchup === NO_EFFECT && SCRAPPY_MOVE_TYPES.includes(move.type)
+                    ? 1.0
+                    : matchup,
         },
     },
 }
@@ -84,6 +156,11 @@ export const getAttackerDamageModifier = (
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.damageModifier, ctx)
 
+export const getDefenderPowerModifier = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+) => callModifier(abilityId, (h) => h.defender?.powerModifier, ctx)
+
 export const getDefenderDefenseModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
@@ -100,6 +177,41 @@ export const getAttackerStabValue = (
 ): number | undefined => {
     if (abilityId === undefined) return undefined
     return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
+}
+
+export const isImmuneByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
+}
+
+const applyMatchupHook = (
+    abilityId: AbilityId | undefined,
+    ctx: MatchupContext,
+): number => {
+    if (abilityId === undefined) return ctx.matchup
+    return abilityHooks[abilityId]?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
+}
+
+// 相性ととくせいの両方に依存するため type.ts / move.ts には置けず、
+// 別モジュールに切り出すと ability.ts と item.ts から呼べなくなる
+export const getFinalTypeEffectiveness = (ctx: AbilityContext): number => {
+    const { move, attacker, defender } = ctx
+    if (isImmuneByAbility(defender.abilityId, ctx)) return NO_EFFECT
+
+    // 複合タイプの片方だけが無効のとき、積を書き換えると残り半分の耐性まで消える
+    return defender.types.reduce(
+        (acc, defenderTypeId) =>
+            acc *
+            applyMatchupHook(attacker.abilityId, {
+                move,
+                defenderTypeId,
+                matchup: getMoveMatchup(move, defenderTypeId),
+            }),
+        1.0,
+    )
 }
 
 const PARENTAL_BOND_SECOND_HIT_MODIFIER = 0.25

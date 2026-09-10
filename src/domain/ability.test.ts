@@ -1,13 +1,18 @@
 import { describe, expect, it } from "vitest"
 import {
+    type AbilityId,
     getAbility,
     getAttackerAttackModifier,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getDefenderDamageModifier,
     getDefenderDefenseModifier,
+    getDefenderPowerModifier,
+    getFinalTypeEffectiveness,
+    isImmuneByAbility,
 } from "@/domain/ability"
-import { getMoves, type Move } from "@/domain/move"
-import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import { getMoves, type Move, type MoveId } from "@/domain/move"
+import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 
 const move = getMoves("Lumina-Crash") as Move
 const main = pokemon({
@@ -17,6 +22,27 @@ const main = pokemon({
     abilityId: "Speed-Boost",
 }) as PokemonReal
 const ctx = { move, attacker: main, defender: main }
+
+const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal =>
+    pokemon({
+        pokemonId,
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Serious",
+        abilityId,
+    }) as PokemonReal
+
+const scrappyEspathra = build("Espathra", "Scrappy")
+
+const effectivenessOf = (
+    moveId: MoveId,
+    attacker: PokemonReal,
+    defender: PokemonReal,
+) =>
+    getFinalTypeEffectiveness({
+        move: getMoves(moveId) as Move,
+        attacker,
+        defender,
+    })
 
 describe("getAbility", () => {
     it("登録されているとくせいが取得できること", () => {
@@ -34,12 +60,14 @@ describe("ability modifiers", () => {
     it("abilityIdがundefinedのときは1.0を返すこと", () => {
         expect(getAttackerPowerModifier(undefined, ctx)).toBe(1.0)
         expect(getAttackerAttackModifier(undefined, ctx)).toBe(1.0)
+        expect(getDefenderPowerModifier(undefined, ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier(undefined, ctx)).toBe(1.0)
     })
 
     it("該当ステップのフックを持たないとくせいは1.0を返すこと", () => {
         expect(getAttackerPowerModifier("Speed-Boost", ctx)).toBe(1.0)
         expect(getAttackerAttackModifier("Speed-Boost", ctx)).toBe(1.0)
+        expect(getDefenderPowerModifier("Speed-Boost", ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier("Speed-Boost", ctx)).toBe(1.0)
     })
 
@@ -59,5 +87,389 @@ describe("getAttackerStabValue", () => {
 
     it("abilityIdがundefinedのときはundefinedを返すこと", () => {
         expect(getAttackerStabValue(undefined, ctx)).toBe(undefined)
+    })
+})
+
+describe("getDefenderPowerModifier", () => {
+    it("かんそうはだはほのお技の威力を1.25倍にすること", () => {
+        expect(
+            getDefenderPowerModifier("Dry-Skin", {
+                move: getMoves("Flamethrower") as Move,
+                attacker: main,
+                defender: build("Corviknight", "Dry-Skin"),
+            }),
+        ).toBe(1.25)
+    })
+
+    it("かんそうはだはほのお以外の技の威力を変えないこと", () => {
+        expect(
+            getDefenderPowerModifier("Dry-Skin", {
+                move: getMoves("Wave-Crash") as Move,
+                attacker: main,
+                defender: build("Corviknight", "Dry-Skin"),
+            }),
+        ).toBe(1.0)
+    })
+})
+
+describe("isImmuneByAbility", () => {
+    it("ふゆうはじめん技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility("Levitate", {
+                move: getMoves("Earthquake") as Move,
+                attacker: main,
+                defender: build("Rhyperior", "Levitate"),
+            }),
+        ).toBe(true)
+    })
+
+    it("ふゆうはじめん以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility("Levitate", {
+                move,
+                attacker: main,
+                defender: build("Rhyperior", "Levitate"),
+            }),
+        ).toBe(false)
+    })
+
+    it("無効化フックを持たないとくせいは false を返すこと", () => {
+        expect(isImmuneByAbility("Speed-Boost", ctx)).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは false を返すこと", () => {
+        expect(isImmuneByAbility(undefined, ctx)).toBe(false)
+    })
+})
+
+describe("getFinalTypeEffectiveness: とくせいによる無効化", () => {
+    it("ふゆうはじめん技を無効にすること", () => {
+        expect(
+            effectivenessOf("Earthquake", main, build("Rhyperior", "Levitate")),
+        ).toBe(0)
+    })
+
+    it("ふゆうはじめん以外の技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Rhyperior", "Levitate"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ちくでんはでんき技を無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Thunderbolt",
+                main,
+                build("Corviknight", "Volt-Absorb"),
+            ),
+        ).toBe(0)
+    })
+
+    it("ちくでんはでんき以外の技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Corviknight", "Volt-Absorb"),
+            ),
+        ).toBe(0.5)
+    })
+
+    it("ひらいしんはでんき技を無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Thunderbolt",
+                main,
+                build("Corviknight", "Lightning-Rod"),
+            ),
+        ).toBe(0)
+    })
+
+    it("ひらいしんはでんき以外の技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Corviknight", "Lightning-Rod"),
+            ),
+        ).toBe(0.5)
+    })
+
+    it("ちょすいはみず技を無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Wave-Crash",
+                main,
+                build("Rhyperior", "Water-Absorb"),
+            ),
+        ).toBe(0)
+    })
+
+    it("ちょすいはみず以外の技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Rhyperior", "Water-Absorb"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("もらいびはほのお技を無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Flamethrower",
+                main,
+                build("Corviknight", "Flash-Fire"),
+            ),
+        ).toBe(0)
+    })
+
+    it("もらいびはほのお以外の技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Corviknight", "Flash-Fire"),
+            ),
+        ).toBe(0.5)
+    })
+
+    it("そうしょくはくさ技を無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Energy-Ball",
+                main,
+                build("Rhyperior", "Sap-Sipper"),
+            ),
+        ).toBe(0)
+    })
+
+    it("そうしょくはくさ以外の技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Rhyperior", "Sap-Sipper"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("かんそうはだはみず技を無効にすること", () => {
+        expect(
+            effectivenessOf("Wave-Crash", main, build("Rhyperior", "Dry-Skin")),
+        ).toBe(0)
+    })
+
+    it("かんそうはだはほのお技を無効にはしないこと", () => {
+        expect(
+            effectivenessOf(
+                "Flamethrower",
+                main,
+                build("Rhyperior", "Dry-Skin"),
+            ),
+        ).toBe(0.5)
+    })
+
+    it("ぼうおんは音の技を無効にすること", () => {
+        expect(
+            effectivenessOf("Hyper-Voice", main, build("Xatu", "Soundproof")),
+        ).toBe(0)
+    })
+
+    it("ぼうおんは音でない技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf("Lumina-Crash", main, build("Xatu", "Soundproof")),
+        ).toBe(0.5)
+    })
+
+    it("ぼうおんは弾の技を無効にしないこと", () => {
+        expect(
+            effectivenessOf("Shadow-Ball", main, build("Xatu", "Soundproof")),
+        ).toBe(2.0)
+    })
+
+    it("ぼうだんは弾の技を無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Shadow-Ball",
+                main,
+                build("Metagross", "Bulletproof"),
+            ),
+        ).toBe(0)
+    })
+
+    it("ぼうだんは弾でない技の相性を変えないこと", () => {
+        expect(
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Metagross", "Bulletproof"),
+            ),
+        ).toBe(0.25)
+    })
+
+    it("ぼうだんは音の技を無効にしないこと", () => {
+        expect(
+            effectivenessOf(
+                "Hyper-Voice",
+                main,
+                build("Metagross", "Bulletproof"),
+            ),
+        ).toBe(0.5)
+    })
+})
+
+describe("getFinalTypeEffectiveness: きもったま", () => {
+    const basculegion = build("Basculegion", "Swift-Swim")
+
+    it("ノーマル技のゴーストへの無効を等倍にすること", () => {
+        expect(
+            effectivenessOf("Hyper-Voice", scrappyEspathra, basculegion),
+        ).toBe(1.0)
+    })
+
+    it("きもったまでなければゴーストには無効のままであること", () => {
+        expect(effectivenessOf("Hyper-Voice", main, basculegion)).toBe(0)
+    })
+
+    it("かくとう技のゴーストへの無効も等倍にすること", () => {
+        expect(
+            effectivenessOf("Seismic-Toss", scrappyEspathra, basculegion),
+        ).toBe(1.0)
+    })
+
+    it("ゴースト以外のタイプの耐性は残ること", () => {
+        expect(
+            effectivenessOf("Hyper-Voice", scrappyEspathra, {
+                ...basculegion,
+                types: ["Ghost", "Steel"],
+            }),
+        ).toBe(0.5)
+    })
+
+    it("ノーマル・かくとう以外の技の無効には効かないこと", () => {
+        expect(
+            effectivenessOf(
+                "Earthquake",
+                scrappyEspathra,
+                build("Corviknight", "Pressure"),
+            ),
+        ).toBe(0)
+    })
+
+    it("とくせいによる無効は貫通しないこと", () => {
+        expect(
+            effectivenessOf(
+                "Hyper-Voice",
+                scrappyEspathra,
+                build("Basculegion", "Soundproof"),
+            ),
+        ).toBe(0)
+    })
+})
+
+describe("getFinalTypeEffectiveness: 技固有のタイプ相性", () => {
+    it("フリーズドライはみずタイプに抜群であること", () => {
+        expect(
+            effectivenessOf(
+                "Freeze-Dry",
+                main,
+                build("Basculegion", "Swift-Swim"),
+            ),
+        ).toBe(2.0)
+    })
+
+    it("フリーズドライはみず・じめんの複合に4倍であること", () => {
+        expect(
+            effectivenessOf("Freeze-Dry", main, {
+                ...build("Hippowdon", "Sand-Stream"),
+                types: ["Water", "Ground"],
+            }),
+        ).toBe(4.0)
+    })
+
+    it("フリーズドライの上書きはみず以外のタイプに影響しないこと", () => {
+        expect(
+            effectivenessOf("Freeze-Dry", main, build("Scizor", "Technician")),
+        ).toBe(0.5)
+    })
+
+    it("フリーズドライはちょすいに無効化されないこと", () => {
+        expect(
+            effectivenessOf(
+                "Freeze-Dry",
+                main,
+                build("Basculegion", "Water-Absorb"),
+            ),
+        ).toBe(2.0)
+    })
+
+    it("フライングプレスはかくとうとひこうの相性を掛け合わせること", () => {
+        expect(
+            effectivenessOf(
+                "Flying-Press",
+                main,
+                build("Tyranitar", "Sand-Stream"),
+            ),
+        ).toBe(2.0)
+    })
+
+    it("フライングプレスはくさ・かくとうに4倍であること", () => {
+        expect(
+            effectivenessOf("Flying-Press", main, {
+                ...build("Hippowdon", "Sand-Stream"),
+                types: ["Grass", "Fighting"],
+            }),
+        ).toBe(4.0)
+    })
+
+    it("フライングプレスはゴーストに無効であること", () => {
+        expect(
+            effectivenessOf(
+                "Flying-Press",
+                main,
+                build("Basculegion", "Swift-Swim"),
+            ),
+        ).toBe(0)
+    })
+})
+
+describe("getDefenderDamageModifier", () => {
+    it("ハードロックは書き換え後の相性が抜群のとき0.75倍であること", () => {
+        const tyranitar = build("Tyranitar", "Solid-Rock")
+        expect(
+            getDefenderDamageModifier("Solid-Rock", {
+                move: getMoves("Flying-Press") as Move,
+                attacker: main,
+                defender: tyranitar,
+            }),
+        ).toBe(0.75)
+    })
+
+    it("ハードロックは技固有の相性で抜群になった場合も0.75倍であること", () => {
+        const basculegion = build("Basculegion", "Solid-Rock")
+        expect(
+            getDefenderDamageModifier("Solid-Rock", {
+                move: getMoves("Freeze-Dry") as Move,
+                attacker: main,
+                defender: basculegion,
+            }),
+        ).toBe(0.75)
+    })
+
+    it("ハードロックは抜群でないとき1.0倍であること", () => {
+        const rhyperior = build("Rhyperior", "Solid-Rock")
+        expect(
+            getDefenderDamageModifier("Solid-Rock", {
+                move,
+                attacker: main,
+                defender: rhyperior,
+            }),
+        ).toBe(1.0)
     })
 })
