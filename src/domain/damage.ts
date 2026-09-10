@@ -14,7 +14,7 @@ import {
 } from "@/domain/ability"
 import type { CombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
-import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
+import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
     getAttackerItemAttackModifier,
@@ -45,8 +45,6 @@ import {
     getWeatherWeaken,
     type WeatherId,
 } from "@/domain/weather"
-
-export type BattleFormat = "singles" | "doubles"
 
 export type StatusCondition =
     | "burn"
