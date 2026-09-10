@@ -21,7 +21,7 @@ type ModifierHook = (ctx: AbilityContext) => number
 type ValueHook = (ctx: AbilityContext) => number
 // immune と typeMatchup は最終的な相性そのものを決めるフックなので、
 // この中から getFinalTypeEffectiveness を呼ぶと再帰する
-type ImmunityHook = (ctx: AbilityContext) => boolean
+type PredicateHook = (ctx: AbilityContext) => boolean
 type MatchupHook = (ctx: MatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
 
@@ -38,8 +38,8 @@ interface DefenderHooks {
     powerModifier?: ModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: ModifierHook
-    immune?: ImmunityHook
-    blocksCritical?: ImmunityHook
+    immune?: PredicateHook
+    blocksCritical?: PredicateHook
 }
 
 interface AbilityHooks {
