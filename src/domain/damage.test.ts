@@ -1349,4 +1349,19 @@ describe("calculateDamage: 急所", () => {
             expect(actual[i]).toBe(expected)
         })
     })
+
+    it("スナイパーでもシェルアーマーの相手には急所にならずダメージ補正もかからないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Sniper" }),
+            target: myEspathra({ abilityId: "Shell-Armor" }),
+            isCritical: true,
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
 })
