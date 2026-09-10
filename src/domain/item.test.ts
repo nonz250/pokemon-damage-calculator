@@ -5,6 +5,7 @@ import {
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
     getItem,
+    isUngroundedByItem,
 } from "@/domain/item"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -88,6 +89,12 @@ describe("getItem", () => {
 
     it("存在しないもちものはundefinedを返すこと", () => {
         expect(getItem("Unknown")).toBe(undefined)
+    })
+
+    it("ふうせんが取得できること", () => {
+        expect(getItem("Air-Balloon")).toStrictEqual({
+            name: { ja: "ふうせん", en: "Air Balloon" },
+        })
     })
 })
 
@@ -276,5 +283,23 @@ describe("getAttackerItemCriticalStage", () => {
                 defender: targetEspathra,
             }),
         ).toBe(0)
+    })
+})
+
+describe("isUngroundedByItem", () => {
+    it("ふうせんは true を返すこと", () => {
+        expect(isUngroundedByItem("Air-Balloon")).toBe(true)
+    })
+
+    it("接地フラグを持たないもちものは false を返すこと", () => {
+        expect(isUngroundedByItem("Life-Orb")).toBe(false)
+    })
+
+    it("itemIdがundefinedのときは false を返すこと", () => {
+        expect(isUngroundedByItem(undefined)).toBe(false)
+    })
+
+    it("未登録のitemIdは false を返すこと", () => {
+        expect(isUngroundedByItem("Unknown")).toBe(false)
     })
 })
