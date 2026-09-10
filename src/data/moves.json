@@ -1,0 +1,44 @@
+{
+  "Lumina-Crash": {
+    "name": { "ja": "ルミナコリジョン", "en": "Lumina Crash" },
+    "type": "Psychic",
+    "category": "special",
+    "power": 80
+  },
+  "Psycho-Cut": {
+    "name": { "ja": "サイコカッター", "en": "Psycho Cut" },
+    "type": "Psychic",
+    "category": "physical",
+    "power": 70
+  },
+  "Wave-Crash": {
+    "name": { "ja": "ウェーブタックル", "en": "Wave Crash" },
+    "type": "Water",
+    "category": "physical",
+    "power": 120
+  },
+  "Giga-Impact": {
+    "name": { "ja": "ギガインパクト", "en": "Giga Impact" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 150
+  },
+  "Glaive-Rush": {
+    "name": { "ja": "きょけんとつげき", "en": "Glaive Rush" },
+    "type": "Dragon",
+    "category": "physical",
+    "power": 120
+  },
+  "Fake-Out": {
+    "name": { "ja": "ねこだまし", "en": "Fake Out" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 40
+  },
+  "Thunderbolt": {
+    "name": { "ja": "10まんボルト", "en": "Thunderbolt" },
+    "type": "Electric",
+    "category": "special",
+    "power": 90
+  }
+}

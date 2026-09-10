@@ -1,0 +1,14 @@
+{
+  "Expert-Belt": {
+    "name": { "ja": "たつじんのおび", "en": "Expert Belt" }
+  },
+  "Life-Orb": {
+    "name": { "ja": "いのちのたま", "en": "Life Orb" }
+  },
+  "Light-Ball": {
+    "name": { "ja": "でんきだま", "en": "Light Ball" }
+  },
+  "Muscle-Band": {
+    "name": { "ja": "ちからのハチマキ", "en": "Muscle Band" }
+  }
+}

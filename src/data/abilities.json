@@ -1,0 +1,35 @@
+{
+  "Speed-Boost": {
+    "name": { "ja": "かそく", "en": "Speed Boost" }
+  },
+  "Adaptability": {
+    "name": { "ja": "てきおうりょく", "en": "Adaptability" }
+  },
+  "Sand-Stream": {
+    "name": { "ja": "すなおこし", "en": "Sand Stream" }
+  },
+  "Pressure": {
+    "name": { "ja": "プレッシャー", "en": "Pressure" }
+  },
+  "Synchronize": {
+    "name": { "ja": "シンクロ", "en": "Synchronize" }
+  },
+  "Technician": {
+    "name": { "ja": "テクニシャン", "en": "Technician" }
+  },
+  "Clear-Body": {
+    "name": { "ja": "クリアボディ", "en": "Clear Body" }
+  },
+  "Lightning-Rod": {
+    "name": { "ja": "ひらいしん", "en": "Lightning Rod" }
+  },
+  "Swift-Swim": {
+    "name": { "ja": "すいすい", "en": "Swift Swim" }
+  },
+  "Solid-Rock": {
+    "name": { "ja": "ハードロック", "en": "Solid Rock" }
+  },
+  "Parental-Bond": {
+    "name": { "ja": "おやこあい", "en": "Parental Bond" }
+  }
+}
