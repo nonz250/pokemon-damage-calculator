@@ -18,7 +18,12 @@ import {
     getDefenderItemDamageModifier,
     getDefenderItemDefenseModifier,
 } from "@/domain/item"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import {
+    type FixedDamageId,
+    getMoves,
+    type Move,
+    type MoveId,
+} from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { getTypeEffectiveness } from "@/domain/type"
 import {
@@ -115,6 +120,16 @@ export const calculateDamage = ({
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
+
+    if (move.fixedDamage !== undefined) {
+        // 固定ダメージはどの補正も受けないが、タイプ相性の無効だけは 0 になる
+        const isImmune = getTypeEffectiveness(move.type, target.types) === 0
+        // 現在 HP の入力がまだ無いため最大 HP を残り HP とみなす
+        const remainingHp = target.realStats.h
+        return uniformRolls(
+            isImmune ? 0 : calculateFixedDamage(move.fixedDamage, remainingHp),
+        )
+    }
 
     // 補正関連
     // 天気補正
@@ -242,6 +257,33 @@ export const calculateAD = (
     else if (move.category === "special")
         return { a: main.realStats.c, d: target.realStats.d }
     throw new Error("Invalid move category")
+}
+
+const HALF_REMAINING_HP_DIVISOR = 2
+const HALF_REMAINING_HP_MINIMUM = 1
+
+type FixedDamageRule = (remainingHp: number) => number
+
+const fixedDamageRules: Record<FixedDamageId, FixedDamageRule> = {
+    level: () => POKEMON_CHAMPIONS_LEVEL,
+    "half-remaining-hp": (remainingHp) =>
+        Math.max(
+            Math.floor(remainingHp / HALF_REMAINING_HP_DIVISOR),
+            HALF_REMAINING_HP_MINIMUM,
+        ),
+}
+
+export const calculateFixedDamage = (
+    fixedDamageId: FixedDamageId,
+    remainingHp: number,
+): number => {
+    // Object.prototype 由来のキー("constructor" など)を種別として拾わないため
+    const rule = Object.hasOwn(fixedDamageRules, fixedDamageId)
+        ? fixedDamageRules[fixedDamageId]
+        : undefined
+    if (rule === undefined)
+        throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
+    return rule(remainingHp)
 }
 
 export const getSameTypeAttackBonus = (

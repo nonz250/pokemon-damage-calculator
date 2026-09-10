@@ -6,6 +6,7 @@ import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
 import {
     calculateAD,
     calculateDamage,
+    calculateFixedDamage,
     getSameTypeAttackBonus,
     rankMultiplier,
 } from "./damage"
@@ -496,6 +497,145 @@ describe("calculateDamage: 変化技", () => {
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 固定ダメージ", () => {
+    it("ナイトヘッドはドサイドンに 50 固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Night-Shade",
+            main: myEspathra(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ナイトヘッドは急所・天候・ランクを指定しても 50 のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Night-Shade",
+            main: myEspathra(),
+            target: adRhyperior(),
+            weatherId: "Sandstorm",
+            isCritical: true,
+            mainRanks: { c: 6 },
+            targetRanks: { d: -6 },
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ナイトヘッドはノーマルタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Night-Shade",
+            main: myEspathra(),
+            target: asMegaKangaskhan(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちきゅうなげは抜群でも 50 のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちきゅうなげはやけど・いのちのたまでも 50 のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra({ itemId: "Life-Orb" }),
+            target: adRhyperior(),
+            mainStatus: "burn",
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちきゅうなげはゴーストタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra(),
+            target: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("いかりのまえばはドサイドンに最大 HP の半分の 95 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("いかりのまえばはゴーストタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra(),
+            target: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのちきゅうなげは 1 発分の 50 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateFixedDamage", () => {
+    it("level はレベル 50 固定であること", () => {
+        expect(calculateFixedDamage("level", 191)).toBe(50)
+    })
+
+    it("half-remaining-hp は残り HP の半分を切り捨てること", () => {
+        expect(calculateFixedDamage("half-remaining-hp", 191)).toBe(95)
+    })
+
+    it("half-remaining-hp は残り HP 1 のとき 1 になること", () => {
+        expect(calculateFixedDamage("half-remaining-hp", 1)).toBe(1)
+    })
+
+    it("half-remaining-hp は残り HP 3 のとき 1 になること", () => {
+        expect(calculateFixedDamage("half-remaining-hp", 3)).toBe(1)
+    })
+
+    it("未知の種別は例外になること", () => {
+        expect(() => calculateFixedDamage("unknown", 191)).toThrow(
+            "Invalid fixedDamage: unknown",
+        )
+    })
+
+    it("Object.prototype 由来の種別は例外になること", () => {
+        expect(() => calculateFixedDamage("constructor", 191)).toThrow(
+            "Invalid fixedDamage: constructor",
+        )
     })
 })
 
