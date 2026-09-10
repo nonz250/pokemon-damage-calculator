@@ -39,8 +39,6 @@ import {
     type WeatherId,
 } from "@/domain/weather"
 
-export type Adjustment = number
-
 export type StatusCondition =
     | "burn"
     | "poison"
@@ -104,7 +102,6 @@ interface CalculateDamageInput {
     targetRanks?: Ranks
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
-    adjustment?: Adjustment
 }
 
 /**
