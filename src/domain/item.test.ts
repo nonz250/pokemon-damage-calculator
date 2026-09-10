@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     getAttackerItemAttackModifier,
+    getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
     getItem,
@@ -62,6 +63,20 @@ const targetLevitateRhyperior = pokemon({
     sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
     natureId: "Serious",
     abilityId: "Levitate",
+}) as PokemonReal
+
+const sirfetchd = pokemon({
+    pokemonId: "Sirfetchd",
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Serious",
+    abilityId: "Speed-Boost",
+}) as PokemonReal
+
+const farfetchd = pokemon({
+    pokemonId: "Farfetchd",
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Serious",
+    abilityId: "Speed-Boost",
 }) as PokemonReal
 
 describe("getItem", () => {
@@ -189,5 +204,77 @@ describe("getAttackerItemPowerModifier", () => {
                 defender: targetEspathra,
             }),
         ).toBe(1.0)
+    })
+})
+
+describe("getAttackerItemCriticalStage", () => {
+    it("ピントレンズは急所ランクを1上げること", () => {
+        expect(
+            getAttackerItemCriticalStage("Scope-Lens", {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(1)
+    })
+
+    it("ながねぎはネギガナイトが持つと急所ランクを2上げること", () => {
+        expect(
+            getAttackerItemCriticalStage("Leek", {
+                move,
+                attacker: sirfetchd,
+                defender: targetEspathra,
+            }),
+        ).toBe(2)
+    })
+
+    it("ながねぎはカモネギが持つと急所ランクを2上げること", () => {
+        expect(
+            getAttackerItemCriticalStage("Leek", {
+                move,
+                attacker: farfetchd,
+                defender: targetEspathra,
+            }),
+        ).toBe(2)
+    })
+
+    it("ながねぎは持ち主以外では急所ランクを上げないこと", () => {
+        expect(
+            getAttackerItemCriticalStage("Leek", {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(0)
+    })
+
+    it("急所ランクのフックを持たないもちものは0を返すこと", () => {
+        expect(
+            getAttackerItemCriticalStage("Life-Orb", {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは0を返すこと", () => {
+        expect(
+            getAttackerItemCriticalStage(undefined, {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(0)
+    })
+
+    it("未登録のitemIdは0を返すこと", () => {
+        expect(
+            getAttackerItemCriticalStage("Unknown", {
+                move,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(0)
     })
 })
