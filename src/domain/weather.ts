@@ -1,0 +1,56 @@
+import weathersJson from "@/data/weathers.json"
+import type { StatKey } from "@/domain/pokemon"
+import type { TypeId } from "@/domain/type"
+
+const WEATHER_WEAKEN = 0.5
+const WEATHER_STRENGTHEN = 1.5
+
+export type WeatherId = string
+
+type Weather = {
+    name: { ja: string; en: string }
+    moveDamage: Record<TypeId, number>
+    statBoost: Record<TypeId, Partial<Record<StatKey, number>>>
+}
+
+type Weathers = Record<string, Weather>
+
+export const getWeather = (weatherId: WeatherId) => {
+    const weathers: Weathers = weathersJson
+    return weathers[weatherId]
+}
+
+export const getWeatherWeaken = (weatherId: WeatherId, moveTypeId: TypeId) => {
+    const weather = getWeather(weatherId)
+    if (weather === undefined) return 1.0
+    const modifier = weather.moveDamage[moveTypeId] ?? 1.0
+    return modifier === WEATHER_WEAKEN ? WEATHER_WEAKEN : 1.0
+}
+
+export const getWeatherStrengthen = (
+    weatherId: WeatherId,
+    moveTypeId: TypeId,
+) => {
+    const weather = getWeather(weatherId)
+    if (weather === undefined) return 1.0
+    const modifier = weather.moveDamage[moveTypeId] ?? 1.0
+    return modifier === WEATHER_STRENGTHEN ? WEATHER_STRENGTHEN : 1.0
+}
+
+export const getWeatherDefenseBoost = (
+    weatherId: WeatherId,
+    defenderTypeIds: TypeId[],
+    moveCategory: string,
+    defense: number,
+) => {
+    const weather = getWeather(weatherId)
+    if (weather === undefined) return defense
+    const key: StatKey = moveCategory === "physical" ? "b" : "d"
+    return defenderTypeIds.reduce((def, typeId) => {
+        const statBoost = weather.statBoost[typeId]
+        if (statBoost === undefined) return def
+        const boost = statBoost[key]
+        if (boost === undefined) return def
+        return Math.floor(def * boost)
+    }, defense)
+}

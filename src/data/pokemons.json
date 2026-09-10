@@ -1,0 +1,134 @@
+{
+  "Espathra": {
+    "name": { "ja": "クエスパトラ", "en": "Espathra" },
+    "types": ["Psychic"],
+    "baseStats": {
+      "h": 95,
+      "a": 60,
+      "b": 60,
+      "c": 101,
+      "d": 60,
+      "s": 105
+    }
+  },
+  "Hippowdon": {
+    "name": { "ja": "カバルドン", "en": "Hippowdon" },
+    "types": ["Ground"],
+    "baseStats": {
+      "h": 108,
+      "a": 112,
+      "b": 118,
+      "c": 68,
+      "d": 72,
+      "s": 47
+    }
+  },
+  "Corviknight": {
+    "name": { "ja": "アーマーガア", "en": "Corviknight" },
+    "types": ["Flying", "Steel"],
+    "baseStats": {
+      "h": 98,
+      "a": 87,
+      "b": 105,
+      "c": 53,
+      "d": 85,
+      "s": 67
+    }
+  },
+  "Xatu": {
+    "name": { "ja": "ネイティオ", "en": "Xatu" },
+    "types": ["Flying", "Psychic"],
+    "baseStats": {
+      "h": 65,
+      "a": 75,
+      "b": 70,
+      "c": 95,
+      "d": 70,
+      "s": 95
+    }
+  },
+  "Scizor": {
+    "name": { "ja": "ハッサム", "en": "Scizor" },
+    "types": ["Steel", "Bug"],
+    "baseStats": {
+      "h": 70,
+      "a": 130,
+      "b": 100,
+      "c": 55,
+      "d": 80,
+      "s": 65
+    }
+  },
+  "Metagross": {
+    "name": { "ja": "メタグロス", "en": "Metagross" },
+    "types": ["Steel", "Psychic"],
+    "baseStats": {
+      "h": 80,
+      "a": 135,
+      "b": 130,
+      "c": 95,
+      "d": 90,
+      "s": 70
+    }
+  },
+  "Tyranitar": {
+    "name": { "ja": "バンギラス", "en": "Tyranitar" },
+    "types": ["Rock", "Dark"],
+    "baseStats": {
+      "h": 100,
+      "a": 134,
+      "b": 110,
+      "c": 95,
+      "d": 100,
+      "s": 61
+    }
+  },
+  "Rhyperior": {
+    "name": { "ja": "ドサイドン", "en": "Rhyperior" },
+    "types": ["Ground", "Rock"],
+    "baseStats": {
+      "h": 115,
+      "a": 140,
+      "b": 130,
+      "c": 55,
+      "d": 55,
+      "s": 40
+    }
+  },
+  "Basculegion": {
+    "name": { "ja": "イダイトウ", "en": "Basculegion" },
+    "types": ["Water", "Ghost"],
+    "baseStats": {
+      "h": 120,
+      "a": 112,
+      "b": 65,
+      "c": 80,
+      "d": 75,
+      "s": 78
+    }
+  },
+  "Mega-Kangaskhan": {
+    "name": { "ja": "メガガルーラ", "en": "Mega Kangaskhan" },
+    "types": ["Normal"],
+    "baseStats": {
+      "h": 105,
+      "a": 125,
+      "b": 100,
+      "c": 60,
+      "d": 100,
+      "s": 100
+    }
+  },
+  "Pikachu": {
+    "name": { "ja": "ピカチュウ", "en": "Pikachu" },
+    "types": ["Electric"],
+    "baseStats": {
+      "h": 35,
+      "a": 55,
+      "b": 40,
+      "c": 50,
+      "d": 50,
+      "s": 90
+    }
+  }
+}
