@@ -96,6 +96,7 @@ const POWER_MODIFIER_1_3X = 5325 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
 const TECHNICIAN_MAX_POWER = 60
 const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
+const POWER_MODIFIER_2X = 8192 / 4096
 
 // ダメージ計算式の【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
 const ATTACK_MODIFIER_1_5X = 6144 / 4096
@@ -318,6 +319,10 @@ const abilityHooks = {
         },
     },
     "Water-Bubble": {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.type === "Water" ? POWER_MODIFIER_2X : 1.0,
+        },
         defender: {
             attackModifier: ({ move }) =>
                 move.type === "Fire" ? ATTACK_MODIFIER_HALF : 1.0,
