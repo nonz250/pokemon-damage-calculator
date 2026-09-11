@@ -241,6 +241,12 @@ const abilityHooks = {
                     : 1.0,
         },
     },
+    "Sheer-Force": {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.hasSecondaryEffect === true ? POWER_MODIFIER_1_3X : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
