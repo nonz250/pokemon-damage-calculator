@@ -7,6 +7,7 @@ import {
     MOVE_FLAGS,
     type Move,
     type Moves,
+    POWER_CONDITION_IDS,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -208,6 +209,22 @@ describe("getMoves", () => {
         })
         expect(getMoves("Avalanche")?.flags).toStrictEqual(["contact"])
     })
+
+    it("はたきおとすは相手の持ち物で威力補正が1.5倍になること", () => {
+        expect(getMoves("Knock-Off")?.conditionalPowerModifier).toStrictEqual({
+            condition: "defender-has-item",
+            modifier: 1.5,
+        })
+        expect(getMoves("Knock-Off")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("はたきおとすは技威力そのものを変えないこと", () => {
+        expect(getMoves("Knock-Off")?.conditionalPower).toBeUndefined()
+    })
+
+    it("アクロバットは威力補正を持たないこと", () => {
+        expect(getMoves("Acrobatics")?.conditionalPowerModifier).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -293,6 +310,19 @@ describe("moves.json のデータ整合性", () => {
         const invalid = Object.entries(moves)
             .filter(([, move]) =>
                 (move.flags ?? []).some((flag) => !MOVE_FLAGS.includes(flag)),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("威力の条件は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) =>
+                [move.conditionalPower, move.conditionalPowerModifier].some(
+                    (rule) =>
+                        rule !== undefined &&
+                        !POWER_CONDITION_IDS.includes(rule.condition),
+                ),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
