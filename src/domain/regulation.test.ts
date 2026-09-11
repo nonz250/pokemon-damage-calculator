@@ -5,6 +5,8 @@ import regulationsJson from "@/data/regulations.json"
 import {
     getCurrentRegulationId,
     getRegulation,
+    isItemUsable,
+    isPokemonUsable,
     REGULATION_IDS,
     type Regulations,
 } from "@/domain/regulation"
@@ -88,6 +90,58 @@ describe("getCurrentRegulationId", () => {
     })
 })
 
+describe("isPokemonUsable", () => {
+    it("そのレギュレーションで追加されたポケモンは使えること", () => {
+        expect(isPokemonUsable("M-C", "Sirfetchd")).toBe(true)
+    })
+
+    it("前のレギュレーションで追加されたポケモンも使えること", () => {
+        expect(isPokemonUsable("M-C", "Metagross")).toBe(true)
+    })
+
+    it("後のレギュレーションで追加されたポケモンは使えないこと", () => {
+        expect(isPokemonUsable("M-B", "Sirfetchd")).toBe(false)
+    })
+
+    it("前のレギュレーションを持たないレギュレーションでも自身の追加分が使えること", () => {
+        expect(isPokemonUsable("M-B", "Metagross")).toBe(true)
+    })
+
+    it("登録されていないポケモンは使えないこと", () => {
+        expect(isPokemonUsable("M-C", "Unknown")).toBe(false)
+    })
+
+    it("未知のレギュレーションIDは使えないと返すこと", () => {
+        expect(isPokemonUsable("Unknown", "Sirfetchd")).toBe(false)
+    })
+
+    it("プロトタイプ由来のレギュレーションIDは使えないと返すこと", () => {
+        expect(isPokemonUsable("constructor", "Sirfetchd")).toBe(false)
+    })
+})
+
+describe("isItemUsable", () => {
+    it("そのレギュレーションで追加されたもちものは使えること", () => {
+        expect(isItemUsable("M-C", "Leek")).toBe(true)
+    })
+
+    it("前のレギュレーションで追加されたもちものも使えること", () => {
+        expect(isItemUsable("M-C", "Expert-Belt")).toBe(true)
+    })
+
+    it("後のレギュレーションで追加されたもちものは使えないこと", () => {
+        expect(isItemUsable("M-B", "Air-Balloon")).toBe(false)
+    })
+
+    it("登録されていないもちものは使えないこと", () => {
+        expect(isItemUsable("M-C", "Unknown")).toBe(false)
+    })
+
+    it("未知のレギュレーションIDは使えないと返すこと", () => {
+        expect(isItemUsable("Unknown", "Leek")).toBe(false)
+    })
+})
+
 describe("regulations.json のデータ整合性", () => {
     const regulations: Regulations = regulationsJson
     const pokemonIds = Object.keys(pokemonsJson)
@@ -150,5 +204,12 @@ describe("regulations.json のデータ整合性", () => {
             })
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("すべてのレギュレーションで鎖をたどりきれること", () => {
+        // 循環や前のレギュレーションの欠落があると判定自体が例外になる
+        for (const id of REGULATION_IDS) {
+            expect(isPokemonUsable(id, "Unknown")).toBe(false)
+        }
     })
 })
