@@ -128,11 +128,13 @@ interface Ability {
 }
 type Abilities = Record<string, Ability>
 
+/** 特性 ID に対応する特性データを取得する。 */
 export const getAbility = (abilityId: AbilityId): Ability | undefined => {
     const abilities: Abilities = abilitiesJson
     return abilities[abilityId]
 }
 
+/** 指定した特性フックの補正値を取得し、該当しなければ等倍を返す。 */
 const callModifier = (
     abilityId: AbilityId | undefined,
     pick: (hooks: AbilityHooks) => ModifierHook | undefined,
@@ -144,36 +146,43 @@ const callModifier = (
     return pick(hooks)?.(ctx) ?? 1.0
 }
 
+/** 攻撃側特性による技威力の補正値を取得する。 */
 export const getAttackerPowerModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.powerModifier, ctx)
 
+/** 攻撃側特性による攻撃・特攻の補正値を取得する。 */
 export const getAttackerAttackModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.attackModifier, ctx)
 
+/** 攻撃側特性による最終ダメージの補正値を取得する。 */
 export const getAttackerDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.damageModifier, ctx)
 
+/** 防御側特性による技威力の補正値を取得する。 */
 export const getDefenderPowerModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.defender?.powerModifier, ctx)
 
+/** 防御側特性による防御・特防の補正値を取得する。 */
 export const getDefenderDefenseModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.defender?.defenseModifier, ctx)
 
+/** 防御側特性による最終ダメージの補正値を取得する。 */
 export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.defender?.damageModifier, ctx)
 
+/** 攻撃側特性によるタイプ一致補正値を取得する。 */
 export const getAttackerStabValue = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
@@ -182,6 +191,7 @@ export const getAttackerStabValue = (
     return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
 }
 
+/** 防御側特性がその技を無効化するか判定する。 */
 export const isImmuneByAbility = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
@@ -190,6 +200,7 @@ export const isImmuneByAbility = (
     return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
 }
 
+/** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */
 const applyMatchupHook = (
     abilityId: AbilityId | undefined,
     ctx: MatchupContext,
@@ -198,8 +209,10 @@ const applyMatchupHook = (
     return abilityHooks[abilityId]?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
 }
 
-// 相性ととくせいの両方に依存するため type.ts / move.ts には置けず、
-// 別モジュールに切り出すと ability.ts と item.ts から呼べなくなる
+/**
+ * 技・両者の特性を反映した最終的なタイプ相性を取得する。
+ * 相性と特性の両方に依存するため、このモジュールで管理する。
+ */
 export const getFinalTypeEffectiveness = (ctx: AbilityContext): number => {
     const { move, attacker, defender } = ctx
     if (isImmuneByAbility(defender.abilityId, ctx)) return NO_EFFECT
@@ -219,9 +232,11 @@ export const getFinalTypeEffectiveness = (ctx: AbilityContext): number => {
 
 const PARENTAL_BOND_SECOND_HIT_MODIFIER = 0.25
 
+/** 特性がおやこあいか判定する。 */
 export const isParentalBond = (abilityId: AbilityId | undefined) =>
     abilityId === "Parental-Bond"
 
+/** おやこあいの 2 発目に適用するダメージ補正値を取得する。 */
 export const getParentalBondSecondHitModifier = (
     abilityId: AbilityId | undefined,
 ) => (isParentalBond(abilityId) ? PARENTAL_BOND_SECOND_HIT_MODIFIER : 1.0)
