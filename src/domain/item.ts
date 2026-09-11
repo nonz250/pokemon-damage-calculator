@@ -94,6 +94,7 @@ const itemHooks = {
         },
     },
     "Muscle-Band": categoryBoostItemHooks("physical"),
+    "Wise-Glasses": categoryBoostItemHooks("special"),
     "Scope-Lens": {
         attacker: {
             criticalStage: () => SCOPE_LENS_CRITICAL_STAGE,

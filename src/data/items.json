@@ -76,5 +76,8 @@
   },
   "Fairy-Feather": {
     "name": { "ja": "ようせいのハネ", "en": "Fairy Feather" }
+  },
+  "Wise-Glasses": {
+    "name": { "ja": "ものしりメガネ", "en": "Wise Glasses" }
   }
 }
