@@ -2,8 +2,28 @@ import { describe, expect, it } from "vitest"
 import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
 import { getAbility } from "@/domain/ability"
+import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
-import { getMega, type Megas } from "@/domain/mega"
+import { getMega, type Megas, megaPokemon } from "@/domain/mega"
+import { type Build, pokemon, type StatPoints } from "@/domain/pokemon"
+
+const sp: StatPoints = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
+
+const kangaskhanBuild = (itemId?: ItemId): Build => ({
+    pokemonId: "Kangaskhan",
+    sp,
+    natureId: "Jolly",
+    abilityId: "Scrappy",
+    ...(itemId !== undefined && { itemId }),
+})
+
+const espathraWithKangaskhanite: Build = {
+    pokemonId: "Espathra",
+    sp,
+    natureId: "Timid",
+    abilityId: "Speed-Boost",
+    itemId: "Kangaskhanite",
+}
 
 describe("getMega", () => {
     it("ガルーラナイトのメガシンカ情報が取得できること", () => {
@@ -20,6 +40,49 @@ describe("getMega", () => {
 
     it("存在しないもちものは undefined を返すこと", () => {
         expect(getMega("Unknown")).toBe(undefined)
+    })
+})
+
+describe("megaPokemon", () => {
+    it("ガルーラナイトを持たせたガルーラがメガガルーラになること", () => {
+        expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))).toStrictEqual({
+            pokemonId: "Mega-Kangaskhan",
+            types: ["Normal"],
+            weight: 100,
+            realStats: {
+                h: 182,
+                a: 177,
+                b: 120,
+                c: 72,
+                d: 120,
+                s: 167,
+            },
+            abilityId: "Parental-Bond",
+            itemId: "Kangaskhanite",
+        })
+    })
+
+    it("メガシンカ後の実数値はメガガルーラを直接指定した場合と一致すること", () => {
+        const actual = megaPokemon(kangaskhanBuild("Kangaskhanite"))
+        const direct = pokemon({
+            pokemonId: "Mega-Kangaskhan",
+            sp,
+            natureId: "Jolly",
+            abilityId: "Parental-Bond",
+        })
+        expect(actual?.realStats).toStrictEqual(direct?.realStats)
+    })
+
+    it("メガストーンを持っていなければ undefined であること", () => {
+        expect(megaPokemon(kangaskhanBuild())).toBe(undefined)
+    })
+
+    it("メガストーン以外のもちものでは undefined であること", () => {
+        expect(megaPokemon(kangaskhanBuild("Life-Orb"))).toBe(undefined)
+    })
+
+    it("対応しない種がメガストーンを持っても undefined であること", () => {
+        expect(megaPokemon(espathraWithKangaskhanite)).toBe(undefined)
     })
 })
 
