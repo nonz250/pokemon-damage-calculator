@@ -5045,6 +5045,44 @@ describe("calculateDamage: サンパワー", () => {
 })
 
 describe("calculateDamage: すいほう", () => {
+    it("すいほうはウェーブタックルの威力を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main: myTyranitar({ abilityId: "Water-Bubble" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            234, 236, 240, 242, 244, 248, 250, 252, 256, 258, 262, 264, 266,
+            270, 272, 276,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうを持たないウェーブタックルは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main: myTyranitar(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            118, 120, 120, 122, 124, 126, 126, 128, 130, 130, 132, 134, 134,
+            136, 138, 140,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうはみず以外の技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ abilityId: "Water-Bubble" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("すいほうは受けるほのお技の攻撃を半分にすること", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
