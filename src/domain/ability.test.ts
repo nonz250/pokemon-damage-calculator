@@ -15,6 +15,7 @@ import {
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    piercesProtectByAbility,
 } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -742,5 +743,41 @@ describe("getAttackerAttackModifier: ピンチ特性", () => {
 
     it("むしのしらせは現在 HP の省略時は1.0倍であること", () => {
         expect(getAttackerAttackModifier("Swarm", ctxOf("Bug-Buzz"))).toBe(1.0)
+    })
+})
+
+describe("piercesProtectByAbility", () => {
+    const contactCtx = { ...ctx, move: getMoves("Dragon-Claw") as Move }
+
+    it("ふかしのこぶしは接触技でまもりを貫通すること", () => {
+        expect(piercesProtectByAbility("Unseen-Fist", contactCtx)).toBe(true)
+    })
+
+    it("ふかしのこぶしは非接触技ではまもりを貫通しないこと", () => {
+        expect(piercesProtectByAbility("Unseen-Fist", ctx)).toBe(false)
+    })
+
+    it("かんつうドリルは接触技でまもりを貫通すること", () => {
+        expect(piercesProtectByAbility("Piercing-Drill", contactCtx)).toBe(true)
+    })
+
+    it("かんつうドリルは非接触技ではまもりを貫通しないこと", () => {
+        expect(piercesProtectByAbility("Piercing-Drill", ctx)).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは貫通しないこと", () => {
+        expect(piercesProtectByAbility(undefined, contactCtx)).toBe(false)
+    })
+
+    it("フックを持たないとくせいは貫通しないこと", () => {
+        expect(piercesProtectByAbility("Speed-Boost", contactCtx)).toBe(false)
+    })
+
+    it("別のフックを持つとくせいは貫通しないこと", () => {
+        expect(piercesProtectByAbility("Infiltrator", contactCtx)).toBe(false)
+    })
+
+    it("存在しないとくせいは貫通しないこと", () => {
+        expect(piercesProtectByAbility("Unknown", contactCtx)).toBe(false)
     })
 })
