@@ -317,5 +317,12 @@
     "flags": ["contact"],
     "powerFormula": "weight-ratio-tiers",
     "hitsMinimized": true
+  },
+  "Stored-Power": {
+    "name": { "ja": "アシストパワー", "en": "Stored Power" },
+    "type": "Psychic",
+    "category": "special",
+    "power": 20,
+    "powerFormula": "raised-rank-total"
   }
 }
