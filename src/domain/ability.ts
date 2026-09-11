@@ -4,6 +4,7 @@ import type {
     TypeMatchupContext,
 } from "@/domain/combat-context"
 import type { Move, MoveFlag, Power } from "@/domain/move"
+import { GRASSY_TERRAIN_ID } from "@/domain/terrain"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 
@@ -409,6 +410,15 @@ const abilityHooks = {
         attacker: {
             attackFloorModifier: ({ move }) =>
                 move.category === "physical" ? ATTACK_FLOOR_MODIFIER_1_5X : 1.0,
+        },
+    },
+    "Grass-Pelt": {
+        defender: {
+            // フィールドの威力補正と違い、出典に地面にいる条件はない。
+            defenseModifier: ({ move, terrainId }) =>
+                move.category === "physical" && terrainId === GRASSY_TERRAIN_ID
+                    ? DEFENSE_MODIFIER_1_5X
+                    : 1.0,
         },
     },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
