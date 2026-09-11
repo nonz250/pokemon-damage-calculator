@@ -25,6 +25,8 @@ export const POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
     "remaining-hp-ratio",
     "inverse-speed-ratio",
     "speed-ratio-tiers",
+    "target-weight-tiers",
+    "weight-ratio-tiers",
 ]
 /** 条件付きの威力変化を判定する既知の条件。 */
 export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [

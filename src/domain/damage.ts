@@ -816,6 +816,25 @@ const attackerSpeedOf = (ctx: CombatContext) =>
 const defenderSpeedOf = (ctx: CombatContext) =>
     ctx.defenderSpeed ?? ctx.defender.realStats.s
 
+const WEIGHT_POWER_TIERS: readonly { minWeight: number; power: Power }[] = [
+    { minWeight: 200, power: 120 },
+    { minWeight: 100, power: 100 },
+    { minWeight: 50, power: 80 },
+    { minWeight: 25, power: 60 },
+    { minWeight: 10, power: 40 },
+]
+const MINIMUM_WEIGHT_POWER = 20
+
+// 上の 2 つと不等号の向きが逆。find は最初に一致した段階を採るので比の小さい順に並べる
+const WEIGHT_RATIO_POWER_TIERS: readonly { maxRatio: number; power: Power }[] =
+    [
+        { maxRatio: 1 / 5, power: 120 },
+        { maxRatio: 1 / 4, power: 100 },
+        { maxRatio: 1 / 3, power: 80 },
+        { maxRatio: 1 / 2, power: 60 },
+    ]
+const MINIMUM_WEIGHT_RATIO_POWER = 40
+
 /** 技の基礎威力を戦闘状態から計算する規則。 */
 type PowerFormulaRule = (power: Power, ctx: CombatContext) => Power
 
@@ -841,6 +860,16 @@ const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
         return (
             SPEED_RATIO_POWER_TIERS.find(({ minRatio }) => ratio >= minRatio)
                 ?.power ?? MINIMUM_SPEED_RATIO_POWER
+        )
+    },
+    "target-weight-tiers": (_power, { defender }) =>
+        WEIGHT_POWER_TIERS.find(({ minWeight }) => defender.weight >= minWeight)
+            ?.power ?? MINIMUM_WEIGHT_POWER,
+    "weight-ratio-tiers": (_power, { attacker, defender }) => {
+        const ratio = defender.weight / attacker.weight
+        return (
+            WEIGHT_RATIO_POWER_TIERS.find(({ maxRatio }) => ratio <= maxRatio)
+                ?.power ?? MINIMUM_WEIGHT_RATIO_POWER
         )
     },
 }

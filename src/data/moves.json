@@ -292,5 +292,30 @@
     "power": 0,
     "flags": ["bullet"],
     "powerFormula": "speed-ratio-tiers"
+  },
+  "Low-Kick": {
+    "name": { "ja": "けたぐり", "en": "Low Kick" },
+    "type": "Fighting",
+    "category": "physical",
+    "power": 0,
+    "flags": ["contact"],
+    "powerFormula": "target-weight-tiers"
+  },
+  "Grass-Knot": {
+    "name": { "ja": "くさむすび", "en": "Grass Knot" },
+    "type": "Grass",
+    "category": "special",
+    "power": 0,
+    "flags": ["contact"],
+    "powerFormula": "target-weight-tiers"
+  },
+  "Heavy-Slam": {
+    "name": { "ja": "ヘビーボンバー", "en": "Heavy Slam" },
+    "type": "Steel",
+    "category": "physical",
+    "power": 0,
+    "flags": ["contact"],
+    "powerFormula": "weight-ratio-tiers",
+    "hitsMinimized": true
   }
 }
