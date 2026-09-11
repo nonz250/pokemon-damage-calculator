@@ -4195,6 +4195,72 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     })
 })
 
+describe("calculateDamage: テクニシャン", () => {
+    it("テクニシャンハッサムのねこだましは威力60以下で1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main: asScizor(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            30, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("テクニシャンハッサムのサイコカッターは威力70なので素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Psycho-Cut",
+            main: asScizor(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 40, 40, 41, 41, 42,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("テクニシャンのトリプルアクセルは3回とも1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Triple-Axel",
+            main: asScizor(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            182, 182, 186, 186, 190, 192, 194, 196, 198, 198, 204, 204, 206,
+            208, 210, 216,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("テクニシャンのゆきなだれは威力60で1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            main: asScizor(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("被弾して威力120になったゆきなだれは1.5倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            main: asScizor(),
+            target: hdHippowdon(),
+            isMainDamagedThisTurn: true,
+        })
+        const expected = [
+            118, 120, 120, 122, 124, 126, 126, 128, 130, 130, 132, 134, 134,
+            136, 138, 140,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
