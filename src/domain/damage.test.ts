@@ -596,15 +596,39 @@ describe("calculateDamage: 固定ダメージ", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("おやこあいメガガルーラのちきゅうなげは 1 発分の 50 であること", () => {
+    it("おやこあいメガガルーラのちきゅうなげは 2 発分の 100 であること", () => {
         const actual = calculateDamage({
             moveId: "Seismic-Toss",
             main: asMegaKangaskhan(),
             target: adRhyperior(),
         })
         const expected = [
-            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
         ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのいかりのまえばは各攻撃時の残り HP を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            143, 143, 143, 143, 143, 143, 143, 143, 143, 143, 143, 143, 143,
+            143, 143, 143,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのちきゅうなげはゴーストタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: asMegaKangaskhan(),
+            target: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expect(actual).toStrictEqual(expected)
     })
 })
