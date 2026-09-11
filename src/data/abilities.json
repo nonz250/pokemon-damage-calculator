@@ -58,5 +58,17 @@
   },
   "Scrappy": {
     "name": { "ja": "きもったま", "en": "Scrappy" }
+  },
+  "Super-Luck": {
+    "name": { "ja": "きょううん", "en": "Super Luck" }
+  },
+  "Sniper": {
+    "name": { "ja": "スナイパー", "en": "Sniper" }
+  },
+  "Shell-Armor": {
+    "name": { "ja": "シェルアーマー", "en": "Shell Armor" }
+  },
+  "Battle-Armor": {
+    "name": { "ja": "カブトアーマー", "en": "Battle Armor" }
   }
 }

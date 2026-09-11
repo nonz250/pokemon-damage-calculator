@@ -3,17 +3,20 @@ import {
     type AbilityContext,
     getFinalTypeEffectiveness,
 } from "@/domain/ability"
+import type { PokemonId } from "@/domain/pokemon"
 
 export type ItemId = string
 
 export type ItemContext = AbilityContext
 
 type ModifierHook = (ctx: ItemContext) => number
+type StageHook = (ctx: ItemContext) => number
 
 interface AttackerItemHooks {
     powerModifier?: ModifierHook
     attackModifier?: ModifierHook
     damageModifier?: ModifierHook
+    criticalStage?: StageHook
 }
 
 interface DefenderItemHooks {
@@ -26,11 +29,22 @@ interface ItemHooks {
     defender?: DefenderItemHooks
 }
 
+/** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
 const EXPERT_BELT_MODIFIER = 1.2
+/** いのちのたまが技に掛けるダメージ補正。 */
 const LIFE_ORB_MODIFIER = 1.3
+/** でんきだまがピカチュウの攻撃・特攻に掛ける補正。 */
 const LIGHT_BALL_MODIFIER = 2.0
+/** ちからのハチマキが物理技に掛ける威力補正。 */
 const MUSCLE_BAND_MODIFIER = 1.1
+/** ピントレンズが急所ランクに加える補正値。 */
+const SCOPE_LENS_CRITICAL_STAGE = 1
+/** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
+const LEEK_CRITICAL_STAGE = 2
+/** ながねぎによる急所ランク補正の対象ポケモン。 */
+const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
 
+/** もちものごとのダメージ計算フック。 */
 const itemHooks: Record<ItemId, ItemHooks> = {
     "Expert-Belt": {
         attacker: {
@@ -57,6 +71,19 @@ const itemHooks: Record<ItemId, ItemHooks> = {
                 move.category === "physical" ? MUSCLE_BAND_MODIFIER : 1.0,
         },
     },
+    "Scope-Lens": {
+        attacker: {
+            criticalStage: () => SCOPE_LENS_CRITICAL_STAGE,
+        },
+    },
+    Leek: {
+        attacker: {
+            criticalStage: ({ attacker }) =>
+                LEEK_HOLDERS.includes(attacker.pokemonId)
+                    ? LEEK_CRITICAL_STAGE
+                    : 0,
+        },
+    },
 }
 
 interface Item {
@@ -64,11 +91,13 @@ interface Item {
 }
 type Items = Record<string, Item>
 
+/** もちもの ID に対応するもちものデータを取得する。 */
 export const getItem = (itemId: ItemId): Item | undefined => {
     const items: Items = itemsJson
     return items[itemId]
 }
 
+/** 指定したもちものフックの補正値を取得し、該当しなければ等倍を返す。 */
 const callModifier = (
     itemId: ItemId | undefined,
     pick: (hooks: ItemHooks) => ModifierHook | undefined,
@@ -80,27 +109,41 @@ const callModifier = (
     return pick(hooks)?.(ctx) ?? 1.0
 }
 
+/** 攻撃側のもちものによる技威力の補正値を取得する。 */
 export const getAttackerItemPowerModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.attacker?.powerModifier, ctx)
 
+/** 攻撃側のもちものによる攻撃・特攻の補正値を取得する。 */
 export const getAttackerItemAttackModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.attacker?.attackModifier, ctx)
 
+/** 攻撃側のもちものによる最終ダメージの補正値を取得する。 */
 export const getAttackerItemDamageModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.attacker?.damageModifier, ctx)
 
+/** 防御側のもちものによる防御・特防の補正値を取得する。 */
 export const getDefenderItemDefenseModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.defender?.defenseModifier, ctx)
 
+/** 防御側のもちものによる最終ダメージの補正値を取得する。 */
 export const getDefenderItemDamageModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.defender?.damageModifier, ctx)
+
+/** 攻撃側のもちものによる急所ランク補正を取得する。 */
+export const getAttackerItemCriticalStage = (
+    itemId: ItemId | undefined,
+    ctx: ItemContext,
+): number => {
+    if (itemId === undefined) return 0
+    return itemHooks[itemId]?.attacker?.criticalStage?.(ctx) ?? 0
+}

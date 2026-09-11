@@ -130,5 +130,29 @@
       "d": 50,
       "s": 90
     }
+  },
+  "Sirfetchd": {
+    "name": { "ja": "ネギガナイト", "en": "Sirfetch'd" },
+    "types": ["Fighting"],
+    "baseStats": {
+      "h": 62,
+      "a": 135,
+      "b": 95,
+      "c": 68,
+      "d": 82,
+      "s": 65
+    }
+  },
+  "Farfetchd": {
+    "name": { "ja": "カモネギ", "en": "Farfetch'd" },
+    "types": ["Normal", "Flying"],
+    "baseStats": {
+      "h": 52,
+      "a": 90,
+      "b": 55,
+      "c": 58,
+      "d": 62,
+      "s": 60
+    }
   }
 }

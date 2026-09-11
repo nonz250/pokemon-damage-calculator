@@ -23,6 +23,7 @@ type ValueHook = (ctx: AbilityContext) => number
 // この中から getFinalTypeEffectiveness を呼ぶと再帰する
 type ImmunityHook = (ctx: AbilityContext) => boolean
 type MatchupHook = (ctx: MatchupContext) => number
+type StageHook = (ctx: AbilityContext) => number
 
 interface AttackerHooks {
     powerModifier?: ModifierHook
@@ -30,6 +31,7 @@ interface AttackerHooks {
     stabValue?: ValueHook
     damageModifier?: ModifierHook
     typeMatchup?: MatchupHook
+    criticalStage?: StageHook
 }
 
 interface DefenderHooks {
@@ -37,6 +39,7 @@ interface DefenderHooks {
     defenseModifier?: ModifierHook
     damageModifier?: ModifierHook
     immune?: ImmunityHook
+    blocksCritical?: ImmunityHook
 }
 
 interface AbilityHooks {
@@ -50,6 +53,8 @@ const SOLID_ROCK_MODIFIER = 0.75
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
+/** 強運が急所ランクに加える補正値。 */
+const SUPER_LUCK_CRITICAL_STAGE = 1
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
@@ -119,6 +124,21 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
                 matchup === NO_EFFECT && SCRAPPY_MOVE_TYPES.includes(move.type)
                     ? 1.0
                     : matchup,
+        },
+    },
+    "Super-Luck": {
+        attacker: {
+            criticalStage: () => SUPER_LUCK_CRITICAL_STAGE,
+        },
+    },
+    "Shell-Armor": {
+        defender: {
+            blocksCritical: () => true,
+        },
+    },
+    "Battle-Armor": {
+        defender: {
+            blocksCritical: () => true,
         },
     },
 }
@@ -191,6 +211,15 @@ export const getAttackerStabValue = (
     return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
 }
 
+/** 攻撃側特性による急所ランク補正を取得する。 */
+export const getAttackerCriticalStage = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): number => {
+    if (abilityId === undefined) return 0
+    return abilityHooks[abilityId]?.attacker?.criticalStage?.(ctx) ?? 0
+}
+
 /** 防御側特性がその技を無効化するか判定する。 */
 export const isImmuneByAbility = (
     abilityId: AbilityId | undefined,
@@ -198,6 +227,15 @@ export const isImmuneByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
+}
+
+/** 防御側特性が急所を無効化するか判定する。 */
+export const blocksCriticalByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.defender?.blocksCritical?.(ctx) ?? false
 }
 
 /** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */
@@ -240,3 +278,12 @@ export const isParentalBond = (abilityId: AbilityId | undefined) =>
 export const getParentalBondSecondHitModifier = (
     abilityId: AbilityId | undefined,
 ) => (isParentalBond(abilityId) ? PARENTAL_BOND_SECOND_HIT_MODIFIER : 1.0)
+
+/** スナイパーが急所時に掛ける追加ダメージ補正値。 */
+const SNIPER_CRITICAL_MODIFIER = 1.5
+
+/** スナイパーによる急所時の追加ダメージ補正値を取得する。 */
+export const getSniperCriticalDamageModifier = (
+    abilityId: AbilityId | undefined,
+    isCritical: boolean,
+) => (isCritical && abilityId === "Sniper" ? SNIPER_CRITICAL_MODIFIER : 1.0)

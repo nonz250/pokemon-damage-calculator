@@ -10,8 +10,10 @@ import {
     getDefenderPowerModifier,
     getFinalTypeEffectiveness,
     getParentalBondSecondHitModifier,
+    getSniperCriticalDamageModifier,
     isParentalBond,
 } from "@/domain/ability"
+import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import {
     getAttackerItemAttackModifier,
@@ -85,6 +87,7 @@ interface CalculateDamageInput {
     target: PokemonReal
     weatherId?: WeatherId
     isCritical?: boolean
+    criticalStage?: number
     mainStatus?: StatusCondition
     mainRanks?: Ranks
     targetRanks?: Ranks
@@ -116,6 +119,7 @@ export const calculateDamage = ({
     target,
     weatherId,
     isCritical,
+    criticalStage,
     mainStatus,
     mainRanks,
     targetRanks,
@@ -157,7 +161,9 @@ export const calculateDamage = ({
         ? getWeatherStrengthen(weatherId, move.type)
         : 1.0
     // 急所補正
-    const criticalModifier = isCritical ? CRITICAL_MODIFIER : 1.0
+    const criticalRate = getCriticalRate(abilityCtx, criticalStage)
+    const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
+    const criticalModifier = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     // やけど補正（物理技のみ）
     const burnModifier =
         mainStatus === "burn" && move.category === "physical"
@@ -173,21 +179,24 @@ export const calculateDamage = ({
         getAttackerDamageModifier(main.abilityId, abilityCtx) *
         getDefenderDamageModifier(target.abilityId, abilityCtx) *
         getAttackerItemDamageModifier(main.itemId, abilityCtx) *
-        getDefenderItemDamageModifier(target.itemId, abilityCtx)
+        getDefenderItemDamageModifier(target.itemId, abilityCtx) *
+        getSniperCriticalDamageModifier(main.abilityId, isCriticalHit)
 
     // 計算開始
     const ad = calculateAD(move, main, target)
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
     const attackRankRaw =
         move.category === "physical" ? (mainRanks?.a ?? 0) : (mainRanks?.c ?? 0)
-    const attackRank = isCritical ? Math.max(attackRankRaw, 0) : attackRankRaw
+    const attackRank = isCriticalHit
+        ? Math.max(attackRankRaw, 0)
+        : attackRankRaw
     const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
     // 能力ランク補正: ぼうぎょ、とくぼう
     const defenseRankRaw =
         move.category === "physical"
             ? (targetRanks?.b ?? 0)
             : (targetRanks?.d ?? 0)
-    const defenseRank = isCritical
+    const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
     const rankedDefense = Math.floor(ad.d * rankMultiplier(defenseRank))

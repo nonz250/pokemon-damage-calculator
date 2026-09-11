@@ -42,6 +42,18 @@ describe("getMoves", () => {
             "Flying",
         ])
     })
+
+    it("サイコカッターは急所ランクを1上げること", () => {
+        expect(getMoves("Psycho-Cut")?.criticalStage).toBe(1)
+    })
+
+    it("やまあらしは確定急所の段階を持つこと", () => {
+        expect(getMoves("Storm-Throw")?.criticalStage).toBe(3)
+    })
+
+    it("ルミナコリジョンは急所ランクを持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.criticalStage).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {

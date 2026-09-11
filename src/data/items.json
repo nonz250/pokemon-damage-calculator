@@ -10,5 +10,11 @@
   },
   "Muscle-Band": {
     "name": { "ja": "ちからのハチマキ", "en": "Muscle Band" }
+  },
+  "Scope-Lens": {
+    "name": { "ja": "ピントレンズ", "en": "Scope Lens" }
+  },
+  "Leek": {
+    "name": { "ja": "ながねぎ", "en": "Leek" }
   }
 }
