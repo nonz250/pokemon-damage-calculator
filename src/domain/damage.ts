@@ -302,6 +302,7 @@ export interface PowerModifiers {
     defenderTerrain: number
     helpingHand?: number
     statusPower?: number
+    conditionalPower?: number
 }
 
 export interface FinalDamageModifiers {
@@ -344,7 +345,8 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerTerrain *
     power.defenderTerrain *
     (power.helpingHand ?? 1.0) *
-    (power.statusPower ?? 1.0)
+    (power.statusPower ?? 1.0) *
+    (power.conditionalPower ?? 1.0)
 
 /**
  * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
@@ -434,6 +436,7 @@ export const resolveDamageModifiers = (
                 attackerStatus,
                 defenderStatus,
             ),
+            conditionalPower: getConditionalPowerModifier(move, ctx),
         },
         spread,
         weather: {
@@ -778,6 +781,25 @@ export const resolvePower = (move: Move, ctx: AbilityContext): Power => {
     return isPowerConditionMet(rule.condition, ctx)
         ? move.power * rule.modifier
         : move.power
+}
+
+/** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
+export const getConditionalPowerModifier = (
+    move: Move,
+    ctx: AbilityContext,
+): number => {
+    const rule = move.conditionalPowerModifier
+    if (rule === undefined) return 1.0
+    return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0
+}
+
+export const getConditionalPowerModifier = (
+    move: Move,
+    ctx: AbilityContext,
+): number => {
+    const rule = move.conditionalPowerModifier
+    if (rule === undefined) return 1.0
+    return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0
 }
 
 const HALF_REMAINING_HP_DIVISOR = 2

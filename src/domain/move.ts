@@ -31,6 +31,10 @@ export interface StatusPower {
     modifier: number
 }
 
+/**
+ * 条件付きの威力変化。技威力そのものと【1】威力補正の 2 つの置き場所があるが、
+ * どちらに置いても最終威力は変わらない。置き場所は ダメージ計算式の分類に合わせる
+ */
 export interface ConditionalPower {
     condition: PowerConditionId
     modifier: number
@@ -54,6 +58,8 @@ export interface Move {
     statusPower?: StatusPower
     /** 条件を満たすと技威力そのものが変わる */
     conditionalPower?: ConditionalPower
+    /** 条件を満たすと【1】威力補正が掛かる */
+    conditionalPowerModifier?: ConditionalPower
     ignoresBurn?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     hitsMinimized?: boolean
