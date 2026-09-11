@@ -3672,6 +3672,25 @@ describe("calculateDamage: 無防備状態", () => {
     })
 })
 
+describe("calculateDamage: 交代で出てきた対象", () => {
+    it("交代で出てきた対象を指定してもダメージが変わらないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                main: myTyranitar(),
+                target: adRhyperior(),
+                isTargetSwitchedIn: true,
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                main: myTyranitar(),
+                target: adRhyperior(),
+            }),
+        )
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
