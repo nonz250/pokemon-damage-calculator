@@ -20,6 +20,7 @@ import {
     resolveDefenderEffects,
     resolveHitCount,
     resolvePower,
+    resolveSpeed,
 } from "./damage"
 
 interface buildOptions {
@@ -3962,6 +3963,98 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: 素早さで威力が変わる技", () => {
+    it("相手のほうが速いジャイロボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            main: adRhyperior(),
+            target: myEspathra(),
+        })
+        const expected = [
+            45, 46, 46, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 52, 53, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ジャイロボールはいまひとつでも素早さ差で威力が決まること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            main: adRhyperior(),
+            target: csPikachu(),
+        })
+        const expected = [
+            44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手より速いエレキボールは威力60になること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            main: csPikachu(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("素早さランクが下がったエレキボールは威力40になること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            main: csPikachu(),
+            target: hdCorviknight(),
+            mainRanks: { s: -6 },
+        })
+        const expected = [
+            36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まひした攻撃側のエレキボールは素早さが半分になること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            main: csPikachu(),
+            target: hdCorviknight(),
+            mainStatus: "paralysis",
+        })
+        const expected = [
+            36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まひした相手へのエレキボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            main: csPikachu(),
+            target: hdCorviknight(),
+            targetStatus: "paralysis",
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手の素早さランクが下がったエレキボールは威力150になること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            main: csPikachu(),
+            target: hdCorviknight(),
+            targetRanks: { s: -6 },
+        })
+        const expected = [
+            128, 128, 132, 132, 134, 134, 138, 138, 140, 140, 144, 144, 146,
+            146, 150, 152,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -4235,5 +4328,132 @@ describe("getConditionalPowerModifier", () => {
         expect(() => getConditionalPowerModifier(move, ctx)).toThrow(
             "Invalid powerCondition: constructor",
         )
+    })
+})
+
+describe("resolveSpeed", () => {
+    it("ランクも状態異常も無ければ実数値のままであること", () => {
+        expect(resolveSpeed(156)).toBe(156)
+    })
+
+    it("素早さランクが上がると切り捨てで掛かること", () => {
+        expect(resolveSpeed(156, 1)).toBe(234)
+    })
+
+    it("素早さランクが下がると切り捨てで掛かること", () => {
+        expect(resolveSpeed(156, -6)).toBe(39)
+    })
+
+    it("まひなら半分になること", () => {
+        expect(resolveSpeed(156, 0, "paralysis")).toBe(78)
+    })
+
+    it("まひの半減は切り捨てであること", () => {
+        expect(resolveSpeed(156, -6, "paralysis")).toBe(19)
+    })
+
+    it("まひの半減はランク補正のあとに掛かること", () => {
+        expect(resolveSpeed(87, 1, "paralysis")).toBe(65)
+    })
+
+    it("まひ以外の状態異常では変わらないこと", () => {
+        expect(resolveSpeed(156, 0, "burn")).toBe(156)
+    })
+})
+
+describe("resolvePower: 素早さ依存", () => {
+    it("素早さの指定が無ければ実数値が使われること", () => {
+        const ctx = contextOf("Gyro-Ball", adRhyperior(), myEspathra())
+        expect(resolvePower(ctx.move, ctx)).toBe(61)
+    })
+
+    it("相手が速いほどジャイロボールの威力が上がること", () => {
+        const ctx = {
+            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
+            attackerSpeed: 40,
+            defenderSpeed: 160,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(101)
+    })
+
+    it("同速のジャイロボールは威力26であること", () => {
+        const ctx = {
+            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
+            attackerSpeed: 100,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(26)
+    })
+
+    it("自分のほうが速いジャイロボールは下限の威力1になること", () => {
+        const ctx = {
+            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
+            attackerSpeed: 200,
+            defenderSpeed: 1,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(1)
+    })
+
+    it("ジャイロボールの威力は150で頭打ちになること", () => {
+        const ctx = {
+            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
+            attackerSpeed: 100,
+            defenderSpeed: 600,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(150)
+    })
+
+    it("素早さが4倍のエレキボールは威力150であること", () => {
+        const ctx = {
+            ...contextOf("Electro-Ball", csPikachu()),
+            attackerSpeed: 400,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(150)
+    })
+
+    it("素早さが4倍未満のエレキボールは威力120であること", () => {
+        const ctx = {
+            ...contextOf("Electro-Ball", csPikachu()),
+            attackerSpeed: 399,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(120)
+    })
+
+    it("素早さが3倍のエレキボールは威力120であること", () => {
+        const ctx = {
+            ...contextOf("Electro-Ball", csPikachu()),
+            attackerSpeed: 300,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(120)
+    })
+
+    it("素早さが2倍のエレキボールは威力80であること", () => {
+        const ctx = {
+            ...contextOf("Electro-Ball", csPikachu()),
+            attackerSpeed: 200,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(80)
+    })
+
+    it("同速のエレキボールは威力60であること", () => {
+        const ctx = {
+            ...contextOf("Electro-Ball", csPikachu()),
+            attackerSpeed: 100,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(60)
+    })
+
+    it("相手のほうが速いエレキボールは威力40であること", () => {
+        const ctx = {
+            ...contextOf("Electro-Ball", csPikachu()),
+            attackerSpeed: 99,
+            defenderSpeed: 100,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(40)
     })
 })
