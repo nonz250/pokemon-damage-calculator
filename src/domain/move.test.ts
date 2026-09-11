@@ -301,6 +301,55 @@ describe("getMoves", () => {
             flags: ["contact", "bullet"],
         })
     })
+
+    it("かみくだくは接触・噛みの技であること", () => {
+        expect(getMoves("Crunch")?.flags).toStrictEqual(["contact", "bite"])
+    })
+
+    it("かみくだくは追加効果を持つこと", () => {
+        expect(getMoves("Crunch")?.hasSecondaryEffect).toBe(true)
+    })
+
+    it("はどうだんは弾・波動の技であること", () => {
+        expect(getMoves("Aura-Sphere")?.flags).toStrictEqual([
+            "bullet",
+            "pulse",
+        ])
+    })
+
+    it("ドレインパンチは接触・パンチの技であること", () => {
+        expect(getMoves("Drain-Punch")?.flags).toStrictEqual([
+            "contact",
+            "punch",
+        ])
+    })
+
+    it("サイコカッターは切る技であること", () => {
+        expect(getMoves("Psycho-Cut")?.flags).toStrictEqual(["slicing"])
+    })
+
+    it("ウェーブタックルは接触・反動の技であること", () => {
+        expect(getMoves("Wave-Crash")?.flags).toStrictEqual([
+            "contact",
+            "recoil",
+        ])
+    })
+
+    it("ねこだましは接触技であること", () => {
+        expect(getMoves("Fake-Out")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("かえんほうしゃは追加効果を持つこと", () => {
+        expect(getMoves("Flamethrower")?.hasSecondaryEffect).toBe(true)
+    })
+
+    it("ルミナコリジョンは追加効果を持つこと", () => {
+        expect(getMoves("Lumina-Crash")?.hasSecondaryEffect).toBe(true)
+    })
+
+    it("ドラゴンクローは追加効果を持たないこと", () => {
+        expect(getMoves("Dragon-Claw")?.hasSecondaryEffect).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -391,7 +440,7 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
-    it("技のフラグは既知の3種だけであること", () => {
+    it("技のフラグは既知のものだけであること", () => {
         const invalid = Object.entries(moves)
             .filter(([, move]) =>
                 (move.flags ?? []).some((flag) => !MOVE_FLAGS.includes(flag)),
