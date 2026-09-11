@@ -279,8 +279,10 @@ export const getParentalBondSecondHitModifier = (
     abilityId: AbilityId | undefined,
 ) => (isParentalBond(abilityId) ? PARENTAL_BOND_SECOND_HIT_MODIFIER : 1.0)
 
+/** スナイパーが急所時に掛ける追加ダメージ補正値。 */
 const SNIPER_CRITICAL_MODIFIER = 1.5
 
+/** スナイパーによる急所時の追加ダメージ補正値を取得する。 */
 export const getSniperCriticalDamageModifier = (
     abilityId: AbilityId | undefined,
     isCritical: boolean,
