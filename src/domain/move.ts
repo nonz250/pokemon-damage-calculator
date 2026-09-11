@@ -20,11 +20,13 @@ export interface Move {
 
 export type Moves = Record<string, Move>
 
+/** 技 ID に対応する技データを取得する。 */
 export const getMoves = (id: MoveId) => {
     const moves: Moves = movesJson
     return moves[id]
 }
 
+/** 技固有の相性を反映した、防御側の単一タイプへの倍率を取得する。 */
 export const getMoveMatchup = (move: Move, defenderTypeId: TypeId) => {
     const override = move.matchupOverrides?.[defenderTypeId]
     if (override !== undefined) return override
