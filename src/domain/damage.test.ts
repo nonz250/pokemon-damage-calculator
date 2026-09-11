@@ -5763,6 +5763,32 @@ describe("calculateDamage: ふしぎなうろこ", () => {
     })
 })
 
+describe("calculateDamage: ファーコート", () => {
+    it("ファーコートはドラゴンクローの防御を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Fur-Coat" }),
+        })
+        const expected = [
+            20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ファーコートは特殊技の防御を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: hdHippowdon({ abilityId: "Fur-Coat" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
