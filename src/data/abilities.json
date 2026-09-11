@@ -136,5 +136,17 @@
   },
   "Dragonize": {
     "name": { "ja": "ドラゴンスキン", "en": "Dragonize" }
+  },
+  "Guts": {
+    "name": { "ja": "こんじょう", "en": "Guts" }
+  },
+  "Huge-Power": {
+    "name": { "ja": "ちからもち", "en": "Huge Power" }
+  },
+  "Pure-Power": {
+    "name": { "ja": "ヨガパワー", "en": "Pure Power" }
+  },
+  "Solar-Power": {
+    "name": { "ja": "サンパワー", "en": "Solar Power" }
   }
 }

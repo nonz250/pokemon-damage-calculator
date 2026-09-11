@@ -37,6 +37,7 @@ type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
+type IgnoresBurnHook = (ctx: AbilityContext) => boolean
 interface MoveTypeChange {
     typeId: TypeId
 }
@@ -53,6 +54,7 @@ interface AttackerHooks {
     forcesMaxHits?: MaxHitsHook
     ignoresScreens?: IgnoresScreensHook
     piercesProtect?: PiercesProtectHook
+    ignoresBurn?: IgnoresBurnHook
 }
 
 interface DefenderHooks {
@@ -95,6 +97,7 @@ const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
 
 // pokewiki【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
 const ATTACK_MODIFIER_1_5X = 6144 / 4096
+const ATTACK_MODIFIER_2X = 8192 / 4096
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
@@ -120,6 +123,10 @@ const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
 
 const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
     move.flags?.includes("contact") === true
+
+// GameWith の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
+const doubledPhysicalAttack: ModifierHook = ({ move }) =>
+    move.category === "physical" ? ATTACK_MODIFIER_2X : 1.0
 
 const flagPowerAbilityHooks = (
     flag: MoveFlag,
@@ -279,6 +286,25 @@ const abilityHooks = {
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
     Dragonize: skinAbilityHooks("Dragon"),
+    Guts: {
+        attacker: {
+            attackModifier: ({ move, attacker }) =>
+                move.category === "physical" && attacker.status !== undefined
+                    ? ATTACK_MODIFIER_1_5X
+                    : 1.0,
+            ignoresBurn: () => true,
+        },
+    },
+    "Huge-Power": { attacker: { attackModifier: doubledPhysicalAttack } },
+    "Pure-Power": { attacker: { attackModifier: doubledPhysicalAttack } },
+    "Solar-Power": {
+        attacker: {
+            attackModifier: ({ move, weatherId }) =>
+                weatherId === "Sunny" && move.category === "special"
+                    ? ATTACK_MODIFIER_1_5X
+                    : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -425,6 +451,15 @@ export const piercesProtectByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.piercesProtect?.(ctx) ?? false
+}
+
+/** 攻撃側特性がやけどによる物理技の半減を無視するか判定する。 */
+export const ignoresBurnByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.attacker?.ignoresBurn?.(ctx) ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
