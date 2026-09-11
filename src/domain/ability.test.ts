@@ -5,6 +5,7 @@ import {
     forcesMaxHitsByAbility,
     getAbility,
     getAllyPowerModifier,
+    getAttackerAttackFloorModifier,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
     getAttackerMoveTypeChange,
@@ -88,6 +89,7 @@ describe("ability modifiers", () => {
             1.0,
         )
         expect(getAttackerAttackModifier(undefined, ctx)).toBe(1.0)
+        expect(getAttackerAttackFloorModifier(undefined, ctx)).toBe(1.0)
         expect(getDefenderPowerModifier(undefined, ctx, { power: 80 })).toBe(
             1.0,
         )
@@ -100,6 +102,7 @@ describe("ability modifiers", () => {
             getAttackerPowerModifier("Speed-Boost", ctx, { power: 80 }),
         ).toBe(1.0)
         expect(getAttackerAttackModifier("Speed-Boost", ctx)).toBe(1.0)
+        expect(getAttackerAttackFloorModifier("Speed-Boost", ctx)).toBe(1.0)
         expect(
             getDefenderPowerModifier("Speed-Boost", ctx, { power: 80 }),
         ).toBe(1.0)
@@ -1271,6 +1274,24 @@ describe("getAllyPowerModifier", () => {
                 attackerHasSteelySpiritAlly: false,
             }),
         ).toBe(1.0)
+    })
+})
+
+describe("getAttackerAttackFloorModifier: はりきり", () => {
+    const physicalCtx = resolveCombatContext({
+        moveId: "Dragon-Claw",
+        attacker: main,
+        defender: main,
+    })
+
+    it("はりきりは物理技を1.5倍にすること", () => {
+        expect(getAttackerAttackFloorModifier("Hustle", physicalCtx)).toBe(
+            6144 / 4096,
+        )
+    })
+
+    it("はりきりは特殊技を1.5倍にしないこと", () => {
+        expect(getAttackerAttackFloorModifier("Hustle", ctx)).toBe(1.0)
     })
 })
 
