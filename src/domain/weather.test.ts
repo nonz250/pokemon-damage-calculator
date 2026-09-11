@@ -45,6 +45,28 @@ describe("getWeatherTypeId", () => {
     })
 })
 
+describe("getWeatherTypeId", () => {
+    it("晴れはほのおタイプ", () => {
+        expect(getWeatherTypeId("Sunny")).toBe("Fire")
+    })
+
+    it("雨はみずタイプ", () => {
+        expect(getWeatherTypeId("Rain")).toBe("Water")
+    })
+
+    it("砂嵐はいわタイプ", () => {
+        expect(getWeatherTypeId("Sandstorm")).toBe("Rock")
+    })
+
+    it("雪はこおりタイプ", () => {
+        expect(getWeatherTypeId("Snow")).toBe("Ice")
+    })
+
+    it("存在しない天候はundefinedを返すこと", () => {
+        expect(getWeatherTypeId("Unknown")).toBe(undefined)
+    })
+})
+
 describe("getWeatherWeaken", () => {
     it("晴れでみず技は0.5倍", () => {
         expect(getWeatherWeaken("Sunny", "Water")).toBe(0.5)
