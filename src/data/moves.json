@@ -67,5 +67,52 @@
     "type": "Normal",
     "category": "status",
     "power": 0
+  },
+  "Flamethrower": {
+    "name": { "ja": "かえんほうしゃ", "en": "Flamethrower" },
+    "type": "Fire",
+    "category": "special",
+    "power": 90
+  },
+  "Earthquake": {
+    "name": { "ja": "じしん", "en": "Earthquake" },
+    "type": "Ground",
+    "category": "physical",
+    "power": 100
+  },
+  "Energy-Ball": {
+    "name": { "ja": "エナジーボール", "en": "Energy Ball" },
+    "type": "Grass",
+    "category": "special",
+    "power": 90,
+    "flags": ["bullet"]
+  },
+  "Hyper-Voice": {
+    "name": { "ja": "ハイパーボイス", "en": "Hyper Voice" },
+    "type": "Normal",
+    "category": "special",
+    "power": 90,
+    "flags": ["sound"]
+  },
+  "Shadow-Ball": {
+    "name": { "ja": "シャドーボール", "en": "Shadow Ball" },
+    "type": "Ghost",
+    "category": "special",
+    "power": 80,
+    "flags": ["bullet"]
+  },
+  "Freeze-Dry": {
+    "name": { "ja": "フリーズドライ", "en": "Freeze-Dry" },
+    "type": "Ice",
+    "category": "special",
+    "power": 70,
+    "matchupOverrides": { "Water": 2 }
+  },
+  "Flying-Press": {
+    "name": { "ja": "フライングプレス", "en": "Flying Press" },
+    "type": "Fighting",
+    "category": "physical",
+    "power": 100,
+    "extraMatchupTypes": ["Flying"]
   }
 }

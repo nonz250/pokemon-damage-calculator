@@ -8,19 +8,22 @@ export interface Type {
 }
 export type Types = Record<string, Type>
 
+/** タイプ相性によって技が無効になる倍率。 */
+export const NO_EFFECT = 0
+
+/** タイプ ID に対応するタイプデータを取得する。 */
 export const getType = (typeId: TypeId): Type | undefined => {
     const types: Types = typesJson
     return types[typeId]
 }
 
-export const getTypeEffectiveness = (
+/** 攻撃・防御の単一タイプ間におけるタイプ表上の倍率を取得する。 */
+export const getTypeMatchup = (
     attackerTypeId: TypeId,
-    defenderTypeIds: TypeId[],
+    defenderTypeId: TypeId,
 ) => {
     const attackerType = getType(attackerTypeId)
     if (attackerType === undefined) throw new Error("Invalid type ID")
 
-    return defenderTypeIds.reduce((acc, defenderTypeId) => {
-        return acc * (attackerType.matchups[defenderTypeId] ?? 1.0)
-    }, 1.0)
+    return attackerType.matchups[defenderTypeId] ?? 1.0
 }
