@@ -520,6 +520,7 @@ describe("calculateDamage: 固定ダメージ", () => {
             target: adRhyperior(),
             weatherId: "Sandstorm",
             isCritical: true,
+            criticalStage: 3,
             mainRanks: { c: 6 },
             targetRanks: { d: -6 },
         })
@@ -641,6 +642,30 @@ describe("calculateDamage: 固定ダメージ", () => {
             target: asBasculegion(),
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きもったまのちきゅうなげはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きもったまのいかりのまえばはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98,
+        ]
         expect(actual).toStrictEqual(expected)
     })
 
@@ -1167,6 +1192,173 @@ describe("calculateDamage: かんそうはだ", () => {
         })
         const expected = [
             60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+})
+
+describe("calculateDamage: 急所", () => {
+    it("やまあらしはisCriticalの指定が無くても急所になること", () => {
+        const actual = calculateDamage({
+            moveId: "Storm-Throw",
+            main: myTyranitar(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            49, 49, 50, 51, 51, 52, 52, 53, 53, 54, 55, 55, 56, 56, 57, 58,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("やまあらしもシェルアーマーの相手には急所にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Storm-Throw",
+            main: myTyranitar(),
+            target: hdCorviknight({ abilityId: "Shell-Armor" }),
+        })
+        const expected = [
+            33, 33, 33, 34, 34, 35, 35, 35, 36, 36, 37, 37, 37, 38, 38, 39,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("シェルアーマーの相手にはisCriticalを指定しても急所にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra({ abilityId: "Shell-Armor" }),
+            isCritical: true,
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("カブトアーマーの相手にもisCriticalを指定して急所にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra({ abilityId: "Battle-Armor" }),
+            isCritical: true,
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("シェルアーマーの相手では攻撃側の不利ランクが無視されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra({ abilityId: "Shell-Armor" }),
+            isCritical: true,
+            mainRanks: { c: -2 },
+        })
+        const expected = [
+            17, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 21,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("シェルアーマーの相手では防御側の有利ランクが無視されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra({ abilityId: "Shell-Armor" }),
+            isCritical: true,
+            targetRanks: { d: 2 },
+        })
+        const expected = [
+            17, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 21,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("入力の急所ランクが3ならisCriticalの指定が無くても急所になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: myEspathra(),
+            criticalStage: 3,
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("スナイパーの急所はダメージ補正で1.5倍されること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Sniper" }),
+            target: myEspathra(),
+            isCritical: true,
+        })
+        const expected = [
+            76, 78, 79, 81, 81, 81, 82, 84, 85, 85, 85, 87, 88, 90, 90, 91,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("スナイパーでも非急所ならダメージ補正がかからないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Sniper" }),
+            target: myEspathra(),
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("スナイパーといのちのたまの急所は両方の補正がかかること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Sniper", itemId: "Life-Orb" }),
+            target: myEspathra(),
+            isCritical: true,
+        })
+        const expected = [
+            99, 101, 103, 105, 105, 105, 107, 109, 111, 111, 111, 113, 115, 117,
+            117, 119,
+        ]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("スナイパーでもシェルアーマーの相手には急所にならずダメージ補正もかからないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Sniper" }),
+            target: myEspathra({ abilityId: "Shell-Armor" }),
+            isCritical: true,
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
         ]
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
