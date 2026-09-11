@@ -9,6 +9,7 @@ import {
     calculateDamage,
     calculateFixedDamage,
     calculateSingleHitRolls,
+    getConditionalPowerModifier,
     getSameTypeAttackBonus,
     getStatusPowerModifier,
     isSpreadHit,
@@ -3740,6 +3741,56 @@ describe("calculateDamage: 持ち物で威力が変わる技", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("持ち物が無い相手へのはたきおとすは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("はたきおとすは自分の持ち物では威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar({ itemId: "Leftovers" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("持ち物がある相手へのはたきおとすは1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ itemId: "Leftovers" }),
+        })
+        const expected = [
+            72, 73, 73, 75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 82, 84, 85,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("はたきおとすの1.5倍とてだすけは1回の丸めで積になること", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ itemId: "Leftovers" }),
+            isHelpingHand: true,
+        })
+        const expected = [
+            108, 109, 109, 111, 112, 114, 115, 117, 118, 118, 120, 121, 123,
+            124, 126, 127,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateDamage: 行動順と被弾で威力が変わる技", () => {
@@ -4030,5 +4081,40 @@ describe("resolvePower", () => {
             attackerDamagedThisTurn: true,
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
+    })
+})
+
+describe("getConditionalPowerModifier", () => {
+    it("威力補正を持たない技は1.0であること", () => {
+        const ctx = contextOf("Lumina-Crash", myEspathra())
+        expect(getConditionalPowerModifier(ctx.move, ctx)).toBe(1.0)
+    })
+
+    it("相手が持ち物を持っているとはたきおとすは1.5になること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            hdHippowdon({ itemId: "Leftovers" }),
+        )
+        expect(getConditionalPowerModifier(ctx.move, ctx)).toBe(1.5)
+    })
+
+    it("相手が持ち物を持っていなければ1.0であること", () => {
+        const ctx = contextOf("Knock-Off", myTyranitar(), hdHippowdon())
+        expect(getConditionalPowerModifier(ctx.move, ctx)).toBe(1.0)
+    })
+
+    it("Object.prototype 由来のキーは威力条件として扱わないこと", () => {
+        const ctx = contextOf("Knock-Off", myTyranitar())
+        const move: Move = {
+            ...ctx.move,
+            conditionalPowerModifier: {
+                condition: "constructor",
+                modifier: 1.5,
+            },
+        }
+        expect(() => getConditionalPowerModifier(move, ctx)).toThrow(
+            "Invalid powerCondition: constructor",
+        )
     })
 })
