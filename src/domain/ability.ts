@@ -5,6 +5,7 @@ import type {
 } from "@/domain/combat-context"
 import type { MoveFlag, Power } from "@/domain/move"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
+import { SANDSTORM_ID, type WeatherId } from "@/domain/weather"
 
 export type AbilityId = keyof typeof abilitiesJson
 
@@ -15,6 +16,7 @@ export const isAbilityId = (value: string): value is AbilityId =>
 export type AbilityContext = ResolvedCombatContext & {
     /** その回の解決後の技威力。省略時は技データ上の威力。 */
     readonly movePower?: Power
+    readonly weatherId?: WeatherId
 }
 
 type ModifierHook = (ctx: AbilityContext) => number
@@ -82,6 +84,7 @@ const POWER_MODIFIER_1_5X = 6144 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
 const TECHNICIAN_MAX_POWER = 60
+const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
@@ -245,6 +248,15 @@ const abilityHooks = {
         attacker: {
             powerModifier: ({ move }) =>
                 move.hasSecondaryEffect === true ? POWER_MODIFIER_1_3X : 1.0,
+        },
+    },
+    "Sand-Force": {
+        attacker: {
+            powerModifier: ({ move, weatherId }) =>
+                weatherId === SANDSTORM_ID &&
+                SAND_FORCE_MOVE_TYPES.includes(move.type)
+                    ? POWER_MODIFIER_1_3X
+                    : 1.0,
         },
     },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>

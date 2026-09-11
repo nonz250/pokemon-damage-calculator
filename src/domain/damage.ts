@@ -535,14 +535,17 @@ export const calculateDamage = ({
     isAttackerDamagedThisTurn,
     hits,
 }: CalculateDamageInput) => {
-    const combatCtx = resolveCombatContext({
-        moveId,
-        attacker,
-        defender,
-        defenderSwitchedIn: isDefenderSwitchedIn === true,
-        attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
-        attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
-    })
+    const combatCtx = {
+        ...resolveCombatContext({
+            moveId,
+            attacker,
+            defender,
+            defenderSwitchedIn: isDefenderSwitchedIn === true,
+            attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
+            attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+        }),
+        ...(weatherId !== undefined && { weatherId }),
+    }
     const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
 
