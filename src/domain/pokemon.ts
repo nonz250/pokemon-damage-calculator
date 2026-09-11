@@ -107,6 +107,22 @@ export const validateStatPoints = (sp: StatPoints): void => {
 }
 
 /**
+ * ja: 検証済みの育成内容を作ります。
+ * en: Creates a validated build.
+ */
+export const createBuild = (input: Build): Build => {
+    validateStatPoints(input.sp)
+    // 入力の sp を共有すると、呼び出し側の書き換えで検証済みの値が崩れる
+    return {
+        pokemonId: input.pokemonId,
+        sp: { ...input.sp },
+        natureId: input.natureId,
+        abilityId: input.abilityId,
+        ...(input.itemId !== undefined && { itemId: input.itemId }),
+    }
+}
+
+/**
  * kg の体重を 0.1kg 単位の整数にする。
  * kg の小数のまま割ると、比がちょうど境界でも誤差で外れるため、体重は整数で比べる。
  */
