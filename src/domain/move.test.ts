@@ -8,6 +8,7 @@ import {
     type Move,
     type Moves,
     POWER_CONDITION_IDS,
+    POWER_FORMULA_IDS,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -225,6 +226,22 @@ describe("getMoves", () => {
     it("アクロバットは威力補正を持たないこと", () => {
         expect(getMoves("Acrobatics")?.conditionalPowerModifier).toBeUndefined()
     })
+
+    it("ふんかは残り HP で技威力が決まること", () => {
+        expect(getMoves("Eruption")?.powerFormula).toBe("remaining-hp-ratio")
+    })
+
+    it("しおふきも残り HP で技威力が決まること", () => {
+        expect(getMoves("Water-Spout")?.powerFormula).toBe("remaining-hp-ratio")
+    })
+
+    it("ルミナコリジョンは条件による威力変化を持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.powerFormula).toBeUndefined()
+        expect(getMoves("Lumina-Crash")?.conditionalPower).toBeUndefined()
+        expect(
+            getMoves("Lumina-Crash")?.conditionalPowerModifier,
+        ).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -323,6 +340,17 @@ describe("moves.json のデータ整合性", () => {
                         rule !== undefined &&
                         !POWER_CONDITION_IDS.includes(rule.condition),
                 ),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("威力の式は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerFormula !== undefined &&
+                    !POWER_FORMULA_IDS.includes(move.powerFormula),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])

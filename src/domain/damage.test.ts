@@ -3872,6 +3872,96 @@ describe("calculateDamage: 行動順と被弾で威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: 残り HP で威力が変わる技", () => {
+    it("満タンのクエスパトラのふんかは威力150であること", () => {
+        const actual = calculateDamage({
+            moveId: "Eruption",
+            main: myEspathra(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が半分のふんかは威力が75になること", () => {
+        const actual = calculateDamage({
+            moveId: "Eruption",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            mainCurrentHp: 101,
+        })
+        const expected = [
+            28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 34,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が67のふんかは威力が49になること", () => {
+        const actual = calculateDamage({
+            moveId: "Eruption",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            mainCurrentHp: 67,
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が1のふんかは威力が下限の1になること", () => {
+        const actual = calculateDamage({
+            moveId: "Eruption",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            mainCurrentHp: 1,
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ふんかは相手の残り HP では威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Eruption",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            targetCurrentHp: 1,
+        })
+        const expected = [
+            56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルのふんかは複数対象補正も乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Eruption",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("しおふきも残り HP で威力が変わること", () => {
+        const actual = calculateDamage({
+            moveId: "Water-Spout",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            mainCurrentHp: 101,
+        })
+        const expected = [
+            56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64, 64, 64, 66, 66, 68,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -4081,6 +4171,35 @@ describe("resolvePower", () => {
             attackerDamagedThisTurn: true,
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
+    })
+
+    it("残り HP の指定が無いふんかは最大 HP として扱われること", () => {
+        const ctx = contextOf("Eruption", myEspathra())
+        expect(resolvePower(ctx.move, ctx)).toBe(150)
+    })
+
+    it("残り HP が半分のふんかは威力も半分になること", () => {
+        const ctx = {
+            ...contextOf("Eruption", myEspathra()),
+            attackerCurrentHp: 101,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(75)
+    })
+
+    it("残り HP が1でもふんかの威力は1になること", () => {
+        const ctx = {
+            ...contextOf("Eruption", myEspathra()),
+            attackerCurrentHp: 1,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(1)
+    })
+
+    it("未知の威力の式は例外になること", () => {
+        const ctx = contextOf("Eruption", myEspathra())
+        const move: Move = { ...ctx.move, powerFormula: "unknown" }
+        expect(() => resolvePower(move, ctx)).toThrow(
+            "Invalid powerFormula: unknown",
+        )
     })
 })
 
