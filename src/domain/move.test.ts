@@ -242,6 +242,22 @@ describe("getMoves", () => {
             getMoves("Lumina-Crash")?.conditionalPowerModifier,
         ).toBeUndefined()
     })
+
+    it("ジャイロボールは接触・弾の技であること", () => {
+        expect(getMoves("Gyro-Ball")?.flags).toStrictEqual([
+            "contact",
+            "bullet",
+        ])
+    })
+
+    it("ジャイロボールは素早さの逆比で威力が決まること", () => {
+        expect(getMoves("Gyro-Ball")?.powerFormula).toBe("inverse-speed-ratio")
+    })
+
+    it("エレキボールは弾の技で素早さ比の段階で威力が決まること", () => {
+        expect(getMoves("Electro-Ball")?.flags).toStrictEqual(["bullet"])
+        expect(getMoves("Electro-Ball")?.powerFormula).toBe("speed-ratio-tiers")
+    })
 })
 
 describe("getMoveMatchup", () => {
