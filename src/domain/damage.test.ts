@@ -6126,3 +6126,83 @@ describe("calculateDamage: はがねのせいしん", () => {
         ).toStrictEqual(dragonClawBase)
     })
 })
+
+describe("calculateDamage: はりきり", () => {
+    const dragonClawBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+
+    it("はりきりバンギラスのドラゴンクローは攻撃が1.5倍になること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ abilityId: "Hustle" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            59, 60, 60, 61, 62, 63, 63, 64, 65, 65, 66, 67, 67, 68, 69, 70,
+        ])
+    })
+
+    it("はりきりを持たないドラゴンクローは素の攻撃であること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(dragonClawBase)
+    })
+
+    it("はりきりはランク補正後の攻撃に掛かること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({
+                    abilityId: "Hustle",
+                    ranks: { a: 1 },
+                }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
+            104,
+        ])
+    })
+
+    it("はりきりは特殊技の攻撃を上げないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra({ abilityId: "Hustle" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ])
+    })
+
+    it("はりきりとあついしぼうは丸めの位置が違うので独立に掛かること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                attacker: asMetagross({ abilityId: "Hustle" }),
+                defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+            }),
+        ).toStrictEqual([
+            40, 40, 40, 40, 40, 40, 40, 44, 44, 44, 44, 44, 44, 44, 44, 48,
+        ])
+    })
+
+    it("はりきりを持たないつららばりはあついしぼうだけを受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                attacker: asMetagross(),
+                defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+            }),
+        ).toStrictEqual([
+            28, 28, 28, 28, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 36,
+        ])
+    })
+})
