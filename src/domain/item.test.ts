@@ -243,7 +243,7 @@ describe("getAttackerItemPowerModifier", () => {
                     defender: targetEspathra,
                 }),
             ),
-        ).toBe(1.1)
+        ).toBe(4505 / 4096)
     })
 
     it("ちからのハチマキは特殊技で1.0倍", () => {
