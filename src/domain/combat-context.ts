@@ -7,6 +7,10 @@ export interface CombatContext {
     move: Move
     attacker: PokemonReal
     defender: PokemonReal
+    /** 攻撃側の現在 HP。省略時は最大 HP。 */
+    attackerCurrentHp?: number
+    /** 防御側の現在 HP。省略時は最大 HP。 */
+    defenderCurrentHp?: number
 }
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
