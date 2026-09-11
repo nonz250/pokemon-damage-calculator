@@ -2,7 +2,7 @@ import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
 import { type CalcOptions, toCalculateDamageInput } from "@/cli/damage-input"
 import { formatDamage } from "@/cli/format"
-import { type CommandResult, EXIT_SUCCESS, exitCodeOf } from "@/cli/result"
+import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
     calculateDamageSummary,
@@ -29,21 +29,18 @@ export const runCalc = (
         // 確定数はこの状態のまま撃ち続けたときの発数（5-2）。ダメージ計算は
         // 攻撃 1 回分で、ターンを進めるのは呼び出し側の責務。2 ターン目は
         // 残り HP などを指定して計算し直す
+        const summary = calculateDamageSummary(rolls, maxHp)
+        const knockOut = calculateKnockOut(rolls, remainingHp)
         return {
-            stdout: formatDamage(
-                rolls,
-                calculateDamageSummary(rolls, maxHp),
-                calculateKnockOut(rolls, remainingHp),
-            ),
+            stdout:
+                options.json === true
+                    ? JSON.stringify({ rolls, summary, knockOut })
+                    : formatDamage(rolls, summary, knockOut),
             stderr: "",
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return {
-            stdout: "",
-            stderr: error instanceof Error ? error.message : String(error),
-            exitCode: exitCodeOf(error),
-        }
+        return errorResult(error, options.json === true)
     }
 }
 
@@ -119,6 +116,7 @@ export const createCalcCommand = (): Command =>
         )
         .option("--hits <n>", "Hit count of a multi hit move.")
         .option("--consecutive-uses <n>", "Times the move was used in a row.")
+        .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {
             const result = runCalc(moveId, options)
             if (result.stdout !== "") console.log(result.stdout)

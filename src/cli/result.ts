@@ -26,3 +26,19 @@ export const exitCodeOf = (error: unknown): ExitCode =>
     error instanceof Error && error.constructor === Error
         ? EXIT_INPUT_ERROR
         : EXIT_CALCULATION_ERROR
+
+/**
+ * ja: 例外を標準エラーと終了コードにします。json のときは JSON 1 行にします。
+ * en: Turns an error into stderr output and an exit code. JSON when asked.
+ */
+export const errorResult = (error: unknown, json: boolean): CommandResult => {
+    const message = error instanceof Error ? error.message : String(error)
+    const exitCode = exitCodeOf(error)
+    return {
+        stdout: "",
+        stderr: json
+            ? JSON.stringify({ error: { code: exitCode, message } })
+            : message,
+        exitCode,
+    }
+}
