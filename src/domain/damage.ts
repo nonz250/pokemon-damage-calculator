@@ -1,6 +1,7 @@
 import {
     type AbilityId,
     forcesMaxHitsByAbility,
+    getAllyPowerModifier,
     getAttackerAttackModifier,
     getAttackerDamageModifier,
     getAttackerPowerModifier,
@@ -128,6 +129,8 @@ export interface CalculateDamageInput {
     isHelpingHand?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。 */
     hasPlusMinusAlly?: boolean
+    /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。 */
+    hasSteelySpiritAlly?: boolean
     isCritical?: boolean
     criticalStage?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
@@ -262,6 +265,7 @@ export const resolveDefenderEffects = (
 
 export interface PowerModifiers {
     attackerAbility: number
+    allyAbility: number
     defenderAbility: number
     attackerItem: number
     attackerTerrain: number
@@ -306,6 +310,7 @@ export interface ResolvedDamageState {
 /** 威力補正を既存の順序どおりに掛け合わせる。 */
 const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
+    power.allyAbility *
     power.defenderAbility *
     power.attackerItem *
     power.attackerTerrain *
@@ -327,6 +332,7 @@ export const resolvePowerModifiers = (
             ctx,
             abilityInput,
         ),
+        allyAbility: getAllyPowerModifier(ctx),
         defenderAbility: getDefenderPowerModifier(
             defender.abilityId,
             ctx,
@@ -563,6 +569,7 @@ export const calculateDamage = ({
     isFriendGuarded,
     isHelpingHand,
     hasPlusMinusAlly,
+    hasSteelySpiritAlly,
     isCritical,
     criticalStage,
     isDefenderSwitchedIn,
@@ -580,6 +587,7 @@ export const calculateDamage = ({
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
+        attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
         attackerConsecutiveUses: consecutiveUses,
         weatherId,
     })

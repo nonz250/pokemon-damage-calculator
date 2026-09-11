@@ -150,6 +150,9 @@ const alliedSpecialAttack: ModifierHook = ({
         ? ATTACK_MODIFIER_1_5X
         : 1.0
 
+const steelMovePower: PowerModifierHook = ({ move }) =>
+    move.type === "Steel" ? POWER_MODIFIER_1_5X : 1.0
+
 const flagPowerAbilityHooks = (
     flag: MoveFlag,
     modifier: number,
@@ -393,6 +396,11 @@ const abilityHooks = {
             weatherOverride: () => "Sunny",
         },
     },
+    "Steely-Spirit": {
+        attacker: {
+            powerModifier: steelMovePower,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -442,6 +450,12 @@ export const getAttackerPowerModifier = (
     ctx: AbilityContext,
     input: PowerModifierInput,
 ) => callPowerModifier(abilityId, (h) => h.attacker?.powerModifier, ctx, input)
+
+/** 味方の はがねのせいしん による【1】威力補正。 */
+export const getAllyPowerModifier = (ctx: AbilityContext): number =>
+    ctx.attackerHasSteelySpiritAlly === true && ctx.move.type === "Steel"
+        ? POWER_MODIFIER_1_5X
+        : 1.0
 
 export const getAttackerMoveTypeChange = (
     abilityId: AbilityId | undefined,

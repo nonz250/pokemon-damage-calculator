@@ -57,6 +57,8 @@ export interface CombatContext {
     readonly attackerDamagedThisTurn?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
     readonly attackerHasPlusMinusAlly?: boolean
+    /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
+    readonly attackerHasSteelySpiritAlly?: boolean
     /** 攻撃側が同じ技を連続で使った回数。省略時は 1 回目。 */
     readonly attackerConsecutiveUses?: number | undefined
     readonly weatherId?: WeatherId | undefined
