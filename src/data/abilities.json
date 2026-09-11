@@ -169,5 +169,8 @@
   },
   "Filter": {
     "name": { "ja": "フィルター", "en": "Filter" }
+  },
+  "Aura-Guard": {
+    "name": { "ja": "はどうのぼうご", "en": "Aura Guard" }
   }
 }
