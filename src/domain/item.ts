@@ -53,6 +53,7 @@ const LIGHT_BALL_MODIFIER = 2.0
 const CATEGORY_BOOST_ITEM_MODIFIER = 4505 / 4096
 // pokewiki【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
 const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
+const NORMAL_GEM_MODIFIER = 5325 / 4096
 /** ピントレンズが急所ランクに加える補正値。 */
 const SCOPE_LENS_CRITICAL_STAGE = 1
 /** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
@@ -132,6 +133,12 @@ const itemHooks = {
     "Dragon-Fang": typeBoostItemHooks("Dragon"),
     "Silk-Scarf": typeBoostItemHooks("Normal"),
     "Fairy-Feather": typeBoostItemHooks("Fairy"),
+    "Normal-Gem": {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.type === "Normal" ? NORMAL_GEM_MODIFIER : 1.0,
+        },
+    },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
 const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
