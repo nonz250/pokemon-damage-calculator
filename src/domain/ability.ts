@@ -44,8 +44,11 @@ interface AbilityHooks {
     defender?: DefenderHooks
 }
 
+/** ハードロックが効果抜群の技に掛けるダメージ補正。 */
 const SOLID_ROCK_MODIFIER = 0.75
+/** かんそうはだがほのお技に掛ける威力補正。 */
 const DRY_SKIN_FIRE_MODIFIER = 1.25
+/** きもったまがゴーストへの無効を無視できる技タイプ。 */
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
