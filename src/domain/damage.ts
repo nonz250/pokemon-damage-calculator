@@ -32,6 +32,7 @@ import {
     type MoveId,
     type Power,
     type PowerConditionId,
+    type PowerFormulaId,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -754,6 +755,31 @@ export const getStatusPowerModifier = (
     return rule.conditions.includes(status) ? rule.modifier : 1.0
 }
 
+const MINIMUM_POWER = 1
+
+type PowerFormulaRule = (power: Power, ctx: AbilityContext) => Power
+
+const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
+    "remaining-hp-ratio": (power, { attacker, attackerCurrentHp }) => {
+        const maxHp = attacker.realStats.h
+        return Math.max(
+            Math.floor((power * (attackerCurrentHp ?? maxHp)) / maxHp),
+            MINIMUM_POWER,
+        )
+    },
+}
+
+const applyPowerFormula = (
+    formulaId: PowerFormulaId,
+    power: Power,
+    ctx: AbilityContext,
+): Power => {
+    const rule = lookupRule(powerFormulaRules, formulaId)
+    if (rule === undefined)
+        throw new Error(`Invalid powerFormula: ${formulaId}`)
+    return rule(power, ctx)
+}
+
 type PowerConditionRule = (ctx: AbilityContext) => boolean
 
 const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
@@ -776,23 +802,18 @@ const isPowerConditionMet = (
 }
 
 export const resolvePower = (move: Move, ctx: AbilityContext): Power => {
+    const base =
+        move.powerFormula === undefined
+            ? move.power
+            : applyPowerFormula(move.powerFormula, move.power, ctx)
     const rule = move.conditionalPower
-    if (rule === undefined) return move.power
+    if (rule === undefined) return base
     return isPowerConditionMet(rule.condition, ctx)
-        ? move.power * rule.modifier
-        : move.power
+        ? base * rule.modifier
+        : base
 }
 
 /** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
-export const getConditionalPowerModifier = (
-    move: Move,
-    ctx: AbilityContext,
-): number => {
-    const rule = move.conditionalPowerModifier
-    if (rule === undefined) return 1.0
-    return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0
-}
-
 export const getConditionalPowerModifier = (
     move: Move,
     ctx: AbilityContext,
