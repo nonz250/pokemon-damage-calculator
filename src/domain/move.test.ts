@@ -258,6 +258,25 @@ describe("getMoves", () => {
         expect(getMoves("Electro-Ball")?.flags).toStrictEqual(["bullet"])
         expect(getMoves("Electro-Ball")?.powerFormula).toBe("speed-ratio-tiers")
     })
+
+    it("けたぐりは相手の体重の段階で威力が決まること", () => {
+        expect(getMoves("Low-Kick")?.powerFormula).toBe("target-weight-tiers")
+        expect(getMoves("Low-Kick")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("くさむすびも相手の体重の段階で威力が決まること", () => {
+        expect(getMoves("Grass-Knot")?.powerFormula).toBe("target-weight-tiers")
+        expect(getMoves("Grass-Knot")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ヘビーボンバーは体重比の段階で威力が決まること", () => {
+        expect(getMoves("Heavy-Slam")?.powerFormula).toBe("weight-ratio-tiers")
+        expect(getMoves("Heavy-Slam")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ヘビーボンバーはちいさくなる状態の相手に2倍になること", () => {
+        expect(getMoves("Heavy-Slam")?.hitsMinimized).toBe(true)
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -367,6 +386,24 @@ describe("moves.json のデータ整合性", () => {
                 ([, move]) =>
                     move.powerFormula !== undefined &&
                     !POWER_FORMULA_IDS.includes(move.powerFormula),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("段階で威力が決まる技はデータ上の威力が0であること", () => {
+        const tierFormulaIds = [
+            "inverse-speed-ratio",
+            "speed-ratio-tiers",
+            "target-weight-tiers",
+            "weight-ratio-tiers",
+        ]
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerFormula !== undefined &&
+                    tierFormulaIds.includes(move.powerFormula) &&
+                    move.power !== 0,
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])

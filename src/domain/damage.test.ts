@@ -4055,6 +4055,70 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: 体重で威力が変わる技", () => {
+    it("重い相手へのけたぐりは威力120になること", () => {
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            main: myTyranitar(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            120, 122, 122, 124, 126, 126, 128, 130, 132, 132, 134, 136, 136,
+            138, 140, 142,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("中量級の相手へのけたぐりは威力80になること", () => {
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            main: myTyranitar(),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くさむすびも相手の体重で威力が決まること", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            main: myEspathra(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分より十分軽い相手へのヘビーボンバーは威力120になること", () => {
+        const actual = calculateDamage({
+            moveId: "Heavy-Slam",
+            main: adRhyperior(),
+            target: csPikachu(),
+        })
+        const expected = [
+            79, 80, 81, 82, 83, 84, 85, 86, 86, 87, 88, 89, 90, 91, 92, 93,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分より重い相手へのヘビーボンバーは威力40になること", () => {
+        const actual = calculateDamage({
+            moveId: "Heavy-Slam",
+            main: hdCorviknight(),
+            target: myEspathra(),
+        })
+        const expected = [
+            24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -4454,6 +4518,92 @@ describe("resolvePower: 素早さ依存", () => {
             attackerSpeed: 99,
             defenderSpeed: 100,
         }
+        expect(resolvePower(ctx.move, ctx)).toBe(40)
+    })
+})
+
+const withWeight = (weight: number): PokemonReal => ({
+    ...hdHippowdon(),
+    weight,
+})
+
+describe("resolvePower: 体重依存", () => {
+    it("ちょうど200kgの相手へのけたぐりは威力120であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(200))
+        expect(resolvePower(ctx.move, ctx)).toBe(120)
+    })
+
+    it("200kg未満の相手へのけたぐりは威力100であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(199.9))
+        expect(resolvePower(ctx.move, ctx)).toBe(100)
+    })
+
+    it("ちょうど100kgの相手へのけたぐりは威力100であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), asMegaKangaskhan())
+        expect(resolvePower(ctx.move, ctx)).toBe(100)
+    })
+
+    it("100kg未満の相手へのけたぐりは威力80であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(99.9))
+        expect(resolvePower(ctx.move, ctx)).toBe(80)
+    })
+
+    it("ちょうど50kgの相手へのけたぐりは威力80であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(50))
+        expect(resolvePower(ctx.move, ctx)).toBe(80)
+    })
+
+    it("50kg未満の相手へのけたぐりは威力60であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(49.9))
+        expect(resolvePower(ctx.move, ctx)).toBe(60)
+    })
+
+    it("ちょうど25kgの相手へのけたぐりは威力60であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(25))
+        expect(resolvePower(ctx.move, ctx)).toBe(60)
+    })
+
+    it("25kg未満の相手へのけたぐりは威力40であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(24.9))
+        expect(resolvePower(ctx.move, ctx)).toBe(40)
+    })
+
+    it("ちょうど10kgの相手へのけたぐりは威力40であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(10))
+        expect(resolvePower(ctx.move, ctx)).toBe(40)
+    })
+
+    it("10kg未満の相手へのけたぐりは威力20であること", () => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), csPikachu())
+        expect(resolvePower(ctx.move, ctx)).toBe(20)
+    })
+
+    it("相手が自分の体重のちょうど5分の1ならヘビーボンバーは威力120であること", () => {
+        const ctx = contextOf("Heavy-Slam", asMegaKangaskhan(), withWeight(20))
+        expect(resolvePower(ctx.move, ctx)).toBe(120)
+    })
+
+    it("相手が自分の体重のちょうど4分の1ならヘビーボンバーは威力100であること", () => {
+        const ctx = contextOf("Heavy-Slam", asMegaKangaskhan(), withWeight(25))
+        expect(resolvePower(ctx.move, ctx)).toBe(100)
+    })
+
+    it("相手が自分の体重のちょうど3分の1ならヘビーボンバーは威力80であること", () => {
+        const ctx = contextOf("Heavy-Slam", hdHippowdon(), asMegaKangaskhan())
+        expect(resolvePower(ctx.move, ctx)).toBe(80)
+    })
+
+    it("相手が自分の体重のちょうど半分ならヘビーボンバーは威力60であること", () => {
+        const ctx = contextOf("Heavy-Slam", asMegaKangaskhan(), withWeight(50))
+        expect(resolvePower(ctx.move, ctx)).toBe(60)
+    })
+
+    it("相手が自分の体重の半分より重ければヘビーボンバーは威力40であること", () => {
+        const ctx = contextOf(
+            "Heavy-Slam",
+            asMegaKangaskhan(),
+            withWeight(50.1),
+        )
         expect(resolvePower(ctx.move, ctx)).toBe(40)
     })
 })
