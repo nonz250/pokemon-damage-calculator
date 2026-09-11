@@ -83,8 +83,6 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** マルチスケイルが HP 満タン時に掛ける被ダメージ補正値。 */
 const MULTISCALE_MODIFIER = 0.5
-/** ピンチ特性（もうか・しんりょく等）が掛ける攻撃・特攻補正値。 */
-const PINCH_MODIFIER = 1.5
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
@@ -95,6 +93,9 @@ const POWER_MODIFIER_1_2X = 4915 / 4096
 const TECHNICIAN_MAX_POWER = 60
 const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
 
+// ダメージ計算式の【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
+const ATTACK_MODIFIER_1_5X = 6144 / 4096
+
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
     attacker: {
@@ -103,7 +104,7 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
             if (move.type !== moveType) return 1.0
             const maxHp = attacker.realStats.h
             return attacker.currentHp * PINCH_HP_DENOMINATOR <= maxHp
-                ? PINCH_MODIFIER
+                ? ATTACK_MODIFIER_1_5X
                 : 1.0
         },
     },
