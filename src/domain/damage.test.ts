@@ -5571,6 +5571,47 @@ describe("calculateDamage: ものしりメガネ", () => {
     })
 })
 
+describe("calculateDamage: ノーマルジュエル", () => {
+    it("ノーマルジュエルクエスパトラのハイパーボイスは1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra({ itemId: "Normal-Gem" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーマルジュエルはノーマル以外の技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ itemId: "Normal-Gem" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーマルジュエルはスカイスキンでひこうになったハイパーボイスには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: hdCorviknight({
+                abilityId: "Aerilate",
+                itemId: "Normal-Gem",
+            }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
