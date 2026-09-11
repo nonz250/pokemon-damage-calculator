@@ -166,5 +166,8 @@
   },
   "Fur-Coat": {
     "name": { "ja": "ファーコート", "en": "Fur Coat" }
+  },
+  "Filter": {
+    "name": { "ja": "フィルター", "en": "Filter" }
   }
 }
