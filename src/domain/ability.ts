@@ -52,6 +52,8 @@ interface AttackerHooks {
     types?: AttackerTypesHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
+    /** 【4】最終攻撃の独立ステップ。ランク補正後のこうげきに掛けて切り捨てる。 */
+    attackFloorModifier?: ModifierHook
     stabValue?: ValueHook
     damageModifier?: DamageModifierHook
     typeMatchup?: MatchupHook
@@ -107,6 +109,8 @@ const ATTACK_MODIFIER_1_5X = 6144 / 4096
 const ATTACK_MODIFIER_2X = 8192 / 4096
 const ATTACK_MODIFIER_HALF = 2048 / 4096
 const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
+/** 【4】最終攻撃の表の値。【3】と同値でも、掛けるステップと丸めが異なる。 */
+const ATTACK_FLOOR_MODIFIER_1_5X = 6144 / 4096
 // pokewiki【5】防御補正の表の値。同値が【3】攻撃補正にもあるが、掛かるステップが違うので分けて持つ
 const DEFENSE_MODIFIER_1_5X = 6144 / 4096
 const DEFENSE_MODIFIER_2X = 8192 / 4096
@@ -401,6 +405,12 @@ const abilityHooks = {
             powerModifier: steelMovePower,
         },
     },
+    Hustle: {
+        attacker: {
+            attackFloorModifier: ({ move }) =>
+                move.category === "physical" ? ATTACK_FLOOR_MODIFIER_1_5X : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -492,6 +502,12 @@ export const getAttackerAttackModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.attackModifier, ctx)
+
+/** 攻撃側特性による【4】最終攻撃の独立補正を取得する。 */
+export const getAttackerAttackFloorModifier = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+) => callModifier(abilityId, (h) => h.attacker?.attackFloorModifier, ctx)
 
 /** 攻撃側特性による最終ダメージの補正値を取得する。 */
 export const getAttackerDamageModifier = (

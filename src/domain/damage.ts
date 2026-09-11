@@ -2,6 +2,7 @@ import {
     type AbilityId,
     forcesMaxHitsByAbility,
     getAllyPowerModifier,
+    getAttackerAttackFloorModifier,
     getAttackerAttackModifier,
     getAttackerDamageModifier,
     getAttackerPowerModifier,
@@ -178,12 +179,16 @@ export const resolveCombatStats = (
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
     const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
+    // はりきりは【3】攻撃補正と別の【4】最終攻撃のステップで丸める。
+    const flooredAttack = Math.floor(
+        rankedAttack * getAttackerAttackFloorModifier(attacker.abilityId, ctx),
+    )
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
         getDefenderAttackModifier(defender.abilityId, ctx) *
         getAttackerItemAttackModifier(attacker.itemId, ctx)
     const attack = Math.max(
-        roundHalfDown(rankedAttack * attackModifier),
+        roundHalfDown(flooredAttack * attackModifier),
         LOWER_LIMIT,
     )
 
