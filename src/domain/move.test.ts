@@ -54,6 +54,40 @@ describe("getMoves", () => {
     it("ルミナコリジョンは急所ランクを持たないこと", () => {
         expect(getMoves("Lumina-Crash")?.criticalStage).toBeUndefined()
     })
+
+    it("つららばりは2〜5回の連続技であること", () => {
+        expect(getMoves("Icicle-Spear")?.hits).toStrictEqual({
+            min: 2,
+            max: 5,
+        })
+    })
+
+    it("ダブルウイングは2回固定の連続技であること", () => {
+        expect(getMoves("Dual-Wingbeat")?.hits).toStrictEqual({
+            min: 2,
+            max: 2,
+        })
+    })
+
+    it("トリプルアクセルは3回固定で1回ごとに威力が上がること", () => {
+        expect(getMoves("Triple-Axel")?.hits).toStrictEqual({
+            min: 3,
+            max: 3,
+        })
+        expect(getMoves("Triple-Axel")?.powerIncrement).toBe(20)
+    })
+
+    it("ネズミざんは1〜10回の連続技であること", () => {
+        expect(getMoves("Population-Bomb")?.hits).toStrictEqual({
+            min: 1,
+            max: 10,
+        })
+    })
+
+    it("ルミナコリジョンは連続技でないこと", () => {
+        expect(getMoves("Lumina-Crash")?.hits).toBeUndefined()
+        expect(getMoves("Lumina-Crash")?.powerIncrement).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {

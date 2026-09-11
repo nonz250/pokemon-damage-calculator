@@ -70,5 +70,8 @@
   },
   "Battle-Armor": {
     "name": { "ja": "カブトアーマー", "en": "Battle Armor" }
+  },
+  "Skill-Link": {
+    "name": { "ja": "スキルリンク", "en": "Skill Link" }
   }
 }
