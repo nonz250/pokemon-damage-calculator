@@ -24,7 +24,9 @@
   "scripts": {
     "build": "tsc",
     "lint": "biome check --write .",
-    "test": "vitest"
+    "lint:ci": "biome ci .",
+    "test": "vitest",
+    "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.0",
