@@ -5,8 +5,12 @@ import {
     calculateRealHP,
     pokemon,
     toWeightHg,
+    type StatPoints,
+    validateStatPoints,
 } from "@/domain/pokemon"
 import type { TypeId } from "@/domain/type"
+
+const zeroSp: StatPoints = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
 
 describe("calculateRealHP", () => {
     it("HP 実数値が計算できること（クエスパトラ）", () => {
@@ -93,5 +97,54 @@ describe("pokemons.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+})
+
+describe("能力ポイントの検証", () => {
+    it("0〜32の整数で合計66以下の配分を受け入れること", () => {
+        expect(() =>
+            validateStatPoints({ h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 }),
+        ).not.toThrow()
+    })
+
+    it.each([
+        ["上限超過", { ...zeroSp, a: 33 }, "Invalid sp.a: 33"],
+        ["負数", { ...zeroSp, h: -1 }, "Invalid sp.h: -1"],
+        ["小数", { ...zeroSp, b: 1.5 }, "Invalid sp.b: 1.5"],
+        ["NaN", { ...zeroSp, c: Number.NaN }, "Invalid sp.c: NaN"],
+        [
+            "Infinity",
+            { ...zeroSp, d: Number.POSITIVE_INFINITY },
+            "Invalid sp.d: Infinity",
+        ],
+        [
+            "合計超過",
+            { h: 32, a: 32, b: 3, c: 0, d: 0, s: 0 },
+            "Invalid sp total: 67",
+        ],
+    ])("%s を拒否すること", (_, sp, message) => {
+        expect(() => validateStatPoints(sp)).toThrow(message)
+    })
+
+    it("配分の不正を未知のポケモンIDより先に報告すること", () => {
+        expect(() =>
+            pokemon({
+                pokemonId: "Unknown",
+                sp: { ...zeroSp, h: 33 },
+                natureId: "Timid",
+                abilityId: "Speed-Boost",
+            }),
+        ).toThrow("Invalid sp.h: 33")
+    })
+
+    it("有効な配分では未知のIDの契約を維持すること", () => {
+        expect(
+            pokemon({
+                pokemonId: "Unknown",
+                sp: zeroSp,
+                natureId: "Timid",
+                abilityId: "Speed-Boost",
+            }),
+        ).toBeUndefined()
     })
 })
