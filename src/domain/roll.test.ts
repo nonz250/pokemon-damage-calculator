@@ -104,6 +104,22 @@ describe("calculateDamageSummary: 入力の検証", () => {
         )
     })
 
+    it("乱数の個数が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateDamageSummary(
+                Array.from({ length: 256 }, () => 50),
+                215,
+            ),
+        ).toStrictEqual({
+            minDamage: 50,
+            maxDamage: 50,
+            minDamageRatio: 50 / 215,
+            maxDamageRatio: 50 / 215,
+            minRemainingHp: 165,
+            maxRemainingHp: 165,
+        })
+    })
+
     it("負のダメージを含む乱数配列は例外になること", () => {
         expect(() => calculateDamageSummary([-1], 215)).toThrow(
             "Invalid roll: -1",
@@ -138,6 +154,25 @@ describe("calculateDamageSummary: 入力の検証", () => {
         expect(() => calculateDamageSummary([45], 1000)).toThrow(
             "Invalid maxHp: 1000",
         )
+    })
+
+    it("最大 HP が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateDamageSummary(
+                [
+                    45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52,
+                    54,
+                ],
+                999,
+            ),
+        ).toStrictEqual({
+            minDamage: 45,
+            maxDamage: 54,
+            minDamageRatio: 45 / 999,
+            maxDamageRatio: 54 / 999,
+            minRemainingHp: 945,
+            maxRemainingHp: 954,
+        })
     })
 })
 
@@ -343,6 +378,16 @@ describe("calculateKnockOutProbability: 入力の検証", () => {
     it("HP が 0 は例外になること", () => {
         expect(() => calculateKnockOutProbability([45], 0, 1)).toThrow(
             "Invalid hp: 0",
+        )
+    })
+
+    it("HP が上限ちょうどなら例外にならないこと", () => {
+        expect(calculateKnockOutProbability([45], 999, 23)).toBe(1)
+    })
+
+    it("HP が上限を超えると例外になること", () => {
+        expect(() => calculateKnockOutProbability([45], 1000, 1)).toThrow(
+            "Invalid hp: 1000",
         )
     })
 })
