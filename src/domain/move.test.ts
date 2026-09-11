@@ -184,6 +184,30 @@ describe("getMoves", () => {
     it("ルミナコリジョンはちいさくなる状態の相手に2倍にならないこと", () => {
         expect(getMoves("Lumina-Crash")?.hitsMinimized).toBeUndefined()
     })
+
+    it("アクロバットは持ち物が無いと技威力が2倍になること", () => {
+        expect(getMoves("Acrobatics")?.conditionalPower).toStrictEqual({
+            condition: "attacker-has-no-item",
+            modifier: 2,
+        })
+        expect(getMoves("Acrobatics")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("しっぺがえしは相手より後の攻撃で技威力が2倍になること", () => {
+        expect(getMoves("Payback")?.conditionalPower).toStrictEqual({
+            condition: "attacker-moves-after-defender",
+            modifier: 2,
+        })
+        expect(getMoves("Payback")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ゆきなだれはこのターンの被弾で技威力が2倍になること", () => {
+        expect(getMoves("Avalanche")?.conditionalPower).toStrictEqual({
+            condition: "attacker-damaged-this-turn",
+            modifier: 2,
+        })
+        expect(getMoves("Avalanche")?.flags).toStrictEqual(["contact"])
+    })
 })
 
 describe("getMoveMatchup", () => {
