@@ -9,6 +9,7 @@ import {
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
@@ -87,6 +88,7 @@ describe("ability modifiers", () => {
         expect(getDefenderPowerModifier(undefined, ctx, { power: 80 })).toBe(
             1.0,
         )
+        expect(getDefenderAttackModifier(undefined, ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier(undefined, ctx)).toBe(1.0)
     })
 
@@ -98,6 +100,7 @@ describe("ability modifiers", () => {
         expect(
             getDefenderPowerModifier("Speed-Boost", ctx, { power: 80 }),
         ).toBe(1.0)
+        expect(getDefenderAttackModifier("Speed-Boost", ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier("Speed-Boost", ctx)).toBe(1.0)
     })
 
@@ -1178,5 +1181,34 @@ describe("ignoresBurnByAbility", () => {
 
     it("未登録のabilityIdは無視しないこと", () => {
         expect(ignoresBurnByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
+    })
+})
+
+describe("getDefenderAttackModifier", () => {
+    const fireCtx = moveCtx("Flamethrower")
+    const iceCtx = moveCtx("Freeze-Dry")
+
+    it("あついしぼうはほのお技の攻撃を半分にすること", () => {
+        expect(getDefenderAttackModifier("Thick-Fat", fireCtx)).toBe(
+            2048 / 4096,
+        )
+    })
+
+    it("あついしぼうはこおり技の攻撃も半分にすること", () => {
+        expect(getDefenderAttackModifier("Thick-Fat", iceCtx)).toBe(2048 / 4096)
+    })
+
+    it("あついしぼうはほのお・こおり以外の技の攻撃を下げないこと", () => {
+        expect(getDefenderAttackModifier("Thick-Fat", ctx)).toBe(1.0)
+    })
+
+    it("すいほうはほのお技の攻撃を半分にすること", () => {
+        expect(getDefenderAttackModifier("Water-Bubble", fireCtx)).toBe(
+            2048 / 4096,
+        )
+    })
+
+    it("すいほうはこおり技の攻撃を下げないこと", () => {
+        expect(getDefenderAttackModifier("Water-Bubble", iceCtx)).toBe(1.0)
     })
 })
