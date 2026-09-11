@@ -276,7 +276,12 @@ const abilityHooks = {
     "Iron-Fist": flagPowerAbilityHooks("punch", POWER_MODIFIER_1_2X),
     "Tough-Claws": flagPowerAbilityHooks("contact", POWER_MODIFIER_1_3X),
     Sharpness: flagPowerAbilityHooks("slicing", POWER_MODIFIER_1_5X),
-    "Punk-Rock": flagPowerAbilityHooks("sound", POWER_MODIFIER_1_3X),
+    "Punk-Rock": {
+        ...flagPowerAbilityHooks("sound", POWER_MODIFIER_1_3X),
+        defender: {
+            damageModifier: flagDamageModifier("sound", DAMAGE_MODIFIER_HALF),
+        },
+    },
     Technician: {
         attacker: {
             powerModifier: (_ctx, { power }) =>
