@@ -901,3 +901,41 @@ describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () =>
         ).toBe(1.0)
     })
 })
+
+describe("getAttackerPowerModifier: テクニシャン", () => {
+    it("威力60の技を1.5倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Technician", moveCtx("Storm-Throw")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("威力60を超える技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Technician", moveCtx("Psycho-Cut")),
+        ).toBe(1.0)
+    })
+
+    it("その回の威力が60なら1.5倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Technician", {
+                ...moveCtx("Triple-Axel"),
+                movePower: 60,
+            }),
+        ).toBe(6144 / 4096)
+    })
+
+    it("その回の威力が61なら1.0倍であること", () => {
+        expect(
+            getAttackerPowerModifier("Technician", {
+                ...moveCtx("Triple-Axel"),
+                movePower: 61,
+            }),
+        ).toBe(1.0)
+    })
+
+    it("その回の威力の省略時は技の威力で判定すること", () => {
+        expect(
+            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel")),
+        ).toBe(6144 / 4096)
+    })
+})
