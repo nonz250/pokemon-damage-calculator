@@ -1300,3 +1300,23 @@ describe("getDefenderDefenseModifier: ふしぎなうろこ", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getDefenderDefenseModifier: ファーコート", () => {
+    it("ファーコートは物理技の防御を2倍にすること", () => {
+        expect(
+            getDefenderDefenseModifier("Fur-Coat", {
+                ...ctx,
+                move: getMoves("Dragon-Claw") as Move,
+            }),
+        ).toBe(8192 / 4096)
+    })
+
+    it("ファーコートは特殊技の防御を上げないこと", () => {
+        expect(
+            getDefenderDefenseModifier("Fur-Coat", {
+                ...ctx,
+                move: getMoves("Lumina-Crash") as Move,
+            }),
+        ).toBe(1.0)
+    })
+})
