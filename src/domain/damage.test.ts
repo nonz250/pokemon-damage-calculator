@@ -3367,6 +3367,59 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     })
 })
 
+describe("calculateDamage: ちいさくなる状態", () => {
+    const bodySlamBase = [
+        63, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72, 72, 73, 74, 75,
+    ]
+    const bodySlamDoubled = [
+        126, 128, 130, 132, 132, 134, 136, 138, 138, 140, 142, 144, 144, 146,
+        148, 150,
+    ]
+    const dragonClawBase = [
+        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+    ]
+
+    it("ちいさくなる状態でなければのしかかりは素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            main: myTyranitar(),
+            target: hdXatu(),
+        })
+        expect(actual).toStrictEqual(bodySlamBase)
+    })
+
+    it("ちいさくなる状態の相手にのしかかりは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            main: myTyranitar(),
+            target: hdXatu(),
+            isTargetMinimized: true,
+        })
+        expect(actual).toStrictEqual(bodySlamDoubled)
+    })
+
+    it("ちいさくなる状態でもドラゴンクローは素のダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdXatu(),
+            isTargetMinimized: true,
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("リフレクターとちいさくなるは補正値の積で1回だけ丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            main: myTyranitar(),
+            target: hdXatu(),
+            isTargetMinimized: true,
+            screens: { isReflect: true },
+        })
+        expect(actual).toStrictEqual(bodySlamBase)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
