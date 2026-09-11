@@ -4108,6 +4108,93 @@ describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: 技の性質で威力が上がるとくせい", () => {
+    it("がんじょうあごバンギラスのかみくだくは1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Crunch",
+            main: myTyranitar({ abilityId: "Strong-Jaw" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            88, 90, 90, 91, 93, 94, 94, 96, 97, 97, 99, 100, 100, 102, 103, 105,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガランチャークエスパトラのはどうだんは1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Aura-Sphere",
+            main: myEspathra({ abilityId: "Mega-Launcher" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きれあじメタグロスのサイコカッターは1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Psycho-Cut",
+            main: asMetagross({ abilityId: "Sharpness" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            79, 81, 81, 82, 84, 84, 85, 85, 87, 88, 88, 90, 91, 91, 93, 94,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てつのこぶしバンギラスのドレインパンチは1.2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Drain-Punch",
+            main: myTyranitar({ abilityId: "Iron-Fist" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すてみバンギラスのウェーブタックルは1.2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            main: myTyranitar({ abilityId: "Reckless" }),
+            target: adRhyperior({ abilityId: "Solid-Rock" }),
+        })
+        const expected = [
+            216, 219, 219, 222, 225, 228, 231, 234, 237, 237, 240, 243, 246,
+            249, 252, 255,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたいツメバンギラスのドラゴンクローは1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ abilityId: "Tough-Claws" }),
+            target: adRhyperior({ abilityId: "Solid-Rock" }),
+        })
+        const expected = [
+            52, 53, 53, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60, 60, 61, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("パンクロッククエスパトラのハイパーボイスは1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra({ abilityId: "Punk-Rock" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
