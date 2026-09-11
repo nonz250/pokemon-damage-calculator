@@ -18,6 +18,7 @@ type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
+type PiercesProtectHook = (ctx: AbilityContext) => boolean
 
 interface AttackerHooks {
     powerModifier?: ModifierHook
@@ -28,6 +29,7 @@ interface AttackerHooks {
     criticalStage?: StageHook
     forcesMaxHits?: MaxHitsHook
     ignoresScreens?: IgnoresScreensHook
+    piercesProtect?: PiercesProtectHook
 }
 
 interface DefenderHooks {
@@ -76,6 +78,9 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
         },
     },
 })
+
+const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
+    move.flags?.includes("contact") === true
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
@@ -185,6 +190,16 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     Overgrow: pinchAbilityHooks("Grass"),
     Torrent: pinchAbilityHooks("Water"),
     Swarm: pinchAbilityHooks("Bug"),
+    "Unseen-Fist": {
+        attacker: {
+            piercesProtect: piercesProtectOnContact,
+        },
+    },
+    "Piercing-Drill": {
+        attacker: {
+            piercesProtect: piercesProtectOnContact,
+        },
+    },
 }
 
 interface Ability {
@@ -294,6 +309,15 @@ export const ignoresScreensByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return abilityHooks[abilityId]?.attacker?.ignoresScreens?.(ctx) ?? false
+}
+
+/** 攻撃側特性がまもるを貫通するか判定する。 */
+export const piercesProtectByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.attacker?.piercesProtect?.(ctx) ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
