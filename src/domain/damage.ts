@@ -125,6 +125,8 @@ export interface CalculateDamageInput {
     isFriendGuarded?: boolean
     /** 攻撃側が味方のてだすけを受けている状態。 */
     isHelpingHand?: boolean
+    /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。 */
+    hasPlusMinusAlly?: boolean
     isCritical?: boolean
     criticalStage?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
@@ -555,6 +557,7 @@ export const calculateDamage = ({
     screens,
     isFriendGuarded,
     isHelpingHand,
+    hasPlusMinusAlly,
     isCritical,
     criticalStage,
     isDefenderSwitchedIn,
@@ -570,6 +573,7 @@ export const calculateDamage = ({
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+        attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
         weatherId,
     })
     const { move } = combatCtx

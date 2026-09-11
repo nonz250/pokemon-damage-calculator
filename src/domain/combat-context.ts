@@ -51,6 +51,8 @@ export interface CombatContext {
     readonly attackerMovingAfterDefender?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     readonly attackerDamagedThisTurn?: boolean
+    /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
+    readonly attackerHasPlusMinusAlly?: boolean
     readonly weatherId?: WeatherId | undefined
 }
 

@@ -154,5 +154,11 @@
   },
   "Water-Bubble": {
     "name": { "ja": "すいほう", "en": "Water Bubble" }
+  },
+  "Plus": {
+    "name": { "ja": "プラス", "en": "Plus" }
+  },
+  "Minus": {
+    "name": { "ja": "マイナス", "en": "Minus" }
   }
 }
