@@ -124,6 +124,10 @@ export interface CalculateDamageInput {
     attackerStatus?: StatusCondition
     attackerRanks?: Ranks
     defenderRanks?: Ranks
+    /** 攻撃側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
+    attackerCurrentHp?: number
+    /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
+    defenderCurrentHp?: number
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -475,15 +479,27 @@ export const calculateDamage = ({
     attackerStatus,
     attackerRanks,
     defenderRanks,
+    attackerCurrentHp: inputAttackerCurrentHp,
+    defenderCurrentHp: inputDefenderCurrentHp,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
 
+    const attackerCurrentHp = resolveCurrentHp(
+        attacker.realStats.h,
+        inputAttackerCurrentHp,
+    )
+    const defenderCurrentHp = resolveCurrentHp(
+        defender.realStats.h,
+        inputDefenderCurrentHp,
+    )
     const combatCtx: CombatContext = {
         move,
         attacker,
         defender,
+        attackerCurrentHp,
+        defenderCurrentHp,
     }
     const hitCount = resolveHitCount(combatCtx, hits)
 
@@ -494,14 +510,12 @@ export const calculateDamage = ({
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
-        // 現在 HP の入力がまだ無いため最大 HP を残り HP とみなす
-        const remainingHp = defender.realStats.h
         return uniformRolls(
             typeEffectiveness === NO_EFFECT
                 ? 0
                 : calculateFixedDamageForHits(
                       move.fixedDamage,
-                      remainingHp,
+                      defenderCurrentHp,
                       isParentalBond(attacker.abilityId) ? 2 : 1,
                   ),
         )
@@ -588,7 +602,19 @@ export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
     return hits ?? min
 }
 
-/** 残り HP の半分を求める除数。 */
+const MINIMUM_CURRENT_HP = 1
+
+export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
+    if (currentHp === undefined) return maxHp
+    if (
+        !Number.isInteger(currentHp) ||
+        currentHp < MINIMUM_CURRENT_HP ||
+        currentHp > maxHp
+    )
+        throw new Error(`Invalid currentHp: ${currentHp}`)
+    return currentHp
+}
+
 export const isSpreadHit = (
     move: Move,
     battleFormat?: BattleFormat,
