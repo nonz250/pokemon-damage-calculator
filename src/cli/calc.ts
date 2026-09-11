@@ -2,7 +2,7 @@ import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
 import { type CalcOptions, toCalculateDamageInput } from "@/cli/damage-input"
 import { formatDamage } from "@/cli/format"
-import { type CommandResult, EXIT_FAILURE, EXIT_SUCCESS } from "@/cli/result"
+import { type CommandResult, EXIT_SUCCESS, exitCodeOf } from "@/cli/result"
 import {
     calculateDamage,
     calculateDamageSummary,
@@ -42,7 +42,7 @@ export const runCalc = (
         return {
             stdout: "",
             stderr: error instanceof Error ? error.message : String(error),
-            exitCode: EXIT_FAILURE,
+            exitCode: exitCodeOf(error),
         }
     }
 }

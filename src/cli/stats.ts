@@ -1,7 +1,7 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS, parseBuild } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
-import { type CommandResult, EXIT_FAILURE, EXIT_SUCCESS } from "@/cli/result"
+import { type CommandResult, EXIT_SUCCESS, exitCodeOf } from "@/cli/result"
 import { pokemon } from "@/index"
 
 export interface StatsOptions {
@@ -39,7 +39,7 @@ export const runStats = (
         return {
             stdout: "",
             stderr: error instanceof Error ? error.message : String(error),
-            exitCode: EXIT_FAILURE,
+            exitCode: exitCodeOf(error),
         }
     }
 }
