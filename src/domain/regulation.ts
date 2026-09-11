@@ -54,3 +54,39 @@ export const getCurrentRegulationId = (
     }
     return undefined
 }
+
+const collectAddedIds = (
+    regulationId: RegulationId,
+    pick: (regulation: Regulation) => readonly string[],
+): Set<string> | undefined => {
+    // 鎖の途中の欠落は下で例外にする。引数の未知 ID だけは undefined を返したいので先に分ける
+    if (getRegulation(regulationId) === undefined) return undefined
+
+    const ids = new Set<string>()
+    const visited = new Set<RegulationId>()
+    let currentId: RegulationId | undefined = regulationId
+    while (currentId !== undefined) {
+        if (visited.has(currentId))
+            throw new Error(`Invalid regulation chain: ${currentId}`)
+        visited.add(currentId)
+        const regulation = getRegulation(currentId)
+        if (regulation === undefined)
+            throw new Error(`Invalid previousId: ${currentId}`)
+        for (const id of pick(regulation)) ids.add(id)
+        currentId = regulation.previousId
+    }
+    return ids
+}
+
+export const isPokemonUsable = (
+    regulationId: RegulationId,
+    pokemonId: PokemonId,
+): boolean =>
+    collectAddedIds(regulationId, (r) => r.added.pokemons)?.has(pokemonId) ??
+    false
+
+export const isItemUsable = (
+    regulationId: RegulationId,
+    itemId: ItemId,
+): boolean =>
+    collectAddedIds(regulationId, (r) => r.added.items)?.has(itemId) ?? false
