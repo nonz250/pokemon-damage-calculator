@@ -81,6 +81,7 @@ const PINCH_HP_DENOMINATOR = 3
 const POWER_MODIFIER_1_5X = 6144 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
+const TECHNICIAN_MAX_POWER = 60
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
@@ -232,6 +233,14 @@ const abilityHooks = {
     "Tough-Claws": flagPowerAbilityHooks("contact", POWER_MODIFIER_1_3X),
     Sharpness: flagPowerAbilityHooks("slicing", POWER_MODIFIER_1_5X),
     "Punk-Rock": flagPowerAbilityHooks("sound", POWER_MODIFIER_1_3X),
+    Technician: {
+        attacker: {
+            powerModifier: ({ move, movePower }) =>
+                (movePower ?? move.power) <= TECHNICIAN_MAX_POWER
+                    ? POWER_MODIFIER_1_5X
+                    : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
