@@ -107,6 +107,10 @@ const uniformRolls = (damage: number) =>
 const sumRolls = (acc: number[], rolls: number[]) =>
     acc.map((sum, i) => sum + (rolls[i] ?? 0))
 
+/** Object.prototype 由来のキーを規則として拾わずに取得する。 */
+const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
+    Object.hasOwn(rules, id) ? rules[id] : undefined
+
 /** 能力ランクから補正値を取得する。正は (2+rank)/2、負は 2/(2+|rank|)。 */
 export const rankMultiplier = (rank: number): number => {
     if (rank >= 0) return (2 + rank) / 2
@@ -763,10 +767,7 @@ export const calculateFixedDamage = (
     fixedDamageId: FixedDamageId,
     remainingHp: number,
 ): number => {
-    // Object.prototype 由来のキー("constructor" など)を種別として拾わないため
-    const rule = Object.hasOwn(fixedDamageRules, fixedDamageId)
-        ? fixedDamageRules[fixedDamageId]
-        : undefined
+    const rule = lookupRule(fixedDamageRules, fixedDamageId)
     if (rule === undefined)
         throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
     return rule(remainingHp)
