@@ -2,6 +2,7 @@
   "Espathra": {
     "name": { "ja": "クエスパトラ", "en": "Espathra" },
     "types": ["Psychic"],
+    "weight": 90.0,
     "baseStats": {
       "h": 95,
       "a": 60,
@@ -14,6 +15,7 @@
   "Hippowdon": {
     "name": { "ja": "カバルドン", "en": "Hippowdon" },
     "types": ["Ground"],
+    "weight": 300.0,
     "baseStats": {
       "h": 108,
       "a": 112,
@@ -26,6 +28,7 @@
   "Corviknight": {
     "name": { "ja": "アーマーガア", "en": "Corviknight" },
     "types": ["Flying", "Steel"],
+    "weight": 75.0,
     "baseStats": {
       "h": 98,
       "a": 87,
@@ -38,6 +41,7 @@
   "Xatu": {
     "name": { "ja": "ネイティオ", "en": "Xatu" },
     "types": ["Flying", "Psychic"],
+    "weight": 15.0,
     "baseStats": {
       "h": 65,
       "a": 75,
@@ -50,6 +54,7 @@
   "Scizor": {
     "name": { "ja": "ハッサム", "en": "Scizor" },
     "types": ["Steel", "Bug"],
+    "weight": 118.0,
     "baseStats": {
       "h": 70,
       "a": 130,
@@ -62,6 +67,7 @@
   "Metagross": {
     "name": { "ja": "メタグロス", "en": "Metagross" },
     "types": ["Steel", "Psychic"],
+    "weight": 550.0,
     "baseStats": {
       "h": 80,
       "a": 135,
@@ -74,6 +80,7 @@
   "Tyranitar": {
     "name": { "ja": "バンギラス", "en": "Tyranitar" },
     "types": ["Rock", "Dark"],
+    "weight": 202.0,
     "baseStats": {
       "h": 100,
       "a": 134,
@@ -86,6 +93,7 @@
   "Rhyperior": {
     "name": { "ja": "ドサイドン", "en": "Rhyperior" },
     "types": ["Ground", "Rock"],
+    "weight": 282.8,
     "baseStats": {
       "h": 115,
       "a": 140,
@@ -98,6 +106,7 @@
   "Basculegion": {
     "name": { "ja": "イダイトウ", "en": "Basculegion" },
     "types": ["Water", "Ghost"],
+    "weight": 110.0,
     "baseStats": {
       "h": 120,
       "a": 112,
@@ -110,6 +119,7 @@
   "Mega-Kangaskhan": {
     "name": { "ja": "メガガルーラ", "en": "Mega Kangaskhan" },
     "types": ["Normal"],
+    "weight": 100.0,
     "baseStats": {
       "h": 105,
       "a": 125,
@@ -122,6 +132,7 @@
   "Pikachu": {
     "name": { "ja": "ピカチュウ", "en": "Pikachu" },
     "types": ["Electric"],
+    "weight": 6.0,
     "baseStats": {
       "h": 35,
       "a": 55,
@@ -134,6 +145,7 @@
   "Sirfetchd": {
     "name": { "ja": "ネギガナイト", "en": "Sirfetch'd" },
     "types": ["Fighting"],
+    "weight": 117.0,
     "baseStats": {
       "h": 62,
       "a": 135,
@@ -146,6 +158,7 @@
   "Farfetchd": {
     "name": { "ja": "カモネギ", "en": "Farfetch'd" },
     "types": ["Normal", "Flying"],
+    "weight": 15.0,
     "baseStats": {
       "h": 52,
       "a": 90,

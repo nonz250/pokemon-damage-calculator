@@ -31,6 +31,7 @@ describe("pokemon", () => {
         ).toStrictEqual({
             pokemonId: "Espathra",
             types: ["Psychic"],
+            weight: 90,
             realStats: {
                 h: 202,
                 a: 72,

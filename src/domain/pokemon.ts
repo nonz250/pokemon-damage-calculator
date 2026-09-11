@@ -48,6 +48,8 @@ interface RealStats extends StatsValues {}
 
 interface Pokemon {
     types: TypeId[]
+    /** 体重(kg) */
+    weight: number
 }
 
 interface PokemonBase extends Pokemon {
@@ -76,6 +78,7 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
     return {
         pokemonId: build.pokemonId,
         types: pokemon.types,
+        weight: pokemon.weight,
         realStats: {
             h: calculateRealHP(pokemon.baseStats.h, build.sp.h),
             a: calculateRealABCDS(pokemon.baseStats.a, build.sp.a, natures.a),
