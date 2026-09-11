@@ -17,6 +17,10 @@ export interface CombatContext {
     attackerMovingAfterDefender?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     attackerDamagedThisTurn?: boolean
+    /** ランク補正とまひを反映済みの攻撃側の素早さ。 */
+    attackerSpeed?: number
+    /** ランク補正とまひを反映済みの防御側の素早さ。 */
+    defenderSpeed?: number
 }
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
