@@ -1,7 +1,7 @@
 import abilitiesJson from "@/data/abilities.json"
-import type { Move } from "@/domain/move"
+import { getMoveMatchup, type Move } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
-import { getTypeEffectiveness } from "@/domain/type"
+import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = string
 
@@ -11,25 +11,45 @@ export interface AbilityContext {
     defender: PokemonReal
 }
 
+interface MatchupContext {
+    move: Move
+    defenderTypeId: TypeId
+    matchup: number
+}
+
 type ModifierHook = (ctx: AbilityContext) => number
 type ValueHook = (ctx: AbilityContext) => number
+// immune と typeMatchup は最終的な相性そのものを決めるフックなので、
+// この中から getFinalTypeEffectiveness を呼ぶと再帰する
+type ImmunityHook = (ctx: AbilityContext) => boolean
+type MatchupHook = (ctx: MatchupContext) => number
 
 interface AttackerHooks {
     powerModifier?: ModifierHook
     attackModifier?: ModifierHook
     stabValue?: ValueHook
     damageModifier?: ModifierHook
+    typeMatchup?: MatchupHook
 }
 
 interface DefenderHooks {
+    powerModifier?: ModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: ModifierHook
+    immune?: ImmunityHook
 }
 
 interface AbilityHooks {
     attacker?: AttackerHooks
     defender?: DefenderHooks
 }
+
+/** ハードロックが効果抜群の技に掛けるダメージ補正。 */
+const SOLID_ROCK_MODIFIER = 0.75
+/** かんそうはだがほのお技に掛ける威力補正。 */
+const DRY_SKIN_FIRE_MODIFIER = 1.25
+/** きもったまがゴーストへの無効を無視できる技タイプ。 */
+const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
@@ -40,10 +60,65 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     },
     "Solid-Rock": {
         defender: {
-            damageModifier: ({ move, defender }) => {
-                const eff = getTypeEffectiveness(move.type, defender.types)
-                return eff > 1.0 ? 0.75 : 1.0
-            },
+            damageModifier: (ctx) =>
+                getFinalTypeEffectiveness(ctx) > 1.0
+                    ? SOLID_ROCK_MODIFIER
+                    : 1.0,
+        },
+    },
+    Levitate: {
+        defender: {
+            immune: ({ move }) => move.type === "Ground",
+        },
+    },
+    "Volt-Absorb": {
+        defender: {
+            immune: ({ move }) => move.type === "Electric",
+        },
+    },
+    "Water-Absorb": {
+        defender: {
+            immune: ({ move }) => move.type === "Water",
+        },
+    },
+    "Flash-Fire": {
+        defender: {
+            immune: ({ move }) => move.type === "Fire",
+        },
+    },
+    "Lightning-Rod": {
+        defender: {
+            immune: ({ move }) => move.type === "Electric",
+        },
+    },
+    "Sap-Sipper": {
+        defender: {
+            immune: ({ move }) => move.type === "Grass",
+        },
+    },
+    "Dry-Skin": {
+        defender: {
+            immune: ({ move }) => move.type === "Water",
+            powerModifier: ({ move }) =>
+                move.type === "Fire" ? DRY_SKIN_FIRE_MODIFIER : 1.0,
+        },
+    },
+    Soundproof: {
+        defender: {
+            immune: ({ move }) => move.flags?.includes("sound") === true,
+        },
+    },
+    Bulletproof: {
+        defender: {
+            immune: ({ move }) => move.flags?.includes("bullet") === true,
+        },
+    },
+    Scrappy: {
+        attacker: {
+            typeMatchup: ({ move, matchup }) =>
+                matchup === NO_EFFECT && SCRAPPY_MOVE_TYPES.includes(move.type)
+                    ? 1.0
+                    : matchup,
         },
     },
 }
@@ -53,11 +128,13 @@ interface Ability {
 }
 type Abilities = Record<string, Ability>
 
+/** 特性 ID に対応する特性データを取得する。 */
 export const getAbility = (abilityId: AbilityId): Ability | undefined => {
     const abilities: Abilities = abilitiesJson
     return abilities[abilityId]
 }
 
+/** 指定した特性フックの補正値を取得し、該当しなければ等倍を返す。 */
 const callModifier = (
     abilityId: AbilityId | undefined,
     pick: (hooks: AbilityHooks) => ModifierHook | undefined,
@@ -69,31 +146,43 @@ const callModifier = (
     return pick(hooks)?.(ctx) ?? 1.0
 }
 
+/** 攻撃側特性による技威力の補正値を取得する。 */
 export const getAttackerPowerModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.powerModifier, ctx)
 
+/** 攻撃側特性による攻撃・特攻の補正値を取得する。 */
 export const getAttackerAttackModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.attackModifier, ctx)
 
+/** 攻撃側特性による最終ダメージの補正値を取得する。 */
 export const getAttackerDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.attacker?.damageModifier, ctx)
 
+/** 防御側特性による技威力の補正値を取得する。 */
+export const getDefenderPowerModifier = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+) => callModifier(abilityId, (h) => h.defender?.powerModifier, ctx)
+
+/** 防御側特性による防御・特防の補正値を取得する。 */
 export const getDefenderDefenseModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.defender?.defenseModifier, ctx)
 
+/** 防御側特性による最終ダメージの補正値を取得する。 */
 export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
 ) => callModifier(abilityId, (h) => h.defender?.damageModifier, ctx)
 
+/** 攻撃側特性によるタイプ一致補正値を取得する。 */
 export const getAttackerStabValue = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
@@ -102,11 +191,52 @@ export const getAttackerStabValue = (
     return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
 }
 
+/** 防御側特性がその技を無効化するか判定する。 */
+export const isImmuneByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
+}
+
+/** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */
+const applyMatchupHook = (
+    abilityId: AbilityId | undefined,
+    ctx: MatchupContext,
+): number => {
+    if (abilityId === undefined) return ctx.matchup
+    return abilityHooks[abilityId]?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
+}
+
+/**
+ * 技・両者の特性を反映した最終的なタイプ相性を取得する。
+ * 相性と特性の両方に依存するため、このモジュールで管理する。
+ */
+export const getFinalTypeEffectiveness = (ctx: AbilityContext): number => {
+    const { move, attacker, defender } = ctx
+    if (isImmuneByAbility(defender.abilityId, ctx)) return NO_EFFECT
+
+    // 複合タイプの片方だけが無効のとき、積を書き換えると残り半分の耐性まで消える
+    return defender.types.reduce(
+        (acc, defenderTypeId) =>
+            acc *
+            applyMatchupHook(attacker.abilityId, {
+                move,
+                defenderTypeId,
+                matchup: getMoveMatchup(move, defenderTypeId),
+            }),
+        1.0,
+    )
+}
+
 const PARENTAL_BOND_SECOND_HIT_MODIFIER = 0.25
 
+/** 特性がおやこあいか判定する。 */
 export const isParentalBond = (abilityId: AbilityId | undefined) =>
     abilityId === "Parental-Bond"
 
+/** おやこあいの 2 発目に適用するダメージ補正値を取得する。 */
 export const getParentalBondSecondHitModifier = (
     abilityId: AbilityId | undefined,
 ) => (isParentalBond(abilityId) ? PARENTAL_BOND_SECOND_HIT_MODIFIER : 1.0)

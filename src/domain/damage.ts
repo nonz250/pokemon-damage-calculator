@@ -7,6 +7,8 @@ import {
     getAttackerStabValue,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
+    getDefenderPowerModifier,
+    getFinalTypeEffectiveness,
     getParentalBondSecondHitModifier,
     isParentalBond,
 } from "@/domain/ability"
@@ -25,7 +27,7 @@ import {
     type MoveId,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
-import { getTypeEffectiveness } from "@/domain/type"
+import { NO_EFFECT } from "@/domain/type"
 import {
     getWeatherDefenseBoost,
     getWeatherStrengthen,
@@ -124,13 +126,19 @@ export const calculateDamage = ({
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
 
+    const abilityCtx: AbilityContext = {
+        move,
+        attacker: main,
+        defender: target,
+    }
+    const typeEffectiveness = getFinalTypeEffectiveness(abilityCtx)
+
     if (move.fixedDamage !== undefined) {
-        // 固定ダメージはどの補正も受けないが、タイプ相性の無効だけは 0 になる
-        const isImmune = getTypeEffectiveness(move.type, target.types) === 0
+        // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
         // 現在 HP の入力がまだ無いため最大 HP を残り HP とみなす
         const remainingHp = target.realStats.h
         return uniformRolls(
-            isImmune
+            typeEffectiveness === NO_EFFECT
                 ? 0
                 : calculateFixedDamageForHits(
                       move.fixedDamage,
@@ -155,14 +163,7 @@ export const calculateDamage = ({
         mainStatus === "burn" && move.category === "physical"
             ? BURN_MODIFIER
             : 1.0
-    // タイプ相性補正
-    const typeEffectiveness = getTypeEffectiveness(move.type, target.types)
     // タイプ一致補正（てきおうりょく考慮）
-    const abilityCtx: AbilityContext = {
-        move,
-        attacker: main,
-        defender: target,
-    }
     const sameTypeAttackBonus = getSameTypeAttackBonus(
         abilityCtx,
         main.abilityId,
@@ -193,6 +194,7 @@ export const calculateDamage = ({
     // 威力補正（とくせい・もちもの）
     const powerModifier =
         getAttackerPowerModifier(main.abilityId, abilityCtx) *
+        getDefenderPowerModifier(target.abilityId, abilityCtx) *
         getAttackerItemPowerModifier(main.itemId, abilityCtx)
     const finalPower = Math.max(
         roundHalfDown(move.power * powerModifier),

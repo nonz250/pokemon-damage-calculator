@@ -31,5 +31,32 @@
   },
   "Parental-Bond": {
     "name": { "ja": "おやこあい", "en": "Parental Bond" }
+  },
+  "Levitate": {
+    "name": { "ja": "ふゆう", "en": "Levitate" }
+  },
+  "Volt-Absorb": {
+    "name": { "ja": "ちくでん", "en": "Volt Absorb" }
+  },
+  "Water-Absorb": {
+    "name": { "ja": "ちょすい", "en": "Water Absorb" }
+  },
+  "Flash-Fire": {
+    "name": { "ja": "もらいび", "en": "Flash Fire" }
+  },
+  "Sap-Sipper": {
+    "name": { "ja": "そうしょく", "en": "Sap Sipper" }
+  },
+  "Dry-Skin": {
+    "name": { "ja": "かんそうはだ", "en": "Dry Skin" }
+  },
+  "Soundproof": {
+    "name": { "ja": "ぼうおん", "en": "Soundproof" }
+  },
+  "Bulletproof": {
+    "name": { "ja": "ぼうだん", "en": "Bulletproof" }
+  },
+  "Scrappy": {
+    "name": { "ja": "きもったま", "en": "Scrappy" }
   }
 }
