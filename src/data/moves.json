@@ -276,5 +276,21 @@
       "condition": "attacker-damaged-this-turn",
       "modifier": 2
     }
+  },
+  "Gyro-Ball": {
+    "name": { "ja": "ジャイロボール", "en": "Gyro Ball" },
+    "type": "Steel",
+    "category": "physical",
+    "power": 0,
+    "flags": ["contact", "bullet"],
+    "powerFormula": "inverse-speed-ratio"
+  },
+  "Electro-Ball": {
+    "name": { "ja": "エレキボール", "en": "Electro Ball" },
+    "type": "Electric",
+    "category": "special",
+    "power": 0,
+    "flags": ["bullet"],
+    "powerFormula": "speed-ratio-tiers"
   }
 }

@@ -7,7 +7,7 @@ export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" | "contact" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
 export type StatusPowerSide = string /* "attacker" | "defender" */
-export type PowerFormulaId = string /* "remaining-hp-ratio" */
+export type PowerFormulaId = string
 /* "attacker-has-no-item" | "defender-has-item" | "attacker-moves-after-defender" | "attacker-damaged-this-turn" */
 export type PowerConditionId = string
 
@@ -23,6 +23,8 @@ export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
 /** 基礎威力を計算する既知の式。 */
 export const POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
     "remaining-hp-ratio",
+    "inverse-speed-ratio",
+    "speed-ratio-tiers",
 ]
 /** 条件付きの威力変化を判定する既知の条件。 */
 export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [

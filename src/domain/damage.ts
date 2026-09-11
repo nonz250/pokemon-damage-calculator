@@ -608,6 +608,18 @@ export const calculateDamage = ({
         inputDefenderCurrentHp,
     )
     const combatCtx: CombatContext = {
+    const attackerSpeed = resolveSpeed(
+        attacker.realStats.s,
+        attackerRanks?.s,
+        attackerStatus,
+    )
+    const defenderSpeed = resolveSpeed(
+        defender.realStats.s,
+        defenderRanks?.s,
+        defenderStatus,
+    )
+
+    const combatCtx: CombatContext = {
         move,
         attacker,
         defender,
@@ -616,6 +628,8 @@ export const calculateDamage = ({
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+        attackerSpeed,
+        defenderSpeed,
     }
     const hitCount = resolveHitCount(combatCtx, hits)
 
@@ -744,6 +758,21 @@ export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
 }
 
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
+const PARALYSIS_SPEED_DIVISOR = 2
+
+export const resolveSpeed = (
+    speed: number,
+    rank?: number,
+    status?: StatusCondition,
+): number => {
+    const ranked = Math.floor(speed * rankMultiplier(rank ?? 0))
+    // まひの半減はランク補正を切り捨てたあとに掛ける。切り捨てが 2 回入るので順序で 1 ずれる
+    return status === "paralysis"
+        ? Math.floor(ranked / PARALYSIS_SPEED_DIVISOR)
+        : ranked
+}
+
+/** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
     move: Move,
     battleFormat?: BattleFormat,
@@ -771,6 +800,21 @@ export const getStatusPowerModifier = (
 
 /** 威力の計算式で保証する最小威力。 */
 const MINIMUM_POWER = 1
+const INVERSE_SPEED_POWER_FACTOR = 25
+const INVERSE_SPEED_POWER_LIMIT = 150
+
+const SPEED_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] = [
+    { minRatio: 4, power: 150 },
+    { minRatio: 3, power: 120 },
+    { minRatio: 2, power: 80 },
+    { minRatio: 1, power: 60 },
+]
+const MINIMUM_SPEED_RATIO_POWER = 40
+
+const attackerSpeedOf = (ctx: CombatContext) =>
+    ctx.attackerSpeed ?? ctx.attacker.realStats.s
+const defenderSpeedOf = (ctx: CombatContext) =>
+    ctx.defenderSpeed ?? ctx.defender.realStats.s
 
 /** 技の基礎威力を戦闘状態から計算する規則。 */
 type PowerFormulaRule = (power: Power, ctx: CombatContext) => Power
@@ -782,6 +826,21 @@ const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
         return Math.max(
             Math.floor((power * (attackerCurrentHp ?? maxHp)) / maxHp),
             MINIMUM_POWER,
+        )
+    },
+    "inverse-speed-ratio": (_power, ctx) =>
+        Math.min(
+            Math.floor(
+                (INVERSE_SPEED_POWER_FACTOR * defenderSpeedOf(ctx)) /
+                    attackerSpeedOf(ctx),
+            ) + 1,
+            INVERSE_SPEED_POWER_LIMIT,
+        ),
+    "speed-ratio-tiers": (_power, ctx) => {
+        const ratio = attackerSpeedOf(ctx) / defenderSpeedOf(ctx)
+        return (
+            SPEED_RATIO_POWER_TIERS.find(({ minRatio }) => ratio >= minRatio)
+                ?.power ?? MINIMUM_SPEED_RATIO_POWER
         )
     },
 }
