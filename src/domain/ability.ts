@@ -59,6 +59,8 @@ interface AttackerHooks {
 
 interface DefenderHooks {
     powerModifier?: PowerModifierHook
+    /** 攻撃側の こうげき / とくこう に掛かる。防御側の特性が相手の攻撃を下げる場合に使う */
+    attackModifier?: ModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: DamageModifierHook
     immune?: ImmunityHook
@@ -98,6 +100,8 @@ const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
 // pokewiki【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
 const ATTACK_MODIFIER_1_5X = 6144 / 4096
 const ATTACK_MODIFIER_2X = 8192 / 4096
+const ATTACK_MODIFIER_HALF = 2048 / 4096
+const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
@@ -305,6 +309,20 @@ const abilityHooks = {
                     : 1.0,
         },
     },
+    "Thick-Fat": {
+        defender: {
+            attackModifier: ({ move }) =>
+                THICK_FAT_MOVE_TYPES.includes(move.type)
+                    ? ATTACK_MODIFIER_HALF
+                    : 1.0,
+        },
+    },
+    "Water-Bubble": {
+        defender: {
+            attackModifier: ({ move }) =>
+                move.type === "Fire" ? ATTACK_MODIFIER_HALF : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -388,6 +406,12 @@ export const getDefenderPowerModifier = (
     ctx: AbilityContext,
     input: PowerModifierInput,
 ) => callPowerModifier(abilityId, (h) => h.defender?.powerModifier, ctx, input)
+
+/** 防御側特性が攻撃側の攻撃・特攻に掛ける補正値を取得する。 */
+export const getDefenderAttackModifier = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+) => callModifier(abilityId, (h) => h.defender?.attackModifier, ctx)
 
 /** 防御側特性による防御・特防の補正値を取得する。 */
 export const getDefenderDefenseModifier = (

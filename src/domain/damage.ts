@@ -5,6 +5,7 @@ import {
     getAttackerDamageModifier,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
@@ -171,6 +172,7 @@ export const resolveCombatStats = (
     const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
+        getDefenderAttackModifier(defender.abilityId, ctx) *
         getAttackerItemAttackModifier(attacker.itemId, ctx)
     const attack = Math.max(
         roundHalfDown(rankedAttack * attackModifier),
