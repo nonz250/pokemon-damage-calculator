@@ -1,6 +1,7 @@
 import {
     type AbilityContext,
     type AbilityId,
+    forcesMaxHitsByAbility,
     getAttackerAttackModifier,
     getAttackerDamageModifier,
     getAttackerPowerModifier,
@@ -27,6 +28,7 @@ import {
     getMoves,
     type Move,
     type MoveId,
+    type Power,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { NO_EFFECT } from "@/domain/type"
@@ -47,14 +49,20 @@ export type StatusCondition =
     | "sleep"
     | "freeze"
 
+/** 通常のタイプ一致技に掛けるダメージ補正。 */
 const SAME_ATTACK_BONUS = 1.5
+/** 急所時に掛けるダメージ補正。 */
 const CRITICAL_MODIFIER = 1.5
+/** やけど状態の物理技に掛けるダメージ補正。 */
 const BURN_MODIFIER = 0.5
-// 下限は【8】で使うほか、現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する
+/** 【8】の下限。現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する。 */
 const LOWER_LIMIT = 1
+/** ダメージ乱数のパターン数。 */
 const DAMAGE_ROLL_COUNT = 16
+/** 連続技でない技に適用する攻撃回数の範囲。 */
+const SINGLE_HIT_RANGE = { min: 1, max: 1 }
 
-// 五捨五超入: 小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨て
+/** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */
 const roundHalfDown = (x: number) => {
     const floor = Math.floor(x)
     return x - floor > 0.5 ? floor + 1 : floor
@@ -66,8 +74,11 @@ const roundHalfDown = (x: number) => {
 const uniformRolls = (damage: number) =>
     Array.from({ length: DAMAGE_ROLL_COUNT }, () => damage)
 
-// 能力ランク補正値
-// 正: (2+rank)/2、負: 2/(2+|rank|)
+/** 同じインデックスのダメージロールを加算する。 */
+const sumRolls = (acc: number[], rolls: number[]) =>
+    acc.map((sum, i) => sum + (rolls[i] ?? 0))
+
+/** 能力ランクから補正値を取得する。正は (2+rank)/2、負は 2/(2+|rank|)。 */
 export const rankMultiplier = (rank: number): number => {
     if (rank >= 0) return (2 + rank) / 2
     return 2 / (2 + Math.abs(rank))
@@ -91,6 +102,8 @@ interface CalculateDamageInput {
     mainStatus?: StatusCondition
     mainRanks?: Ranks
     targetRanks?: Ranks
+    /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
+    hits?: number
     adjustment?: Adjustment
 }
 
@@ -112,6 +125,8 @@ interface CalculateDamageInput {
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
  *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入 // ポケモンチャンピオンズには未実装
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
+ * @todo 連続技の乱数は現在、各発で同じインデックスのロールを合算している。
+ *       正確なダメージ分布やKO確率を扱う場合は、発ごとの独立したロールの組み合わせを計算する。
  * @see https://champions.pokewiki.net/%E3%83%80%E3%83%A1%E3%83%BC%E3%82%B8%E8%A8%88%E7%AE%97%E5%BC%8F
  */
 export const calculateDamage = ({
@@ -124,18 +139,21 @@ export const calculateDamage = ({
     mainStatus,
     mainRanks,
     targetRanks,
+    hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
-
-    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
-    if (move.category === "status") return uniformRolls(0)
 
     const abilityCtx: AbilityContext = {
         move,
         attacker: main,
         defender: target,
     }
+    const hitCount = resolveHitCount(abilityCtx, hits)
+
+    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
+    if (move.category === "status") return uniformRolls(0)
+
     const typeEffectiveness = getFinalTypeEffectiveness(abilityCtx)
 
     if (move.fixedDamage !== undefined) {
@@ -206,10 +224,6 @@ export const calculateDamage = ({
         getAttackerPowerModifier(main.abilityId, abilityCtx) *
         getDefenderPowerModifier(target.abilityId, abilityCtx) *
         getAttackerItemPowerModifier(main.itemId, abilityCtx)
-    const finalPower = Math.max(
-        roundHalfDown(move.power * powerModifier),
-        LOWER_LIMIT,
-    )
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
         getAttackerAttackModifier(main.abilityId, abilityCtx) *
@@ -236,10 +250,15 @@ export const calculateDamage = ({
     )
 
     const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-    const step2 = Math.floor((step1 * finalPower * a) / d)
-    const step3 = Math.floor(step2 / 50 + 2)
 
-    const computeHit = (parentalBondModifier: number) => {
+    /** 1 発分の威力とおやこあい補正からダメージロールを計算する。 */
+    const computeHit = (power: Power, parentalBondModifier: number) => {
+        const finalPower = Math.max(
+            roundHalfDown(power * powerModifier),
+            LOWER_LIMIT,
+        )
+        const step2 = Math.floor((step1 * finalPower * a) / d)
+        const step3 = Math.floor(step2 / 50 + 2)
         const step5 = roundHalfDown(step3 * parentalBondModifier)
         const step6 = roundHalfDown(step5 * weatherWeaken)
         const step7 = roundHalfDown(step6 * weatherStrengthen)
@@ -258,16 +277,22 @@ export const calculateDamage = ({
         })
     }
 
-    const hit1 = computeHit(1.0)
+    const total = Array.from({ length: hitCount }, (_, i) =>
+        computeHit(move.power + (move.powerIncrement ?? 0) * i, 1.0),
+    ).reduce(sumRolls, uniformRolls(0))
 
-    // おやこあいの2発目がない場合は1発目のダメージを返す
-    if (!isParentalBond(main.abilityId)) return hit1
+    // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
+    const isMultiHitMove = move.hits !== undefined
+    if (isMultiHitMove || !isParentalBond(main.abilityId)) return total
 
-    // おやこあいの2発目がある場合は2発目のダメージを計算して合計する
-    const hit2 = computeHit(getParentalBondSecondHitModifier(main.abilityId))
-    return hit1.map((h1, i) => h1 + (hit2[i] ?? 0))
+    const secondHit = computeHit(
+        move.power,
+        getParentalBondSecondHitModifier(main.abilityId),
+    )
+    return sumRolls(total, secondHit)
 }
 
+/** 技の分類に応じて、攻撃側の攻撃値と防御側の防御値を取得する。 */
 export const calculateAD = (
     move: Move,
     main: PokemonReal,
@@ -280,7 +305,22 @@ export const calculateAD = (
     throw new Error("Invalid move category")
 }
 
+/** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */
+export const resolveHitCount = (ctx: AbilityContext, hits?: number): number => {
+    const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    if (
+        hits !== undefined &&
+        (!Number.isInteger(hits) || hits < min || hits > max)
+    )
+        throw new Error(`Invalid hits: ${hits}`)
+    // スキルリンクは入力の hits より優先する。確定急所が isCritical を無視するのと同じ扱い
+    if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
+    return hits ?? min
+}
+
+/** 残り HP の半分を求める除数。 */
 const HALF_REMAINING_HP_DIVISOR = 2
+/** 残り HP の半分を固定ダメージとするときの下限。 */
 const HALF_REMAINING_HP_MINIMUM = 1
 
 type FixedDamageRule = (remainingHp: number) => number
@@ -332,6 +372,7 @@ const calculateFixedDamageForHits = (
     return totalDamage
 }
 
+/** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
     ctx: AbilityContext,
     abilityId?: AbilityId,
