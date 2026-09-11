@@ -163,5 +163,8 @@
   },
   "Marvel-Scale": {
     "name": { "ja": "ふしぎなうろこ", "en": "Marvel Scale" }
+  },
+  "Fur-Coat": {
+    "name": { "ja": "ファーコート", "en": "Fur Coat" }
   }
 }
