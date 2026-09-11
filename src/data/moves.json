@@ -118,6 +118,7 @@
     "category": "physical",
     "power": 100,
     "flags": ["contact"],
+    "hitsMinimized": true,
     "extraMatchupTypes": ["Flying"]
   },
   "Storm-Throw": {
@@ -210,5 +211,13 @@
       "conditions": ["poison", "badly-poisoned"],
       "modifier": 2
     }
+  },
+  "Body-Slam": {
+    "name": { "ja": "のしかかり", "en": "Body Slam" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 85,
+    "flags": ["contact"],
+    "hitsMinimized": true
   }
 }

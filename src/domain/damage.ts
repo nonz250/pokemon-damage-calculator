@@ -81,6 +81,8 @@ const MODIFIER_SCALE = 4096
 const FRIEND_GUARD_MODIFIER = 3072 / 4096
 /** てだすけを受けた技に掛ける威力補正。 */
 const HELPING_HAND_MODIFIER = 1.5
+/** ちいさくなる状態の相手に掛けるダメージ補正。 */
+const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
@@ -139,6 +141,7 @@ export interface CalculateDamageInput {
     attackerCurrentHp?: number
     /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
     defenderCurrentHp?: number
+    isTargetMinimized?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -234,6 +237,7 @@ export interface ResolveDamageModifiersInput {
     defenderStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
+    isTargetMinimized?: boolean | undefined
 }
 
 export interface PowerModifiers {
@@ -254,6 +258,7 @@ export interface FinalDamageModifiers {
     sniperCritical: number
     screen: number
     friendGuard: number
+    minimize: number
 }
 
 export interface ResolvedDamageModifiers {
@@ -300,6 +305,7 @@ const combineFinalDamageModifiers = (
         finalDamage.defenderAbility,
         finalDamage.attackerItem,
         finalDamage.defenderItem,
+        finalDamage.minimize,
     ]
     const combined = orderedModifiers.reduce((modifier, value) => {
         const fixedPointValue = Math.round(value * MODIFIER_SCALE)
@@ -408,6 +414,10 @@ export const resolveDamageModifiers = (
             ),
             screen,
             friendGuard,
+            minimize:
+                isTargetMinimized === true && move.hitsMinimized === true
+                    ? MINIMIZE_DAMAGE_MODIFIER
+                    : 1.0,
         },
     }
 
@@ -505,6 +515,7 @@ export const calculateDamage = ({
     defenderRanks,
     attackerCurrentHp: inputAttackerCurrentHp,
     defenderCurrentHp: inputDefenderCurrentHp,
+    isTargetMinimized,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -569,6 +580,7 @@ export const calculateDamage = ({
             defenderStatus,
             isCriticalHit,
             typeEffectiveness,
+            isTargetMinimized,
         },
     )
     const singleHitInput = {

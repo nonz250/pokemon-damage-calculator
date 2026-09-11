@@ -40,6 +40,8 @@ export interface Move {
     powerIncrement?: Power
     statusPower?: StatusPower
     ignoresBurn?: boolean
+    /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
+    hitsMinimized?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     extraMatchupTypes?: TypeId[]
     matchupOverrides?: Record<TypeId, number>
