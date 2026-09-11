@@ -136,5 +136,8 @@
   },
   "Chilan-Berry": {
     "name": { "ja": "ホズのみ", "en": "Chilan Berry" }
+  },
+  "Metronome": {
+    "name": { "ja": "メトロノーム", "en": "Metronome" }
   }
 }
