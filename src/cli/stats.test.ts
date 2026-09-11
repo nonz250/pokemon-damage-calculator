@@ -33,39 +33,39 @@ describe("runStats", () => {
         })
     })
 
-    it("未登録のポケモンは標準エラーと終了コード1になること", () => {
+    it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(runStats("Unknown", espathraOptions)).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("プロトタイプ由来のポケモンIDは標準エラーと終了コード1になること", () => {
+    it("プロトタイプ由来のポケモンIDは標準エラーと終了コード2になること", () => {
         expect(runStats("constructor", espathraOptions)).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: constructor",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("未登録のせいかくは標準エラーと終了コード1になること", () => {
+    it("未登録のせいかくは標準エラーと終了コード2になること", () => {
         expect(
             runStats("Espathra", { ...espathraOptions, nature: "Unknown" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown nature: Unknown",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("能力ポイントの誤りは標準エラーと終了コード1になること", () => {
+    it("能力ポイントの誤りは標準エラーと終了コード2になること", () => {
         expect(
             runStats("Espathra", { ...espathraOptions, sp: "0,0,0" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid sp: 0,0,0",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 })
@@ -101,7 +101,7 @@ describe("createStatsCommand", () => {
         expect(process.exitCode).toBe(0)
     })
 
-    it("入力の誤りを標準エラーに書き終了コードが1になること", async () => {
+    it("入力の誤りを標準エラーに書き終了コードが2になること", async () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
         await createStatsCommand()
@@ -109,6 +109,6 @@ describe("createStatsCommand", () => {
             .parseAsync(["Unknown"], { from: "user" })
 
         expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
-        expect(process.exitCode).toBe(1)
+        expect(process.exitCode).toBe(2)
     })
 })

@@ -89,35 +89,35 @@ describe("runCalc", () => {
         })
     })
 
-    it("未登録のポケモンは標準エラーと終了コード1になること", () => {
+    it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("未登録の技は標準エラーと終了コード1になること", () => {
+    it("未登録の技は標準エラーと終了コード2になること", () => {
         expect(runCalc("Unknown", baseOptions)).toStrictEqual({
             stdout: "",
             stderr: "Unknown move: Unknown",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("範囲外の回数は標準エラーと終了コード1になること", () => {
+    it("範囲外の回数は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid hits: 2",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("範囲外の残りHPは標準エラーと終了コード1になること", () => {
+    it("範囲外の残りHPは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -126,11 +126,11 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid currentHp: 0",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("範囲外の能力ランクは標準エラーと終了コード1になること", () => {
+    it("範囲外の能力ランクは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -139,21 +139,21 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid attackerRanks.a: 7",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("0回の連続使用は標準エラーと終了コード1になること", () => {
+    it("0回の連続使用は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, consecutiveUses: "0" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid consecutiveUses: 0",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("未登録の状態異常は標準エラーと終了コード1になること", () => {
+    it("未登録の状態異常は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -162,7 +162,7 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown status: burnt",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 })
@@ -224,7 +224,7 @@ describe("createCalcCommand", () => {
         expect(process.exitCode).toBe(0)
     })
 
-    it("入力の誤りを標準エラーに書き終了コードが1になること", async () => {
+    it("入力の誤りを標準エラーに書き終了コードが2になること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
@@ -237,7 +237,7 @@ describe("createCalcCommand", () => {
 
         expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
         expect(log).not.toHaveBeenCalled()
-        expect(process.exitCode).toBe(1)
+        expect(process.exitCode).toBe(2)
     })
 
     it("攻撃側を省くと使用方法の誤りになること", async () => {
