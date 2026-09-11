@@ -18,6 +18,7 @@ import {
     resolveDamageModifiers,
     resolveDefenderEffects,
     resolveHitCount,
+    resolvePower,
 } from "./damage"
 
 interface buildOptions {
@@ -3691,6 +3692,135 @@ describe("calculateDamage: 交代で出てきた対象", () => {
     })
 })
 
+describe("calculateDamage: 持ち物で威力が変わる技", () => {
+    it("持ち物が無いアーマーガアのアクロバットは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("持ち物があるアーマーガアのアクロバットは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight({ itemId: "Leftovers" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            22, 22, 22, 22, 24, 24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 27,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("アクロバットは相手の持ち物では威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon({ itemId: "Leftovers" }),
+        })
+        const expected = [
+            43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいの2発目にもアクロバットの2倍が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            59, 61, 61, 62, 62, 63, 63, 64, 66, 66, 67, 67, 68, 68, 69, 71,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 行動順と被弾で威力が変わる技", () => {
+    it("相手より先に攻撃するしっぺがえしは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Payback",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            37, 37, 39, 39, 39, 40, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手より後に攻撃するしっぺがえしは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Payback",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            isAttackerMovingAfterDefender: true,
+        })
+        const expected = [
+            73, 73, 75, 76, 76, 78, 78, 79, 79, 81, 82, 82, 84, 84, 85, 87,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("しっぺがえしは被弾では2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Payback",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            isAttackerDamagedThisTurn: true,
+        })
+        const expected = [
+            37, 37, 39, 39, 39, 40, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("このターン被弾していないゆきなだれは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("このターン被弾したゆきなだれは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            isAttackerDamagedThisTurn: true,
+        })
+        const expected = [
+            118, 120, 120, 122, 124, 126, 126, 128, 130, 130, 132, 134, 134,
+            136, 138, 140,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ゆきなだれは行動順では2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            isAttackerMovingAfterDefender: true,
+        })
+        const expected = [
+            60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -3777,10 +3907,14 @@ describe("getStatusPowerModifier", () => {
     })
 })
 
-const contextOf = (moveId: MoveId, attacker: PokemonReal): CombatContext => ({
+const contextOf = (
+    moveId: MoveId,
+    attacker: PokemonReal,
+    defender: PokemonReal = hdCorviknight(),
+): CombatContext => ({
     move: getMoves(moveId) as Move,
     attacker,
-    defender: hdCorviknight(),
+    defender,
 })
 
 describe("resolveHitCount", () => {
@@ -3850,5 +3984,51 @@ describe("resolveCurrentHp", () => {
         expect(() => resolveCurrentHp(202, Number.NaN)).toThrow(
             "Invalid currentHp: NaN",
         )
+    })
+})
+
+describe("resolvePower", () => {
+    it("条件を持たない技は技威力そのままであること", () => {
+        const ctx = contextOf("Lumina-Crash", myEspathra())
+        expect(resolvePower(ctx.move, ctx)).toBe(80)
+    })
+
+    it("持ち物が無いアクロバットは2倍になること", () => {
+        const ctx = contextOf("Acrobatics", hdCorviknight())
+        expect(resolvePower(ctx.move, ctx)).toBe(110)
+    })
+
+    it("持ち物があるアクロバットは素の威力であること", () => {
+        const ctx = contextOf(
+            "Acrobatics",
+            hdCorviknight({ itemId: "Leftovers" }),
+        )
+        expect(resolvePower(ctx.move, ctx)).toBe(55)
+    })
+
+    it("相手より先に攻撃するしっぺがえしは素の威力であること", () => {
+        const ctx = contextOf("Payback", myTyranitar())
+        expect(resolvePower(ctx.move, ctx)).toBe(50)
+    })
+
+    it("相手より後に攻撃するしっぺがえしは2倍になること", () => {
+        const ctx = {
+            ...contextOf("Payback", myTyranitar()),
+            attackerMovingAfterDefender: true,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(100)
+    })
+
+    it("被弾していないゆきなだれは素の威力であること", () => {
+        const ctx = contextOf("Avalanche", myTyranitar())
+        expect(resolvePower(ctx.move, ctx)).toBe(60)
+    })
+
+    it("このターン被弾したゆきなだれは2倍になること", () => {
+        const ctx = {
+            ...contextOf("Avalanche", myTyranitar()),
+            attackerDamagedThisTurn: true,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
 })
