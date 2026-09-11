@@ -11,11 +11,13 @@ export type Types = Record<string, Type>
 /** タイプ相性によって技が無効になる倍率。 */
 export const NO_EFFECT = 0
 
+/** タイプ ID に対応するタイプデータを取得する。 */
 export const getType = (typeId: TypeId): Type | undefined => {
     const types: Types = typesJson
     return types[typeId]
 }
 
+/** 攻撃・防御の単一タイプ間におけるタイプ表上の倍率を取得する。 */
 export const getTypeMatchup = (
     attackerTypeId: TypeId,
     defenderTypeId: TypeId,
