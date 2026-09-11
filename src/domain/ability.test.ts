@@ -1559,3 +1559,94 @@ describe("forcesMaxHitsByAbility", () => {
         expect(forcesMaxHitsByAbility("Unknown", ctx)).toBe(false)
     })
 })
+
+const moveCtx = (moveId: MoveId) => ({
+    ...ctx,
+    move: getMoves(moveId) as Move,
+})
+
+describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () => {
+    it("がんじょうあごは噛む技を1.5倍にすること", () => {
+        expect(getAttackerPowerModifier("Strong-Jaw", moveCtx("Crunch"))).toBe(
+            6144 / 4096,
+        )
+    })
+
+    it("がんじょうあごは噛まない技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Strong-Jaw", moveCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("メガランチャーは波動技を1.5倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Mega-Launcher", moveCtx("Aura-Sphere")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("メガランチャーは波動でない弾の技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Mega-Launcher", moveCtx("Shadow-Ball")),
+        ).toBe(1.0)
+    })
+
+    it("きれあじは切る技を1.5倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sharpness", moveCtx("Psycho-Cut")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("きれあじは切らない接触技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sharpness", moveCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("てつのこぶしはパンチ技を1.2倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Iron-Fist", moveCtx("Drain-Punch")),
+        ).toBe(4915 / 4096)
+    })
+
+    it("てつのこぶしはパンチでない接触技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Iron-Fist", moveCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("すてみは反動技を1.2倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Reckless", moveCtx("Wave-Crash")),
+        ).toBe(4915 / 4096)
+    })
+
+    it("すてみは反動の無い接触技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Reckless", moveCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("かたいツメは接触技を1.3倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Tough-Claws", moveCtx("Dragon-Claw")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("かたいツメは非接触技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Tough-Claws", moveCtx("Flamethrower")),
+        ).toBe(1.0)
+    })
+
+    it("パンクロックは音技を1.3倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Punk-Rock", moveCtx("Hyper-Voice")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("パンクロックは音でない技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Punk-Rock", moveCtx("Lumina-Crash")),
+        ).toBe(1.0)
+    })
+})
