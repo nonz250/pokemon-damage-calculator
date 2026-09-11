@@ -18,7 +18,7 @@ import {
     piercesProtectByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
-import type { MoveId } from "@/domain/move"
+import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
@@ -950,6 +950,60 @@ describe("getAttackerPowerModifier: ちからずく", () => {
     it("追加効果の無い技を1.0倍にすること", () => {
         expect(
             getAttackerPowerModifier("Sheer-Force", moveCtx("Hyper-Voice")),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerPowerModifier: すなのちから", () => {
+    it("すなあらしのじめん技を1.3倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sand-Force", {
+                ...moveCtx("Earthquake"),
+                weatherId: "Sandstorm",
+            }),
+        ).toBe(5325 / 4096)
+    })
+
+    it("すなあらしのいわ技も1.3倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sand-Force", {
+                ...ctx,
+                move: { ...(getMoves("Earthquake") as Move), type: "Rock" },
+                weatherId: "Sandstorm",
+            }),
+        ).toBe(5325 / 4096)
+    })
+
+    it("すなあらしのはがね技も1.3倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sand-Force", {
+                ...moveCtx("Heavy-Slam"),
+                weatherId: "Sandstorm",
+            }),
+        ).toBe(5325 / 4096)
+    })
+
+    it("すなあらしでも対象外のタイプの技は1.0倍であること", () => {
+        expect(
+            getAttackerPowerModifier("Sand-Force", {
+                ...moveCtx("Flamethrower"),
+                weatherId: "Sandstorm",
+            }),
+        ).toBe(1.0)
+    })
+
+    it("天候が無ければ1.0倍であること", () => {
+        expect(
+            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake")),
+        ).toBe(1.0)
+    })
+
+    it("すなあらし以外の天候では1.0倍であること", () => {
+        expect(
+            getAttackerPowerModifier("Sand-Force", {
+                ...moveCtx("Earthquake"),
+                weatherId: "Snow",
+            }),
         ).toBe(1.0)
     })
 })

@@ -4112,8 +4112,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("がんじょうあごバンギラスのかみくだくは1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Crunch",
-            main: myTyranitar({ abilityId: "Strong-Jaw" }),
-            target: hdHippowdon(),
+            attacker: myTyranitar({ abilityId: "Strong-Jaw" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             88, 90, 90, 91, 93, 94, 94, 96, 97, 97, 99, 100, 100, 102, 103, 105,
@@ -4124,8 +4124,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("メガランチャークエスパトラのはどうだんは1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Aura-Sphere",
-            main: myEspathra({ abilityId: "Mega-Launcher" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Mega-Launcher" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
@@ -4136,8 +4136,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("きれあじメタグロスのサイコカッターは1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Psycho-Cut",
-            main: asMetagross({ abilityId: "Sharpness" }),
-            target: hdHippowdon(),
+            attacker: asMetagross({ abilityId: "Sharpness" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             79, 81, 81, 82, 84, 84, 85, 85, 87, 88, 88, 90, 91, 91, 93, 94,
@@ -4148,8 +4148,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("てつのこぶしバンギラスのドレインパンチは1.2倍になること", () => {
         const actual = calculateDamage({
             moveId: "Drain-Punch",
-            main: myTyranitar({ abilityId: "Iron-Fist" }),
-            target: hdHippowdon(),
+            attacker: myTyranitar({ abilityId: "Iron-Fist" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
@@ -4160,8 +4160,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("すてみバンギラスのウェーブタックルは1.2倍になること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            main: myTyranitar({ abilityId: "Reckless" }),
-            target: adRhyperior({ abilityId: "Solid-Rock" }),
+            attacker: myTyranitar({ abilityId: "Reckless" }),
+            defender: adRhyperior({ abilityId: "Solid-Rock" }),
         })
         const expected = [
             216, 219, 219, 222, 225, 228, 231, 234, 237, 237, 240, 243, 246,
@@ -4173,8 +4173,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("かたいツメバンギラスのドラゴンクローは1.3倍になること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Tough-Claws" }),
-            target: adRhyperior({ abilityId: "Solid-Rock" }),
+            attacker: myTyranitar({ abilityId: "Tough-Claws" }),
+            defender: adRhyperior({ abilityId: "Solid-Rock" }),
         })
         const expected = [
             52, 53, 53, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60, 60, 61, 62,
@@ -4185,8 +4185,8 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("パンクロッククエスパトラのハイパーボイスは1.3倍になること", () => {
         const actual = calculateDamage({
             moveId: "Hyper-Voice",
-            main: myEspathra({ abilityId: "Punk-Rock" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Punk-Rock" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
@@ -4197,11 +4197,36 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     it("ちからずくクエスパトラのかえんほうしゃは1.3倍になること", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
-            main: myEspathra({ abilityId: "Sheer-Force" }),
-            target: hdCorviknight(),
+            attacker: myEspathra({ abilityId: "Sheer-Force" }),
+            defender: hdCorviknight(),
         })
         const expected = [
             78, 80, 80, 82, 82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すなのちからバンギラスのじしんはすなあらしで1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar({ abilityId: "Sand-Force" }),
+            defender: hdHippowdon(),
+            weatherId: "Sandstorm",
+        })
+        const expected = [
+            63, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72, 72, 73, 74, 75,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すなあらしでないすなのちからは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar({ abilityId: "Sand-Force" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            49, 49, 50, 51, 51, 52, 52, 53, 53, 54, 55, 55, 56, 56, 57, 58,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -4211,8 +4236,8 @@ describe("calculateDamage: テクニシャン", () => {
     it("テクニシャンハッサムのねこだましは威力60以下で1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Fake-Out",
-            main: asScizor(),
-            target: hdHippowdon(),
+            attacker: asScizor(),
+            defender: hdHippowdon(),
         })
         const expected = [
             30, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36,
@@ -4223,8 +4248,8 @@ describe("calculateDamage: テクニシャン", () => {
     it("テクニシャンハッサムのサイコカッターは威力70なので素の威力であること", () => {
         const actual = calculateDamage({
             moveId: "Psycho-Cut",
-            main: asScizor(),
-            target: hdHippowdon(),
+            attacker: asScizor(),
+            defender: hdHippowdon(),
         })
         const expected = [
             35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 40, 40, 41, 41, 42,
@@ -4235,8 +4260,8 @@ describe("calculateDamage: テクニシャン", () => {
     it("テクニシャンのトリプルアクセルは3回とも1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Triple-Axel",
-            main: asScizor(),
-            target: hdHippowdon(),
+            attacker: asScizor(),
+            defender: hdHippowdon(),
         })
         const expected = [
             182, 182, 186, 186, 190, 192, 194, 196, 198, 198, 204, 204, 206,
@@ -4248,8 +4273,8 @@ describe("calculateDamage: テクニシャン", () => {
     it("テクニシャンのゆきなだれは威力60で1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Avalanche",
-            main: asScizor(),
-            target: hdHippowdon(),
+            attacker: asScizor(),
+            defender: hdHippowdon(),
         })
         const expected = [
             90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104,
@@ -4261,9 +4286,9 @@ describe("calculateDamage: テクニシャン", () => {
     it("被弾して威力120になったゆきなだれは1.5倍にならないこと", () => {
         const actual = calculateDamage({
             moveId: "Avalanche",
-            main: asScizor(),
-            target: hdHippowdon(),
-            isMainDamagedThisTurn: true,
+            attacker: asScizor(),
+            defender: hdHippowdon(),
+            isAttackerDamagedThisTurn: true,
         })
         const expected = [
             118, 120, 120, 122, 124, 126, 126, 128, 130, 130, 132, 134, 134,
