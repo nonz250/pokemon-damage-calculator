@@ -13,6 +13,10 @@ export interface CombatContext {
     defenderCurrentHp?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
     defenderSwitchedIn?: boolean
+    /** 攻撃側が防御側より後に行動する状態。 */
+    attackerMovingAfterDefender?: boolean
+    /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
+    attackerDamagedThisTurn?: boolean
 }
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */

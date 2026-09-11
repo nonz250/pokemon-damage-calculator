@@ -219,5 +219,35 @@
     "power": 85,
     "flags": ["contact"],
     "hitsMinimized": true
+  },
+  "Acrobatics": {
+    "name": { "ja": "アクロバット", "en": "Acrobatics" },
+    "type": "Flying",
+    "category": "physical",
+    "power": 55,
+    "flags": ["contact"],
+    "conditionalPower": { "condition": "attacker-has-no-item", "modifier": 2 }
+  },
+  "Payback": {
+    "name": { "ja": "しっぺがえし", "en": "Payback" },
+    "type": "Dark",
+    "category": "physical",
+    "power": 50,
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-moves-after-defender",
+      "modifier": 2
+    }
+  },
+  "Avalanche": {
+    "name": { "ja": "ゆきなだれ", "en": "Avalanche" },
+    "type": "Ice",
+    "category": "physical",
+    "power": 60,
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-damaged-this-turn",
+      "modifier": 2
+    }
   }
 }
