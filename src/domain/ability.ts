@@ -5,6 +5,7 @@ import type {
 } from "@/domain/combat-context"
 import type { Move, MoveFlag, Power } from "@/domain/move"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
+import type { WeatherId } from "@/domain/weather"
 
 export type AbilityId = keyof typeof abilitiesJson
 
@@ -42,8 +43,10 @@ interface MoveTypeChange {
     typeId: TypeId
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
+type WeatherHook = () => WeatherId
 
 interface AttackerHooks {
+    weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
@@ -379,6 +382,11 @@ const abilityHooks = {
             damageModifier: flagDamageModifier("contact", DAMAGE_MODIFIER_HALF),
         },
     },
+    "Mega-Sol": {
+        attacker: {
+            weatherOverride: () => "Sunny",
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -436,6 +444,14 @@ export const getAttackerMoveTypeChange = (
     if (abilityId === undefined) return undefined
     return getAbilityHooks(abilityId)?.attacker?.moveType?.(move)
 }
+
+/** 攻撃側特性が天候を差し替える場合、その実効天候を取得する。 */
+export const getAttackerWeatherOverride = (
+    abilityId: AbilityId | undefined,
+): WeatherId | undefined =>
+    abilityId === undefined
+        ? undefined
+        : getAbilityHooks(abilityId)?.attacker?.weatherOverride?.()
 
 /** 攻撃側特性による攻撃・特攻の補正値を取得する。 */
 export const getAttackerAttackModifier = (

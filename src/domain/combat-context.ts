@@ -1,4 +1,7 @@
-import { getAttackerMoveTypeChange } from "@/domain/ability"
+import {
+    getAttackerMoveTypeChange,
+    getAttackerWeatherOverride,
+} from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import {
@@ -221,11 +224,15 @@ export const resolveCombatContext = (
     if (ctx.weatherId !== undefined && !isWeatherId(ctx.weatherId))
         throw new Error(`Invalid weatherId: ${ctx.weatherId}`)
 
+    const weatherId =
+        getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId
+    const weatherContext = { ...ctx, weatherId }
+
     const { move, moveTypeChangedByWeather, moveTypeChangedByAbility } =
-        resolveEffectiveMove(ctx, baseMove)
+        resolveEffectiveMove(weatherContext, baseMove)
 
     return {
-        ...ctx,
+        ...weatherContext,
         baseMove,
         move,
         moveTypeChangedByWeather,
