@@ -85,6 +85,7 @@ const HELPING_HAND_MODIFIER = 1.5
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
 const PROTECT_PIERCE_MODIFIER = 1024 / 4096
+const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
@@ -145,6 +146,8 @@ export interface CalculateDamageInput {
     defenderCurrentHp?: number
     isTargetMinimized?: boolean
     isTargetProtected?: boolean
+    /** きょけんとつげきを使った直後の状態 */
+    isTargetDefenseless?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -242,6 +245,7 @@ export interface ResolveDamageModifiersInput {
     typeEffectiveness: number
     isTargetMinimized?: boolean | undefined
     isTargetProtected?: boolean | undefined
+    isTargetDefenseless?: boolean | undefined
 }
 
 export interface PowerModifiers {
@@ -272,6 +276,7 @@ export interface ResolvedDamageModifiers {
         weaken: number
         strengthen: number
     }
+    defenseless: number
     critical: number
     stab: number
     typeEffectiveness: number
@@ -337,6 +342,7 @@ export const resolveDamageModifiers = (
         typeEffectiveness,
         isTargetMinimized,
         isTargetProtected,
+        isTargetDefenseless,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
     const { move, attacker, defender } = ctx
@@ -348,6 +354,8 @@ export const resolveDamageModifiers = (
         : 1.0
     const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
     const spread = spreadHit ? SPREAD_MODIFIER : 1.0
+    const defenseless =
+        isTargetDefenseless === true ? DEFENSELESS_MODIFIER : 1.0
     const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     const burn =
         attackerStatus === "burn" &&
@@ -395,6 +403,7 @@ export const resolveDamageModifiers = (
             weaken: weatherWeaken,
             strengthen: weatherStrengthen,
         },
+        defenseless,
         critical,
         stab,
         typeEffectiveness,
@@ -464,9 +473,11 @@ export const calculateSingleHitRolls = ({
     const afterWeatherStrengthen = roundHalfDown(
         afterWeatherWeaken * modifiers.weather.strengthen,
     ) // 【7】
-    // 【8】きょけんとつげきはポケモンチャンピオンズで未解禁
+    const afterDefenseless = roundHalfDown(
+        afterWeatherStrengthen * modifiers.defenseless,
+    ) // 【8】
     const afterCritical = roundHalfDown(
-        afterWeatherStrengthen * modifiers.critical,
+        afterDefenseless * modifiers.critical,
     ) // 【9】
 
     return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
@@ -499,7 +510,7 @@ export const calculateSingleHitRolls = ({
  *     5. × おやこあい補正(2発目) 1024/4096 -> 五捨五超入
  *     6. × 天気弱化 2048/4096 -> 五捨五超入
  *     7. × 天気強化 6144/4096 -> 五捨五超入
- *     8. × きょけんとつげき 8192/4096 -> 五捨五超入 // セグレイブはポケモンチャンピオンズに未内定
+ *     8. × きょけんとつげき 8192/4096 -> 五捨五超入
  *     9. × 急所補正 6144/4096 -> 五捨五超入
  *    10. × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
  *    11. × タイプ一致(STAB) 6144/4096 -> 五捨五超入
@@ -532,6 +543,7 @@ export const calculateDamage = ({
     defenderCurrentHp: inputDefenderCurrentHp,
     isTargetMinimized,
     isTargetProtected,
+    isTargetDefenseless,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -604,6 +616,7 @@ export const calculateDamage = ({
             typeEffectiveness,
             isTargetMinimized,
             isTargetProtected,
+            isTargetDefenseless,
         },
     )
     const singleHitInput = {
