@@ -41,6 +41,8 @@ export type StatusCondition =
 const SAME_ATTACK_BONUS = 1.5
 const CRITICAL_MODIFIER = 1.5
 const BURN_MODIFIER = 0.5
+// 下限は【8】で使うほか、現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する
+const LOWER_LIMIT = 1
 
 // 五捨五超入: 小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨て
 const roundHalfDown = (x: number) => {
@@ -92,6 +94,7 @@ interface CalculateDamageInput {
  *    13. × やけど補正 2048/4096 -> 五捨五超入
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
  *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入 // ポケモンチャンピオンズには未実装
+ *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  * @see https://champions.pokewiki.net/%E3%83%80%E3%83%A1%E3%83%BC%E3%82%B8%E8%A8%88%E7%AE%97%E5%BC%8F
  */
 export const calculateDamage = ({
@@ -161,12 +164,18 @@ export const calculateDamage = ({
     const powerModifier =
         getAttackerPowerModifier(main.abilityId, abilityCtx) *
         getAttackerItemPowerModifier(main.itemId, abilityCtx)
-    const finalPower = roundHalfDown(move.power * powerModifier)
+    const finalPower = Math.max(
+        roundHalfDown(move.power * powerModifier),
+        LOWER_LIMIT,
+    )
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
         getAttackerAttackModifier(main.abilityId, abilityCtx) *
         getAttackerItemAttackModifier(main.itemId, abilityCtx)
-    const a = roundHalfDown(rankedAttack * attackModifier)
+    const a = Math.max(
+        roundHalfDown(rankedAttack * attackModifier),
+        LOWER_LIMIT,
+    )
     // 防御補正（天候・とくせい・もちもの）
     const baseDefense = weatherId
         ? getWeatherDefenseBoost(
@@ -179,7 +188,10 @@ export const calculateDamage = ({
     const defenseModifier =
         getDefenderDefenseModifier(target.abilityId, abilityCtx) *
         getDefenderItemDefenseModifier(target.itemId, abilityCtx)
-    const d = roundHalfDown(baseDefense * defenseModifier)
+    const d = Math.max(
+        roundHalfDown(baseDefense * defenseModifier),
+        LOWER_LIMIT,
+    )
 
     const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
     const step2 = Math.floor((step1 * finalPower * a) / d)
@@ -197,7 +209,10 @@ export const calculateDamage = ({
             const step11 = roundHalfDown(step10 * sameTypeAttackBonus)
             const step12 = Math.floor(step11 * typeEffectiveness)
             const step13 = roundHalfDown(step12 * burnModifier)
-            return roundHalfDown(step13 * damageModifier)
+            const step14 = roundHalfDown(step13 * damageModifier)
+            if (typeEffectiveness === 0) return step14
+            // おやこあいは2発が独立したダメージ判定なので、合算前に発ごとへ適用する
+            return Math.max(step14, LOWER_LIMIT)
         })
     }
 
