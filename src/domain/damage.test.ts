@@ -2887,6 +2887,83 @@ describe("calculateDamage: 現在 HP", () => {
     })
 })
 
+describe("calculateDamage: マルチスケイル", () => {
+    it("満タンのドサイドンはドラゴンクローが半減されること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior({ abilityId: "Multiscale" }),
+        })
+        const expected = [
+            20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("最大 HP を明示してもマルチスケイルが働くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior({ abilityId: "Multiscale" }),
+            targetCurrentHp: 191,
+        })
+        const expected = [
+            20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("最大 HP より 1 少ないとマルチスケイルが働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior({ abilityId: "Multiscale" }),
+            targetCurrentHp: 190,
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("マルチスケイルとダブルのリフレクターは補正値の積で1回だけ丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: adRhyperior({ abilityId: "Multiscale" }),
+            battleFormat: "doubles",
+            screens: { isReflect: true },
+        })
+        const expected = [
+            13, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("マルチスケイルでもいかりのまえばは半減されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra(),
+            target: adRhyperior({ abilityId: "Multiscale" }),
+        })
+        const expected = [
+            95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("マルチスケイルでもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            main: myEspathra(),
+            target: adRhyperior({ abilityId: "Multiscale" }),
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move

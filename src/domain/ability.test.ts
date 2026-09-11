@@ -627,3 +627,27 @@ describe("ignoresScreensByAbility", () => {
         expect(ignoresScreensByAbility("Unknown", ctx)).toBe(false)
     })
 })
+
+describe("getDefenderDamageModifier: マルチスケイル", () => {
+    it("現在 HP の省略時は満タン扱いで0.5倍になること", () => {
+        expect(getDefenderDamageModifier("Multiscale", ctx)).toBe(0.5)
+    })
+
+    it("最大 HP を明示しても0.5倍になること", () => {
+        expect(
+            getDefenderDamageModifier("Multiscale", {
+                ...ctx,
+                defenderCurrentHp: 202,
+            }),
+        ).toBe(0.5)
+    })
+
+    it("最大 HP より 1 少ないと1.0倍になること", () => {
+        expect(
+            getDefenderDamageModifier("Multiscale", {
+                ...ctx,
+                defenderCurrentHp: 201,
+            }),
+        ).toBe(1.0)
+    })
+})
