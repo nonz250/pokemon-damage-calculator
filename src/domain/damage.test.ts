@@ -5759,6 +5759,44 @@ describe("calculateDamage: ファーコート", () => {
     })
 })
 
+describe("calculateDamage: フィルター", () => {
+    it("フィルターは効果抜群で受けるダメージを3/4にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            main: myEspathra(),
+            target: hdHippowdon({ abilityId: "Filter" }),
+        })
+        const expected = [
+            51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィルターは等倍のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: hdHippowdon({ abilityId: "Filter" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィルターはいまひとつのダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Venoshock",
+            main: myEspathra(),
+            target: hdHippowdon({ abilityId: "Filter" }),
+        })
+        const expected = [
+            12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
