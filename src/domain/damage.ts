@@ -12,6 +12,7 @@ import {
     getSniperCriticalDamageModifier,
     ignoresScreensByAbility,
     isParentalBond,
+    piercesProtectByAbility,
 } from "@/domain/ability"
 import type { CombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
@@ -83,6 +84,7 @@ const FRIEND_GUARD_MODIFIER = 3072 / 4096
 const HELPING_HAND_MODIFIER = 1.5
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
+const PROTECT_PIERCE_MODIFIER = 1024 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
@@ -142,6 +144,7 @@ export interface CalculateDamageInput {
     /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
     defenderCurrentHp?: number
     isTargetMinimized?: boolean
+    isTargetProtected?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -238,6 +241,7 @@ export interface ResolveDamageModifiersInput {
     isCriticalHit: boolean
     typeEffectiveness: number
     isTargetMinimized?: boolean | undefined
+    isTargetProtected?: boolean | undefined
 }
 
 export interface PowerModifiers {
@@ -272,6 +276,7 @@ export interface ResolvedDamageModifiers {
     stab: number
     typeEffectiveness: number
     burn: number
+    protectPierce: number
     finalDamage: FinalDamageModifiers
 }
 
@@ -330,6 +335,8 @@ export const resolveDamageModifiers = (
         defenderStatus,
         isCriticalHit,
         typeEffectiveness,
+        isTargetMinimized,
+        isTargetProtected,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
     const { move, attacker, defender } = ctx
@@ -363,6 +370,11 @@ export const resolveDamageModifiers = (
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
     const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
+    const protectPierce =
+        isTargetProtected === true &&
+        piercesProtectByAbility(attacker.abilityId, ctx)
+            ? PROTECT_PIERCE_MODIFIER
+            : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: {
@@ -387,6 +399,7 @@ export const resolveDamageModifiers = (
         stab,
         typeEffectiveness,
         burn,
+        protectPierce,
         finalDamage: {
             attackerAbility: getAttackerDamageModifier(
                 attacker.abilityId,
@@ -467,10 +480,13 @@ export const calculateSingleHitRolls = ({
         ) // 【12】
         const afterBurn = roundHalfDown(afterTypeEffectiveness * modifiers.burn) // 【13】
         const finalDamage = roundHalfDown(afterBurn * damageModifier) // 【14】
+        const afterProtect = roundHalfDown(
+            finalDamage * modifiers.protectPierce,
+        ) // 【15】
         // 【15】Z技・ダイマックス技にまもるはポケモンチャンピオンズで未実装
-        if (modifiers.typeEffectiveness === NO_EFFECT) return finalDamage
+        if (modifiers.typeEffectiveness === NO_EFFECT) return afterProtect
         // 【16】おやこあいは合算前に発ごとの下限を適用する
-        return Math.max(finalDamage, LOWER_LIMIT)
+        return Math.max(afterProtect, LOWER_LIMIT)
     })
 }
 
@@ -490,7 +506,7 @@ export const calculateSingleHitRolls = ({
  *    12. × タイプ相性 -> 切り捨て
  *    13. × やけど補正 2048/4096 -> 五捨五超入
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
- *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入 // ポケモンチャンピオンズには未実装
+ *    15. × ふかしのこぶし・かんつうドリルの接触技にまもる 1024/4096 -> 五捨五超入
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  * @todo 連続技の乱数は現在、各発で同じインデックスのロールを合算している。
  *       正確なダメージ分布やKO確率を扱う場合は、発ごとの独立したロールの組み合わせを計算する。
@@ -515,6 +531,7 @@ export const calculateDamage = ({
     attackerCurrentHp: inputAttackerCurrentHp,
     defenderCurrentHp: inputDefenderCurrentHp,
     isTargetMinimized,
+    isTargetProtected,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -539,6 +556,12 @@ export const calculateDamage = ({
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
+
+    // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
+    const piercesProtect =
+        isTargetProtected === true &&
+        piercesProtectByAbility(attacker.abilityId, combatCtx)
+    if (isTargetProtected === true && !piercesProtect) return uniformRolls(0)
 
     const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
@@ -580,6 +603,7 @@ export const calculateDamage = ({
             isCriticalHit,
             typeEffectiveness,
             isTargetMinimized,
+            isTargetProtected,
         },
     )
     const singleHitInput = {
