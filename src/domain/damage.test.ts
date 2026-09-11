@@ -4779,6 +4779,47 @@ describe("calculateDamage: ファーコート", () => {
     })
 })
 
+describe("calculateDamage: タイプ強化のもちもの", () => {
+    it("りゅうのキバはドラゴンクローを1.2倍にすること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ itemId: "Dragon-Fang" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            47, 48, 48, 49, 49, 50, 50, 51, 52, 52, 53, 53, 54, 54, 55, 56,
+        ])
+    })
+
+    it("かたいいしはドラゴン技の威力を上げないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ itemId: "Hard-Stone" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ])
+    })
+
+    it("するどいくちばしはスカイスキン後のひこうタイプに乗ること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: hdCorviknight({
+                    abilityId: "Aerilate",
+                    itemId: "Sharp-Beak",
+                }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            39, 39, 39, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45, 45, 45, 46,
+        ])
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move

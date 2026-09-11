@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import typesJson from "@/data/types.json"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
     getAttackerItemAttackModifier,
@@ -6,8 +7,10 @@ import {
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
     getItem,
+    type ItemId,
     isImmuneByItem,
     isUngroundedByItem,
+    TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
@@ -255,6 +258,45 @@ describe("getAttackerItemPowerModifier", () => {
             ),
         ).toBe(1.0)
     })
+
+    it("りゅうのキバはドラゴン技で1.2倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Dragon-Fang",
+                resolveCombatContext({
+                    moveId: "Dragon-Claw",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(4915 / 4096)
+    })
+
+    it("りゅうのキバはドラゴン以外の技で1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Dragon-Fang",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("シルクのスカーフはノーマル技で1.2倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Silk-Scarf",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(4915 / 4096)
+    })
 })
 
 describe("getAttackerItemCriticalStage", () => {
@@ -432,5 +474,37 @@ describe("isUngroundedByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("タイプ強化のもちもののデータ整合性", () => {
+    const typeIds = Object.keys(typesJson)
+    const boostedTypesOf = (itemId: ItemId) =>
+        typeIds.filter((typeId) => {
+            const context = resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: main,
+                defender: targetEspathra,
+            })
+            return (
+                getAttackerItemPowerModifier(itemId, {
+                    ...context,
+                    move: { ...context.move, type: uncheckedId(typeId) },
+                }) !== 1.0
+            )
+        })
+
+    it("タイプ強化のもちものは1種類のタイプだけを強化すること", () => {
+        expect(
+            TYPE_BOOST_ITEM_IDS.filter(
+                (itemId) => boostedTypesOf(itemId).length !== 1,
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("タイプ強化のもちものは全タイプと1対1で対応すること", () => {
+        expect(TYPE_BOOST_ITEM_IDS.flatMap(boostedTypesOf).sort()).toStrictEqual(
+            [...typeIds].sort(),
+        )
     })
 })
