@@ -54,6 +54,9 @@ const roundHalfDown = (x: number) => {
     return x - floor > 0.5 ? floor + 1 : floor
 }
 
+/**
+ * 固定ダメージなど、乱数によらないダメージを 16 通りのロールとして返す。
+ */
 const uniformRolls = (damage: number) =>
     Array.from({ length: DAMAGE_ROLL_COUNT }, () => damage)
 
