@@ -102,6 +102,12 @@ describe("getItem", () => {
             name: { ja: "ふうせん", en: "Air Balloon" },
         })
     })
+
+    it("ものしりメガネが取得できること", () => {
+        expect(getItem("Wise-Glasses")).toStrictEqual({
+            name: { ja: "ものしりメガネ", en: "Wise Glasses" },
+        })
+    })
 })
 
 describe("getAttackerItemDamageModifier", () => {
@@ -296,6 +302,44 @@ describe("getAttackerItemPowerModifier", () => {
                 }),
             ),
         ).toBe(4915 / 4096)
+    })
+    it("威力補正のフックを持たないもちものは1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Scope-Lens",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ものしりメガネは特殊技で1.1倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Wise-Glasses",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(4505 / 4096)
+    })
+
+    it("ものしりメガネは物理技で1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Wise-Glasses",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
     })
 })
 
