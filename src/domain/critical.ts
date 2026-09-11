@@ -8,15 +8,19 @@ import { getAttackerItemCriticalStage } from "@/domain/item"
 
 export type CriticalContext = AbilityContext
 
-// index が急所ランクに対応する。範囲外（3 以上）は確定急所
+/** 急所ランク 0〜2 に対応する急所率。 */
 const CRITICAL_RATES = [1 / 24, 1 / 8, 1 / 2] as const
+/** 急所が必ず発生する急所率。 */
 const GUARANTEED_CRITICAL_RATE = 1
+/** 急所が発生しない急所率。 */
 const NO_CRITICAL_RATE = 0
 
+/** 急所ランクから急所率を取得する。ランク 3 以上は確定急所として扱う。 */
 export const criticalRate = (stage: number): number =>
     // 負の段階は配列外になり確定急所に化けるため 0 に丸める
     CRITICAL_RATES[Math.max(stage, 0)] ?? GUARANTEED_CRITICAL_RATE
 
+/** 技・攻撃側の特性ともちもの・指定ランクを反映した最終急所率を取得する。 */
 export const getCriticalRate = (
     ctx: CriticalContext,
     criticalStage = 0,
@@ -31,6 +35,7 @@ export const getCriticalRate = (
     )
 }
 
+/** 急所率と任意指定から、その攻撃を急所として扱うか判定する。 */
 export const resolveCriticalHit = (
     rate: number,
     isCritical: boolean | undefined,
