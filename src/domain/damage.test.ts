@@ -5615,6 +5615,53 @@ describe("calculateDamage: あついしぼう", () => {
     })
 })
 
+describe("calculateDamage: プラス・マイナス", () => {
+    const alliedBoosted = [
+        67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+    ]
+    const specialBase = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+
+    it("味方がいるプラスはルミナコリジョンの特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Plus" }),
+            target: hdHippowdon(),
+            hasPlusMinusAlly: true,
+        })
+        expect(actual).toStrictEqual(alliedBoosted)
+    })
+
+    it("味方がいるマイナスも特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Minus" }),
+            target: hdHippowdon(),
+            hasPlusMinusAlly: true,
+        })
+        expect(actual).toStrictEqual(alliedBoosted)
+    })
+
+    it("味方がいないプラスは特攻を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Plus" }),
+            target: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+
+    it("味方がいないマイナスは特攻を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Minus" }),
+            target: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
