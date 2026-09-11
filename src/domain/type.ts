@@ -8,6 +8,7 @@ export interface Type {
 }
 export type Types = Record<string, Type>
 
+/** タイプ相性によって技が無効になる倍率。 */
 export const NO_EFFECT = 0
 
 export const getType = (typeId: TypeId): Type | undefined => {
