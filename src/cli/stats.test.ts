@@ -68,6 +68,34 @@ describe("runStats", () => {
             exitCode: 2,
         })
     })
+
+    it("jsonを指定すると実数値のオブジェクトを返すこと", () => {
+        const result = runStats("Espathra", {
+            ...espathraOptions,
+            json: true,
+        })
+
+        expect(JSON.parse(result.stdout)).toStrictEqual({
+            h: 202,
+            a: 72,
+            b: 108,
+            c: 121,
+            d: 80,
+            s: 144,
+        })
+        expect(result.stderr).toBe("")
+        expect(result.exitCode).toBe(0)
+    })
+
+    it("jsonのエラーは標準エラーにJSONを出すこと", () => {
+        const result = runStats("Unknown", { ...espathraOptions, json: true })
+
+        expect(result.stdout).toBe("")
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            error: { code: 2, message: "Unknown pokemon: Unknown" },
+        })
+        expect(result.exitCode).toBe(2)
+    })
 })
 
 describe("createStatsCommand", () => {
@@ -110,5 +138,23 @@ describe("createStatsCommand", () => {
 
         expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
         expect(process.exitCode).toBe(2)
+    })
+
+    it("jsonを渡すと標準出力がJSONになること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createStatsCommand()
+            .exitOverride()
+            .parseAsync(["Espathra", "--json"], { from: "user" })
+
+        expect(JSON.parse(log.mock.calls[0]?.[0])).toStrictEqual({
+            h: 170,
+            a: 80,
+            b: 80,
+            c: 121,
+            d: 80,
+            s: 125,
+        })
+        expect(process.exitCode).toBe(0)
     })
 })
