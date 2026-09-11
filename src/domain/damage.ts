@@ -130,7 +130,13 @@ export const calculateDamage = ({
         // 現在 HP の入力がまだ無いため最大 HP を残り HP とみなす
         const remainingHp = target.realStats.h
         return uniformRolls(
-            isImmune ? 0 : calculateFixedDamage(move.fixedDamage, remainingHp),
+            isImmune
+                ? 0
+                : calculateFixedDamageForHits(
+                      move.fixedDamage,
+                      remainingHp,
+                      isParentalBond(main.abilityId) ? 2 : 1,
+                  ),
         )
     }
 
@@ -294,6 +300,24 @@ export const calculateFixedDamage = (
     if (rule === undefined)
         throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
     return rule(remainingHp)
+}
+
+/**
+ * 固定ダメージをヒットごとの残り HP から再計算し、合計を返す。
+ */
+const calculateFixedDamageForHits = (
+    fixedDamageId: FixedDamageId,
+    initialRemainingHp: number,
+    hitCount: number,
+): number => {
+    let remainingHp = initialRemainingHp
+    let totalDamage = 0
+    for (let hit = 0; hit < hitCount && remainingHp > 0; hit++) {
+        const damage = calculateFixedDamage(fixedDamageId, remainingHp)
+        totalDamage += damage
+        remainingHp -= damage
+    }
+    return totalDamage
 }
 
 export const getSameTypeAttackBonus = (
