@@ -4,6 +4,7 @@ import {
     blocksCriticalByAbility,
     forcesMaxHitsByAbility,
     getAbility,
+    getAllyPowerModifier,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
     getAttackerMoveTypeChange,
@@ -1217,6 +1218,59 @@ describe("ignoresBurnByAbility", () => {
 
     it("未登録のabilityIdは無視しないこと", () => {
         expect(ignoresBurnByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
+    })
+})
+
+describe("getAttackerPowerModifier: はがねのせいしん", () => {
+    const steelCtx = resolveCombatContext({
+        moveId: "Heavy-Slam",
+        attacker: main,
+        defender: main,
+    })
+
+    it("はがねのせいしんははがね技を1.5倍にすること", () => {
+        expect(getMovePowerModifier("Steely-Spirit", steelCtx)).toBe(
+            6144 / 4096,
+        )
+    })
+
+    it("はがねのせいしんははがね以外の技を1.5倍にしないこと", () => {
+        expect(getMovePowerModifier("Steely-Spirit", ctx)).toBe(1.0)
+    })
+})
+
+describe("getAllyPowerModifier", () => {
+    const steelCtx = resolveCombatContext({
+        moveId: "Heavy-Slam",
+        attacker: main,
+        defender: main,
+    })
+
+    it("味方のはがねのせいしんははがね技を1.5倍にすること", () => {
+        expect(
+            getAllyPowerModifier({
+                ...steelCtx,
+                attackerHasSteelySpiritAlly: true,
+            }),
+        ).toBe(6144 / 4096)
+    })
+
+    it("味方のはがねのせいしんははがね以外の技を1.5倍にしないこと", () => {
+        expect(
+            getAllyPowerModifier({
+                ...ctx,
+                attackerHasSteelySpiritAlly: true,
+            }),
+        ).toBe(1.0)
+    })
+
+    it("味方がいなければはがね技を1.5倍にしないこと", () => {
+        expect(
+            getAllyPowerModifier({
+                ...steelCtx,
+                attackerHasSteelySpiritAlly: false,
+            }),
+        ).toBe(1.0)
     })
 })
 

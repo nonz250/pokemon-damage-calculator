@@ -6048,3 +6048,81 @@ describe("calculateDamage: リベロ・へんげんじざい", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: はがねのせいしん", () => {
+    const heavySlamBase = [
+        20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+    ]
+    const heavySlamBoosted = [
+        30, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36,
+    ]
+    const heavySlamStacked = [
+        45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+    ]
+    const dragonClawBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+
+    it("はがねのせいしんバンギラスのヘビーボンバーは1.5倍になること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar({ abilityId: "Steely-Spirit" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(heavySlamBoosted)
+    })
+
+    it("味方のはがねのせいしんは特性を持たないバンギラスのヘビーボンバーにも乗ること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+                hasSteelySpiritAlly: true,
+            }),
+        ).toStrictEqual(heavySlamBoosted)
+    })
+
+    it("自分と味方の両方のはがねのせいしんは重複すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar({ abilityId: "Steely-Spirit" }),
+                defender: hdHippowdon(),
+                hasSteelySpiritAlly: true,
+            }),
+        ).toStrictEqual(heavySlamStacked)
+    })
+
+    it("はがねのせいしんを持たないヘビーボンバーは素の威力であること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(heavySlamBase)
+    })
+
+    it("はがねのせいしんははがね以外の技には乗らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ abilityId: "Steely-Spirit" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(dragonClawBase)
+    })
+
+    it("味方のはがねのせいしんもはがね以外の技には乗らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+                hasSteelySpiritAlly: true,
+            }),
+        ).toStrictEqual(dragonClawBase)
+    })
+})
