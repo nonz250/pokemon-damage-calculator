@@ -1083,6 +1083,13 @@ describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {
             attacker: { ...main, status },
             defender: main,
         })
+    const plusMinusAllyCtx = (moveId: MoveId) =>
+        resolveCombatContext({
+            moveId,
+            attacker: main,
+            defender: main,
+            attackerHasPlusMinusAlly: true,
+        })
 
     it("やけどのこんじょうは物理技を1.5倍にすること", () => {
         expect(
@@ -1158,6 +1165,33 @@ describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {
                 "Solar-Power",
                 moveCtx("Dragon-Claw", "Sunny"),
             ),
+        ).toBe(1.0)
+    })
+
+    it("味方がいるプラスは特殊技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Plus", plusMinusAllyCtx("Lumina-Crash")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("味方がいるプラスは物理技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier("Plus", plusMinusAllyCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("味方がいるマイナスも特殊技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Minus",
+                plusMinusAllyCtx("Lumina-Crash"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("味方がいるマイナスは物理技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier("Minus", plusMinusAllyCtx("Dragon-Claw")),
         ).toBe(1.0)
     })
 })
