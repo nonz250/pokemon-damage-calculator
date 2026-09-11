@@ -5718,3 +5718,46 @@ describe("calculateDamage: 技タイプ変換", () => {
         ])
     })
 })
+
+describe("calculateDamage: メガソーラー", () => {
+    const sunnyFlamethrower = [
+        51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+    ]
+
+    it("メガソーラーはあめをにほんばれとして扱うこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Flamethrower",
+                attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                defender: hdHippowdon(),
+                weatherId: "Rain",
+            }),
+        ).toStrictEqual(sunnyFlamethrower)
+    })
+
+    it("メガソーラーはウェザーボールをほのお威力100にすること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                defender: hdHippowdon(),
+                weatherId: "Sandstorm",
+            }),
+        ).toStrictEqual([
+            56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
+        ])
+    })
+
+    it("防御側のメガソーラーは攻撃側の天候を変えないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Flamethrower",
+                attacker: myEspathra(),
+                defender: hdHippowdon({ abilityId: "Mega-Sol" }),
+                weatherId: "Rain",
+            }),
+        ).toStrictEqual([
+            17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+        ])
+    })
+})
