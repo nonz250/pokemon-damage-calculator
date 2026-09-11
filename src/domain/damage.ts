@@ -10,6 +10,7 @@ import {
     getDefenderPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
+    ignoresBurnByAbility,
     ignoresScreensByAbility,
     isParentalBond,
     piercesProtectByAbility,
@@ -399,7 +400,8 @@ export const resolveDamageModifiers = (
     const burn =
         ctx.attacker.status === "burn" &&
         move.category === "physical" &&
-        move.ignoresBurn !== true
+        move.ignoresBurn !== true &&
+        !ignoresBurnByAbility(attacker.abilityId, ctx)
             ? BURN_MODIFIER
             : 1.0
     const stab = getSameTypeAttackBonus(ctx, attacker.abilityId)
