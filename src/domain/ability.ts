@@ -57,6 +57,21 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
 const MULTISCALE_MODIFIER = 0.5
+const PINCH_MODIFIER = 1.5
+const PINCH_HP_DENOMINATOR = 3
+
+const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
+    attacker: {
+        // 情報源の表記は「威力 1.5 倍」だが、計算式では【3】攻撃補正に乗る
+        attackModifier: ({ move, attacker, attackerCurrentHp }) => {
+            if (move.type !== moveType) return 1.0
+            const maxHp = attacker.realStats.h
+            return (attackerCurrentHp ?? maxHp) * PINCH_HP_DENOMINATOR <= maxHp
+                ? PINCH_MODIFIER
+                : 1.0
+        },
+    },
+})
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
@@ -162,6 +177,10 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
             },
         },
     },
+    Blaze: pinchAbilityHooks("Fire"),
+    Overgrow: pinchAbilityHooks("Grass"),
+    Torrent: pinchAbilityHooks("Water"),
+    Swarm: pinchAbilityHooks("Bug"),
 }
 
 interface Ability {
