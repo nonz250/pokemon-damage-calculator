@@ -31,6 +31,7 @@ import {
     type Move,
     type MoveId,
     type Power,
+    type PowerConditionId,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -159,6 +160,10 @@ export interface CalculateDamageInput {
     /** 防御側がこのターン交代で場に出てきた状態。 */
     isDefenderSwitchedIn?: boolean
     defenderState?: DefenderTransientState
+    /** 攻撃側が防御側より後に行動する状態。 */
+    isAttackerMovingAfterDefender?: boolean
+    /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
+    isAttackerDamagedThisTurn?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -575,6 +580,8 @@ export const calculateDamage = ({
     defenderCurrentHp: inputDefenderCurrentHp,
     isDefenderSwitchedIn,
     defenderState,
+    isAttackerMovingAfterDefender,
+    isAttackerDamagedThisTurn,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -595,6 +602,8 @@ export const calculateDamage = ({
         attackerCurrentHp,
         defenderCurrentHp,
         defenderSwitchedIn: isDefenderSwitchedIn === true,
+        attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
+        attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
     }
     const hitCount = resolveHitCount(combatCtx, hits)
 
@@ -653,10 +662,12 @@ export const calculateDamage = ({
         modifiers,
     }
 
+    const basePower = resolvePower(move, combatCtx)
+
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
             ...singleHitInput,
-            power: move.power + (move.powerIncrement ?? 0) * i,
+            power: basePower + (move.powerIncrement ?? 0) * i,
             parentalBondModifier: 1.0,
         }),
     ).reduce(sumRolls, uniformRolls(0))
@@ -668,7 +679,7 @@ export const calculateDamage = ({
 
     const secondHit = calculateSingleHitRolls({
         ...singleHitInput,
-        power: move.power,
+        power: basePower,
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
@@ -738,6 +749,35 @@ export const getStatusPowerModifier = (
     const status = rule.side === "attacker" ? attackerStatus : defenderStatus
     if (status === undefined) return 1.0
     return rule.conditions.includes(status) ? rule.modifier : 1.0
+}
+
+type PowerConditionRule = (ctx: AbilityContext) => boolean
+
+const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
+    "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
+    "defender-has-item": ({ defender }) => defender.itemId !== undefined,
+    "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
+        attackerMovingAfterDefender === true,
+    "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
+        attackerDamagedThisTurn === true,
+}
+
+const isPowerConditionMet = (
+    conditionId: PowerConditionId,
+    ctx: AbilityContext,
+): boolean => {
+    const rule = lookupRule(powerConditionRules, conditionId)
+    if (rule === undefined)
+        throw new Error(`Invalid powerCondition: ${conditionId}`)
+    return rule(ctx)
+}
+
+export const resolvePower = (move: Move, ctx: AbilityContext): Power => {
+    const rule = move.conditionalPower
+    if (rule === undefined) return move.power
+    return isPowerConditionMet(rule.condition, ctx)
+        ? move.power * rule.modifier
+        : move.power
 }
 
 const HALF_REMAINING_HP_DIVISOR = 2

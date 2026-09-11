@@ -7,6 +7,8 @@ export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" | "contact" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
 export type StatusPowerSide = string /* "attacker" | "defender" */
+/* "attacker-has-no-item" | "defender-has-item" | "attacker-moves-after-defender" | "attacker-damaged-this-turn" */
+export type PowerConditionId = string
 
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
 export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
@@ -16,10 +18,21 @@ export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
     "defender",
 ]
 export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
+export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [
+    "attacker-has-no-item",
+    "defender-has-item",
+    "attacker-moves-after-defender",
+    "attacker-damaged-this-turn",
+]
 
 export interface StatusPower {
     side: StatusPowerSide
     conditions: string[] /* StatusCondition[] */
+    modifier: number
+}
+
+export interface ConditionalPower {
+    condition: PowerConditionId
     modifier: number
 }
 
@@ -39,6 +52,8 @@ export interface Move {
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
     powerIncrement?: Power
     statusPower?: StatusPower
+    /** 条件を満たすと技威力そのものが変わる */
+    conditionalPower?: ConditionalPower
     ignoresBurn?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     hitsMinimized?: boolean
