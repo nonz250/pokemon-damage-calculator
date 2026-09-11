@@ -3,7 +3,7 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
-import type { Power } from "@/domain/move"
+import type { MoveFlag, Power } from "@/domain/move"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = keyof typeof abilitiesJson
@@ -77,6 +77,12 @@ const PINCH_MODIFIER = 1.5
 const PINCH_HP_DENOMINATOR = 3
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
+// pokewiki【1】威力補正の表の値。5325/4096 と 4915/4096 は 1.3 と 1.2 に一致しない
+const POWER_MODIFIER_1_5X = 6144 / 4096
+const POWER_MODIFIER_1_3X = 5325 / 4096
+const POWER_MODIFIER_1_2X = 4915 / 4096
+
+/** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
     attacker: {
         // GameWith の表記は「威力 1.5 倍」だが、計算式では【3】攻撃補正に乗る
@@ -92,6 +98,16 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
 
 const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
     move.flags?.includes("contact") === true
+
+const flagPowerAbilityHooks = (
+    flag: MoveFlag,
+    modifier: number,
+): AbilityHooks => ({
+    attacker: {
+        powerModifier: ({ move }) =>
+            move.flags?.includes(flag) === true ? modifier : 1.0,
+    },
+})
 
 const abilityHooks = {
     "Speed-Boost": {},
@@ -209,6 +225,13 @@ const abilityHooks = {
             piercesProtect: piercesProtectOnContact,
         },
     },
+    "Strong-Jaw": flagPowerAbilityHooks("bite", POWER_MODIFIER_1_5X),
+    "Mega-Launcher": flagPowerAbilityHooks("pulse", POWER_MODIFIER_1_5X),
+    Reckless: flagPowerAbilityHooks("recoil", POWER_MODIFIER_1_2X),
+    "Iron-Fist": flagPowerAbilityHooks("punch", POWER_MODIFIER_1_2X),
+    "Tough-Claws": flagPowerAbilityHooks("contact", POWER_MODIFIER_1_3X),
+    Sharpness: flagPowerAbilityHooks("slicing", POWER_MODIFIER_1_5X),
+    "Punk-Rock": flagPowerAbilityHooks("sound", POWER_MODIFIER_1_3X),
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
