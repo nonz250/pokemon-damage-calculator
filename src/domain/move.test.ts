@@ -277,6 +277,11 @@ describe("getMoves", () => {
     it("ヘビーボンバーはちいさくなる状態の相手に2倍になること", () => {
         expect(getMoves("Heavy-Slam")?.hitsMinimized).toBe(true)
     })
+
+    it("アシストパワーは素の威力20から能力ランクの合計で上がること", () => {
+        expect(getMoves("Stored-Power")?.power).toBe(20)
+        expect(getMoves("Stored-Power")?.powerFormula).toBe("raised-rank-total")
+    })
 })
 
 describe("getMoveMatchup", () => {

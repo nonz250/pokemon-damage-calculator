@@ -21,6 +21,7 @@ import {
     resolveHitCount,
     resolvePower,
     resolveSpeed,
+    sumRaisedRanks,
 } from "./damage"
 
 interface buildOptions {
@@ -4119,6 +4120,46 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: 能力ランクで威力が変わる技", () => {
+    it("能力ランクが上がっていないアシストパワーは威力20であること", () => {
+        const actual = calculateDamage({
+            moveId: "Stored-Power",
+            main: myEspathra(),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 15,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とくこうが2段階上がったアシストパワーは威力60になること", () => {
+        const actual = calculateDamage({
+            moveId: "Stored-Power",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            mainRanks: { c: 2 },
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("下がった能力ランクはアシストパワーの威力を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Stored-Power",
+            main: myEspathra(),
+            target: hdHippowdon(),
+            mainRanks: { c: 2, b: -2 },
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -4605,5 +4646,54 @@ describe("resolvePower: 体重依存", () => {
             withWeight(50.1),
         )
         expect(resolvePower(ctx.move, ctx)).toBe(40)
+    })
+})
+
+describe("sumRaisedRanks", () => {
+    it("ランクの指定が無ければ0であること", () => {
+        expect(sumRaisedRanks()).toBe(0)
+    })
+
+    it("空のランクなら0であること", () => {
+        expect(sumRaisedRanks({})).toBe(0)
+    })
+
+    it("上がっている段階を合計すること", () => {
+        expect(sumRaisedRanks({ a: 1, b: 1, c: 1, d: 1, s: 1 })).toBe(5)
+    })
+
+    it("下がっている段階は数えないこと", () => {
+        expect(sumRaisedRanks({ c: 2, b: -2, s: -1 })).toBe(2)
+    })
+})
+
+describe("resolvePower: 能力ランク依存", () => {
+    it("能力ランクの指定が無ければ素の威力であること", () => {
+        const ctx = contextOf("Stored-Power", myEspathra(), hdHippowdon())
+        expect(resolvePower(ctx.move, ctx)).toBe(20)
+    })
+
+    it("能力ランクが上がっていなければ素の威力であること", () => {
+        const ctx = {
+            ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
+            attackerRaisedRankTotal: 0,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(20)
+    })
+
+    it("1段階ごとに威力が20上がること", () => {
+        const ctx = {
+            ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
+            attackerRaisedRankTotal: 1,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(40)
+    })
+
+    it("複数の能力の上昇を合計すること", () => {
+        const ctx = {
+            ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
+            attackerRaisedRankTotal: 5,
+        }
+        expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
 })
