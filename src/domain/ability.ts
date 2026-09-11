@@ -3,6 +3,7 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
+import type { Power } from "@/domain/move"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = keyof typeof abilitiesJson
@@ -11,7 +12,10 @@ export const isAbilityId = (value: string): value is AbilityId =>
     Object.hasOwn(abilitiesJson, value)
 
 /** 特性ルールが受け取る、検証と既定値の補完を済ませた戦闘状態。 */
-export type AbilityContext = ResolvedCombatContext
+export type AbilityContext = ResolvedCombatContext & {
+    /** その回の解決後の技威力。省略時は技データ上の威力。 */
+    readonly movePower?: Power
+}
 
 type ModifierHook = (ctx: AbilityContext) => number
 type DamageModifierHook = (

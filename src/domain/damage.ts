@@ -331,7 +331,7 @@ const combineFinalDamageModifiers = (
  * @returns 補正値と、複数対象補正を適用するかどうか。
  */
 export const resolveDamageModifiers = (
-    ctx: ResolvedCombatContext,
+    ctx: ResolvedCombatContext & { readonly movePower?: Power },
     {
         weatherId,
         terrainId,
@@ -575,33 +575,37 @@ export const calculateDamage = ({
         weatherId,
         isCriticalHit,
     })
-    const { modifiers, isSpreadHit: spreadHit } = resolveDamageModifiers(
+    const modifierInput = {
+        weatherId,
+        terrainId,
+        battleFormat,
+        isLoneTarget,
+        screens,
+        isFriendGuarded,
+        isHelpingHand,
+        isCriticalHit,
+        typeEffectiveness,
+        defenderEffects,
+    }
+    const { isSpreadHit: spreadHit } = resolveDamageModifiers(
         combatCtx,
-        {
-            weatherId,
-            terrainId,
-            battleFormat,
-            isLoneTarget,
-            screens,
-            isFriendGuarded,
-            isHelpingHand,
-            isCriticalHit,
-            typeEffectiveness,
-            defenderEffects,
-        },
+        modifierInput,
     )
-    const singleHitInput = {
+    const singleHitInput = (power: Power) => ({
+        power,
         attack,
         defense,
-        modifiers,
-    }
+        modifiers: resolveDamageModifiers(
+            { ...combatCtx, movePower: power },
+            modifierInput,
+        ).modifiers,
+    })
 
     const basePower = resolvePower(combatCtx)
 
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
-            ...singleHitInput,
-            power: basePower + (move.powerIncrement ?? 0) * i,
+            ...singleHitInput(basePower + (move.powerIncrement ?? 0) * i),
             parentalBondModifier: 1.0,
         }),
     ).reduce(sumRolls, uniformRolls(0))
@@ -612,8 +616,7 @@ export const calculateDamage = ({
         return total
 
     const secondHit = calculateSingleHitRolls({
-        ...singleHitInput,
-        power: basePower,
+        ...singleHitInput(basePower),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
