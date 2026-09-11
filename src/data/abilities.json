@@ -97,5 +97,32 @@
   },
   "Piercing-Drill": {
     "name": { "ja": "かんつうドリル", "en": "Piercing Drill" }
+  },
+  "Sheer-Force": {
+    "name": { "ja": "ちからずく", "en": "Sheer Force" }
+  },
+  "Strong-Jaw": {
+    "name": { "ja": "がんじょうあご", "en": "Strong Jaw" }
+  },
+  "Mega-Launcher": {
+    "name": { "ja": "メガランチャー", "en": "Mega Launcher" }
+  },
+  "Reckless": {
+    "name": { "ja": "すてみ", "en": "Reckless" }
+  },
+  "Iron-Fist": {
+    "name": { "ja": "てつのこぶし", "en": "Iron Fist" }
+  },
+  "Tough-Claws": {
+    "name": { "ja": "かたいツメ", "en": "Tough Claws" }
+  },
+  "Sharpness": {
+    "name": { "ja": "きれあじ", "en": "Sharpness" }
+  },
+  "Sand-Force": {
+    "name": { "ja": "すなのちから", "en": "Sand Force" }
+  },
+  "Punk-Rock": {
+    "name": { "ja": "パンクロック", "en": "Punk Rock" }
   }
 }
