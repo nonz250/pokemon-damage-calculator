@@ -133,5 +133,8 @@
   },
   "Roseli-Berry": {
     "name": { "ja": "ロゼルのみ", "en": "Roseli Berry" }
+  },
+  "Chilan-Berry": {
+    "name": { "ja": "ホズのみ", "en": "Chilan Berry" }
   }
 }
