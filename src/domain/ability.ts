@@ -133,6 +133,14 @@ const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
 const doubledPhysicalAttack: ModifierHook = ({ move }) =>
     move.category === "physical" ? ATTACK_MODIFIER_2X : 1.0
 
+const alliedSpecialAttack: ModifierHook = ({
+    move,
+    attackerHasPlusMinusAlly,
+}) =>
+    move.category === "special" && attackerHasPlusMinusAlly === true
+        ? ATTACK_MODIFIER_1_5X
+        : 1.0
+
 const flagPowerAbilityHooks = (
     flag: MoveFlag,
     modifier: number,
@@ -328,6 +336,8 @@ const abilityHooks = {
                 move.type === "Fire" ? ATTACK_MODIFIER_HALF : 1.0,
         },
     },
+    Plus: { attacker: { attackModifier: alliedSpecialAttack } },
+    Minus: { attacker: { attackModifier: alliedSpecialAttack } },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
