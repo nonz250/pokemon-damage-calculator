@@ -939,3 +939,17 @@ describe("getAttackerPowerModifier: テクニシャン", () => {
         ).toBe(6144 / 4096)
     })
 })
+
+describe("getAttackerPowerModifier: ちからずく", () => {
+    it("追加効果のある技を1.3倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sheer-Force", moveCtx("Flamethrower")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("追加効果の無い技を1.0倍にすること", () => {
+        expect(
+            getAttackerPowerModifier("Sheer-Force", moveCtx("Hyper-Voice")),
+        ).toBe(1.0)
+    })
+})

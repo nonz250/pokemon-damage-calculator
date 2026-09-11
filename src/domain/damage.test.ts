@@ -4193,6 +4193,18 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("ちからずくクエスパトラのかえんほうしゃは1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            main: myEspathra({ abilityId: "Sheer-Force" }),
+            target: hdCorviknight(),
+        })
+        const expected = [
+            78, 80, 80, 82, 82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateDamage: テクニシャン", () => {
