@@ -1,7 +1,12 @@
 import megasJson from "@/data/megas.json"
 import type { AbilityId } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
-import type { PokemonId } from "@/domain/pokemon"
+import {
+    type Build,
+    type PokemonId,
+    type PokemonReal,
+    pokemon,
+} from "@/domain/pokemon"
 
 /**
  * メガシンカの対応。メガストーンを鍵にする。1 つの種が複数のメガを持つ
@@ -18,4 +23,22 @@ export type Megas = Record<string, Mega>
 export const getMega = (itemId: ItemId): Mega | undefined => {
     const megas: Megas = megasJson
     return megas[itemId]
+}
+
+/**
+ * ja: メガストーンを持たせた育成内容から、メガシンカ後のポケモンを返します。
+ * en: Returns the Pokémon after Mega Evolution from a build holding its Mega Stone.
+ */
+export const megaPokemon = (build: Build): PokemonReal | undefined => {
+    if (build.itemId === undefined) return undefined
+    const mega = getMega(build.itemId)
+    if (mega === undefined) return undefined
+    if (mega.pokemonId !== build.pokemonId) return undefined
+    // メガシンカ後もメガストーンは持ったまま。アクロバット等の
+    // 「持ち物なし」の判定に効くので落とさない
+    return pokemon({
+        ...build,
+        pokemonId: mega.megaPokemonId,
+        abilityId: mega.abilityId,
+    })
 }
