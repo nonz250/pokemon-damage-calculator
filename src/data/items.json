@@ -139,5 +139,8 @@
   },
   "Metronome": {
     "name": { "ja": "メトロノーム", "en": "Metronome" }
+  },
+  "Kangaskhanite": {
+    "name": { "ja": "ガルーラナイト", "en": "Kangaskhanite" }
   }
 }

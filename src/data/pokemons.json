@@ -167,5 +167,18 @@
       "d": 62,
       "s": 60
     }
+  },
+  "Kangaskhan": {
+    "name": { "ja": "ガルーラ", "en": "Kangaskhan" },
+    "types": ["Normal"],
+    "weight": 80.0,
+    "baseStats": {
+      "h": 105,
+      "a": 95,
+      "b": 80,
+      "c": 40,
+      "d": 80,
+      "s": 90
+    }
   }
 }
