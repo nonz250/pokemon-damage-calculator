@@ -7,6 +7,8 @@ export type TerrainId = keyof typeof terrainsJson
 export const isTerrainId = (value: string): value is TerrainId =>
     Object.hasOwn(terrainsJson, value)
 
+export const GRASSY_TERRAIN_ID: TerrainId = "Grassy-Terrain"
+
 type Terrain = {
     name: { ja: string; en: string }
     attackerPower: Partial<Record<TypeId, number>>

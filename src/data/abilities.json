@@ -187,5 +187,8 @@
   },
   "Hustle": {
     "name": { "ja": "はりきり", "en": "Hustle" }
+  },
+  "Grass-Pelt": {
+    "name": { "ja": "くさのけがわ", "en": "Grass Pelt" }
   }
 }

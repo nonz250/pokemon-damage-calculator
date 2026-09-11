@@ -9,6 +9,7 @@ import {
     isStatusCondition,
     type StatusCondition,
 } from "@/domain/status-condition"
+import type { TerrainId } from "@/domain/terrain"
 import type { TypeId } from "@/domain/type"
 import { getWeatherTypeId, isWeatherId, type WeatherId } from "@/domain/weather"
 
@@ -62,6 +63,7 @@ export interface CombatContext {
     /** 攻撃側が同じ技を連続で使った回数。省略時は 1 回目。 */
     readonly attackerConsecutiveUses?: number | undefined
     readonly weatherId?: WeatherId | undefined
+    readonly terrainId?: TerrainId | undefined
 }
 
 /**
