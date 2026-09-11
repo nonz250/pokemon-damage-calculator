@@ -49,7 +49,7 @@ const LIFE_ORB_MODIFIER = 5324 / 4096
 /** でんきだまがピカチュウの攻撃・特攻に掛ける補正。 */
 const LIGHT_BALL_MODIFIER = 2.0
 /** ちからのハチマキが物理技に掛ける威力補正。 */
-const MUSCLE_BAND_MODIFIER = 1.1
+const MUSCLE_BAND_MODIFIER = 4505 / 4096
 // pokewiki【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
 const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
 /** ピントレンズが急所ランクに加える補正値。 */
