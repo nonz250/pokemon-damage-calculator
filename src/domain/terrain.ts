@@ -9,6 +9,8 @@ export const isTerrainId = (value: string): value is TerrainId =>
 
 export const GRASSY_TERRAIN_ID: TerrainId = "Grassy-Terrain"
 
+export const GRASSY_TERRAIN_ID: TerrainId = "Grassy-Terrain"
+
 type Terrain = {
     name: { ja: string; en: string }
     attackerPower: Partial<Record<TypeId, number>>
