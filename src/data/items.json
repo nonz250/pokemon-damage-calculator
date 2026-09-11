@@ -79,5 +79,8 @@
   },
   "Wise-Glasses": {
     "name": { "ja": "ものしりメガネ", "en": "Wise Glasses" }
+  },
+  "Normal-Gem": {
+    "name": { "ja": "ノーマルジュエル", "en": "Normal Gem" }
   }
 }
