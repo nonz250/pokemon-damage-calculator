@@ -5545,6 +5545,32 @@ describe("calculateDamage: タイプ強化のもちもの", () => {
     })
 })
 
+describe("calculateDamage: ものしりメガネ", () => {
+    it("ものしりメガネクエスパトラのルミナコリジョンは1.1倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ itemId: "Wise-Glasses" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            49, 49, 49, 51, 51, 52, 52, 52, 54, 54, 55, 55, 55, 57, 57, 58,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ものしりメガネは物理技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ itemId: "Wise-Glasses" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
