@@ -21,6 +21,8 @@ export interface CombatContext {
     attackerSpeed?: number
     /** ランク補正とまひを反映済みの防御側の素早さ。 */
     defenderSpeed?: number
+    /** 攻撃側の能力ランクのうち、上昇している段階だけの合計。 */
+    attackerRaisedRankTotal?: number
 }
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */

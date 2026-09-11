@@ -607,7 +607,6 @@ export const calculateDamage = ({
         defender.realStats.h,
         inputDefenderCurrentHp,
     )
-    const combatCtx: CombatContext = {
     const attackerSpeed = resolveSpeed(
         attacker.realStats.s,
         attackerRanks?.s,
@@ -630,6 +629,7 @@ export const calculateDamage = ({
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         attackerSpeed,
         defenderSpeed,
+        attackerRaisedRankTotal: sumRaisedRanks(attackerRanks),
     }
     const hitCount = resolveHitCount(combatCtx, hits)
 
@@ -772,6 +772,11 @@ export const resolveSpeed = (
         : ranked
 }
 
+const RANK_KEYS: readonly (keyof Ranks)[] = ["a", "b", "c", "d", "s"]
+
+export const sumRaisedRanks = (ranks?: Ranks): number =>
+    RANK_KEYS.reduce((total, key) => total + Math.max(ranks?.[key] ?? 0, 0), 0)
+
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
     move: Move,
@@ -802,6 +807,7 @@ export const getStatusPowerModifier = (
 const MINIMUM_POWER = 1
 const INVERSE_SPEED_POWER_FACTOR = 25
 const INVERSE_SPEED_POWER_LIMIT = 150
+const POWER_PER_RAISED_RANK = 20
 
 const SPEED_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] = [
     { minRatio: 4, power: 150 },
@@ -872,6 +878,8 @@ const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
                 ?.power ?? MINIMUM_WEIGHT_RATIO_POWER
         )
     },
+    "raised-rank-total": (power, { attackerRaisedRankTotal }) =>
+        power + POWER_PER_RAISED_RANK * (attackerRaisedRankTotal ?? 0),
 }
 
 /** 指定された基礎威力の式を適用する。 */
