@@ -7,7 +7,16 @@ export type MoveId = keyof typeof movesJson
 export type Power = number
 export const FIXED_DAMAGE_IDS = ["level", "half-remaining-hp"] as const
 export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
-export const MOVE_FLAGS = ["sound", "bullet", "contact"] as const
+export const MOVE_FLAGS = [
+    "sound",
+    "bullet",
+    "contact",
+    "bite",
+    "pulse",
+    "punch",
+    "slicing",
+    "recoil",
+] as const
 export type MoveFlag = (typeof MOVE_FLAGS)[number]
 export const MOVE_RANGES = ["all-foes", "all-adjacent"] as const
 export type MoveRange = (typeof MOVE_RANGES)[number]
@@ -72,6 +81,8 @@ export interface Move {
     /** 条件を満たすと【1】威力補正が掛かる */
     readonly conditionalPowerModifier?: ConditionalPower
     readonly ignoresBurn?: boolean
+    /** 相手に対する追加効果を持つ。反動と自分の能力変化は含めない */
+    readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     readonly hitsMinimized?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
