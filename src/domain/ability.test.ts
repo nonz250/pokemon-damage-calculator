@@ -651,3 +651,88 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getAttackerAttackModifier: ピンチ特性", () => {
+    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) => ({
+        move: getMoves(moveId) as Move,
+        attacker: main,
+        defender: main,
+        ...(attackerCurrentHp !== undefined && { attackerCurrentHp }),
+    })
+
+    it("もうかはHPが最大の1/3以下のほのお技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Blaze", ctxOf("Flamethrower", 67)),
+        ).toBe(1.5)
+    })
+
+    it("もうかはHPが最大の1/3を超えると1.0倍であること", () => {
+        expect(
+            getAttackerAttackModifier("Blaze", ctxOf("Flamethrower", 68)),
+        ).toBe(1.0)
+    })
+
+    it("もうかは現在 HP の省略時は1.0倍であること", () => {
+        expect(getAttackerAttackModifier("Blaze", ctxOf("Flamethrower"))).toBe(
+            1.0,
+        )
+    })
+
+    it("もうかはほのお以外の技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier("Blaze", ctxOf("Lumina-Crash", 67)),
+        ).toBe(1.0)
+    })
+
+    it("しんりょくはHPが最大の1/3以下のくさ技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Overgrow", ctxOf("Energy-Ball", 67)),
+        ).toBe(1.5)
+    })
+
+    it("しんりょくはHPが最大の1/3を超えると1.0倍であること", () => {
+        expect(
+            getAttackerAttackModifier("Overgrow", ctxOf("Energy-Ball", 68)),
+        ).toBe(1.0)
+    })
+
+    it("しんりょくは現在 HP の省略時は1.0倍であること", () => {
+        expect(
+            getAttackerAttackModifier("Overgrow", ctxOf("Energy-Ball")),
+        ).toBe(1.0)
+    })
+
+    it("げきりゅうはHPが最大の1/3以下のみず技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Torrent", ctxOf("Wave-Crash", 67)),
+        ).toBe(1.5)
+    })
+
+    it("げきりゅうはHPが最大の1/3を超えると1.0倍であること", () => {
+        expect(
+            getAttackerAttackModifier("Torrent", ctxOf("Wave-Crash", 68)),
+        ).toBe(1.0)
+    })
+
+    it("げきりゅうは現在 HP の省略時は1.0倍であること", () => {
+        expect(getAttackerAttackModifier("Torrent", ctxOf("Wave-Crash"))).toBe(
+            1.0,
+        )
+    })
+
+    it("むしのしらせはHPが最大の1/3以下のむし技を1.5倍にすること", () => {
+        expect(getAttackerAttackModifier("Swarm", ctxOf("Bug-Buzz", 67))).toBe(
+            1.5,
+        )
+    })
+
+    it("むしのしらせはHPが最大の1/3を超えると1.0倍であること", () => {
+        expect(getAttackerAttackModifier("Swarm", ctxOf("Bug-Buzz", 68))).toBe(
+            1.0,
+        )
+    })
+
+    it("むしのしらせは現在 HP の省略時は1.0倍であること", () => {
+        expect(getAttackerAttackModifier("Swarm", ctxOf("Bug-Buzz"))).toBe(1.0)
+    })
+})
