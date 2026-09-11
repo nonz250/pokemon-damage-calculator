@@ -56,6 +56,7 @@ const DRY_SKIN_FIRE_MODIFIER = 1.25
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
+const MULTISCALE_MODIFIER = 0.5
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
     "Speed-Boost": {},
@@ -149,6 +150,16 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     Infiltrator: {
         attacker: {
             ignoresScreens: () => true,
+        },
+    },
+    Multiscale: {
+        defender: {
+            damageModifier: ({ defender, defenderCurrentHp }) => {
+                const maxHp = defender.realStats.h
+                return (defenderCurrentHp ?? maxHp) === maxHp
+                    ? MULTISCALE_MODIFIER
+                    : 1.0
+            },
         },
     },
 }
