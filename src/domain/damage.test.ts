@@ -4477,6 +4477,119 @@ describe("calculateDamage: サンパワー", () => {
     })
 })
 
+describe("calculateDamage: すいほう", () => {
+    it("すいほうは受けるほのお技の攻撃を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Water-Bubble" }),
+        })
+        const expected = [
+            17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20, 20, 20, 20, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうはこおり技の攻撃を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Freeze-Dry",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Water-Bubble" }),
+        })
+        const expected = [
+            54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: あついしぼう", () => {
+    it("あついしぼうはかえんほうしゃの攻撃を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20, 20, 20, 20, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうを持たないかえんほうしゃは半減されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうはフリーズドライの攻撃も半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Freeze-Dry",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            26, 26, 26, 28, 28, 28, 28, 28, 28, 30, 30, 30, 30, 30, 30, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうはほのお・こおり以外の技の攻撃を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("サンパワーとあついしぼうは補正値の積で1回だけ丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フリーズスキンで変わったこおり技もあついしぼうで半減されること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Refrigerate" }),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            40, 40, 40, 42, 42, 42, 42, 44, 44, 44, 44, 46, 46, 46, 46, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうは物理のこおり技の攻撃も半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            30, 30, 30, 30, 32, 32, 32, 32, 32, 32, 34, 34, 34, 34, 34, 36,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
