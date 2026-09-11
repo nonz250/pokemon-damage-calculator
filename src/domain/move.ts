@@ -7,6 +7,7 @@ export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" | "contact" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
 export type StatusPowerSide = string /* "attacker" | "defender" */
+export type PowerFormulaId = string /* "remaining-hp-ratio" */
 /* "attacker-has-no-item" | "defender-has-item" | "attacker-moves-after-defender" | "attacker-damaged-this-turn" */
 export type PowerConditionId = string
 
@@ -18,6 +19,9 @@ export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
     "defender",
 ]
 export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
+export const POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
+    "remaining-hp-ratio",
+]
 export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [
     "attacker-has-no-item",
     "defender-has-item",
@@ -56,6 +60,7 @@ export interface Move {
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
     powerIncrement?: Power
     statusPower?: StatusPower
+    powerFormula?: PowerFormulaId
     /** 条件を満たすと技威力そのものが変わる */
     conditionalPower?: ConditionalPower
     /** 条件を満たすと【1】威力補正が掛かる */

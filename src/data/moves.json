@@ -220,6 +220,22 @@
     "flags": ["contact"],
     "hitsMinimized": true
   },
+  "Eruption": {
+    "name": { "ja": "ふんか", "en": "Eruption" },
+    "type": "Fire",
+    "category": "special",
+    "power": 150,
+    "range": "all-foes",
+    "powerFormula": "remaining-hp-ratio"
+  },
+  "Water-Spout": {
+    "name": { "ja": "しおふき", "en": "Water Spout" },
+    "type": "Water",
+    "category": "special",
+    "power": 150,
+    "range": "all-foes",
+    "powerFormula": "remaining-hp-ratio"
+  },
   "Acrobatics": {
     "name": { "ja": "アクロバット", "en": "Acrobatics" },
     "type": "Flying",
