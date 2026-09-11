@@ -9,6 +9,7 @@ import {
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getAttackerWeatherOverride,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -1215,6 +1216,16 @@ describe("ignoresBurnByAbility", () => {
 
     it("未登録のabilityIdは無視しないこと", () => {
         expect(ignoresBurnByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
+    })
+})
+
+describe("getAttackerWeatherOverride", () => {
+    it("メガソーラーはにほんばれを返すこと", () => {
+        expect(getAttackerWeatherOverride("Mega-Sol")).toBe("Sunny")
+    })
+
+    it("天候を差し替えないとくせいはundefinedを返すこと", () => {
+        expect(getAttackerWeatherOverride("Speed-Boost")).toBe(undefined)
     })
 })
 
