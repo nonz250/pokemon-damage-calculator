@@ -53,6 +53,7 @@ const SOLID_ROCK_MODIFIER = 0.75
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
+/** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
 
 const abilityHooks: Record<AbilityId, AbilityHooks> = {
