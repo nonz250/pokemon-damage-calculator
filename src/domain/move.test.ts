@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest"
 import expeteds from "@/data/moves.json"
+import { STATUS_CONDITIONS } from "@/domain/damage"
 import {
     getMoveMatchup,
     getMoves,
     type Move,
     type Moves,
     SPREAD_RANGES,
+    STATUS_POWER_SIDES,
 } from "@/domain/move"
 
 describe("getMoves", () => {
@@ -106,6 +108,49 @@ describe("getMoves", () => {
         expect(getMoves("Lumina-Crash")?.hits).toBeUndefined()
         expect(getMoves("Lumina-Crash")?.powerIncrement).toBeUndefined()
     })
+
+    it("からげんきは自分の状態異常で威力が2倍になること", () => {
+        expect(getMoves("Facade")?.statusPower).toStrictEqual({
+            side: "main",
+            conditions: ["burn", "poison", "badly-poisoned", "paralysis"],
+            modifier: 2,
+        })
+    })
+
+    it("たたりめは相手の状態異常で威力が2倍になること", () => {
+        expect(getMoves("Hex")?.statusPower).toStrictEqual({
+            side: "target",
+            conditions: [
+                "burn",
+                "poison",
+                "badly-poisoned",
+                "paralysis",
+                "sleep",
+                "freeze",
+            ],
+            modifier: 2,
+        })
+    })
+
+    it("ベノムショックは相手のどく・もうどくで威力が2倍になること", () => {
+        expect(getMoves("Venoshock")?.statusPower).toStrictEqual({
+            side: "target",
+            conditions: ["poison", "badly-poisoned"],
+            modifier: 2,
+        })
+    })
+
+    it("ルミナコリジョンは状態依存の威力を持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.statusPower).toBeUndefined()
+    })
+
+    it("からげんきはやけどの半減を受けないこと", () => {
+        expect(getMoves("Facade")?.ignoresBurn).toBe(true)
+    })
+
+    it("ドラゴンクローはやけどの半減を受けること", () => {
+        expect(getMoves("Dragon-Claw")?.ignoresBurn).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -159,6 +204,29 @@ describe("moves.json のデータ整合性", () => {
                 ([, move]) =>
                     move.range !== undefined &&
                     !SPREAD_RANGES.includes(move.range),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("状態依存の威力の側は既定の2種類だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.statusPower !== undefined &&
+                    !STATUS_POWER_SIDES.includes(move.statusPower.side),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("状態依存の威力の条件は既知の状態異常だけであること", () => {
+        const knownConditions: readonly string[] = STATUS_CONDITIONS
+        const invalid = Object.entries(moves)
+            .filter(([, move]) =>
+                (move.statusPower?.conditions ?? []).some(
+                    (condition) => !knownConditions.includes(condition),
+                ),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
