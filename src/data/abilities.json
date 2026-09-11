@@ -148,5 +148,11 @@
   },
   "Solar-Power": {
     "name": { "ja": "サンパワー", "en": "Solar Power" }
+  },
+  "Thick-Fat": {
+    "name": { "ja": "あついしぼう", "en": "Thick Fat" }
+  },
+  "Water-Bubble": {
+    "name": { "ja": "すいほう", "en": "Water Bubble" }
   }
 }
