@@ -3689,6 +3689,104 @@ describe("calculateDamage: 交代で出てきた対象", () => {
     })
 })
 
+describe("calculateDamage: はりこみ", () => {
+    const dragonClawBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+    const luminaCrashBase = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+
+    it("交代で出てきた対象へのドラゴンクローは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+            isTargetSwitchedIn: true,
+        })
+        const expected = [
+            78, 79, 80, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("交代で出てきていない対象へのドラゴンクローは素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+            isTargetSwitchedIn: false,
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("交代の指定が無いドラゴンクローも素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("交代で出てきた対象へのルミナコリジョンも2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+            isTargetSwitchedIn: true,
+        })
+        const expected = [
+            88, 90, 90, 91, 93, 94, 94, 96, 97, 97, 99, 100, 100, 102, 103, 105,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("交代で出てきていない対象へのルミナコリジョンは素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+            isTargetSwitchedIn: false,
+        })
+        expect(actual).toStrictEqual(luminaCrashBase)
+    })
+
+    it("交代の指定が無いルミナコリジョンも素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(luminaCrashBase)
+    })
+
+    it("防御側のはりこみは攻撃を2倍にしないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Stakeout" }),
+            isTargetSwitchedIn: true,
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("はりこみの2倍はてだすけで上がった威力ではなく攻撃に掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            main: asMetagross({ abilityId: "Stakeout" }),
+            target: hdHippowdon(),
+            isTargetSwitchedIn: true,
+            isHelpingHand: true,
+        })
+        const expected = [
+            127, 129, 130, 132, 133, 135, 136, 138, 139, 141, 142, 144, 145,
+            147, 148, 150,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: 持ち物で威力が変わる技", () => {
     it("持ち物が無いアーマーガアのアクロバットは威力が2倍になること", () => {
         const actual = calculateDamage({
