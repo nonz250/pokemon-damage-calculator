@@ -5662,6 +5662,77 @@ describe("calculateDamage: プラス・マイナス", () => {
     })
 })
 
+describe("calculateDamage: ふしぎなうろこ", () => {
+    const marvelScaleBoosted = [
+        27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32,
+    ]
+    const marvelScaleBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+
+    it("まひのふしぎなうろこはドラゴンクローの防御を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Marvel-Scale" }),
+            targetStatus: "paralysis",
+        })
+        expect(actual).toStrictEqual(marvelScaleBoosted)
+    })
+
+    it("やけどのふしぎなうろこも防御を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Marvel-Scale" }),
+            targetStatus: "burn",
+        })
+        expect(actual).toStrictEqual(marvelScaleBoosted)
+    })
+
+    it("ねむりのふしぎなうろこも防御を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Marvel-Scale" }),
+            targetStatus: "sleep",
+        })
+        expect(actual).toStrictEqual(marvelScaleBoosted)
+    })
+
+    it("状態異常でないふしぎなうろこは防御を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Marvel-Scale" }),
+        })
+        expect(actual).toStrictEqual(marvelScaleBase)
+    })
+
+    it("ふしぎなうろこは攻撃側の状態異常では防御を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdHippowdon({ abilityId: "Marvel-Scale" }),
+            mainStatus: "paralysis",
+        })
+        expect(actual).toStrictEqual(marvelScaleBase)
+    })
+
+    it("ふしぎなうろこは特殊技の防御を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra(),
+            target: hdHippowdon({ abilityId: "Marvel-Scale" }),
+            targetStatus: "paralysis",
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
