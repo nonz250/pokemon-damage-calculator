@@ -5927,6 +5927,74 @@ describe("calculateDamage: パンクロックの受け側", () => {
     })
 })
 
+describe("calculateDamage: タイプ強化のもちもの", () => {
+    it("りゅうのキババンギラスのドラゴンクローは1.2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ itemId: "Dragon-Fang" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            47, 48, 48, 49, 49, 50, 50, 51, 52, 52, 53, 53, 54, 54, 55, 56,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたいいしはドラゴン技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar({ itemId: "Hard-Stone" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まがったスプーンクエスパトラのルミナコリジョンは1.2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            main: myEspathra({ itemId: "Twisted-Spoon" }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            54, 54, 55, 55, 57, 57, 58, 58, 58, 60, 60, 61, 61, 63, 63, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("するどいくちばしはスカイスキンでひこうになったハイパーボイスに乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: hdCorviknight({
+                abilityId: "Aerilate",
+                itemId: "Sharp-Beak",
+            }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            39, 39, 39, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45, 45, 45, 46,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("シルクのスカーフはスカイスキンでひこうになったハイパーボイスには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: hdCorviknight({
+                abilityId: "Aerilate",
+                itemId: "Silk-Scarf",
+            }),
+            target: hdHippowdon(),
+        })
+        const expected = [
+            33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
