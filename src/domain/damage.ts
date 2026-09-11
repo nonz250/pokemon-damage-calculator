@@ -31,6 +31,7 @@ import {
     type MoveId,
     type Power,
     SPREAD_RANGES,
+    STATUS_POWER_SIDES,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
@@ -55,6 +56,15 @@ export type StatusCondition =
     | "paralysis"
     | "sleep"
     | "freeze"
+
+export const STATUS_CONDITIONS: readonly StatusCondition[] = [
+    "burn",
+    "poison",
+    "badly-poisoned",
+    "paralysis",
+    "sleep",
+    "freeze",
+]
 
 /** 通常のタイプ一致技に掛けるダメージ補正。 */
 const SAME_ATTACK_BONUS = 1.5
@@ -122,6 +132,7 @@ export interface CalculateDamageInput {
     isCritical?: boolean
     criticalStage?: number
     attackerStatus?: StatusCondition
+    defenderStatus?: StatusCondition
     attackerRanks?: Ranks
     defenderRanks?: Ranks
     /** 攻撃側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
@@ -220,6 +231,7 @@ export interface ResolveDamageModifiersInput {
     isFriendGuarded?: boolean | undefined
     isHelpingHand?: boolean | undefined
     attackerStatus?: StatusCondition | undefined
+    defenderStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
 }
@@ -231,6 +243,7 @@ export interface PowerModifiers {
     attackerTerrain: number
     defenderTerrain: number
     helpingHand?: number
+    statusPower?: number
 }
 
 export interface FinalDamageModifiers {
@@ -269,7 +282,8 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerItem *
     power.attackerTerrain *
     power.defenderTerrain *
-    (power.helpingHand ?? 1.0)
+    (power.helpingHand ?? 1.0) *
+    (power.statusPower ?? 1.0)
 
 /**
  * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
@@ -307,6 +321,7 @@ export const resolveDamageModifiers = (
         isFriendGuarded,
         isHelpingHand,
         attackerStatus,
+        defenderStatus,
         isCriticalHit,
         typeEffectiveness,
     }: ResolveDamageModifiersInput,
@@ -322,7 +337,9 @@ export const resolveDamageModifiers = (
     const spread = spreadHit ? SPREAD_MODIFIER : 1.0
     const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     const burn =
-        attackerStatus === "burn" && move.category === "physical"
+        attackerStatus === "burn" &&
+        move.category === "physical" &&
+        move.ignoresBurn !== true
             ? BURN_MODIFIER
             : 1.0
     const stab = getSameTypeAttackBonus(ctx, attacker.abilityId)
@@ -349,6 +366,11 @@ export const resolveDamageModifiers = (
             attackerTerrain: terrainAttackerPower,
             defenderTerrain: terrainDefenderPower,
             helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
+            statusPower: getStatusPowerModifier(
+                move,
+                attackerStatus,
+                defenderStatus,
+            ),
         },
         spread,
         weather: {
@@ -478,6 +500,7 @@ export const calculateDamage = ({
     isCritical,
     criticalStage,
     attackerStatus,
+    defenderStatus,
     attackerRanks,
     defenderRanks,
     attackerCurrentHp: inputAttackerCurrentHp,
@@ -525,7 +548,6 @@ export const calculateDamage = ({
     // 急所補正
     const criticalRate = getCriticalRate(combatCtx, criticalStage)
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
-
     const { attack, defense } = resolveCombatStats(combatCtx, {
         weatherId,
         attackerRanks,
@@ -544,6 +566,7 @@ export const calculateDamage = ({
             isFriendGuarded,
             isHelpingHand,
             attackerStatus,
+            defenderStatus,
             isCriticalHit,
             typeEffectiveness,
         },
@@ -624,6 +647,21 @@ export const isSpreadHit = (
     if (battleFormat !== "doubles") return false
     if (isLoneTarget === true) return false
     return move.range !== undefined && SPREAD_RANGES.includes(move.range)
+}
+
+/** 技の状態依存威力補正を取得する。 */
+export const getStatusPowerModifier = (
+    move: Move,
+    attackerStatus?: StatusCondition,
+    defenderStatus?: StatusCondition,
+): number => {
+    const rule = move.statusPower
+    if (rule === undefined) return 1.0
+    if (!STATUS_POWER_SIDES.includes(rule.side))
+        throw new Error(`Invalid statusPower side: ${rule.side}`)
+    const status = rule.side === "main" ? attackerStatus : defenderStatus
+    if (status === undefined) return 1.0
+    return rule.conditions.includes(status) ? rule.modifier : 1.0
 }
 
 const HALF_REMAINING_HP_DIVISOR = 2
