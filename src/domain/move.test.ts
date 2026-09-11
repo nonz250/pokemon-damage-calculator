@@ -168,6 +168,22 @@ describe("getMoves", () => {
     it("かえんほうしゃは接触技でないこと", () => {
         expect(getMoves("Flamethrower")?.flags).toBeUndefined()
     })
+
+    it("のしかかりは接触技であること", () => {
+        expect(getMoves("Body-Slam")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("のしかかりはちいさくなる状態の相手に2倍になること", () => {
+        expect(getMoves("Body-Slam")?.hitsMinimized).toBe(true)
+    })
+
+    it("フライングプレスもちいさくなる状態の相手に2倍になること", () => {
+        expect(getMoves("Flying-Press")?.hitsMinimized).toBe(true)
+    })
+
+    it("ルミナコリジョンはちいさくなる状態の相手に2倍にならないこと", () => {
+        expect(getMoves("Lumina-Crash")?.hitsMinimized).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
