@@ -609,6 +609,74 @@ describe("calculateDamage: 能力ランク補正", () => {
     })
 })
 
+describe("calculateDamage: ダメージ下限", () => {
+    it("こうげき-6ピカチュウがぼうぎょ+6ドサイドンにたいしてねこだましは下限1になること", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main: csPikachu(),
+            target: adRhyperior(),
+            mainRanks: { a: -6 },
+            targetRanks: { b: 6 },
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("やけどピカチュウがぼうぎょ+4ドサイドンにたいしてねこだましは下限1になること", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main: csPikachu(),
+            target: adRhyperior(),
+            mainStatus: "burn",
+            targetRanks: { b: 4 },
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("こうげき-6おやこあいメガガルーラがぼうぎょ+6ドサイドンにたいしてねこだましは2発とも下限1になること", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
+            mainRanks: { a: -6 },
+            targetRanks: { b: 6 },
+        })
+        const expected = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("ピカチュウがドサイドンにたいして10まんボルトは相性無効なので0のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            main: csPikachu(),
+            target: adRhyperior(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+
+    it("おやこあいメガガルーラがイダイトウにたいしてねこだましは相性無効なので2発とも0のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main: asMegaKangaskhan(),
+            target: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expected.forEach((expected: number, i: number) => {
+            expect(actual[i]).toBe(expected)
+        })
+    })
+})
+
 describe("getSameTypeAttackBonus", () => {
     it("タイプ一致が正しく取得できること", () => {
         const move = getMoves("Lumina-Crash") as Move
