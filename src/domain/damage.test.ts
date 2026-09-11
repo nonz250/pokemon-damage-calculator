@@ -3525,6 +3525,61 @@ describe("calculateDamage: まもり状態", () => {
     })
 })
 
+describe("calculateDamage: 無防備状態", () => {
+    const dragonClawBase = [
+        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+    ]
+
+    it("無防備状態でなければドラゴンクローは素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdXatu(),
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("無防備状態の相手にドラゴンクローは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            main: myTyranitar(),
+            target: hdXatu(),
+            isTargetDefenseless: true,
+        })
+        const expected = [
+            120, 122, 123, 124, 126, 127, 129, 130, 132, 133, 134, 136, 137,
+            139, 140, 142,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("無防備状態の連続技は1回ごとに2倍が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            main: asMetagross(),
+            target: hdCorviknight(),
+            isTargetDefenseless: true,
+        })
+        const expected = [
+            60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("無防備状態でもちきゅうなげは50固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra(),
+            target: adRhyperior(),
+            isTargetDefenseless: true,
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
