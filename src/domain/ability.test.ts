@@ -1212,3 +1212,15 @@ describe("getDefenderAttackModifier", () => {
         expect(getDefenderAttackModifier("Water-Bubble", iceCtx)).toBe(1.0)
     })
 })
+
+describe("getAttackerPowerModifier: すいほう", () => {
+    it("すいほうはみず技の威力を2倍にすること", () => {
+        expect(
+            getMovePowerModifier("Water-Bubble", moveCtx("Wave-Crash")),
+        ).toBe(8192 / 4096)
+    })
+
+    it("すいほうはみず以外の技の威力を上げないこと", () => {
+        expect(getMovePowerModifier("Water-Bubble", ctx)).toBe(1.0)
+    })
+})
