@@ -22,5 +22,59 @@
   },
   "Leftovers": {
     "name": { "ja": "たべのこし", "en": "Leftovers" }
+  },
+  "Silver-Powder": {
+    "name": { "ja": "ぎんのこな", "en": "Silver Powder" }
+  },
+  "Metal-Coat": {
+    "name": { "ja": "メタルコート", "en": "Metal Coat" }
+  },
+  "Soft-Sand": {
+    "name": { "ja": "やわらかいすな", "en": "Soft Sand" }
+  },
+  "Hard-Stone": {
+    "name": { "ja": "かたいいし", "en": "Hard Stone" }
+  },
+  "Miracle-Seed": {
+    "name": { "ja": "きせきのタネ", "en": "Miracle Seed" }
+  },
+  "Black-Glasses": {
+    "name": { "ja": "くろいメガネ", "en": "Black Glasses" }
+  },
+  "Black-Belt": {
+    "name": { "ja": "くろおび", "en": "Black Belt" }
+  },
+  "Magnet": {
+    "name": { "ja": "じしゃく", "en": "Magnet" }
+  },
+  "Mystic-Water": {
+    "name": { "ja": "しんぴのしずく", "en": "Mystic Water" }
+  },
+  "Sharp-Beak": {
+    "name": { "ja": "するどいくちばし", "en": "Sharp Beak" }
+  },
+  "Poison-Barb": {
+    "name": { "ja": "どくバリ", "en": "Poison Barb" }
+  },
+  "Never-Melt-Ice": {
+    "name": { "ja": "とけないこおり", "en": "Never-Melt Ice" }
+  },
+  "Spell-Tag": {
+    "name": { "ja": "のろいのおふだ", "en": "Spell Tag" }
+  },
+  "Twisted-Spoon": {
+    "name": { "ja": "まがったスプーン", "en": "Twisted Spoon" }
+  },
+  "Charcoal": {
+    "name": { "ja": "もくたん", "en": "Charcoal" }
+  },
+  "Dragon-Fang": {
+    "name": { "ja": "りゅうのキバ", "en": "Dragon Fang" }
+  },
+  "Silk-Scarf": {
+    "name": { "ja": "シルクのスカーフ", "en": "Silk Scarf" }
+  },
+  "Fairy-Feather": {
+    "name": { "ja": "ようせいのハネ", "en": "Fairy Feather" }
   }
 }
