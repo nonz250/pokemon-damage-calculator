@@ -253,6 +253,9 @@ const HALF_REMAINING_HP_MINIMUM = 1
 
 type FixedDamageRule = (remainingHp: number) => number
 
+/**
+ * 固定ダメージの種別ごとにダメージ計算規則を対応付ける。
+ */
 const fixedDamageRules: Record<FixedDamageId, FixedDamageRule> = {
     level: () => POKEMON_CHAMPIONS_LEVEL,
     "half-remaining-hp": (remainingHp) =>
@@ -262,6 +265,10 @@ const fixedDamageRules: Record<FixedDamageId, FixedDamageRule> = {
         ),
 }
 
+/**
+ * 固定ダメージの種別と対象の残り HP からダメージを計算する。
+ * @throws 未定義の固定ダメージ種別が指定された場合
+ */
 export const calculateFixedDamage = (
     fixedDamageId: FixedDamageId,
     remainingHp: number,
