@@ -87,7 +87,6 @@ interface CalculateDamageInput {
     target: PokemonReal
     weatherId?: WeatherId
     isCritical?: boolean
-    /** きあいだめ等の状態変化ぶんの急所ランク。0 以上の整数 */
     criticalStage?: number
     mainStatus?: StatusCondition
     mainRanks?: Ranks
