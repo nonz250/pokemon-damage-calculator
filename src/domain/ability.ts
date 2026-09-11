@@ -103,6 +103,8 @@ const ATTACK_MODIFIER_1_5X = 6144 / 4096
 const ATTACK_MODIFIER_2X = 8192 / 4096
 const ATTACK_MODIFIER_HALF = 2048 / 4096
 const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
+// ダメージ計算式の【5】防御補正の表の値。同値が【3】攻撃補正にもあるが、掛かるステップが違うので分けて持つ
+const DEFENSE_MODIFIER_1_5X = 6144 / 4096
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
@@ -338,6 +340,14 @@ const abilityHooks = {
     },
     Plus: { attacker: { attackModifier: alliedSpecialAttack } },
     Minus: { attacker: { attackModifier: alliedSpecialAttack } },
+    "Marvel-Scale": {
+        defender: {
+            defenseModifier: ({ move, defender }) =>
+                move.category === "physical" && defender.status !== undefined
+                    ? DEFENSE_MODIFIER_1_5X
+                    : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
