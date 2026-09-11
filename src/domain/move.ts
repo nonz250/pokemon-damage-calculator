@@ -4,7 +4,7 @@ import { getTypeMatchup, type TypeId } from "@/domain/type"
 export type MoveId = string
 export type Power = number
 export type FixedDamageId = string /* "level" | "half-remaining-hp" */
-export type MoveFlag = string /* "sound" | "bullet" */
+export type MoveFlag = string /* "sound" | "bullet" | "contact" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
 export type StatusPowerSide = string /* "attacker" | "defender" */
 
@@ -15,6 +15,7 @@ export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
     "attacker",
     "defender",
 ]
+export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
 
 export interface StatusPower {
     side: StatusPowerSide
