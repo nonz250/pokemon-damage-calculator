@@ -252,6 +252,7 @@ export const forcesMaxHitsByAbility = (
     return abilityHooks[abilityId]?.attacker?.forcesMaxHits?.(ctx) ?? false
 }
 
+/** 攻撃側特性が壁のダメージ軽減を無視するか判定する。 */
 export const ignoresScreensByAbility = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
