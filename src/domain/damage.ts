@@ -757,7 +757,7 @@ export const getStatusPowerModifier = (
 
 const MINIMUM_POWER = 1
 
-type PowerFormulaRule = (power: Power, ctx: AbilityContext) => Power
+type PowerFormulaRule = (power: Power, ctx: CombatContext) => Power
 
 const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
     "remaining-hp-ratio": (power, { attacker, attackerCurrentHp }) => {
@@ -772,7 +772,7 @@ const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
 const applyPowerFormula = (
     formulaId: PowerFormulaId,
     power: Power,
-    ctx: AbilityContext,
+    ctx: CombatContext,
 ): Power => {
     const rule = lookupRule(powerFormulaRules, formulaId)
     if (rule === undefined)
@@ -780,7 +780,7 @@ const applyPowerFormula = (
     return rule(power, ctx)
 }
 
-type PowerConditionRule = (ctx: AbilityContext) => boolean
+type PowerConditionRule = (ctx: CombatContext) => boolean
 
 const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
     "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
@@ -793,7 +793,7 @@ const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
 
 const isPowerConditionMet = (
     conditionId: PowerConditionId,
-    ctx: AbilityContext,
+    ctx: CombatContext,
 ): boolean => {
     const rule = lookupRule(powerConditionRules, conditionId)
     if (rule === undefined)
@@ -801,7 +801,7 @@ const isPowerConditionMet = (
     return rule(ctx)
 }
 
-export const resolvePower = (move: Move, ctx: AbilityContext): Power => {
+export const resolvePower = (move: Move, ctx: CombatContext): Power => {
     const base =
         move.powerFormula === undefined
             ? move.power
@@ -816,7 +816,7 @@ export const resolvePower = (move: Move, ctx: AbilityContext): Power => {
 /** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
 export const getConditionalPowerModifier = (
     move: Move,
-    ctx: AbilityContext,
+    ctx: CombatContext,
 ): number => {
     const rule = move.conditionalPowerModifier
     if (rule === undefined) return 1.0

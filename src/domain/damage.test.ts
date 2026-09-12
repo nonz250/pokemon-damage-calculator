@@ -3876,8 +3876,8 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("満タンのクエスパトラのふんかは威力150であること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            main: myEspathra(),
-            target: hdHippowdon(),
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
         })
         const expected = [
             56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
@@ -3888,9 +3888,9 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("残り HP が半分のふんかは威力が75になること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            mainCurrentHp: 101,
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerCurrentHp: 101,
         })
         const expected = [
             28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 34,
@@ -3901,9 +3901,9 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("残り HP が67のふんかは威力が49になること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            mainCurrentHp: 67,
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerCurrentHp: 67,
         })
         const expected = [
             19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
@@ -3914,9 +3914,9 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("残り HP が1のふんかは威力が下限の1になること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            mainCurrentHp: 1,
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerCurrentHp: 1,
         })
         const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]
         expect(actual).toStrictEqual(expected)
@@ -3925,9 +3925,9 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("ふんかは相手の残り HP では威力が変わらないこと", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            targetCurrentHp: 1,
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderCurrentHp: 1,
         })
         const expected = [
             56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
@@ -3938,8 +3938,8 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("ダブルのふんかは複数対象補正も乗ること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            main: myEspathra(),
-            target: hdHippowdon(),
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
             battleFormat: "doubles",
         })
         const expected = [
@@ -3951,9 +3951,9 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("しおふきも残り HP で威力が変わること", () => {
         const actual = calculateDamage({
             moveId: "Water-Spout",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            mainCurrentHp: 101,
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerCurrentHp: 101,
         })
         const expected = [
             56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64, 64, 64, 66, 66, 68,
