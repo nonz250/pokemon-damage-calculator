@@ -119,6 +119,76 @@ export interface CalculateDamageInput {
     hits?: number
 }
 
+export interface SingleHitDamageInput {
+    power: Power
+    attack: number
+    defense: number
+    powerModifier: number
+    spreadModifier: number
+    parentalBondModifier: number
+    weatherWeaken: number
+    weatherStrengthen: number
+    criticalModifier: number
+    sameTypeAttackBonus: number
+    typeEffectiveness: number
+    burnModifier: number
+    damageModifier: number
+}
+
+/** 解決済みの能力値と補正値から、1 発分のダメージロールを計算する。 */
+export const calculateSingleHitRolls = ({
+    power,
+    attack,
+    defense,
+    powerModifier,
+    spreadModifier,
+    parentalBondModifier,
+    weatherWeaken,
+    weatherStrengthen,
+    criticalModifier,
+    sameTypeAttackBonus,
+    typeEffectiveness,
+    burnModifier,
+    damageModifier,
+}: SingleHitDamageInput): number[] => {
+    const levelFactor = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2) // 【1】
+    const finalPower = Math.max(
+        roundHalfDown(power * powerModifier),
+        LOWER_LIMIT,
+    )
+    const scaledByPowerAttackDefense = Math.floor(
+        (levelFactor * finalPower * attack) / defense,
+    ) // 【2】
+    const baseDamage = Math.floor(scaledByPowerAttackDefense / 50 + 2) // 【3】
+    const afterSpread = roundHalfDown(baseDamage * spreadModifier) // 【4】
+    const afterParentalBond = roundHalfDown(afterSpread * parentalBondModifier) // 【5】
+    const afterWeatherWeaken = roundHalfDown(afterParentalBond * weatherWeaken) // 【6】
+    const afterWeatherStrengthen = roundHalfDown(
+        afterWeatherWeaken * weatherStrengthen,
+    ) // 【7】
+    // 【8】きょけんとつげきはポケモンチャンピオンズで未解禁
+    const afterCritical = roundHalfDown(
+        afterWeatherStrengthen * criticalModifier,
+    ) // 【9】
+
+    return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
+        const random = (i + 85) / 100
+        const afterRandom = Math.floor(afterCritical * random) // 【10】
+        const afterSameTypeAttackBonus = roundHalfDown(
+            afterRandom * sameTypeAttackBonus,
+        ) // 【11】
+        const afterTypeEffectiveness = Math.floor(
+            afterSameTypeAttackBonus * typeEffectiveness,
+        ) // 【12】
+        const afterBurn = roundHalfDown(afterTypeEffectiveness * burnModifier) // 【13】
+        const finalDamage = roundHalfDown(afterBurn * damageModifier) // 【14】
+        // 【15】Z技・ダイマックス技にまもるはポケモンチャンピオンズで未実装
+        if (typeEffectiveness === NO_EFFECT) return finalDamage
+        // 【16】おやこあいは合算前に発ごとの下限を適用する
+        return Math.max(finalDamage, LOWER_LIMIT)
+    })
+}
+
 /**
  * 【8】最終ダメージ =
  *     1.   攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
@@ -282,37 +352,26 @@ export const calculateDamage = ({
         LOWER_LIMIT,
     )
 
-    const step1 = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-
-    /** 1 発分の威力とおやこあい補正からダメージロールを計算する。 */
-    const computeHit = (power: Power, parentalBondModifier: number) => {
-        const finalPower = Math.max(
-            roundHalfDown(power * powerModifier),
-            LOWER_LIMIT,
-        )
-        const step2 = Math.floor((step1 * finalPower * a) / d)
-        const step3 = Math.floor(step2 / 50 + 2)
-        const step4 = roundHalfDown(step3 * spreadModifier)
-        const step5 = roundHalfDown(step4 * parentalBondModifier)
-        const step6 = roundHalfDown(step5 * weatherWeaken)
-        const step7 = roundHalfDown(step6 * weatherStrengthen)
-        // きょけんとつげきはポケモンチャンピオンズで未解禁
-        const step9 = roundHalfDown(step7 * criticalModifier)
-        return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
-            const random = (i + 85) / 100
-            const step10 = Math.floor(step9 * random)
-            const step11 = roundHalfDown(step10 * sameTypeAttackBonus)
-            const step12 = Math.floor(step11 * typeEffectiveness)
-            const step13 = roundHalfDown(step12 * burnModifier)
-            const step14 = roundHalfDown(step13 * damageModifier)
-            if (typeEffectiveness === 0) return step14
-            // おやこあいは2発が独立したダメージ判定なので、合算前に発ごとへ適用する
-            return Math.max(step14, LOWER_LIMIT)
-        })
+    const singleHitInput = {
+        attack: a,
+        defense: d,
+        powerModifier,
+        spreadModifier,
+        weatherWeaken,
+        weatherStrengthen,
+        criticalModifier,
+        sameTypeAttackBonus,
+        typeEffectiveness,
+        burnModifier,
+        damageModifier,
     }
 
     const total = Array.from({ length: hitCount }, (_, i) =>
-        computeHit(move.power + (move.powerIncrement ?? 0) * i, 1.0),
+        calculateSingleHitRolls({
+            ...singleHitInput,
+            power: move.power + (move.powerIncrement ?? 0) * i,
+            parentalBondModifier: 1.0,
+        }),
     ).reduce(sumRolls, uniformRolls(0))
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
@@ -320,10 +379,13 @@ export const calculateDamage = ({
     if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
         return total
 
-    const secondHit = computeHit(
-        move.power,
-        getParentalBondSecondHitModifier(attacker.abilityId),
-    )
+    const secondHit = calculateSingleHitRolls({
+        ...singleHitInput,
+        power: move.power,
+        parentalBondModifier: getParentalBondSecondHitModifier(
+            attacker.abilityId,
+        ),
+    })
     return sumRolls(total, secondHit)
 }
 
