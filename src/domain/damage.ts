@@ -152,6 +152,8 @@ export interface CalculateDamageInput {
     attackerCurrentHp?: number
     /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
     defenderCurrentHp?: number
+    /** 防御側がこのターン交代で場に出てきた状態。 */
+    isDefenderSwitchedIn?: boolean
     defenderState?: DefenderTransientState
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
@@ -568,6 +570,7 @@ export const calculateDamage = ({
     defenderRanks,
     attackerCurrentHp: inputAttackerCurrentHp,
     defenderCurrentHp: inputDefenderCurrentHp,
+    isDefenderSwitchedIn,
     defenderState,
     hits,
 }: CalculateDamageInput) => {
@@ -588,6 +591,7 @@ export const calculateDamage = ({
         defender,
         attackerCurrentHp,
         defenderCurrentHp,
+        defenderSwitchedIn: isDefenderSwitchedIn === true,
     }
     const hitCount = resolveHitCount(combatCtx, hits)
 
