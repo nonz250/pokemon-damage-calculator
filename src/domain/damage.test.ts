@@ -148,6 +148,8 @@ describe("calculateSingleHitRolls", () => {
                 attackerItem: 1,
                 defenderItem: 1,
                 sniperCritical: 1,
+                screen: 1,
+                friendGuard: 1,
             },
         },
     }
@@ -183,6 +185,30 @@ describe("calculateSingleHitRolls", () => {
             }),
         ).toStrictEqual([
             11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+        ])
+    })
+
+    it("最終ダメージ補正を4096基準で補正ごとに丸めること", () => {
+        expect(
+            calculateSingleHitRolls({
+                ...baseInput,
+                power: 100,
+                attack: 300,
+                defense: 100,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    stab: 1,
+                    typeEffectiveness: 1,
+                    finalDamage: {
+                        ...baseInput.modifiers.finalDamage,
+                        attackerItem: 5324 / 4096,
+                        screen: 2048 / 4096,
+                        friendGuard: 3072 / 4096,
+                    },
+                },
+            }),
+        ).toStrictEqual([
+            55, 56, 57, 57, 58, 59, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65,
         ])
     })
 })
@@ -316,9 +342,11 @@ describe("resolveDamageModifiers", () => {
         ).toStrictEqual({
             attackerAbility: 1,
             defenderAbility: 0.75,
-            attackerItem: 1.3,
+            attackerItem: 5324 / 4096,
             defenderItem: 1,
             sniperCritical: 1.5,
+            screen: 1,
+            friendGuard: 1,
         })
     })
 })
@@ -2355,6 +2383,313 @@ describe("calculateDamage: フィールド", () => {
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 壁", () => {
+    it("ひかりのかべでルミナコリジョンが半減されること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 20, 20,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルのひかりのかべではルミナコリジョンの軽減が2732/4096になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            battleFormat: "doubles",
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            23, 23, 23, 24, 24, 24, 25, 25, 25, 25, 26, 26, 26, 26, 27, 27,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("オーロラベールはひかりのかべと同じくルミナコリジョンを軽減すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: myEspathra(),
+                screens: { isAuroraVeil: true },
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: myEspathra(),
+                screens: { isLightScreen: true },
+            }),
+        )
+    })
+
+    it("リフレクターでドラゴンクローが半減されること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            screens: { isReflect: true },
+        })
+        const expected = [
+            20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルのリフレクターではドラゴンクローの軽減が2732/4096になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            battleFormat: "doubles",
+            screens: { isReflect: true },
+        })
+        const expected = [
+            27, 27, 27, 28, 28, 29, 29, 29, 29, 30, 30, 31, 31, 31, 31, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("リフレクターは特殊技のルミナコリジョンを軽減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            screens: { isReflect: true },
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ひかりのかべは物理技のドラゴンクローを軽減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("リフレクターとオーロラベールが同時でもドラゴンクローの軽減は重複しないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar(),
+                defender: adRhyperior(),
+                screens: { isReflect: true, isAuroraVeil: true },
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar(),
+                defender: adRhyperior(),
+                screens: { isReflect: true },
+            }),
+        )
+    })
+
+    it("急所はひかりのかべを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            isCritical: true,
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("急所はオーロラベールを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            isCritical: true,
+            screens: { isAuroraVeil: true },
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すりぬけはひかりのかべを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Infiltrator" }),
+            defender: myEspathra(),
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すりぬけはリフレクターを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Infiltrator" }),
+            defender: adRhyperior(),
+            screens: { isReflect: true },
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルのリフレクターではじしんに複数対象補正と壁の両方が掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            battleFormat: "doubles",
+            screens: { isReflect: true },
+        })
+        const expected = [
+            49, 49, 51, 51, 52, 52, 53, 53, 53, 55, 55, 56, 56, 57, 57, 59,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルで対象が1体でも壁の軽減はダブルの倍率のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            battleFormat: "doubles",
+            isLoneTarget: true,
+            screens: { isReflect: true },
+        })
+        const expected = [
+            67, 67, 68, 68, 69, 71, 71, 72, 72, 73, 75, 75, 76, 76, 77, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("リフレクターでもちきゅうなげは50固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            screens: { isReflect: true },
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ひかりのかべでもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            screens: { isLightScreen: true },
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+})
+
+describe("calculateDamage: フレンドガード", () => {
+    it("フレンドガードでルミナコリジョンが3/4になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            isFriendGuarded: true,
+        })
+        const expected = [
+            25, 26, 26, 27, 27, 27, 28, 28, 28, 28, 29, 29, 29, 29, 30, 31,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("急所でもフレンドガードは無視されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            isCritical: true,
+            isFriendGuarded: true,
+        })
+        const expected = [
+            38, 39, 40, 40, 40, 40, 41, 42, 43, 43, 43, 43, 44, 45, 45, 46,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すりぬけでもフレンドガードは無視されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Infiltrator" }),
+            defender: myEspathra(),
+            isFriendGuarded: true,
+        })
+        const expected = [
+            25, 26, 26, 27, 27, 27, 28, 28, 28, 28, 29, 29, 29, 29, 30, 31,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ひかりのかべとフレンドガードは補正ごとに丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myEspathra(),
+            isFriendGuarded: true,
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フレンドガードでもちきゅうなげは50固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            isFriendGuarded: true,
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フレンドガードでもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            isFriendGuarded: true,
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
     })
 })
 

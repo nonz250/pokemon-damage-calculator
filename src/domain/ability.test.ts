@@ -12,6 +12,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getSniperCriticalDamageModifier,
+    ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
 } from "@/domain/ability"
@@ -602,5 +603,27 @@ describe("isUngroundedByAbility", () => {
 
     it("未登録のabilityIdは false を返すこと", () => {
         expect(isUngroundedByAbility("Unknown")).toBe(false)
+    })
+})
+
+describe("ignoresScreensByAbility", () => {
+    it("すりぬけは壁を無視すること", () => {
+        expect(ignoresScreensByAbility("Infiltrator", ctx)).toBe(true)
+    })
+
+    it("abilityIdがundefinedのときは無視しないこと", () => {
+        expect(ignoresScreensByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("フックを持たないとくせいは無視しないこと", () => {
+        expect(ignoresScreensByAbility("Speed-Boost", ctx)).toBe(false)
+    })
+
+    it("別のフックを持つとくせいは無視しないこと", () => {
+        expect(ignoresScreensByAbility("Skill-Link", ctx)).toBe(false)
+    })
+
+    it("存在しないとくせいは無視しないこと", () => {
+        expect(ignoresScreensByAbility("Unknown", ctx)).toBe(false)
     })
 })
