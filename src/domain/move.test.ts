@@ -111,7 +111,7 @@ describe("getMoves", () => {
 
     it("からげんきは自分の状態異常で威力が2倍になること", () => {
         expect(getMoves("Facade")?.statusPower).toStrictEqual({
-            side: "main",
+            side: "attacker",
             conditions: ["burn", "poison", "badly-poisoned", "paralysis"],
             modifier: 2,
         })
@@ -119,7 +119,7 @@ describe("getMoves", () => {
 
     it("たたりめは相手の状態異常で威力が2倍になること", () => {
         expect(getMoves("Hex")?.statusPower).toStrictEqual({
-            side: "target",
+            side: "defender",
             conditions: [
                 "burn",
                 "poison",
@@ -134,7 +134,7 @@ describe("getMoves", () => {
 
     it("ベノムショックは相手のどく・もうどくで威力が2倍になること", () => {
         expect(getMoves("Venoshock")?.statusPower).toStrictEqual({
-            side: "target",
+            side: "defender",
             conditions: ["poison", "badly-poisoned"],
             modifier: 2,
         })

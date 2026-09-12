@@ -3442,13 +3442,13 @@ describe("getStatusPowerModifier", () => {
         const move: Move = {
             ...hex,
             statusPower: {
-                side: "attacker",
+                side: "unknown",
                 conditions: ["poison"],
                 modifier: 2,
             },
         }
         expect(() => getStatusPowerModifier(move, undefined, "poison")).toThrow(
-            "Invalid statusPower side: attacker",
+            "Invalid statusPower side: unknown",
         )
     })
 })
