@@ -110,71 +110,99 @@ describe("getItem", () => {
 describe("getAttackerItemDamageModifier", () => {
     it("たつじんのおびは効果は抜群のとき1.2倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: waterMove,
-                attacker: main,
-                defender: targetHippowdon,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: waterMove,
+                    attacker: main,
+                    defender: targetHippowdon,
+                },
+                2,
+            ),
         ).toBe(1.2)
     })
 
     it("たつじんのおびは効果が抜群でないとき1.0倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move,
+                    attacker: main,
+                    defender: targetEspathra,
+                },
+                0.5,
+            ),
         ).toBe(1.0)
     })
 
     it("いのちのたまは常に1.3倍", () => {
         expect(
-            getAttackerItemDamageModifier("Life-Orb", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemDamageModifier(
+                "Life-Orb",
+                {
+                    move,
+                    attacker: main,
+                    defender: targetEspathra,
+                },
+                0.5,
+            ),
         ).toBe(1.3)
     })
 
     it("itemIdがundefinedのときは1.0倍", () => {
         expect(
-            getAttackerItemDamageModifier(undefined, {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemDamageModifier(
+                undefined,
+                {
+                    move,
+                    attacker: main,
+                    defender: targetEspathra,
+                },
+                0.5,
+            ),
         ).toBe(1.0)
     })
 
     it("たつじんのおびは技固有の相性で抜群になった場合も1.2倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: freezeDry,
-                attacker: main,
-                defender: targetBasculegion,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: freezeDry,
+                    attacker: main,
+                    defender: targetBasculegion,
+                },
+                2,
+            ),
         ).toBe(1.2)
     })
 
     it("たつじんのおびはフライングプレスの複合相性でも1.2倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: flyingPress,
-                attacker: main,
-                defender: targetTyranitar,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: flyingPress,
+                    attacker: main,
+                    defender: targetTyranitar,
+                },
+                2,
+            ),
         ).toBe(1.2)
     })
 
     it("たつじんのおびはとくせいで無効化された相手には1.0倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: groundMove,
-                attacker: main,
-                defender: targetLevitateRhyperior,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: groundMove,
+                    attacker: main,
+                    defender: targetLevitateRhyperior,
+                },
+                0,
+            ),
         ).toBe(1.0)
     })
 })
