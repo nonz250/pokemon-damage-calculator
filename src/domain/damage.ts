@@ -121,7 +121,7 @@ export interface Ranks {
     s?: number
 }
 
-/** 防御側に作用している状態。 */
+/** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
 export interface DefenderState {
     minimized?: boolean
     protected?: boolean
@@ -254,9 +254,9 @@ export interface ResolveDamageModifiersInput {
 /** ダメージ計算を続けられるよう解決済みの防御側効果。 */
 export interface DamageApplicableDefenderEffects {
     kind: "damage"
-    defenselessModifier: number
-    minimizeModifier: number
-    protectModifier: number
+    isDefenseless: boolean
+    hitsMinimized: boolean
+    protection: "none" | "pierced"
 }
 
 /** 防御側状態を、攻撃ごとの結果とダメージ補正へ解決する。 */
@@ -276,13 +276,10 @@ export const resolveDefenderEffects = (
 
     return {
         kind: "damage",
-        defenselessModifier:
-            defenderState?.defenseless === true ? DEFENSELESS_MODIFIER : 1.0,
-        minimizeModifier:
-            defenderState?.minimized === true && move.hitsMinimized === true
-                ? MINIMIZE_DAMAGE_MODIFIER
-                : 1.0,
-        protectModifier: protectedByMove ? PROTECT_PIERCE_MODIFIER : 1.0,
+        isDefenseless: defenderState?.defenseless === true,
+        hitsMinimized:
+            defenderState?.minimized === true && move.hitsMinimized === true,
+        protection: protectedByMove ? "pierced" : "none",
     }
 }
 
@@ -432,12 +429,15 @@ export const resolveDamageModifiers = (
             weaken: weatherWeaken,
             strengthen: weatherStrengthen,
         },
-        defenseless: defenderEffects.defenselessModifier,
+        defenseless: defenderEffects.isDefenseless ? DEFENSELESS_MODIFIER : 1.0,
         critical,
         stab,
         typeEffectiveness,
         burn,
-        protectPierce: defenderEffects.protectModifier,
+        protectPierce:
+            defenderEffects.protection === "pierced"
+                ? PROTECT_PIERCE_MODIFIER
+                : 1.0,
         finalDamage: {
             attackerAbility: getAttackerDamageModifier(
                 attacker.abilityId,
@@ -465,7 +465,9 @@ export const resolveDamageModifiers = (
             ),
             screen,
             friendGuard,
-            minimize: defenderEffects.minimizeModifier,
+            minimize: defenderEffects.hitsMinimized
+                ? MINIMIZE_DAMAGE_MODIFIER
+                : 1.0,
         },
     }
 
