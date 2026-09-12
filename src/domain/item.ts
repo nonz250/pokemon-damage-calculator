@@ -38,9 +38,9 @@ interface ItemHooks {
 }
 
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
-const EXPERT_BELT_MODIFIER = 1.2
+const EXPERT_BELT_MODIFIER = 4915 / 4096
 /** いのちのたまが技に掛けるダメージ補正。 */
-const LIFE_ORB_MODIFIER = 1.3
+const LIFE_ORB_MODIFIER = 5324 / 4096
 /** でんきだまがピカチュウの攻撃・特攻に掛ける補正。 */
 const LIGHT_BALL_MODIFIER = 2.0
 /** ちからのハチマキが物理技に掛ける威力補正。 */

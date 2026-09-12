@@ -119,7 +119,7 @@ describe("getAttackerItemDamageModifier", () => {
                 },
                 2,
             ),
-        ).toBe(1.2)
+        ).toBe(4915 / 4096)
     })
 
     it("たつじんのおびは効果が抜群でないとき1.0倍", () => {
@@ -147,7 +147,7 @@ describe("getAttackerItemDamageModifier", () => {
                 },
                 0.5,
             ),
-        ).toBe(1.3)
+        ).toBe(5324 / 4096)
     })
 
     it("itemIdがundefinedのときは1.0倍", () => {
@@ -175,7 +175,7 @@ describe("getAttackerItemDamageModifier", () => {
                 },
                 2,
             ),
-        ).toBe(1.2)
+        ).toBe(4915 / 4096)
     })
 
     it("たつじんのおびはフライングプレスの複合相性でも1.2倍", () => {
@@ -189,7 +189,7 @@ describe("getAttackerItemDamageModifier", () => {
                 },
                 2,
             ),
-        ).toBe(1.2)
+        ).toBe(4915 / 4096)
     })
 
     it("たつじんのおびはとくせいで無効化された相手には1.0倍", () => {

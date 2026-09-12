@@ -65,6 +65,8 @@ const BURN_MODIFIER = 0.5
 /** 【8】の下限。現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する。 */
 const LOWER_LIMIT = 1
 const SPREAD_MODIFIER = 0.75
+/** 補正値を表す固定小数点数の基準値。 */
+const MODIFIER_SCALE = 4096
 // 0.75 と同値だが、【7】の表の分子をそのまま書いて壁の 2048/4096 と出所を揃える
 const FRIEND_GUARD_MODIFIER = 3072 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
@@ -259,17 +261,28 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerTerrain *
     power.defenderTerrain
 
-/** 最終ダメージ補正を既存の順序どおりに掛け合わせる。 */
+/**
+ * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
+ * 最終ダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
+ */
 const combineFinalDamageModifiers = (
     finalDamage: FinalDamageModifiers,
-): number =>
-    finalDamage.attackerAbility *
-    finalDamage.defenderAbility *
-    finalDamage.attackerItem *
-    finalDamage.defenderItem *
-    finalDamage.sniperCritical *
-    finalDamage.screen *
-    finalDamage.friendGuard
+): number => {
+    const orderedModifiers = [
+        finalDamage.screen,
+        finalDamage.attackerAbility,
+        finalDamage.sniperCritical,
+        finalDamage.friendGuard,
+        finalDamage.defenderAbility,
+        finalDamage.attackerItem,
+        finalDamage.defenderItem,
+    ]
+    const combined = orderedModifiers.reduce((modifier, value) => {
+        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
+        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
+    }, MODIFIER_SCALE)
+    return combined / MODIFIER_SCALE
+}
 
 /** 技・場・ポケモンの状態から、ダメージ式へ渡す補正値を解決する。 */
 export const resolveDamageModifiers = (
