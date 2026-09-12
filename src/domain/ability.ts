@@ -56,10 +56,14 @@ const DRY_SKIN_FIRE_MODIFIER = 1.25
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
+/** マルチスケイルが HP 満タン時に掛ける被ダメージ補正値。 */
 const MULTISCALE_MODIFIER = 0.5
+/** ピンチ特性（もうか・しんりょく等）が掛ける攻撃・特攻補正値。 */
 const PINCH_MODIFIER = 1.5
+/** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
+/** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
     attacker: {
         // 情報源の表記は「威力 1.5 倍」だが、計算式では【3】攻撃補正に乗る
@@ -301,6 +305,7 @@ export const isImmuneByAbility = (
     return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
 }
 
+/** 特性によって地面にいない状態になるか判定する。 */
 export const isUngroundedByAbility = (
     abilityId: AbilityId | undefined,
 ): boolean => {
@@ -326,6 +331,7 @@ export const applyAttackerTypeMatchupByAbility = (
     return abilityHooks[abilityId]?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
 }
 
+/** おやこあいの 2 発目に掛けるダメージ補正値。 */
 const PARENTAL_BOND_SECOND_HIT_MODIFIER = 0.25
 
 /** 特性がおやこあいか判定する。 */
