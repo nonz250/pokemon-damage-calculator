@@ -375,7 +375,7 @@ describe("resolveDefenderEffects", () => {
         defender: adRhyperior(),
     }
 
-    it("状態がなければダメージに影響しないこと", () => {
+    it("防御側状態がなければ、まもるを含む各補正を適用しないこと", () => {
         expect(resolveDefenderEffects(contactCtx, undefined)).toStrictEqual({
             kind: "damage",
             defenselessModifier: 1.0,
