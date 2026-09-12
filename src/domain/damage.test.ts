@@ -10,6 +10,7 @@ import {
     calculateFixedDamage,
     calculateSingleHitRolls,
     getSameTypeAttackBonus,
+    getStatusPowerModifier,
     isSpreadHit,
     rankMultiplier,
     resolveCombatStats,
@@ -3161,6 +3162,211 @@ describe("calculateDamage: ピンチ特性", () => {
     })
 })
 
+describe("calculateDamage: 状態異常による威力変化", () => {
+    const facadeBase = [
+        34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40, 40, 41,
+    ]
+    const facadeDoubled = [
+        68, 69, 70, 71, 72, 72, 73, 74, 75, 76, 76, 77, 78, 79, 80, 81,
+    ]
+    const hexBase = [
+        24, 24, 25, 25, 25, 26, 26, 26, 26, 27, 27, 27, 28, 28, 28, 29,
+    ]
+    const hexDoubled = [
+        48, 49, 49, 50, 50, 51, 51, 52, 53, 53, 54, 54, 55, 55, 56, 57,
+    ]
+    const venoshockBase = [
+        12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14,
+    ]
+    const venoshockDoubled = [
+        24, 24, 24, 25, 25, 25, 25, 26, 26, 26, 27, 27, 27, 27, 28, 28,
+    ]
+
+    it("からげんきは状態異常なしなら素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(facadeBase)
+    })
+
+    it("どくのからげんきは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            attackerStatus: "poison",
+        })
+        expect(actual).toStrictEqual(facadeDoubled)
+    })
+
+    it("もうどくのからげんきは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            attackerStatus: "badly-poisoned",
+        })
+        expect(actual).toStrictEqual(facadeDoubled)
+    })
+
+    it("まひのからげんきは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            attackerStatus: "paralysis",
+        })
+        expect(actual).toStrictEqual(facadeDoubled)
+    })
+
+    it("やけどのからげんきは2倍になりやけどの半減も受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            attackerStatus: "burn",
+        })
+        expect(actual).toStrictEqual(facadeDoubled)
+    })
+
+    it("ねむりのからげんきは素の威力のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            attackerStatus: "sleep",
+        })
+        expect(actual).toStrictEqual(facadeBase)
+    })
+
+    it("こおりのからげんきは素の威力のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            attackerStatus: "freeze",
+        })
+        expect(actual).toStrictEqual(facadeBase)
+    })
+
+    it("からげんきは相手の状態異常では2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            defenderStatus: "poison",
+        })
+        expect(actual).toStrictEqual(facadeBase)
+    })
+
+    it("たたりめは状態異常なしなら素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Hex",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(hexBase)
+    })
+
+    it("どくの相手へのたたりめは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hex",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderStatus: "poison",
+        })
+        expect(actual).toStrictEqual(hexDoubled)
+    })
+
+    it("ねむりの相手へのたたりめも威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hex",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderStatus: "sleep",
+        })
+        expect(actual).toStrictEqual(hexDoubled)
+    })
+
+    it("こおりの相手へのたたりめも威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hex",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderStatus: "freeze",
+        })
+        expect(actual).toStrictEqual(hexDoubled)
+    })
+
+    it("たたりめは自分の状態異常では2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hex",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerStatus: "poison",
+        })
+        expect(actual).toStrictEqual(hexBase)
+    })
+
+    it("ベノムショックは状態異常なしなら素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Venoshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(venoshockBase)
+    })
+
+    it("どくの相手へのベノムショックは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Venoshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderStatus: "poison",
+        })
+        expect(actual).toStrictEqual(venoshockDoubled)
+    })
+
+    it("もうどくの相手へのベノムショックは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Venoshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderStatus: "badly-poisoned",
+        })
+        expect(actual).toStrictEqual(venoshockDoubled)
+    })
+
+    it("やけどの相手へのベノムショックは素の威力のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Venoshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            defenderStatus: "burn",
+        })
+        expect(actual).toStrictEqual(venoshockBase)
+    })
+
+    it("状態依存でない技は相手の状態異常で威力が変わらないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                defenderStatus: "poison",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+            }),
+        )
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -3193,6 +3399,57 @@ describe("isSpreadHit", () => {
     it("未対応の対象範囲は複数対象にならないこと", () => {
         const allAllies: Move = { ...luminaCrash, range: "all-allies" }
         expect(isSpreadHit(allAllies, "doubles")).toBe(false)
+    })
+})
+
+describe("getStatusPowerModifier", () => {
+    const facade = getMoves("Facade") as Move
+    const hex = getMoves("Hex") as Move
+    const venoshock = getMoves("Venoshock") as Move
+    const luminaCrash = getMoves("Lumina-Crash") as Move
+
+    it("状態依存でない技は1.0であること", () => {
+        expect(getStatusPowerModifier(luminaCrash, "poison", "poison")).toBe(
+            1.0,
+        )
+    })
+
+    it("自分側を見る技は条件に含まれる状態異常で倍率を返すこと", () => {
+        expect(getStatusPowerModifier(facade, "burn")).toBe(2.0)
+    })
+
+    it("自分側を見る技は条件に含まれない状態異常では1.0であること", () => {
+        expect(getStatusPowerModifier(facade, "sleep")).toBe(1.0)
+    })
+
+    it("自分側を見る技は相手の状態異常を見ないこと", () => {
+        expect(getStatusPowerModifier(facade, undefined, "poison")).toBe(1.0)
+    })
+
+    it("相手側を見る技は相手の状態異常で倍率を返すこと", () => {
+        expect(getStatusPowerModifier(hex, undefined, "poison")).toBe(2.0)
+    })
+
+    it("相手側を見る技は条件に含まれない状態異常では1.0であること", () => {
+        expect(getStatusPowerModifier(venoshock, undefined, "burn")).toBe(1.0)
+    })
+
+    it("状態異常の指定が無ければ1.0であること", () => {
+        expect(getStatusPowerModifier(facade)).toBe(1.0)
+    })
+
+    it("未知の側は例外になること", () => {
+        const move: Move = {
+            ...hex,
+            statusPower: {
+                side: "unknown",
+                conditions: ["poison"],
+                modifier: 2,
+            },
+        }
+        expect(() => getStatusPowerModifier(move, undefined, "poison")).toThrow(
+            "Invalid statusPower side: unknown",
+        )
     })
 })
 

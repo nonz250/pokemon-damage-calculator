@@ -166,5 +166,46 @@
     "category": "special",
     "power": 90,
     "flags": ["sound"]
+  },
+  "Facade": {
+    "name": { "ja": "からげんき", "en": "Facade" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 70,
+    "statusPower": {
+      "side": "attacker",
+      "conditions": ["burn", "poison", "badly-poisoned", "paralysis"],
+      "modifier": 2
+    },
+    "ignoresBurn": true
+  },
+  "Hex": {
+    "name": { "ja": "たたりめ", "en": "Hex" },
+    "type": "Ghost",
+    "category": "special",
+    "power": 65,
+    "statusPower": {
+      "side": "defender",
+      "conditions": [
+        "burn",
+        "poison",
+        "badly-poisoned",
+        "paralysis",
+        "sleep",
+        "freeze"
+      ],
+      "modifier": 2
+    }
+  },
+  "Venoshock": {
+    "name": { "ja": "ベノムショック", "en": "Venoshock" },
+    "type": "Poison",
+    "category": "special",
+    "power": 65,
+    "statusPower": {
+      "side": "defender",
+      "conditions": ["poison", "badly-poisoned"],
+      "modifier": 2
+    }
   }
 }
