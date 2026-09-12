@@ -1,5 +1,4 @@
 import {
-    type AbilityContext,
     type AbilityId,
     forcesMaxHitsByAbility,
     getAttackerAttackModifier,
@@ -9,11 +8,11 @@ import {
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
-    getFinalTypeEffectiveness,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
     isParentalBond,
 } from "@/domain/ability"
+import type { CombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
@@ -23,7 +22,6 @@ import {
     getAttackerItemPowerModifier,
     getDefenderItemDamageModifier,
     getDefenderItemDefenseModifier,
-    isImmuneByItem,
 } from "@/domain/item"
 import {
     type FixedDamageId,
@@ -40,6 +38,7 @@ import {
     type TerrainId,
 } from "@/domain/terrain"
 import { NO_EFFECT } from "@/domain/type"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 import {
     getWeatherDefenseBoost,
     getWeatherStrengthen,
@@ -141,7 +140,7 @@ export interface ResolvedCombatStats {
 
 /** 技に使用する最終攻撃・最終防御を解決する。 */
 export const resolveCombatStats = (
-    ctx: AbilityContext,
+    ctx: CombatContext,
     {
         weatherId,
         attackerRanks,
@@ -263,7 +262,7 @@ const combineFinalDamageModifiers = (
 
 /** 技・場・ポケモンの状態から、ダメージ式へ渡す補正値を解決する。 */
 export const resolveDamageModifiers = (
-    ctx: AbilityContext,
+    ctx: CombatContext,
     {
         moveId,
         weatherId,
@@ -317,10 +316,26 @@ export const resolveDamageModifiers = (
         typeEffectiveness,
         burn,
         finalDamage: {
-            attackerAbility: getAttackerDamageModifier(attacker.abilityId, ctx),
-            defenderAbility: getDefenderDamageModifier(defender.abilityId, ctx),
-            attackerItem: getAttackerItemDamageModifier(attacker.itemId, ctx),
-            defenderItem: getDefenderItemDamageModifier(defender.itemId, ctx),
+            attackerAbility: getAttackerDamageModifier(
+                attacker.abilityId,
+                ctx,
+                typeEffectiveness,
+            ),
+            defenderAbility: getDefenderDamageModifier(
+                defender.abilityId,
+                ctx,
+                typeEffectiveness,
+            ),
+            attackerItem: getAttackerItemDamageModifier(
+                attacker.itemId,
+                ctx,
+                typeEffectiveness,
+            ),
+            defenderItem: getDefenderItemDamageModifier(
+                defender.itemId,
+                ctx,
+                typeEffectiveness,
+            ),
             sniperCritical: getSniperCriticalDamageModifier(
                 attacker.abilityId,
                 isCriticalHit,
@@ -420,21 +435,17 @@ export const calculateDamage = ({
     const move = getMoves(moveId)
     if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
 
-    const abilityCtx: AbilityContext = {
+    const combatCtx: CombatContext = {
         move,
         attacker,
         defender,
     }
-    const hitCount = resolveHitCount(abilityCtx, hits)
+    const hitCount = resolveHitCount(combatCtx, hits)
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
 
-    // ふうせんのじめん無効はここで合成する。item.ts が ability.ts に依存しているため、
-    // ability.ts の getFinalTypeEffectiveness からもちもののフックを呼べない
-    const typeEffectiveness = isImmuneByItem(defender.itemId, abilityCtx)
-        ? NO_EFFECT
-        : getFinalTypeEffectiveness(abilityCtx)
+    const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
@@ -452,17 +463,17 @@ export const calculateDamage = ({
     }
 
     // 急所補正
-    const criticalRate = getCriticalRate(abilityCtx, criticalStage)
+    const criticalRate = getCriticalRate(combatCtx, criticalStage)
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
 
-    const { attack, defense } = resolveCombatStats(abilityCtx, {
+    const { attack, defense } = resolveCombatStats(combatCtx, {
         weatherId,
         attackerRanks,
         defenderRanks,
         isCriticalHit,
     })
     const { modifiers, isSpreadHit: spreadHit } = resolveDamageModifiers(
-        abilityCtx,
+        combatCtx,
         {
             moveId,
             weatherId,
@@ -518,7 +529,7 @@ export const calculateAD = (
 }
 
 /** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */
-export const resolveHitCount = (ctx: AbilityContext, hits?: number): number => {
+export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
     const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
     if (
         hits !== undefined &&
@@ -596,7 +607,7 @@ const calculateFixedDamageForHits = (
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
-    ctx: AbilityContext,
+    ctx: CombatContext,
     abilityId?: AbilityId,
 ) => {
     if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0

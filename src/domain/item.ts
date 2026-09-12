@@ -1,28 +1,29 @@
 import itemsJson from "@/data/items.json"
-import {
-    type AbilityContext,
-    getFinalTypeEffectiveness,
-} from "@/domain/ability"
+import type { CombatContext } from "@/domain/combat-context"
 import type { PokemonId } from "@/domain/pokemon"
 
 export type ItemId = string
 
-export type ItemContext = AbilityContext
+export type ItemContext = CombatContext
 
 type ModifierHook = (ctx: ItemContext) => number
+type DamageModifierHook = (
+    ctx: ItemContext,
+    typeEffectiveness: number,
+) => number
 type StageHook = (ctx: ItemContext) => number
 type PredicateHook = (ctx: ItemContext) => boolean
 
 interface AttackerItemHooks {
     powerModifier?: ModifierHook
     attackModifier?: ModifierHook
-    damageModifier?: ModifierHook
+    damageModifier?: DamageModifierHook
     criticalStage?: StageHook
 }
 
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
-    damageModifier?: ModifierHook
+    damageModifier?: DamageModifierHook
     immune?: PredicateHook
 }
 
@@ -55,10 +56,8 @@ const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
 const itemHooks: Record<ItemId, ItemHooks> = {
     "Expert-Belt": {
         attacker: {
-            damageModifier: (ctx) =>
-                getFinalTypeEffectiveness(ctx) > 1.0
-                    ? EXPERT_BELT_MODIFIER
-                    : 1.0,
+            damageModifier: (_ctx, typeEffectiveness) =>
+                typeEffectiveness > 1.0 ? EXPERT_BELT_MODIFIER : 1.0,
         },
     },
     "Life-Orb": {
@@ -138,7 +137,14 @@ export const getAttackerItemAttackModifier = (
 export const getAttackerItemDamageModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
-) => callModifier(itemId, (h) => h.attacker?.damageModifier, ctx)
+    typeEffectiveness: number,
+) =>
+    itemId === undefined
+        ? 1.0
+        : (itemHooks[itemId]?.attacker?.damageModifier?.(
+              ctx,
+              typeEffectiveness,
+          ) ?? 1.0)
 
 /** 防御側のもちものによる防御・特防の補正値を取得する。 */
 export const getDefenderItemDefenseModifier = (
@@ -150,7 +156,14 @@ export const getDefenderItemDefenseModifier = (
 export const getDefenderItemDamageModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
-) => callModifier(itemId, (h) => h.defender?.damageModifier, ctx)
+    typeEffectiveness: number,
+) =>
+    itemId === undefined
+        ? 1.0
+        : (itemHooks[itemId]?.defender?.damageModifier?.(
+              ctx,
+              typeEffectiveness,
+          ) ?? 1.0)
 
 /** 攻撃側のもちものによる急所ランク補正を取得する。 */
 export const getAttackerItemCriticalStage = (
