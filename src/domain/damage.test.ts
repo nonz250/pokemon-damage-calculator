@@ -148,7 +148,6 @@ describe("calculateSingleHitRolls", () => {
                 defenderItem: 1,
                 sniperCritical: 1,
             },
-            spreadHit: false,
         },
     }
 
@@ -252,27 +251,31 @@ describe("resolveDamageModifiers", () => {
 
     it("接地した攻撃側にはフィールドの威力補正を適用すること", () => {
         expect(resolveThunderboltModifiers()).toMatchObject({
-            power: {
-                attackerAbility: 1,
-                defenderAbility: 1,
-                attackerItem: 1,
-                attackerTerrain: 1.3,
-                defenderTerrain: 1,
+            modifiers: {
+                power: {
+                    attackerAbility: 1,
+                    defenderAbility: 1,
+                    attackerItem: 1,
+                    attackerTerrain: 1.3,
+                    defenderTerrain: 1,
+                },
+                typeEffectiveness: 2,
             },
-            typeEffectiveness: 2,
         })
     })
 
     it("接地していない攻撃側にはフィールドの威力補正を適用しないこと", () => {
         expect(resolveThunderboltModifiers("Levitate")).toMatchObject({
-            power: {
-                attackerAbility: 1,
-                defenderAbility: 1,
-                attackerItem: 1,
-                attackerTerrain: 1,
-                defenderTerrain: 1,
+            modifiers: {
+                power: {
+                    attackerAbility: 1,
+                    defenderAbility: 1,
+                    attackerItem: 1,
+                    attackerTerrain: 1,
+                    defenderTerrain: 1,
+                },
+                typeEffectiveness: 2,
             },
-            typeEffectiveness: 2,
         })
     })
 
@@ -290,7 +293,10 @@ describe("resolveDamageModifiers", () => {
                 isCriticalHit: false,
                 typeEffectiveness: 1,
             }),
-        ).toMatchObject({ spreadHit: true, spread: 0.75 })
+        ).toMatchObject({
+            isSpreadHit: true,
+            modifiers: { spread: 0.75 },
+        })
     })
 
     it("最終ダメージ補正を由来ごとに保持すること", () => {
@@ -305,7 +311,7 @@ describe("resolveDamageModifiers", () => {
                 moveId: "Energy-Ball",
                 isCriticalHit: true,
                 typeEffectiveness: 4,
-            }).finalDamage,
+            }).modifiers.finalDamage,
         ).toStrictEqual({
             attackerAbility: 1,
             defenderAbility: 0.75,

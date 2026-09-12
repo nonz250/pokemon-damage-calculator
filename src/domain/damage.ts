@@ -208,14 +208,24 @@ export interface ResolveDamageModifiersInput {
     typeEffectiveness: number
 }
 
+export interface PowerModifiers {
+    attackerAbility: number
+    defenderAbility: number
+    attackerItem: number
+    attackerTerrain: number
+    defenderTerrain: number
+}
+
+export interface FinalDamageModifiers {
+    attackerAbility: number
+    defenderAbility: number
+    attackerItem: number
+    defenderItem: number
+    sniperCritical: number
+}
+
 export interface ResolvedDamageModifiers {
-    power: {
-        attackerAbility: number
-        defenderAbility: number
-        attackerItem: number
-        attackerTerrain: number
-        defenderTerrain: number
-    }
+    power: PowerModifiers
     spread: number
     weather: {
         weaken: number
@@ -225,20 +235,16 @@ export interface ResolvedDamageModifiers {
     stab: number
     typeEffectiveness: number
     burn: number
-    finalDamage: {
-        attackerAbility: number
-        defenderAbility: number
-        attackerItem: number
-        defenderItem: number
-        sniperCritical: number
-    }
-    spreadHit: boolean
+    finalDamage: FinalDamageModifiers
+}
+
+export interface ResolvedDamageState {
+    modifiers: ResolvedDamageModifiers
+    isSpreadHit: boolean
 }
 
 /** 威力補正を既存の順序どおりに掛け合わせる。 */
-const combinePowerModifiers = (
-    power: ResolvedDamageModifiers["power"],
-): number =>
+const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
     power.defenderAbility *
     power.attackerItem *
@@ -247,7 +253,7 @@ const combinePowerModifiers = (
 
 /** 最終ダメージ補正を既存の順序どおりに掛け合わせる。 */
 const combineFinalDamageModifiers = (
-    finalDamage: ResolvedDamageModifiers["finalDamage"],
+    finalDamage: FinalDamageModifiers,
 ): number =>
     finalDamage.attackerAbility *
     finalDamage.defenderAbility *
@@ -268,7 +274,7 @@ export const resolveDamageModifiers = (
         isCriticalHit,
         typeEffectiveness,
     }: ResolveDamageModifiersInput,
-): ResolvedDamageModifiers => {
+): ResolvedDamageState => {
     const { move, attacker, defender } = ctx
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
@@ -293,7 +299,7 @@ export const resolveDamageModifiers = (
             ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
             : 1.0
 
-    return {
+    const modifiers: ResolvedDamageModifiers = {
         power: {
             attackerAbility: getAttackerPowerModifier(attacker.abilityId, ctx),
             defenderAbility: getDefenderPowerModifier(defender.abilityId, ctx),
@@ -320,8 +326,9 @@ export const resolveDamageModifiers = (
                 isCriticalHit,
             ),
         },
-        spreadHit,
     }
+
+    return { modifiers, isSpreadHit: spreadHit }
 }
 
 /** 解決済みの能力値と補正値から、1 発分のダメージロールを計算する。 */
@@ -455,16 +462,19 @@ export const calculateDamage = ({
         defenderRanks,
         isCriticalHit,
     })
-    const modifiers = resolveDamageModifiers(abilityCtx, {
-        moveId,
-        weatherId,
-        terrainId,
-        battleFormat,
-        isLoneTarget,
-        attackerStatus,
-        isCriticalHit,
-        typeEffectiveness,
-    })
+    const { modifiers, isSpreadHit: spreadHit } = resolveDamageModifiers(
+        abilityCtx,
+        {
+            moveId,
+            weatherId,
+            terrainId,
+            battleFormat,
+            isLoneTarget,
+            attackerStatus,
+            isCriticalHit,
+            typeEffectiveness,
+        },
+    )
 
     const singleHitInput = {
         attack,
@@ -482,11 +492,7 @@ export const calculateDamage = ({
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (
-        isMultiHitMove ||
-        modifiers.spreadHit ||
-        !isParentalBond(attacker.abilityId)
-    )
+    if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
         return total
 
     const secondHit = calculateSingleHitRolls({
