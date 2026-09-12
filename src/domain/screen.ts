@@ -6,9 +6,12 @@ export interface ScreenState {
     isAuroraVeil?: boolean
 }
 
+/** シングルバトルで壁が掛けるダメージ補正。 */
 const SINGLES_SCREEN_MODIFIER = 2048 / 4096
+/** ダブルバトルで壁が掛けるダメージ補正。 */
 const DOUBLES_SCREEN_MODIFIER = 2732 / 4096
 
+/** 壁の状態・技分類・対戦形式から最終ダメージ補正を取得する。 */
 export const getScreenModifier = (
     screens: ScreenState,
     moveCategory: string,
