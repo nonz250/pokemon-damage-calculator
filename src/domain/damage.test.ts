@@ -13,6 +13,7 @@ import {
     isSpreadHit,
     rankMultiplier,
     resolveCombatStats,
+    resolveCurrentHp,
     resolveDamageModifiers,
     resolveHitCount,
 } from "./damage"
@@ -2777,6 +2778,389 @@ describe("calculateDamage: てだすけ", () => {
     })
 })
 
+describe("calculateDamage: 現在 HP", () => {
+    it("現在 HP を指定するといかりのまえばがその半分になること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            defenderCurrentHp: 101,
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("現在 HP が 1 のいかりのまえばは 1 になること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            defenderCurrentHp: 1,
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("現在 HP の省略時は最大 HP として扱われること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Super-Fang",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Super-Fang",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                defenderCurrentHp: 191,
+            }),
+        )
+    })
+
+    it("攻撃側の現在 HP が 0 は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                attackerCurrentHp: 0,
+            }),
+        ).toThrow("Invalid currentHp: 0")
+    })
+
+    it("防御側の現在 HP が最大 HP を超えると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                defenderCurrentHp: 192,
+            }),
+        ).toThrow("Invalid currentHp: 192")
+    })
+
+    it("整数でない現在 HP は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                attackerCurrentHp: 1.5,
+            }),
+        ).toThrow("Invalid currentHp: 1.5")
+    })
+
+    it("NaN の現在 HP は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                attackerCurrentHp: Number.NaN,
+            }),
+        ).toThrow("Invalid currentHp: NaN")
+    })
+
+    it("変化技でも現在 HP が検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Protect",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                attackerCurrentHp: 0,
+            }),
+        ).toThrow("Invalid currentHp: 0")
+    })
+
+    it("固定ダメージ技でも現在 HP が検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Seismic-Toss",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+                defenderCurrentHp: 0,
+            }),
+        ).toThrow("Invalid currentHp: 0")
+    })
+})
+
+describe("calculateDamage: マルチスケイル", () => {
+    it("満タンのドサイドンはドラゴンクローが半減されること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior({ abilityId: "Multiscale" }),
+        })
+        const expected = [
+            20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("最大 HP を明示してもマルチスケイルが働くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior({ abilityId: "Multiscale" }),
+            defenderCurrentHp: 191,
+        })
+        const expected = [
+            20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("最大 HP より 1 少ないとマルチスケイルが働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior({ abilityId: "Multiscale" }),
+            defenderCurrentHp: 190,
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("マルチスケイルとダブルのリフレクターは補正値の積で1回だけ丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior({ abilityId: "Multiscale" }),
+            battleFormat: "doubles",
+            screens: { isReflect: true },
+        })
+        const expected = [
+            13, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("マルチスケイルでもいかりのまえばは半減されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            attacker: myEspathra(),
+            defender: adRhyperior({ abilityId: "Multiscale" }),
+        })
+        const expected = [
+            95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("マルチスケイルでもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            attacker: myEspathra(),
+            defender: adRhyperior({ abilityId: "Multiscale" }),
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+})
+
+describe("calculateDamage: ピンチ特性", () => {
+    it("もうかはHPが最大の1/3以下でかえんほうしゃの攻撃を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Blaze" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 67,
+        })
+        const expected = [
+            28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 34,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もうかはHPが最大の1/3を超えると働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Blaze" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 68,
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もうかは現在 HP の省略時は働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Blaze" }),
+            defender: adRhyperior(),
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もうかはほのお以外の技には働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Blaze" }),
+            defender: myEspathra(),
+            attackerCurrentHp: 67,
+        })
+        const expected = [
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("しんりょくはHPが最大の1/3以下でエナジーボールの攻撃を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra({ abilityId: "Overgrow" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 67,
+        })
+        const expected = [
+            228, 232, 236, 236, 240, 244, 244, 248, 252, 252, 256, 260, 260,
+            264, 268, 272,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("しんりょくはHPが最大の1/3を超えると働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra({ abilityId: "Overgrow" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 68,
+        })
+        const expected = [
+            156, 156, 160, 160, 160, 164, 164, 168, 168, 172, 172, 176, 176,
+            180, 180, 184,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("しんりょくは現在 HP の省略時は働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra({ abilityId: "Overgrow" }),
+            defender: adRhyperior(),
+        })
+        const expected = [
+            156, 156, 160, 160, 160, 164, 164, 168, 168, 172, 172, 176, 176,
+            180, 180, 184,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("げきりゅうはHPが最大の1/3以下でウェーブタックルの攻撃を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            attacker: myTyranitar({ abilityId: "Torrent" }),
+            defender: asMetagross(),
+            attackerCurrentHp: 69,
+        })
+        const expected = [
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("げきりゅうはHPが最大の1/3を超えると働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            attacker: myTyranitar({ abilityId: "Torrent" }),
+            defender: asMetagross(),
+            attackerCurrentHp: 70,
+        })
+        const expected = [
+            61, 61, 62, 63, 64, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("げきりゅうは現在 HP の省略時は働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            attacker: myTyranitar({ abilityId: "Torrent" }),
+            defender: asMetagross(),
+        })
+        const expected = [
+            61, 61, 62, 63, 64, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("げきりゅうのイダイトウのウェーブタックルが1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            attacker: asBasculegion({ abilityId: "Torrent" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 65,
+        })
+        const expected = [
+            444, 448, 456, 460, 468, 472, 480, 480, 484, 492, 496, 504, 508,
+            516, 520, 528,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("むしのしらせはHPが最大の1/3以下でむしのさざめきの攻撃を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra({ abilityId: "Swarm" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 67,
+        })
+        const expected = [
+            57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65, 65, 66, 67, 68,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("むしのしらせはHPが最大の1/3を超えると働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra({ abilityId: "Swarm" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 68,
+        })
+        const expected = [
+            39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("むしのしらせは現在 HP の省略時は働かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra({ abilityId: "Swarm" }),
+            defender: adRhyperior(),
+        })
+        const expected = [
+            39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ピンチ特性でもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            attacker: myEspathra({ abilityId: "Blaze" }),
+            defender: adRhyperior(),
+            attackerCurrentHp: 67,
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
@@ -2849,5 +3233,41 @@ describe("resolveHitCount", () => {
             asMetagross({ abilityId: "Skill-Link" }),
         )
         expect(() => resolveHitCount(ctx, 6)).toThrow("Invalid hits: 6")
+    })
+})
+
+describe("resolveCurrentHp", () => {
+    it("省略時は最大 HP になること", () => {
+        expect(resolveCurrentHp(202)).toBe(202)
+    })
+
+    it("最大 HP の指定はそのまま返ること", () => {
+        expect(resolveCurrentHp(202, 202)).toBe(202)
+    })
+
+    it("下限の 1 はそのまま返ること", () => {
+        expect(resolveCurrentHp(202, 1)).toBe(1)
+    })
+
+    it("0 は例外になること", () => {
+        expect(() => resolveCurrentHp(202, 0)).toThrow("Invalid currentHp: 0")
+    })
+
+    it("最大 HP を超えると例外になること", () => {
+        expect(() => resolveCurrentHp(202, 203)).toThrow(
+            "Invalid currentHp: 203",
+        )
+    })
+
+    it("整数でない値は例外になること", () => {
+        expect(() => resolveCurrentHp(202, 1.5)).toThrow(
+            "Invalid currentHp: 1.5",
+        )
+    })
+
+    it("NaN は例外になること", () => {
+        expect(() => resolveCurrentHp(202, Number.NaN)).toThrow(
+            "Invalid currentHp: NaN",
+        )
     })
 })

@@ -159,5 +159,12 @@
     "type": "Dragon",
     "category": "physical",
     "power": 80
+  },
+  "Bug-Buzz": {
+    "name": { "ja": "むしのさざめき", "en": "Bug Buzz" },
+    "type": "Bug",
+    "category": "special",
+    "power": 90,
+    "flags": ["sound"]
   }
 }
