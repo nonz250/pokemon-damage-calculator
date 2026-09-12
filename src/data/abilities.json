@@ -76,5 +76,20 @@
   },
   "Infiltrator": {
     "name": { "ja": "すりぬけ", "en": "Infiltrator" }
+  },
+  "Multiscale": {
+    "name": { "ja": "マルチスケイル", "en": "Multiscale" }
+  },
+  "Blaze": {
+    "name": { "ja": "もうか", "en": "Blaze" }
+  },
+  "Overgrow": {
+    "name": { "ja": "しんりょく", "en": "Overgrow" }
+  },
+  "Torrent": {
+    "name": { "ja": "げきりゅう", "en": "Torrent" }
+  },
+  "Swarm": {
+    "name": { "ja": "むしのしらせ", "en": "Swarm" }
   }
 }
