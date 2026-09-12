@@ -279,10 +279,10 @@ export const resolveDamageModifiers = (
         weatherId,
         terrainId,
         battleFormat,
-    isLoneTarget,
-    screens,
-    isFriendGuarded,
-    attackerStatus,
+        isLoneTarget,
+        screens,
+        isFriendGuarded,
+        attackerStatus,
         isCriticalHit,
         typeEffectiveness,
     }: ResolveDamageModifiersInput,
@@ -315,8 +315,7 @@ export const resolveDamageModifiers = (
         isCriticalHit || ignoresScreensByAbility(attacker.abilityId, ctx)
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
-    const friendGuard =
-        isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
+    const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: {
@@ -512,26 +511,6 @@ export const calculateDamage = ({
             typeEffectiveness,
         },
     )
-<<<<<<< HEAD
-=======
-    // 急所とすりぬけは壁を貫通する。フレンドガードは同じ条件では貫通されない
-    const screenModifier =
-        isCriticalHit || ignoresScreensByAbility(main.abilityId, abilityCtx)
-            ? 1.0
-            : getScreenModifier(screens ?? {}, move.category, battleFormat)
-    const friendGuardModifier =
-        isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
-    // ダメージ補正値（とくせい・もちもの）
-    const damageModifier =
-        getAttackerDamageModifier(main.abilityId, abilityCtx) *
-        getDefenderDamageModifier(target.abilityId, abilityCtx) *
-        getAttackerItemDamageModifier(main.itemId, abilityCtx) *
-        getDefenderItemDamageModifier(target.itemId, abilityCtx) *
-        getSniperCriticalDamageModifier(main.abilityId, isCriticalHit) *
-        screenModifier *
-        friendGuardModifier
->>>>>>> 4b8f661 (feat(damage): apply screens and Friend Guard.)
-
     const singleHitInput = {
         attack,
         defense,
