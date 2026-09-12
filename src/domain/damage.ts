@@ -226,7 +226,7 @@ export interface PowerModifiers {
     attackerItem: number
     attackerTerrain: number
     defenderTerrain: number
-    helpingHand: number
+    helpingHand?: number
 }
 
 export interface FinalDamageModifiers {
@@ -265,7 +265,7 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerItem *
     power.attackerTerrain *
     power.defenderTerrain *
-    power.helpingHand
+    (power.helpingHand ?? 1.0)
 
 /**
  * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
@@ -344,8 +344,7 @@ export const resolveDamageModifiers = (
             attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
             attackerTerrain: terrainAttackerPower,
             defenderTerrain: terrainDefenderPower,
-            helpingHand:
-                isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
+            helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
         },
         spread,
         weather: {

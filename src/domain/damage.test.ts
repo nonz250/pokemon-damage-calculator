@@ -2697,8 +2697,8 @@ describe("calculateDamage: てだすけ", () => {
     it("てだすけでバンギラスのドラゴンクローの威力が1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar(),
-            target: hdXatu(),
+            attacker: myTyranitar(),
+            defender: hdXatu(),
             isHelpingHand: true,
         })
         const expected = [
@@ -2711,8 +2711,8 @@ describe("calculateDamage: てだすけ", () => {
     it("てだすけでクエスパトラのハイパーボイスの威力が1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Hyper-Voice",
-            main: myEspathra(),
-            target: adRhyperior(),
+            attacker: myEspathra(),
+            defender: adRhyperior(),
             isHelpingHand: true,
         })
         const expected = [
@@ -2725,15 +2725,15 @@ describe("calculateDamage: てだすけ", () => {
         expect(
             calculateDamage({
                 moveId: "Dragon-Claw",
-                main: myTyranitar(),
-                target: hdXatu(),
+                attacker: myTyranitar(),
+                defender: hdXatu(),
                 isHelpingHand: false,
             }),
         ).toStrictEqual(
             calculateDamage({
                 moveId: "Dragon-Claw",
-                main: myTyranitar(),
-                target: hdXatu(),
+                attacker: myTyranitar(),
+                defender: hdXatu(),
             }),
         )
     })
@@ -2741,8 +2741,8 @@ describe("calculateDamage: てだすけ", () => {
     it("てだすけのつららばりは1回ごとに1.5倍が乗ること", () => {
         const actual = calculateDamage({
             moveId: "Icicle-Spear",
-            main: asMetagross(),
-            target: hdCorviknight(),
+            attacker: asMetagross(),
+            defender: hdCorviknight(),
             isHelpingHand: true,
         })
         const expected = [
@@ -2754,8 +2754,8 @@ describe("calculateDamage: てだすけ", () => {
     it("てだすけでもちきゅうなげは50固定であること", () => {
         const actual = calculateDamage({
             moveId: "Seismic-Toss",
-            main: myEspathra(),
-            target: adRhyperior(),
+            attacker: myEspathra(),
+            defender: adRhyperior(),
             isHelpingHand: true,
         })
         const expected = [
@@ -2767,8 +2767,8 @@ describe("calculateDamage: てだすけ", () => {
     it("てだすけでもまもるは0ダメージのままであること", () => {
         const actual = calculateDamage({
             moveId: "Protect",
-            main: myEspathra(),
-            target: adRhyperior(),
+            attacker: myEspathra(),
+            defender: adRhyperior(),
             isHelpingHand: true,
         })
         expect(actual).toStrictEqual([
