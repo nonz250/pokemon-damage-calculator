@@ -5,6 +5,8 @@ import {
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
     getItem,
+    isImmuneByItem,
+    isUngroundedByItem,
 } from "@/domain/item"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -65,6 +67,14 @@ const targetLevitateRhyperior = pokemon({
     abilityId: "Levitate",
 }) as PokemonReal
 
+const targetBalloonRhyperior = pokemon({
+    pokemonId: "Rhyperior",
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Serious",
+    abilityId: "Lightning-Rod",
+    itemId: "Air-Balloon",
+}) as PokemonReal
+
 const sirfetchd = pokemon({
     pokemonId: "Sirfetchd",
     sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
@@ -89,76 +99,110 @@ describe("getItem", () => {
     it("存在しないもちものはundefinedを返すこと", () => {
         expect(getItem("Unknown")).toBe(undefined)
     })
+
+    it("ふうせんが取得できること", () => {
+        expect(getItem("Air-Balloon")).toStrictEqual({
+            name: { ja: "ふうせん", en: "Air Balloon" },
+        })
+    })
 })
 
 describe("getAttackerItemDamageModifier", () => {
     it("たつじんのおびは効果は抜群のとき1.2倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: waterMove,
-                attacker: main,
-                defender: targetHippowdon,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: waterMove,
+                    attacker: main,
+                    defender: targetHippowdon,
+                },
+                2,
+            ),
         ).toBe(1.2)
     })
 
     it("たつじんのおびは効果が抜群でないとき1.0倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move,
+                    attacker: main,
+                    defender: targetEspathra,
+                },
+                0.5,
+            ),
         ).toBe(1.0)
     })
 
     it("いのちのたまは常に1.3倍", () => {
         expect(
-            getAttackerItemDamageModifier("Life-Orb", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemDamageModifier(
+                "Life-Orb",
+                {
+                    move,
+                    attacker: main,
+                    defender: targetEspathra,
+                },
+                0.5,
+            ),
         ).toBe(1.3)
     })
 
     it("itemIdがundefinedのときは1.0倍", () => {
         expect(
-            getAttackerItemDamageModifier(undefined, {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemDamageModifier(
+                undefined,
+                {
+                    move,
+                    attacker: main,
+                    defender: targetEspathra,
+                },
+                0.5,
+            ),
         ).toBe(1.0)
     })
 
     it("たつじんのおびは技固有の相性で抜群になった場合も1.2倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: freezeDry,
-                attacker: main,
-                defender: targetBasculegion,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: freezeDry,
+                    attacker: main,
+                    defender: targetBasculegion,
+                },
+                2,
+            ),
         ).toBe(1.2)
     })
 
     it("たつじんのおびはフライングプレスの複合相性でも1.2倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: flyingPress,
-                attacker: main,
-                defender: targetTyranitar,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: flyingPress,
+                    attacker: main,
+                    defender: targetTyranitar,
+                },
+                2,
+            ),
         ).toBe(1.2)
     })
 
     it("たつじんのおびはとくせいで無効化された相手には1.0倍", () => {
         expect(
-            getAttackerItemDamageModifier("Expert-Belt", {
-                move: groundMove,
-                attacker: main,
-                defender: targetLevitateRhyperior,
-            }),
+            getAttackerItemDamageModifier(
+                "Expert-Belt",
+                {
+                    move: groundMove,
+                    attacker: main,
+                    defender: targetLevitateRhyperior,
+                },
+                0,
+            ),
         ).toBe(1.0)
     })
 })
@@ -276,5 +320,75 @@ describe("getAttackerItemCriticalStage", () => {
                 defender: targetEspathra,
             }),
         ).toBe(0)
+    })
+})
+
+describe("isImmuneByItem", () => {
+    it("ふうせんはじめん技に対して true を返すこと", () => {
+        expect(
+            isImmuneByItem("Air-Balloon", {
+                move: groundMove,
+                attacker: main,
+                defender: targetBalloonRhyperior,
+            }),
+        ).toBe(true)
+    })
+
+    it("ふうせんはじめん以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByItem("Air-Balloon", {
+                move,
+                attacker: main,
+                defender: targetBalloonRhyperior,
+            }),
+        ).toBe(false)
+    })
+
+    it("無効化フックを持たないもちものは false を返すこと", () => {
+        expect(
+            isImmuneByItem("Life-Orb", {
+                move: groundMove,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(false)
+    })
+
+    it("itemIdがundefinedのときは false を返すこと", () => {
+        expect(
+            isImmuneByItem(undefined, {
+                move: groundMove,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(false)
+    })
+
+    it("未登録のitemIdは false を返すこと", () => {
+        expect(
+            isImmuneByItem("Unknown", {
+                move: groundMove,
+                attacker: main,
+                defender: targetEspathra,
+            }),
+        ).toBe(false)
+    })
+})
+
+describe("isUngroundedByItem", () => {
+    it("ふうせんは true を返すこと", () => {
+        expect(isUngroundedByItem("Air-Balloon")).toBe(true)
+    })
+
+    it("接地フラグを持たないもちものは false を返すこと", () => {
+        expect(isUngroundedByItem("Life-Orb")).toBe(false)
+    })
+
+    it("itemIdがundefinedのときは false を返すこと", () => {
+        expect(isUngroundedByItem(undefined)).toBe(false)
+    })
+
+    it("未登録のitemIdは false を返すこと", () => {
+        expect(isUngroundedByItem("Unknown")).toBe(false)
     })
 })

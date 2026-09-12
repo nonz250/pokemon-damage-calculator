@@ -11,12 +11,13 @@ import {
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
-    getFinalTypeEffectiveness,
     getSniperCriticalDamageModifier,
     isImmuneByAbility,
+    isUngroundedByAbility,
 } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const move = getMoves("Lumina-Crash") as Move
 const main = pokemon({
@@ -455,33 +456,45 @@ describe("getDefenderDamageModifier", () => {
     it("ハードロックは書き換え後の相性が抜群のとき0.75倍であること", () => {
         const tyranitar = build("Tyranitar", "Solid-Rock")
         expect(
-            getDefenderDamageModifier("Solid-Rock", {
-                move: getMoves("Flying-Press") as Move,
-                attacker: main,
-                defender: tyranitar,
-            }),
+            getDefenderDamageModifier(
+                "Solid-Rock",
+                {
+                    move: getMoves("Flying-Press") as Move,
+                    attacker: main,
+                    defender: tyranitar,
+                },
+                2,
+            ),
         ).toBe(0.75)
     })
 
     it("ハードロックは技固有の相性で抜群になった場合も0.75倍であること", () => {
         const basculegion = build("Basculegion", "Solid-Rock")
         expect(
-            getDefenderDamageModifier("Solid-Rock", {
-                move: getMoves("Freeze-Dry") as Move,
-                attacker: main,
-                defender: basculegion,
-            }),
+            getDefenderDamageModifier(
+                "Solid-Rock",
+                {
+                    move: getMoves("Freeze-Dry") as Move,
+                    attacker: main,
+                    defender: basculegion,
+                },
+                2,
+            ),
         ).toBe(0.75)
     })
 
     it("ハードロックは抜群でないとき1.0倍であること", () => {
         const rhyperior = build("Rhyperior", "Solid-Rock")
         expect(
-            getDefenderDamageModifier("Solid-Rock", {
-                move,
-                attacker: main,
-                defender: rhyperior,
-            }),
+            getDefenderDamageModifier(
+                "Solid-Rock",
+                {
+                    move,
+                    attacker: main,
+                    defender: rhyperior,
+                },
+                1,
+            ),
         ).toBe(1.0)
     })
 })
@@ -571,5 +584,23 @@ describe("forcesMaxHitsByAbility", () => {
 
     it("未登録のabilityIdはfalseになること", () => {
         expect(forcesMaxHitsByAbility("Unknown", ctx)).toBe(false)
+    })
+})
+
+describe("isUngroundedByAbility", () => {
+    it("ふゆうは true を返すこと", () => {
+        expect(isUngroundedByAbility("Levitate")).toBe(true)
+    })
+
+    it("接地フラグを持たないとくせいは false を返すこと", () => {
+        expect(isUngroundedByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは false を返すこと", () => {
+        expect(isUngroundedByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdは false を返すこと", () => {
+        expect(isUngroundedByAbility("Unknown")).toBe(false)
     })
 })

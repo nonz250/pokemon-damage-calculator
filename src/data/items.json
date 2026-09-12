@@ -16,5 +16,8 @@
   },
   "Leek": {
     "name": { "ja": "ながねぎ", "en": "Leek" }
+  },
+  "Air-Balloon": {
+    "name": { "ja": "ふうせん", "en": "Air Balloon" }
   }
 }
