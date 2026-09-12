@@ -6,9 +6,21 @@ export type Power = number
 export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
+export type StatusPowerSide = string /* "attacker" | "defender" */
 
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
 export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
+/** 技の状態依存威力で参照するポケモンの側（攻撃側または防御側）。 */
+export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
+    "attacker",
+    "defender",
+]
+
+export interface StatusPower {
+    side: StatusPowerSide
+    conditions: string[] /* StatusCondition[] */
+    modifier: number
+}
 
 export interface Move {
     name: { ja: string; en: string }
@@ -25,6 +37,8 @@ export interface Move {
     hits?: { min: number; max: number }
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
     powerIncrement?: Power
+    statusPower?: StatusPower
+    ignoresBurn?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     extraMatchupTypes?: TypeId[]
     matchupOverrides?: Record<TypeId, number>
