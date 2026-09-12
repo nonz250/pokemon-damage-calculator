@@ -7,6 +7,7 @@ import {
     calculateAD,
     calculateDamage,
     calculateFixedDamage,
+    calculateSingleHitRolls,
     getSameTypeAttackBonus,
     isSpreadHit,
     rankMultiplier,
@@ -117,6 +118,52 @@ const csPikachu = (options?: buildOptions) =>
         abilityId: options?.abilityId ?? "Speed-Boost",
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
+
+describe("calculateSingleHitRolls", () => {
+    const baseInput = {
+        power: 80,
+        attack: 121,
+        defense: 80,
+        powerModifier: 1,
+        spreadModifier: 1,
+        parentalBondModifier: 1,
+        weatherWeaken: 1,
+        weatherStrengthen: 1,
+        criticalModifier: 1,
+        sameTypeAttackBonus: 1.5,
+        typeEffectiveness: 0.5,
+        burnModifier: 1,
+        damageModifier: 1,
+    }
+
+    it("解決済みの値から1発分の16通りを計算すること", () => {
+        expect(calculateSingleHitRolls(baseInput)).toStrictEqual([
+            34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
+        ])
+    })
+
+    it("タイプ相性が無効ならダメージ下限を適用しないこと", () => {
+        expect(
+            calculateSingleHitRolls({
+                ...baseInput,
+                typeEffectiveness: 0,
+            }),
+        ).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("おやこあいの2発目の補正を1発分へ適用すること", () => {
+        expect(
+            calculateSingleHitRolls({
+                ...baseInput,
+                sameTypeAttackBonus: 1,
+                typeEffectiveness: 1,
+                parentalBondModifier: 0.25,
+            }),
+        ).toStrictEqual([
+            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+        ])
+    })
+})
 
 describe("calculateAD", () => {
     it("こうげきの AD 計算が正しいこと", () => {
