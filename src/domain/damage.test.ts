@@ -3677,15 +3677,15 @@ describe("calculateDamage: 交代で出てきた対象", () => {
         expect(
             calculateDamage({
                 moveId: "Dragon-Claw",
-                main: myTyranitar(),
-                target: adRhyperior(),
-                isTargetSwitchedIn: true,
+                attacker: myTyranitar(),
+                defender: adRhyperior(),
+                isDefenderSwitchedIn: true,
             }),
         ).toStrictEqual(
             calculateDamage({
                 moveId: "Dragon-Claw",
-                main: myTyranitar(),
-                target: adRhyperior(),
+                attacker: myTyranitar(),
+                defender: adRhyperior(),
             }),
         )
     })
