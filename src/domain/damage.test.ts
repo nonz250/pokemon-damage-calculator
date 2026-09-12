@@ -267,9 +267,9 @@ describe("resolveCombatStats", () => {
 describe("resolveDamageModifiers", () => {
     const defenderEffects = {
         kind: "damage" as const,
-        defenselessModifier: 1.0,
-        minimizeModifier: 1.0,
-        protectModifier: 1.0,
+        isDefenseless: false,
+        hitsMinimized: false,
+        protection: "none" as const,
     }
 
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
@@ -366,6 +366,32 @@ describe("resolveDamageModifiers", () => {
             minimize: 1,
         })
     })
+
+    it("解決済みの防御側効果をダメージ補正に変換すること", () => {
+        const ctx: CombatContext = {
+            move: getMoves("Body-Slam") as Move,
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+        }
+
+        expect(
+            resolveDamageModifiers(ctx, {
+                moveId: "Body-Slam",
+                isCriticalHit: false,
+                typeEffectiveness: 1,
+                defenderEffects: {
+                    kind: "damage",
+                    isDefenseless: true,
+                    hitsMinimized: true,
+                    protection: "pierced",
+                },
+            }).modifiers,
+        ).toMatchObject({
+            defenseless: 8192 / 4096,
+            protectPierce: 1024 / 4096,
+            finalDamage: { minimize: 8192 / 4096 },
+        })
+    })
 })
 
 describe("resolveDefenderEffects", () => {
@@ -378,9 +404,9 @@ describe("resolveDefenderEffects", () => {
     it("防御側状態がなければ、まもるを含む各補正を適用しないこと", () => {
         expect(resolveDefenderEffects(contactCtx, undefined)).toStrictEqual({
             kind: "damage",
-            defenselessModifier: 1.0,
-            minimizeModifier: 1.0,
-            protectModifier: 1.0,
+            isDefenseless: false,
+            hitsMinimized: false,
+            protection: "none",
         })
     })
 
@@ -398,9 +424,9 @@ describe("resolveDefenderEffects", () => {
             resolveDefenderEffects(contactCtx, { protected: true }),
         ).toStrictEqual({
             kind: "damage",
-            defenselessModifier: 1.0,
-            minimizeModifier: 1.0,
-            protectModifier: 1024 / 4096,
+            isDefenseless: false,
+            hitsMinimized: false,
+            protection: "pierced",
         })
     })
 
@@ -412,9 +438,9 @@ describe("resolveDefenderEffects", () => {
             ),
         ).toStrictEqual({
             kind: "damage",
-            defenselessModifier: 8192 / 4096,
-            minimizeModifier: 8192 / 4096,
-            protectModifier: 1.0,
+            isDefenseless: true,
+            hitsMinimized: true,
+            protection: "none",
         })
     })
 })
