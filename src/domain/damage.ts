@@ -10,11 +10,12 @@ import {
     getDefenderPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
+    ignoresScreensByAbility,
     isParentalBond,
 } from "@/domain/ability"
 import type { CombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
-import { POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
+import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
     getAttackerItemAttackModifier,
@@ -32,6 +33,7 @@ import {
     SPREAD_RANGES,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
+import { getScreenModifier, type ScreenState } from "@/domain/screen"
 import {
     getTerrainAttackerPowerModifier,
     getTerrainDefenderPowerModifier,
@@ -45,8 +47,6 @@ import {
     getWeatherWeaken,
     type WeatherId,
 } from "@/domain/weather"
-
-export type BattleFormat = "singles" | "doubles"
 
 export type StatusCondition =
     | "burn"
@@ -65,6 +65,10 @@ const BURN_MODIFIER = 0.5
 /** 【8】の下限。現行データでは到達しない【2】【4】【6】にもチャンピオンズのダメージ計算式に従って適用する。 */
 const LOWER_LIMIT = 1
 const SPREAD_MODIFIER = 0.75
+/** 補正値を表す固定小数点数の基準値。 */
+const MODIFIER_SCALE = 4096
+// 0.75 と同値だが、【7】の表の分子をそのまま書いて壁の 2048/4096 と出所を揃える
+const FRIEND_GUARD_MODIFIER = 3072 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
@@ -109,6 +113,8 @@ export interface CalculateDamageInput {
     battleFormat?: BattleFormat
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
     isLoneTarget?: boolean
+    screens?: ScreenState
+    isFriendGuarded?: boolean
     isCritical?: boolean
     criticalStage?: number
     attackerStatus?: StatusCondition
@@ -202,6 +208,8 @@ export interface ResolveDamageModifiersInput {
     terrainId?: TerrainId | undefined
     battleFormat?: BattleFormat | undefined
     isLoneTarget?: boolean | undefined
+    screens?: ScreenState | undefined
+    isFriendGuarded?: boolean | undefined
     attackerStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
@@ -221,6 +229,8 @@ export interface FinalDamageModifiers {
     attackerItem: number
     defenderItem: number
     sniperCritical: number
+    screen: number
+    friendGuard: number
 }
 
 export interface ResolvedDamageModifiers {
@@ -250,15 +260,28 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerTerrain *
     power.defenderTerrain
 
-/** 最終ダメージ補正を既存の順序どおりに掛け合わせる。 */
+/**
+ * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
+ * 最終ダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
+ */
 const combineFinalDamageModifiers = (
     finalDamage: FinalDamageModifiers,
-): number =>
-    finalDamage.attackerAbility *
-    finalDamage.defenderAbility *
-    finalDamage.attackerItem *
-    finalDamage.defenderItem *
-    finalDamage.sniperCritical
+): number => {
+    const orderedModifiers = [
+        finalDamage.screen,
+        finalDamage.attackerAbility,
+        finalDamage.sniperCritical,
+        finalDamage.friendGuard,
+        finalDamage.defenderAbility,
+        finalDamage.attackerItem,
+        finalDamage.defenderItem,
+    ]
+    const combined = orderedModifiers.reduce((modifier, value) => {
+        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
+        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
+    }, MODIFIER_SCALE)
+    return combined / MODIFIER_SCALE
+}
 
 /** 技・場・ポケモンの状態から、ダメージ式へ渡す補正値を解決する。 */
 export const resolveDamageModifiers = (
@@ -269,6 +292,8 @@ export const resolveDamageModifiers = (
         terrainId,
         battleFormat,
         isLoneTarget,
+        screens,
+        isFriendGuarded,
         attackerStatus,
         isCriticalHit,
         typeEffectiveness,
@@ -297,6 +322,12 @@ export const resolveDamageModifiers = (
         terrainId !== undefined && isGrounded(defender)
             ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
             : 1.0
+    // 急所とすりぬけは壁を貫通する。フレンドガードは同じ条件では貫通されない
+    const screen =
+        isCriticalHit || ignoresScreensByAbility(attacker.abilityId, ctx)
+            ? 1.0
+            : getScreenModifier(screens ?? {}, move.category, battleFormat)
+    const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: {
@@ -340,6 +371,8 @@ export const resolveDamageModifiers = (
                 attacker.abilityId,
                 isCriticalHit,
             ),
+            screen,
+            friendGuard,
         },
     }
 
@@ -425,6 +458,8 @@ export const calculateDamage = ({
     terrainId,
     battleFormat,
     isLoneTarget,
+    screens,
+    isFriendGuarded,
     isCritical,
     criticalStage,
     attackerStatus,
@@ -480,12 +515,13 @@ export const calculateDamage = ({
             terrainId,
             battleFormat,
             isLoneTarget,
+            screens,
+            isFriendGuarded,
             attackerStatus,
             isCriticalHit,
             typeEffectiveness,
         },
     )
-
     const singleHitInput = {
         attack,
         defense,

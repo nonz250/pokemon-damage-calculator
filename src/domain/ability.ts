@@ -17,6 +17,7 @@ type ImmunityHook = (ctx: AbilityContext) => boolean
 type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
+type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 
 interface AttackerHooks {
     powerModifier?: ModifierHook
@@ -26,6 +27,7 @@ interface AttackerHooks {
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
     forcesMaxHits?: MaxHitsHook
+    ignoresScreens?: IgnoresScreensHook
 }
 
 interface DefenderHooks {
@@ -144,6 +146,11 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
             forcesMaxHits: () => true,
         },
     },
+    Infiltrator: {
+        attacker: {
+            ignoresScreens: () => true,
+        },
+    },
 }
 
 interface Ability {
@@ -244,6 +251,15 @@ export const forcesMaxHitsByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return abilityHooks[abilityId]?.attacker?.forcesMaxHits?.(ctx) ?? false
+}
+
+/** 攻撃側特性が壁のダメージ軽減を無視するか判定する。 */
+export const ignoresScreensByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.attacker?.ignoresScreens?.(ctx) ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */

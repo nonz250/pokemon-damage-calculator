@@ -73,5 +73,8 @@
   },
   "Skill-Link": {
     "name": { "ja": "スキルリンク", "en": "Skill Link" }
+  },
+  "Infiltrator": {
+    "name": { "ja": "すりぬけ", "en": "Infiltrator" }
   }
 }
