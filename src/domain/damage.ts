@@ -31,6 +31,8 @@ import {
     type Move,
     type MoveId,
     type Power,
+    type PowerConditionId,
+    type PowerFormulaId,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -58,6 +60,7 @@ export type StatusCondition =
     | "sleep"
     | "freeze"
 
+/** 状態依存の威力補正で判定できる状態異常。 */
 export const STATUS_CONDITIONS: readonly StatusCondition[] = [
     "burn",
     "poison",
@@ -75,16 +78,19 @@ const CRITICAL_MODIFIER = 1.5
 const BURN_MODIFIER = 0.5
 /** 【8】の下限。現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する。 */
 const LOWER_LIMIT = 1
+/** ダブルバトルで複数の相手に当たる技へ掛ける補正。 */
 const SPREAD_MODIFIER = 0.75
 /** 補正値を表す固定小数点数の基準値。 */
 const MODIFIER_SCALE = 4096
-// 0.75 と同値だが、【7】の表の分子をそのまま書いて壁の 2048/4096 と出所を揃える
+/** フレンドガードが受ける側のダメージに掛ける補正。 */
 const FRIEND_GUARD_MODIFIER = 3072 / 4096
 /** てだすけを受けた技に掛ける威力補正。 */
 const HELPING_HAND_MODIFIER = 1.5
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
+/** まもるを貫通する技が受けるダメージ補正。 */
 const PROTECT_PIERCE_MODIFIER = 1024 / 4096
+/** きょけんとつげき後の無防備な対象へ掛けるダメージ補正。 */
 const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
@@ -106,6 +112,10 @@ const uniformRolls = (damage: number) =>
 /** 同じインデックスのダメージロールを加算する。 */
 const sumRolls = (acc: number[], rolls: number[]) =>
     acc.map((sum, i) => sum + (rolls[i] ?? 0))
+
+/** Object.prototype 由来のキーを規則として拾わずに取得する。 */
+const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
+    Object.hasOwn(rules, id) ? rules[id] : undefined
 
 /** 能力ランクから補正値を取得する。正は (2+rank)/2、負は 2/(2+|rank|)。 */
 export const rankMultiplier = (rank: number): number => {
@@ -155,6 +165,10 @@ export interface CalculateDamageInput {
     /** 防御側がこのターン交代で場に出てきた状態。 */
     isDefenderSwitchedIn?: boolean
     defenderState?: DefenderTransientState
+    /** 攻撃側が防御側より後に行動する状態。 */
+    isAttackerMovingAfterDefender?: boolean
+    /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
+    isAttackerDamagedThisTurn?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -293,6 +307,7 @@ export interface PowerModifiers {
     defenderTerrain: number
     helpingHand?: number
     statusPower?: number
+    conditionalPower?: number
 }
 
 export interface FinalDamageModifiers {
@@ -335,7 +350,8 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerTerrain *
     power.defenderTerrain *
     (power.helpingHand ?? 1.0) *
-    (power.statusPower ?? 1.0)
+    (power.statusPower ?? 1.0) *
+    (power.conditionalPower ?? 1.0)
 
 /**
  * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
@@ -361,7 +377,10 @@ const combineFinalDamageModifiers = (
     return combined / MODIFIER_SCALE
 }
 
-/** 技・場・ポケモンの状態から、ダメージ式へ渡す補正値を解決する。 */
+/**
+ * 技・場・ポケモンの状態から、ダメージ式の各段階で用いる補正値を解決する。
+ * @returns 補正値と、複数対象補正を適用するかどうか。
+ */
 export const resolveDamageModifiers = (
     ctx: CombatContext,
     {
@@ -425,6 +444,7 @@ export const resolveDamageModifiers = (
                 attackerStatus,
                 defenderStatus,
             ),
+            conditionalPower: getConditionalPowerModifier(move, ctx),
         },
         spread,
         weather: {
@@ -572,6 +592,8 @@ export const calculateDamage = ({
     defenderCurrentHp: inputDefenderCurrentHp,
     isDefenderSwitchedIn,
     defenderState,
+    isAttackerMovingAfterDefender,
+    isAttackerDamagedThisTurn,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -592,6 +614,8 @@ export const calculateDamage = ({
         attackerCurrentHp,
         defenderCurrentHp,
         defenderSwitchedIn: isDefenderSwitchedIn === true,
+        attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
+        attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
     }
     const hitCount = resolveHitCount(combatCtx, hits)
 
@@ -650,10 +674,12 @@ export const calculateDamage = ({
         modifiers,
     }
 
+    const basePower = resolvePower(move, combatCtx)
+
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
             ...singleHitInput,
-            power: move.power + (move.powerIncrement ?? 0) * i,
+            power: basePower + (move.powerIncrement ?? 0) * i,
             parentalBondModifier: 1.0,
         }),
     ).reduce(sumRolls, uniformRolls(0))
@@ -665,7 +691,7 @@ export const calculateDamage = ({
 
     const secondHit = calculateSingleHitRolls({
         ...singleHitInput,
-        power: move.power,
+        power: basePower,
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
@@ -699,8 +725,13 @@ export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
     return hits ?? min
 }
 
+/** 現在 HP として受け付ける最小値。 */
 const MINIMUM_CURRENT_HP = 1
 
+/**
+ * 最大 HP と任意の現在 HP から、検証済みの現在 HP を取得する。
+ * @throws 現在 HP が整数でない、または 1 から最大 HP の範囲外の場合。
+ */
 export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
     if (currentHp === undefined) return maxHp
     if (
@@ -712,6 +743,7 @@ export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
     return currentHp
 }
 
+/** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
     move: Move,
     battleFormat?: BattleFormat,
@@ -737,10 +769,91 @@ export const getStatusPowerModifier = (
     return rule.conditions.includes(status) ? rule.modifier : 1.0
 }
 
+/** 威力の計算式で保証する最小威力。 */
+const MINIMUM_POWER = 1
+
+/** 技の基礎威力を戦闘状態から計算する規則。 */
+type PowerFormulaRule = (power: Power, ctx: CombatContext) => Power
+
+/** 基礎威力の式 ID と計算規則の対応表。 */
+const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
+    "remaining-hp-ratio": (power, { attacker, attackerCurrentHp }) => {
+        const maxHp = attacker.realStats.h
+        return Math.max(
+            Math.floor((power * (attackerCurrentHp ?? maxHp)) / maxHp),
+            MINIMUM_POWER,
+        )
+    },
+}
+
+/** 指定された基礎威力の式を適用する。 */
+const applyPowerFormula = (
+    formulaId: PowerFormulaId,
+    power: Power,
+    ctx: CombatContext,
+): Power => {
+    const rule = lookupRule(powerFormulaRules, formulaId)
+    if (rule === undefined)
+        throw new Error(`Invalid powerFormula: ${formulaId}`)
+    return rule(power, ctx)
+}
+
+/** 条件付き威力変化を有効にするか判定する規則。 */
+type PowerConditionRule = (ctx: CombatContext) => boolean
+
+/** 威力条件 ID と判定規則の対応表。 */
+const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
+    "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
+    "defender-has-item": ({ defender }) => defender.itemId !== undefined,
+    "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
+        attackerMovingAfterDefender === true,
+    "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
+        attackerDamagedThisTurn === true,
+}
+
+/** 指定された威力条件が戦闘状態で満たされるか判定する。 */
+const isPowerConditionMet = (
+    conditionId: PowerConditionId,
+    ctx: CombatContext,
+): boolean => {
+    const rule = lookupRule(powerConditionRules, conditionId)
+    if (rule === undefined)
+        throw new Error(`Invalid powerCondition: ${conditionId}`)
+    return rule(ctx)
+}
+
+/**
+ * 基礎威力の式と条件付き変化を反映した、技の基礎威力を取得する。
+ * @throws 未定義の威力式または威力条件が指定された場合。
+ */
+export const resolvePower = (move: Move, ctx: CombatContext): Power => {
+    const base =
+        move.powerFormula === undefined
+            ? move.power
+            : applyPowerFormula(move.powerFormula, move.power, ctx)
+    const rule = move.conditionalPower
+    if (rule === undefined) return base
+    return isPowerConditionMet(rule.condition, ctx)
+        ? base * rule.modifier
+        : base
+}
+
+/** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
+export const getConditionalPowerModifier = (
+    move: Move,
+    ctx: CombatContext,
+): number => {
+    const rule = move.conditionalPowerModifier
+    if (rule === undefined) return 1.0
+    return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0
+}
+
+/** 残り HP を半分にする固定ダメージ技の除数。 */
 const HALF_REMAINING_HP_DIVISOR = 2
 /** 残り HP の半分を固定ダメージとするときの下限。 */
 const HALF_REMAINING_HP_MINIMUM = 1
 
+/** 固定ダメージ種別ごとのダメージ計算規則。 */
 type FixedDamageRule = (remainingHp: number) => number
 
 /**
@@ -763,10 +876,7 @@ export const calculateFixedDamage = (
     fixedDamageId: FixedDamageId,
     remainingHp: number,
 ): number => {
-    // Object.prototype 由来のキー("constructor" など)を種別として拾わないため
-    const rule = Object.hasOwn(fixedDamageRules, fixedDamageId)
-        ? fixedDamageRules[fixedDamageId]
-        : undefined
+    const rule = lookupRule(fixedDamageRules, fixedDamageId)
     if (rule === undefined)
         throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
     return rule(remainingHp)

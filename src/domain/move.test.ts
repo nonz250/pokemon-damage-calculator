@@ -7,6 +7,8 @@ import {
     MOVE_FLAGS,
     type Move,
     type Moves,
+    POWER_CONDITION_IDS,
+    POWER_FORMULA_IDS,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -184,6 +186,62 @@ describe("getMoves", () => {
     it("ルミナコリジョンはちいさくなる状態の相手に2倍にならないこと", () => {
         expect(getMoves("Lumina-Crash")?.hitsMinimized).toBeUndefined()
     })
+
+    it("アクロバットは持ち物が無いと技威力が2倍になること", () => {
+        expect(getMoves("Acrobatics")?.conditionalPower).toStrictEqual({
+            condition: "attacker-has-no-item",
+            modifier: 2,
+        })
+        expect(getMoves("Acrobatics")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("しっぺがえしは相手より後の攻撃で技威力が2倍になること", () => {
+        expect(getMoves("Payback")?.conditionalPower).toStrictEqual({
+            condition: "attacker-moves-after-defender",
+            modifier: 2,
+        })
+        expect(getMoves("Payback")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ゆきなだれはこのターンの被弾で技威力が2倍になること", () => {
+        expect(getMoves("Avalanche")?.conditionalPower).toStrictEqual({
+            condition: "attacker-damaged-this-turn",
+            modifier: 2,
+        })
+        expect(getMoves("Avalanche")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("はたきおとすは相手の持ち物で威力補正が1.5倍になること", () => {
+        expect(getMoves("Knock-Off")?.conditionalPowerModifier).toStrictEqual({
+            condition: "defender-has-item",
+            modifier: 1.5,
+        })
+        expect(getMoves("Knock-Off")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("はたきおとすは技威力そのものを変えないこと", () => {
+        expect(getMoves("Knock-Off")?.conditionalPower).toBeUndefined()
+    })
+
+    it("アクロバットは威力補正を持たないこと", () => {
+        expect(getMoves("Acrobatics")?.conditionalPowerModifier).toBeUndefined()
+    })
+
+    it("ふんかは残り HP で技威力が決まること", () => {
+        expect(getMoves("Eruption")?.powerFormula).toBe("remaining-hp-ratio")
+    })
+
+    it("しおふきも残り HP で技威力が決まること", () => {
+        expect(getMoves("Water-Spout")?.powerFormula).toBe("remaining-hp-ratio")
+    })
+
+    it("ルミナコリジョンは条件による威力変化を持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.powerFormula).toBeUndefined()
+        expect(getMoves("Lumina-Crash")?.conditionalPower).toBeUndefined()
+        expect(
+            getMoves("Lumina-Crash")?.conditionalPowerModifier,
+        ).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -269,6 +327,30 @@ describe("moves.json のデータ整合性", () => {
         const invalid = Object.entries(moves)
             .filter(([, move]) =>
                 (move.flags ?? []).some((flag) => !MOVE_FLAGS.includes(flag)),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("威力の条件は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) =>
+                [move.conditionalPower, move.conditionalPowerModifier].some(
+                    (rule) =>
+                        rule !== undefined &&
+                        !POWER_CONDITION_IDS.includes(rule.condition),
+                ),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("威力の式は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerFormula !== undefined &&
+                    !POWER_FORMULA_IDS.includes(move.powerFormula),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
