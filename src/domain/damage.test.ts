@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
-import type { AbilityContext, AbilityId } from "@/domain/ability"
+import type { AbilityId } from "@/domain/ability"
+import type { CombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
@@ -188,7 +189,7 @@ describe("calculateSingleHitRolls", () => {
 
 describe("resolveCombatStats", () => {
     it("技分類に対応する攻撃と防御を解決すること", () => {
-        const ctx: AbilityContext = {
+        const ctx: CombatContext = {
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: myEspathra(),
@@ -200,7 +201,7 @@ describe("resolveCombatStats", () => {
     })
 
     it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
-        const ctx: AbilityContext = {
+        const ctx: CombatContext = {
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: myEspathra(),
@@ -216,7 +217,7 @@ describe("resolveCombatStats", () => {
     })
 
     it("天候による防御補正を解決すること", () => {
-        const ctx: AbilityContext = {
+        const ctx: CombatContext = {
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: adRhyperior(),
@@ -233,7 +234,7 @@ describe("resolveCombatStats", () => {
 
 describe("resolveDamageModifiers", () => {
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
-        const ctx: AbilityContext = {
+        const ctx: CombatContext = {
             move: getMoves("Thunderbolt") as Move,
             attacker:
                 abilityId === undefined
@@ -280,7 +281,7 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("ダブルの全体技では複数対象補正を解決すること", () => {
-        const ctx: AbilityContext = {
+        const ctx: CombatContext = {
             move: getMoves("Earthquake") as Move,
             attacker: myTyranitar(),
             defender: adRhyperior(),
@@ -300,7 +301,7 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("最終ダメージ補正を由来ごとに保持すること", () => {
-        const ctx: AbilityContext = {
+        const ctx: CombatContext = {
             move: getMoves("Energy-Ball") as Move,
             attacker: myEspathra({ abilityId: "Sniper", itemId: "Life-Orb" }),
             defender: adRhyperior({ abilityId: "Solid-Rock" }),
@@ -2392,7 +2393,7 @@ describe("isSpreadHit", () => {
     })
 })
 
-const contextOf = (moveId: MoveId, attacker: PokemonReal): AbilityContext => ({
+const contextOf = (moveId: MoveId, attacker: PokemonReal): CombatContext => ({
     move: getMoves(moveId) as Move,
     attacker,
     defender: hdCorviknight(),
