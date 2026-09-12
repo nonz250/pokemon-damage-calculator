@@ -12,6 +12,7 @@ import {
     getSniperCriticalDamageModifier,
     ignoresScreensByAbility,
     isParentalBond,
+    piercesProtectByAbility,
 } from "@/domain/ability"
 import type { CombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
@@ -81,6 +82,10 @@ const MODIFIER_SCALE = 4096
 const FRIEND_GUARD_MODIFIER = 3072 / 4096
 /** てだすけを受けた技に掛ける威力補正。 */
 const HELPING_HAND_MODIFIER = 1.5
+/** ちいさくなる状態の相手に掛けるダメージ補正。 */
+const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
+const PROTECT_PIERCE_MODIFIER = 1024 / 4096
+const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
@@ -116,6 +121,14 @@ export interface Ranks {
     s?: number
 }
 
+/** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
+export interface DefenderTransientState {
+    minimized?: boolean
+    protected?: boolean
+    /** きょけんとつげきを使った直後の状態。 */
+    defenseless?: boolean
+}
+
 export interface CalculateDamageInput {
     moveId: MoveId
     attacker: PokemonReal
@@ -139,6 +152,7 @@ export interface CalculateDamageInput {
     attackerCurrentHp?: number
     /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
     defenderCurrentHp?: number
+    defenderState?: DefenderTransientState
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -234,6 +248,39 @@ export interface ResolveDamageModifiersInput {
     defenderStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
+    defenderEffects: DamageApplicableDefenderEffects
+}
+
+/** ダメージ計算を続けられるよう解決済みの防御側効果。 */
+export interface DamageApplicableDefenderEffects {
+    kind: "damage"
+    isDefenseless: boolean
+    hitsMinimized: boolean
+    protection: "none" | "pierced"
+}
+
+/** 防御側状態を、攻撃ごとの結果とダメージ補正へ解決する。 */
+export type ResolvedDefenderEffects =
+    | { kind: "blocked" }
+    | DamageApplicableDefenderEffects
+
+/** 防御側状態を 1 回だけ解決する。 */
+export const resolveDefenderEffects = (
+    ctx: CombatContext,
+    defenderState: DefenderTransientState | undefined,
+): ResolvedDefenderEffects => {
+    const { attacker, move } = ctx
+    const protectedByMove = defenderState?.protected === true
+    if (protectedByMove && !piercesProtectByAbility(attacker.abilityId, ctx))
+        return { kind: "blocked" }
+
+    return {
+        kind: "damage",
+        isDefenseless: defenderState?.defenseless === true,
+        hitsMinimized:
+            defenderState?.minimized === true && move.hitsMinimized === true,
+        protection: protectedByMove ? "pierced" : "none",
+    }
 }
 
 export interface PowerModifiers {
@@ -254,6 +301,7 @@ export interface FinalDamageModifiers {
     sniperCritical: number
     screen: number
     friendGuard: number
+    minimize: number
 }
 
 export interface ResolvedDamageModifiers {
@@ -263,10 +311,12 @@ export interface ResolvedDamageModifiers {
         weaken: number
         strengthen: number
     }
+    defenseless: number
     critical: number
     stab: number
     typeEffectiveness: number
     burn: number
+    protectPierce: number
     finalDamage: FinalDamageModifiers
 }
 
@@ -300,6 +350,7 @@ const combineFinalDamageModifiers = (
         finalDamage.defenderAbility,
         finalDamage.attackerItem,
         finalDamage.defenderItem,
+        finalDamage.minimize,
     ]
     const combined = orderedModifiers.reduce((modifier, value) => {
         const fixedPointValue = Math.round(value * MODIFIER_SCALE)
@@ -324,6 +375,7 @@ export const resolveDamageModifiers = (
         defenderStatus,
         isCriticalHit,
         typeEffectiveness,
+        defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
     const { move, attacker, defender } = ctx
@@ -377,10 +429,15 @@ export const resolveDamageModifiers = (
             weaken: weatherWeaken,
             strengthen: weatherStrengthen,
         },
+        defenseless: defenderEffects.isDefenseless ? DEFENSELESS_MODIFIER : 1.0,
         critical,
         stab,
         typeEffectiveness,
         burn,
+        protectPierce:
+            defenderEffects.protection === "pierced"
+                ? PROTECT_PIERCE_MODIFIER
+                : 1.0,
         finalDamage: {
             attackerAbility: getAttackerDamageModifier(
                 attacker.abilityId,
@@ -408,6 +465,9 @@ export const resolveDamageModifiers = (
             ),
             screen,
             friendGuard,
+            minimize: defenderEffects.hitsMinimized
+                ? MINIMIZE_DAMAGE_MODIFIER
+                : 1.0,
         },
     }
 
@@ -441,10 +501,10 @@ export const calculateSingleHitRolls = ({
     const afterWeatherStrengthen = roundHalfDown(
         afterWeatherWeaken * modifiers.weather.strengthen,
     ) // 【7】
-    // 【8】きょけんとつげきはポケモンチャンピオンズで未解禁
-    const afterCritical = roundHalfDown(
-        afterWeatherStrengthen * modifiers.critical,
-    ) // 【9】
+    const afterDefenseless = roundHalfDown(
+        afterWeatherStrengthen * modifiers.defenseless,
+    ) // 【8】
+    const afterCritical = roundHalfDown(afterDefenseless * modifiers.critical) // 【9】
 
     return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
         const random = (i + 85) / 100
@@ -457,10 +517,13 @@ export const calculateSingleHitRolls = ({
         ) // 【12】
         const afterBurn = roundHalfDown(afterTypeEffectiveness * modifiers.burn) // 【13】
         const finalDamage = roundHalfDown(afterBurn * damageModifier) // 【14】
+        const afterProtect = roundHalfDown(
+            finalDamage * modifiers.protectPierce,
+        ) // 【15】
         // 【15】Z技・ダイマックス技にまもるはポケモンチャンピオンズで未実装
-        if (modifiers.typeEffectiveness === NO_EFFECT) return finalDamage
+        if (modifiers.typeEffectiveness === NO_EFFECT) return afterProtect
         // 【16】おやこあいは合算前に発ごとの下限を適用する
-        return Math.max(finalDamage, LOWER_LIMIT)
+        return Math.max(afterProtect, LOWER_LIMIT)
     })
 }
 
@@ -473,14 +536,14 @@ export const calculateSingleHitRolls = ({
  *     5. × おやこあい補正(2発目) 1024/4096 -> 五捨五超入
  *     6. × 天気弱化 2048/4096 -> 五捨五超入
  *     7. × 天気強化 6144/4096 -> 五捨五超入
- *     8. × きょけんとつげき 8192/4096 -> 五捨五超入 // セグレイブはポケモンチャンピオンズに未内定
+ *     8. × きょけんとつげき 8192/4096 -> 五捨五超入
  *     9. × 急所補正 6144/4096 -> 五捨五超入
  *    10. × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
  *    11. × タイプ一致(STAB) 6144/4096 -> 五捨五超入
  *    12. × タイプ相性 -> 切り捨て
  *    13. × やけど補正 2048/4096 -> 五捨五超入
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
- *    15. × Z技・ダイマックス技にまもる 1024/4096 -> 五捨五超入 // ポケモンチャンピオンズには未実装
+ *    15. × ふかしのこぶし・かんつうドリルの接触技にまもる 1024/4096 -> 五捨五超入
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  * @todo 連続技の乱数は現在、各発で同じインデックスのロールを合算している。
  *       正確なダメージ分布やKO確率を扱う場合は、発ごとの独立したロールの組み合わせを計算する。
@@ -505,6 +568,7 @@ export const calculateDamage = ({
     defenderRanks,
     attackerCurrentHp: inputAttackerCurrentHp,
     defenderCurrentHp: inputDefenderCurrentHp,
+    defenderState,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -529,6 +593,10 @@ export const calculateDamage = ({
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
+
+    // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
+    const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
+    if (defenderEffects.kind === "blocked") return uniformRolls(0)
 
     const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
@@ -569,6 +637,7 @@ export const calculateDamage = ({
             defenderStatus,
             isCriticalHit,
             typeEffectiveness,
+            defenderEffects,
         },
     )
     const singleHitInput = {

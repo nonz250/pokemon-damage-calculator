@@ -28,7 +28,8 @@
     "name": { "ja": "きょけんとつげき", "en": "Glaive Rush" },
     "type": "Dragon",
     "category": "physical",
-    "power": 120
+    "power": 120,
+    "flags": ["contact"]
   },
   "Fake-Out": {
     "name": { "ja": "ねこだまし", "en": "Fake Out" },
@@ -116,6 +117,8 @@
     "type": "Fighting",
     "category": "physical",
     "power": 100,
+    "flags": ["contact"],
+    "hitsMinimized": true,
     "extraMatchupTypes": ["Flying"]
   },
   "Storm-Throw": {
@@ -158,7 +161,8 @@
     "name": { "ja": "ドラゴンクロー", "en": "Dragon Claw" },
     "type": "Dragon",
     "category": "physical",
-    "power": 80
+    "power": 80,
+    "flags": ["contact"]
   },
   "Bug-Buzz": {
     "name": { "ja": "むしのさざめき", "en": "Bug Buzz" },
@@ -207,5 +211,13 @@
       "conditions": ["poison", "badly-poisoned"],
       "modifier": 2
     }
+  },
+  "Body-Slam": {
+    "name": { "ja": "のしかかり", "en": "Body Slam" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 85,
+    "flags": ["contact"],
+    "hitsMinimized": true
   }
 }
