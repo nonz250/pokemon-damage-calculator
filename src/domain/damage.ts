@@ -659,7 +659,7 @@ export const getStatusPowerModifier = (
     if (rule === undefined) return 1.0
     if (!STATUS_POWER_SIDES.includes(rule.side))
         throw new Error(`Invalid statusPower side: ${rule.side}`)
-    const status = rule.side === "main" ? attackerStatus : defenderStatus
+    const status = rule.side === "attacker" ? attackerStatus : defenderStatus
     if (status === undefined) return 1.0
     return rule.conditions.includes(status) ? rule.modifier : 1.0
 }

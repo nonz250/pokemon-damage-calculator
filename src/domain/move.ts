@@ -6,11 +6,15 @@ export type Power = number
 export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
-export type StatusPowerSide = string /* "main" | "target" */
+export type StatusPowerSide = string /* "attacker" | "defender" */
 
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
 export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
-export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = ["main", "target"]
+/** 技の状態依存威力で参照するポケモンの側（攻撃側または防御側）。 */
+export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
+    "attacker",
+    "defender",
+]
 
 export interface StatusPower {
     side: StatusPowerSide

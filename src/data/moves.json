@@ -173,7 +173,7 @@
     "category": "physical",
     "power": 70,
     "statusPower": {
-      "side": "main",
+      "side": "attacker",
       "conditions": ["burn", "poison", "badly-poisoned", "paralysis"],
       "modifier": 2
     },
@@ -185,7 +185,7 @@
     "category": "special",
     "power": 65,
     "statusPower": {
-      "side": "target",
+      "side": "defender",
       "conditions": [
         "burn",
         "poison",
@@ -203,7 +203,7 @@
     "category": "special",
     "power": 65,
     "statusPower": {
-      "side": "target",
+      "side": "defender",
       "conditions": ["poison", "badly-poisoned"],
       "modifier": 2
     }
