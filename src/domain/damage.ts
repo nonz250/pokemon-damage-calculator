@@ -123,16 +123,8 @@ export interface SingleHitDamageInput {
     power: Power
     attack: number
     defense: number
-    powerModifier: number
-    spreadModifier: number
     parentalBondModifier: number
-    weatherWeaken: number
-    weatherStrengthen: number
-    criticalModifier: number
-    sameTypeAttackBonus: number
-    typeEffectiveness: number
-    burnModifier: number
-    damageModifier: number
+    modifiers: ResolvedDamageModifiers
 }
 
 export interface ResolveCombatStatsInput {
@@ -217,17 +209,51 @@ export interface ResolveDamageModifiersInput {
 }
 
 export interface ResolvedDamageModifiers {
-    powerModifier: number
-    spreadModifier: number
-    weatherWeaken: number
-    weatherStrengthen: number
-    criticalModifier: number
-    sameTypeAttackBonus: number
+    power: {
+        attackerAbility: number
+        defenderAbility: number
+        attackerItem: number
+        attackerTerrain: number
+        defenderTerrain: number
+    }
+    spread: number
+    weather: {
+        weaken: number
+        strengthen: number
+    }
+    critical: number
+    stab: number
     typeEffectiveness: number
-    burnModifier: number
-    damageModifier: number
+    burn: number
+    finalDamage: {
+        attackerAbility: number
+        defenderAbility: number
+        attackerItem: number
+        defenderItem: number
+        sniperCritical: number
+    }
     spreadHit: boolean
 }
+
+/** 威力補正を既存の順序どおりに掛け合わせる。 */
+const combinePowerModifiers = (
+    power: ResolvedDamageModifiers["power"],
+): number =>
+    power.attackerAbility *
+    power.defenderAbility *
+    power.attackerItem *
+    power.attackerTerrain *
+    power.defenderTerrain
+
+/** 最終ダメージ補正を既存の順序どおりに掛け合わせる。 */
+const combineFinalDamageModifiers = (
+    finalDamage: ResolvedDamageModifiers["finalDamage"],
+): number =>
+    finalDamage.attackerAbility *
+    finalDamage.defenderAbility *
+    finalDamage.attackerItem *
+    finalDamage.defenderItem *
+    finalDamage.sniperCritical
 
 /** 技・場・ポケモンの状態から、ダメージ式へ渡す補正値を解決する。 */
 export const resolveDamageModifiers = (
@@ -251,19 +277,13 @@ export const resolveDamageModifiers = (
         ? getWeatherStrengthen(weatherId, move.type)
         : 1.0
     const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
-    const spreadModifier = spreadHit ? SPREAD_MODIFIER : 1.0
-    const criticalModifier = isCriticalHit ? CRITICAL_MODIFIER : 1.0
-    const burnModifier =
+    const spread = spreadHit ? SPREAD_MODIFIER : 1.0
+    const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
+    const burn =
         attackerStatus === "burn" && move.category === "physical"
             ? BURN_MODIFIER
             : 1.0
-    const sameTypeAttackBonus = getSameTypeAttackBonus(ctx, attacker.abilityId)
-    const damageModifier =
-        getAttackerDamageModifier(attacker.abilityId, ctx) *
-        getDefenderDamageModifier(defender.abilityId, ctx) *
-        getAttackerItemDamageModifier(attacker.itemId, ctx) *
-        getDefenderItemDamageModifier(defender.itemId, ctx) *
-        getSniperCriticalDamageModifier(attacker.abilityId, isCriticalHit)
+    const stab = getSameTypeAttackBonus(ctx, attacker.abilityId)
     const terrainAttackerPower =
         terrainId !== undefined && isGrounded(attacker)
             ? getTerrainAttackerPowerModifier(terrainId, move.type)
@@ -272,23 +292,34 @@ export const resolveDamageModifiers = (
         terrainId !== undefined && isGrounded(defender)
             ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
             : 1.0
-    const powerModifier =
-        getAttackerPowerModifier(attacker.abilityId, ctx) *
-        getDefenderPowerModifier(defender.abilityId, ctx) *
-        getAttackerItemPowerModifier(attacker.itemId, ctx) *
-        terrainAttackerPower *
-        terrainDefenderPower
 
     return {
-        powerModifier,
-        spreadModifier,
-        weatherWeaken,
-        weatherStrengthen,
-        criticalModifier,
-        sameTypeAttackBonus,
+        power: {
+            attackerAbility: getAttackerPowerModifier(attacker.abilityId, ctx),
+            defenderAbility: getDefenderPowerModifier(defender.abilityId, ctx),
+            attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
+            attackerTerrain: terrainAttackerPower,
+            defenderTerrain: terrainDefenderPower,
+        },
+        spread,
+        weather: {
+            weaken: weatherWeaken,
+            strengthen: weatherStrengthen,
+        },
+        critical,
+        stab,
         typeEffectiveness,
-        burnModifier,
-        damageModifier,
+        burn,
+        finalDamage: {
+            attackerAbility: getAttackerDamageModifier(attacker.abilityId, ctx),
+            defenderAbility: getDefenderDamageModifier(defender.abilityId, ctx),
+            attackerItem: getAttackerItemDamageModifier(attacker.itemId, ctx),
+            defenderItem: getDefenderItemDamageModifier(defender.itemId, ctx),
+            sniperCritical: getSniperCriticalDamageModifier(
+                attacker.abilityId,
+                isCriticalHit,
+            ),
+        },
         spreadHit,
     }
 }
@@ -298,17 +329,11 @@ export const calculateSingleHitRolls = ({
     power,
     attack,
     defense,
-    powerModifier,
-    spreadModifier,
     parentalBondModifier,
-    weatherWeaken,
-    weatherStrengthen,
-    criticalModifier,
-    sameTypeAttackBonus,
-    typeEffectiveness,
-    burnModifier,
-    damageModifier,
+    modifiers,
 }: SingleHitDamageInput): number[] => {
+    const powerModifier = combinePowerModifiers(modifiers.power)
+    const damageModifier = combineFinalDamageModifiers(modifiers.finalDamage)
     const levelFactor = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2) // 【1】
     const finalPower = Math.max(
         roundHalfDown(power * powerModifier),
@@ -318,30 +343,32 @@ export const calculateSingleHitRolls = ({
         (levelFactor * finalPower * attack) / defense,
     ) // 【2】
     const baseDamage = Math.floor(scaledByPowerAttackDefense / 50 + 2) // 【3】
-    const afterSpread = roundHalfDown(baseDamage * spreadModifier) // 【4】
+    const afterSpread = roundHalfDown(baseDamage * modifiers.spread) // 【4】
     const afterParentalBond = roundHalfDown(afterSpread * parentalBondModifier) // 【5】
-    const afterWeatherWeaken = roundHalfDown(afterParentalBond * weatherWeaken) // 【6】
+    const afterWeatherWeaken = roundHalfDown(
+        afterParentalBond * modifiers.weather.weaken,
+    ) // 【6】
     const afterWeatherStrengthen = roundHalfDown(
-        afterWeatherWeaken * weatherStrengthen,
+        afterWeatherWeaken * modifiers.weather.strengthen,
     ) // 【7】
     // 【8】きょけんとつげきはポケモンチャンピオンズで未解禁
     const afterCritical = roundHalfDown(
-        afterWeatherStrengthen * criticalModifier,
+        afterWeatherStrengthen * modifiers.critical,
     ) // 【9】
 
     return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
         const random = (i + 85) / 100
         const afterRandom = Math.floor(afterCritical * random) // 【10】
         const afterSameTypeAttackBonus = roundHalfDown(
-            afterRandom * sameTypeAttackBonus,
+            afterRandom * modifiers.stab,
         ) // 【11】
         const afterTypeEffectiveness = Math.floor(
-            afterSameTypeAttackBonus * typeEffectiveness,
+            afterSameTypeAttackBonus * modifiers.typeEffectiveness,
         ) // 【12】
-        const afterBurn = roundHalfDown(afterTypeEffectiveness * burnModifier) // 【13】
+        const afterBurn = roundHalfDown(afterTypeEffectiveness * modifiers.burn) // 【13】
         const finalDamage = roundHalfDown(afterBurn * damageModifier) // 【14】
         // 【15】Z技・ダイマックス技にまもるはポケモンチャンピオンズで未実装
-        if (typeEffectiveness === NO_EFFECT) return finalDamage
+        if (modifiers.typeEffectiveness === NO_EFFECT) return finalDamage
         // 【16】おやこあいは合算前に発ごとの下限を適用する
         return Math.max(finalDamage, LOWER_LIMIT)
     })
@@ -428,17 +455,7 @@ export const calculateDamage = ({
         defenderRanks,
         isCriticalHit,
     })
-    const {
-        spreadHit,
-        powerModifier,
-        spreadModifier,
-        weatherWeaken,
-        weatherStrengthen,
-        criticalModifier,
-        sameTypeAttackBonus,
-        burnModifier,
-        damageModifier,
-    } = resolveDamageModifiers(abilityCtx, {
+    const modifiers = resolveDamageModifiers(abilityCtx, {
         moveId,
         weatherId,
         terrainId,
@@ -452,15 +469,7 @@ export const calculateDamage = ({
     const singleHitInput = {
         attack,
         defense,
-        powerModifier,
-        spreadModifier,
-        weatherWeaken,
-        weatherStrengthen,
-        criticalModifier,
-        sameTypeAttackBonus,
-        typeEffectiveness,
-        burnModifier,
-        damageModifier,
+        modifiers,
     }
 
     const total = Array.from({ length: hitCount }, (_, i) =>
@@ -473,7 +482,11 @@ export const calculateDamage = ({
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
+    if (
+        isMultiHitMove ||
+        modifiers.spreadHit ||
+        !isParentalBond(attacker.abilityId)
+    )
         return total
 
     const secondHit = calculateSingleHitRolls({
