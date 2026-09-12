@@ -476,9 +476,7 @@ export const calculateSingleHitRolls = ({
     const afterDefenseless = roundHalfDown(
         afterWeatherStrengthen * modifiers.defenseless,
     ) // 【8】
-    const afterCritical = roundHalfDown(
-        afterDefenseless * modifiers.critical,
-    ) // 【9】
+    const afterCritical = roundHalfDown(afterDefenseless * modifiers.critical) // 【9】
 
     return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
         const random = (i + 85) / 100
