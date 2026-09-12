@@ -19,5 +19,8 @@
   },
   "Air-Balloon": {
     "name": { "ja": "ふうせん", "en": "Air Balloon" }
+  },
+  "Leftovers": {
+    "name": { "ja": "たべのこし", "en": "Leftovers" }
   }
 }

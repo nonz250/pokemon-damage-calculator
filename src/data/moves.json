@@ -219,5 +219,62 @@
     "power": 85,
     "flags": ["contact"],
     "hitsMinimized": true
+  },
+  "Eruption": {
+    "name": { "ja": "ふんか", "en": "Eruption" },
+    "type": "Fire",
+    "category": "special",
+    "power": 150,
+    "range": "all-foes",
+    "powerFormula": "remaining-hp-ratio"
+  },
+  "Water-Spout": {
+    "name": { "ja": "しおふき", "en": "Water Spout" },
+    "type": "Water",
+    "category": "special",
+    "power": 150,
+    "range": "all-foes",
+    "powerFormula": "remaining-hp-ratio"
+  },
+  "Acrobatics": {
+    "name": { "ja": "アクロバット", "en": "Acrobatics" },
+    "type": "Flying",
+    "category": "physical",
+    "power": 55,
+    "flags": ["contact"],
+    "conditionalPower": { "condition": "attacker-has-no-item", "modifier": 2 }
+  },
+  "Knock-Off": {
+    "name": { "ja": "はたきおとす", "en": "Knock Off" },
+    "type": "Dark",
+    "category": "physical",
+    "power": 65,
+    "flags": ["contact"],
+    "conditionalPowerModifier": {
+      "condition": "defender-has-item",
+      "modifier": 1.5
+    }
+  },
+  "Payback": {
+    "name": { "ja": "しっぺがえし", "en": "Payback" },
+    "type": "Dark",
+    "category": "physical",
+    "power": 50,
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-moves-after-defender",
+      "modifier": 2
+    }
+  },
+  "Avalanche": {
+    "name": { "ja": "ゆきなだれ", "en": "Avalanche" },
+    "type": "Ice",
+    "category": "physical",
+    "power": 60,
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-damaged-this-turn",
+      "modifier": 2
+    }
   }
 }
