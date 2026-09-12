@@ -187,6 +187,30 @@ describe("calculateSingleHitRolls", () => {
             11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
         ])
     })
+
+    it("最終ダメージ補正を4096基準で補正ごとに丸めること", () => {
+        expect(
+            calculateSingleHitRolls({
+                ...baseInput,
+                power: 100,
+                attack: 300,
+                defense: 100,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    stab: 1,
+                    typeEffectiveness: 1,
+                    finalDamage: {
+                        ...baseInput.modifiers.finalDamage,
+                        attackerItem: 5324 / 4096,
+                        screen: 2048 / 4096,
+                        friendGuard: 3072 / 4096,
+                    },
+                },
+            }),
+        ).toStrictEqual([
+            55, 56, 57, 57, 58, 59, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65,
+        ])
+    })
 })
 
 describe("resolveCombatStats", () => {
@@ -318,7 +342,7 @@ describe("resolveDamageModifiers", () => {
         ).toStrictEqual({
             attackerAbility: 1,
             defenderAbility: 0.75,
-            attackerItem: 1.3,
+            attackerItem: 5324 / 4096,
             defenderItem: 1,
             sniperCritical: 1.5,
             screen: 1,
@@ -2629,7 +2653,7 @@ describe("calculateDamage: フレンドガード", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("ひかりのかべとフレンドガードは補正値の積で1回だけ丸められること", () => {
+    it("ひかりのかべとフレンドガードは補正ごとに丸められること", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             attacker: myEspathra(),
