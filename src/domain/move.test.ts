@@ -4,6 +4,7 @@ import { STATUS_CONDITIONS } from "@/domain/damage"
 import {
     getMoveMatchup,
     getMoves,
+    MOVE_FLAGS,
     type Move,
     type Moves,
     SPREAD_RANGES,
@@ -151,6 +152,38 @@ describe("getMoves", () => {
     it("ドラゴンクローはやけどの半減を受けること", () => {
         expect(getMoves("Dragon-Claw")?.ignoresBurn).toBeUndefined()
     })
+
+    it("フライングプレスは接触技であること", () => {
+        expect(getMoves("Flying-Press")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ドラゴンクローは接触技であること", () => {
+        expect(getMoves("Dragon-Claw")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("きょけんとつげきは接触技であること", () => {
+        expect(getMoves("Glaive-Rush")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("かえんほうしゃは接触技でないこと", () => {
+        expect(getMoves("Flamethrower")?.flags).toBeUndefined()
+    })
+
+    it("のしかかりは接触技であること", () => {
+        expect(getMoves("Body-Slam")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("のしかかりはちいさくなる状態の相手に2倍になること", () => {
+        expect(getMoves("Body-Slam")?.hitsMinimized).toBe(true)
+    })
+
+    it("フライングプレスもちいさくなる状態の相手に2倍になること", () => {
+        expect(getMoves("Flying-Press")?.hitsMinimized).toBe(true)
+    })
+
+    it("ルミナコリジョンはちいさくなる状態の相手に2倍にならないこと", () => {
+        expect(getMoves("Lumina-Crash")?.hitsMinimized).toBeUndefined()
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -227,6 +260,15 @@ describe("moves.json のデータ整合性", () => {
                 (move.statusPower?.conditions ?? []).some(
                     (condition) => !knownConditions.includes(condition),
                 ),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("技のフラグは既知の3種だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) =>
+                (move.flags ?? []).some((flag) => !MOVE_FLAGS.includes(flag)),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])

@@ -91,5 +91,11 @@
   },
   "Swarm": {
     "name": { "ja": "むしのしらせ", "en": "Swarm" }
+  },
+  "Unseen-Fist": {
+    "name": { "ja": "ふかしのこぶし", "en": "Unseen Fist" }
+  },
+  "Piercing-Drill": {
+    "name": { "ja": "かんつうドリル", "en": "Piercing Drill" }
   }
 }

@@ -16,6 +16,7 @@ import {
     resolveCombatStats,
     resolveCurrentHp,
     resolveDamageModifiers,
+    resolveDefenderEffects,
     resolveHitCount,
 } from "./damage"
 
@@ -140,10 +141,12 @@ describe("calculateSingleHitRolls", () => {
             },
             spread: 1,
             weather: { weaken: 1, strengthen: 1 },
+            defenseless: 1,
             critical: 1,
             stab: 1.5,
             typeEffectiveness: 0.5,
             burn: 1,
+            protectPierce: 1,
             finalDamage: {
                 attackerAbility: 1,
                 defenderAbility: 1,
@@ -152,6 +155,7 @@ describe("calculateSingleHitRolls", () => {
                 sniperCritical: 1,
                 screen: 1,
                 friendGuard: 1,
+                minimize: 1,
             },
         },
     }
@@ -261,6 +265,13 @@ describe("resolveCombatStats", () => {
 })
 
 describe("resolveDamageModifiers", () => {
+    const defenderEffects = {
+        kind: "damage" as const,
+        isDefenseless: false,
+        hitsMinimized: false,
+        protection: "none" as const,
+    }
+
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
         const ctx: CombatContext = {
             move: getMoves("Thunderbolt") as Move,
@@ -275,6 +286,7 @@ describe("resolveDamageModifiers", () => {
             terrainId: "Electric-Terrain",
             isCriticalHit: false,
             typeEffectiveness: 2,
+            defenderEffects,
         })
     }
 
@@ -321,6 +333,7 @@ describe("resolveDamageModifiers", () => {
                 battleFormat: "doubles",
                 isCriticalHit: false,
                 typeEffectiveness: 1,
+                defenderEffects,
             }),
         ).toMatchObject({
             isSpreadHit: true,
@@ -340,6 +353,7 @@ describe("resolveDamageModifiers", () => {
                 moveId: "Energy-Ball",
                 isCriticalHit: true,
                 typeEffectiveness: 4,
+                defenderEffects,
             }).modifiers.finalDamage,
         ).toStrictEqual({
             attackerAbility: 1,
@@ -349,6 +363,84 @@ describe("resolveDamageModifiers", () => {
             sniperCritical: 1.5,
             screen: 1,
             friendGuard: 1,
+            minimize: 1,
+        })
+    })
+
+    it("解決済みの防御側効果をダメージ補正に変換すること", () => {
+        const ctx: CombatContext = {
+            move: getMoves("Body-Slam") as Move,
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+        }
+
+        expect(
+            resolveDamageModifiers(ctx, {
+                moveId: "Body-Slam",
+                isCriticalHit: false,
+                typeEffectiveness: 1,
+                defenderEffects: {
+                    kind: "damage",
+                    isDefenseless: true,
+                    hitsMinimized: true,
+                    protection: "pierced",
+                },
+            }).modifiers,
+        ).toMatchObject({
+            defenseless: 8192 / 4096,
+            protectPierce: 1024 / 4096,
+            finalDamage: { minimize: 8192 / 4096 },
+        })
+    })
+})
+
+describe("resolveDefenderEffects", () => {
+    const contactCtx: CombatContext = {
+        move: getMoves("Dragon-Claw") as Move,
+        attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
+        defender: adRhyperior(),
+    }
+
+    it("防御側状態がなければ、まもるを含む各補正を適用しないこと", () => {
+        expect(resolveDefenderEffects(contactCtx, undefined)).toStrictEqual({
+            kind: "damage",
+            isDefenseless: false,
+            hitsMinimized: false,
+            protection: "none",
+        })
+    })
+
+    it("まもり状態の非貫通技を遮断すること", () => {
+        expect(
+            resolveDefenderEffects(
+                { ...contactCtx, attacker: myTyranitar() },
+                { protected: true },
+            ),
+        ).toStrictEqual({ kind: "blocked" })
+    })
+
+    it("まもりを貫通する接触技の補正を解決すること", () => {
+        expect(
+            resolveDefenderEffects(contactCtx, { protected: true }),
+        ).toStrictEqual({
+            kind: "damage",
+            isDefenseless: false,
+            hitsMinimized: false,
+            protection: "pierced",
+        })
+    })
+
+    it("ちいさくなる・無防備の補正を技とともに解決すること", () => {
+        expect(
+            resolveDefenderEffects(
+                { ...contactCtx, move: getMoves("Body-Slam") as Move },
+                { minimized: true, defenseless: true },
+            ),
+        ).toStrictEqual({
+            kind: "damage",
+            isDefenseless: true,
+            hitsMinimized: true,
+            protection: "none",
         })
     })
 })
@@ -3364,6 +3456,219 @@ describe("calculateDamage: 状態異常による威力変化", () => {
                 defender: hdHippowdon(),
             }),
         )
+    })
+})
+
+describe("calculateDamage: ちいさくなる状態", () => {
+    const bodySlamBase = [
+        63, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72, 72, 73, 74, 75,
+    ]
+    const bodySlamDoubled = [
+        126, 128, 130, 132, 132, 134, 136, 138, 138, 140, 142, 144, 144, 146,
+        148, 150,
+    ]
+    const dragonClawBase = [
+        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+    ]
+
+    it("ちいさくなる状態でなければのしかかりは素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            attacker: myTyranitar(),
+            defender: hdXatu(),
+        })
+        expect(actual).toStrictEqual(bodySlamBase)
+    })
+
+    it("ちいさくなる状態の相手にのしかかりは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            attacker: myTyranitar(),
+            defender: hdXatu(),
+            defenderState: { minimized: true },
+        })
+        expect(actual).toStrictEqual(bodySlamDoubled)
+    })
+
+    it("ちいさくなる状態でもドラゴンクローは素のダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdXatu(),
+            defenderState: { minimized: true },
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("リフレクターとちいさくなるは補正値の積で1回だけ丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            attacker: myTyranitar(),
+            defender: hdXatu(),
+            defenderState: { minimized: true },
+            screens: { isReflect: true },
+        })
+        expect(actual).toStrictEqual(bodySlamBase)
+    })
+})
+
+describe("calculateDamage: まもり状態", () => {
+    const zero = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    const dragonClawBase = [
+        40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+    ]
+    const dragonClawPierced = [
+        10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12,
+    ]
+
+    it("まもり状態の相手にドラゴンクローは通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("まもり状態の相手にちきゅうなげも通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("まもり状態でもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("ふかしのこぶしの接触技はまもり状態でも1/4になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
+            defender: adRhyperior(),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(dragonClawPierced)
+    })
+
+    it("かんつうドリルの接触技もまもり状態で1/4になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Piercing-Drill" }),
+            defender: adRhyperior(),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(dragonClawPierced)
+    })
+
+    it("ふかしのこぶしでも非接触のかえんほうしゃはまもり状態に通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Unseen-Fist" }),
+            defender: hdCorviknight(),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("まもり状態でなければふかしのこぶしでも素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("急所とタイプ一致と相性のあとに1/4が掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            attacker: asMegaKangaskhan({ abilityId: "Unseen-Fist" }),
+            defender: hdCorviknight(),
+            isCritical: true,
+            defenderState: { protected: true },
+        })
+        const expected = [
+            11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まもり状態でも範囲外の回数は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                attacker: asMetagross(),
+                defender: hdCorviknight(),
+                defenderState: { protected: true },
+                hits: 6,
+            }),
+        ).toThrow("Invalid hits: 6")
+    })
+})
+
+describe("calculateDamage: 無防備状態", () => {
+    const dragonClawBase = [
+        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+    ]
+
+    it("無防備状態でなければドラゴンクローは素のダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdXatu(),
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("無防備状態の相手にドラゴンクローは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdXatu(),
+            defenderState: { defenseless: true },
+        })
+        const expected = [
+            120, 122, 123, 124, 126, 127, 129, 130, 132, 133, 134, 136, 137,
+            139, 140, 142,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("無防備状態の連続技は1回ごとに2倍が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            defender: hdCorviknight(),
+            defenderState: { defenseless: true },
+        })
+        const expected = [
+            60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("無防備状態でもちきゅうなげは50固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+            defenderState: { defenseless: true },
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
     })
 })
 
