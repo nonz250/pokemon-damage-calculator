@@ -17,6 +17,7 @@ import {
     resolveCurrentHp,
     resolveDamageModifiers,
     resolveHitCount,
+    resolveProtection,
 } from "./damage"
 
 interface buildOptions {
@@ -353,6 +354,39 @@ describe("resolveDamageModifiers", () => {
             screen: 1,
             friendGuard: 1,
             minimize: 1,
+        })
+    })
+})
+
+describe("resolveProtection", () => {
+    const contactCtx: CombatContext = {
+        move: getMoves("Dragon-Claw") as Move,
+        attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
+        defender: adRhyperior(),
+    }
+
+    it("まもり状態でなければダメージを軽減しないこと", () => {
+        expect(resolveProtection(contactCtx, undefined)).toStrictEqual({
+            isBlocked: false,
+            damageModifier: 1.0,
+        })
+    })
+
+    it("まもり状態の非貫通技を遮断すること", () => {
+        expect(
+            resolveProtection(
+                { ...contactCtx, attacker: myTyranitar() },
+                { protected: true },
+            ),
+        ).toStrictEqual({ isBlocked: true, damageModifier: 1.0 })
+    })
+
+    it("まもりを貫通する接触技の補正を解決すること", () => {
+        expect(
+            resolveProtection(contactCtx, { protected: true }),
+        ).toStrictEqual({
+            isBlocked: false,
+            damageModifier: 1024 / 4096,
         })
     })
 })
@@ -3397,7 +3431,7 @@ describe("calculateDamage: ちいさくなる状態", () => {
             moveId: "Body-Slam",
             attacker: myTyranitar(),
             defender: hdXatu(),
-            isTargetMinimized: true,
+            defenderState: { minimized: true },
         })
         expect(actual).toStrictEqual(bodySlamDoubled)
     })
@@ -3407,7 +3441,7 @@ describe("calculateDamage: ちいさくなる状態", () => {
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
             defender: hdXatu(),
-            isTargetMinimized: true,
+            defenderState: { minimized: true },
         })
         expect(actual).toStrictEqual(dragonClawBase)
     })
@@ -3417,7 +3451,7 @@ describe("calculateDamage: ちいさくなる状態", () => {
             moveId: "Body-Slam",
             attacker: myTyranitar(),
             defender: hdXatu(),
-            isTargetMinimized: true,
+            defenderState: { minimized: true },
             screens: { isReflect: true },
         })
         expect(actual).toStrictEqual(bodySlamBase)
@@ -3438,7 +3472,7 @@ describe("calculateDamage: まもり状態", () => {
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
             defender: adRhyperior(),
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         expect(actual).toStrictEqual(zero)
     })
@@ -3448,7 +3482,7 @@ describe("calculateDamage: まもり状態", () => {
             moveId: "Seismic-Toss",
             attacker: myEspathra(),
             defender: adRhyperior(),
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         expect(actual).toStrictEqual(zero)
     })
@@ -3458,7 +3492,7 @@ describe("calculateDamage: まもり状態", () => {
             moveId: "Protect",
             attacker: myEspathra(),
             defender: adRhyperior(),
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         expect(actual).toStrictEqual(zero)
     })
@@ -3468,7 +3502,7 @@ describe("calculateDamage: まもり状態", () => {
             moveId: "Dragon-Claw",
             attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
             defender: adRhyperior(),
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         expect(actual).toStrictEqual(dragonClawPierced)
     })
@@ -3478,7 +3512,7 @@ describe("calculateDamage: まもり状態", () => {
             moveId: "Dragon-Claw",
             attacker: myTyranitar({ abilityId: "Piercing-Drill" }),
             defender: adRhyperior(),
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         expect(actual).toStrictEqual(dragonClawPierced)
     })
@@ -3488,7 +3522,7 @@ describe("calculateDamage: まもり状態", () => {
             moveId: "Flamethrower",
             attacker: myEspathra({ abilityId: "Unseen-Fist" }),
             defender: hdCorviknight(),
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         expect(actual).toStrictEqual(zero)
     })
@@ -3508,7 +3542,7 @@ describe("calculateDamage: まもり状態", () => {
             attacker: asMegaKangaskhan({ abilityId: "Unseen-Fist" }),
             defender: hdCorviknight(),
             isCritical: true,
-            isTargetProtected: true,
+            defenderState: { protected: true },
         })
         const expected = [
             11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13,
@@ -3522,7 +3556,7 @@ describe("calculateDamage: まもり状態", () => {
                 moveId: "Icicle-Spear",
                 attacker: asMetagross(),
                 defender: hdCorviknight(),
-                isTargetProtected: true,
+                defenderState: { protected: true },
                 hits: 6,
             }),
         ).toThrow("Invalid hits: 6")
@@ -3548,7 +3582,7 @@ describe("calculateDamage: 無防備状態", () => {
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
             defender: hdXatu(),
-            isTargetDefenseless: true,
+            defenderState: { defenseless: true },
         })
         const expected = [
             120, 122, 123, 124, 126, 127, 129, 130, 132, 133, 134, 136, 137,
@@ -3562,7 +3596,7 @@ describe("calculateDamage: 無防備状態", () => {
             moveId: "Icicle-Spear",
             attacker: asMetagross(),
             defender: hdCorviknight(),
-            isTargetDefenseless: true,
+            defenderState: { defenseless: true },
         })
         const expected = [
             60, 60, 62, 62, 64, 64, 64, 66, 66, 66, 68, 68, 68, 70, 70, 72,
@@ -3575,7 +3609,7 @@ describe("calculateDamage: 無防備状態", () => {
             moveId: "Seismic-Toss",
             attacker: myEspathra(),
             defender: adRhyperior(),
-            isTargetDefenseless: true,
+            defenderState: { defenseless: true },
         })
         const expected = [
             50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
