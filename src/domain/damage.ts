@@ -121,6 +121,14 @@ export interface Ranks {
     s?: number
 }
 
+/** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
+export interface DefenderTransientState {
+    minimized?: boolean
+    protected?: boolean
+    /** きょけんとつげきを使った直後の状態。 */
+    defenseless?: boolean
+}
+
 export interface CalculateDamageInput {
     moveId: MoveId
     attacker: PokemonReal
@@ -144,10 +152,7 @@ export interface CalculateDamageInput {
     attackerCurrentHp?: number
     /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
     defenderCurrentHp?: number
-    isTargetMinimized?: boolean
-    isTargetProtected?: boolean
-    /** きょけんとつげきを使った直後の状態 */
-    isTargetDefenseless?: boolean
+    defenderState?: DefenderTransientState
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -243,9 +248,39 @@ export interface ResolveDamageModifiersInput {
     defenderStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
-    isTargetMinimized?: boolean | undefined
-    isTargetProtected?: boolean | undefined
-    isTargetDefenseless?: boolean | undefined
+    defenderEffects: DamageApplicableDefenderEffects
+}
+
+/** ダメージ計算を続けられるよう解決済みの防御側効果。 */
+export interface DamageApplicableDefenderEffects {
+    kind: "damage"
+    isDefenseless: boolean
+    hitsMinimized: boolean
+    protection: "none" | "pierced"
+}
+
+/** 防御側状態を、攻撃ごとの結果とダメージ補正へ解決する。 */
+export type ResolvedDefenderEffects =
+    | { kind: "blocked" }
+    | DamageApplicableDefenderEffects
+
+/** 防御側状態を 1 回だけ解決する。 */
+export const resolveDefenderEffects = (
+    ctx: CombatContext,
+    defenderState: DefenderTransientState | undefined,
+): ResolvedDefenderEffects => {
+    const { attacker, move } = ctx
+    const protectedByMove = defenderState?.protected === true
+    if (protectedByMove && !piercesProtectByAbility(attacker.abilityId, ctx))
+        return { kind: "blocked" }
+
+    return {
+        kind: "damage",
+        isDefenseless: defenderState?.defenseless === true,
+        hitsMinimized:
+            defenderState?.minimized === true && move.hitsMinimized === true,
+        protection: protectedByMove ? "pierced" : "none",
+    }
 }
 
 export interface PowerModifiers {
@@ -340,9 +375,7 @@ export const resolveDamageModifiers = (
         defenderStatus,
         isCriticalHit,
         typeEffectiveness,
-        isTargetMinimized,
-        isTargetProtected,
-        isTargetDefenseless,
+        defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
     const { move, attacker, defender } = ctx
@@ -354,8 +387,6 @@ export const resolveDamageModifiers = (
         : 1.0
     const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
     const spread = spreadHit ? SPREAD_MODIFIER : 1.0
-    const defenseless =
-        isTargetDefenseless === true ? DEFENSELESS_MODIFIER : 1.0
     const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     const burn =
         attackerStatus === "burn" &&
@@ -378,11 +409,6 @@ export const resolveDamageModifiers = (
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
     const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
-    const protectPierce =
-        isTargetProtected === true &&
-        piercesProtectByAbility(attacker.abilityId, ctx)
-            ? PROTECT_PIERCE_MODIFIER
-            : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: {
@@ -403,12 +429,15 @@ export const resolveDamageModifiers = (
             weaken: weatherWeaken,
             strengthen: weatherStrengthen,
         },
-        defenseless,
+        defenseless: defenderEffects.isDefenseless ? DEFENSELESS_MODIFIER : 1.0,
         critical,
         stab,
         typeEffectiveness,
         burn,
-        protectPierce,
+        protectPierce:
+            defenderEffects.protection === "pierced"
+                ? PROTECT_PIERCE_MODIFIER
+                : 1.0,
         finalDamage: {
             attackerAbility: getAttackerDamageModifier(
                 attacker.abilityId,
@@ -436,10 +465,9 @@ export const resolveDamageModifiers = (
             ),
             screen,
             friendGuard,
-            minimize:
-                isTargetMinimized === true && move.hitsMinimized === true
-                    ? MINIMIZE_DAMAGE_MODIFIER
-                    : 1.0,
+            minimize: defenderEffects.hitsMinimized
+                ? MINIMIZE_DAMAGE_MODIFIER
+                : 1.0,
         },
     }
 
@@ -539,9 +567,7 @@ export const calculateDamage = ({
     defenderRanks,
     attackerCurrentHp: inputAttackerCurrentHp,
     defenderCurrentHp: inputDefenderCurrentHp,
-    isTargetMinimized,
-    isTargetProtected,
-    isTargetDefenseless,
+    defenderState,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -568,10 +594,8 @@ export const calculateDamage = ({
     if (move.category === "status") return uniformRolls(0)
 
     // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
-    const piercesProtect =
-        isTargetProtected === true &&
-        piercesProtectByAbility(attacker.abilityId, combatCtx)
-    if (isTargetProtected === true && !piercesProtect) return uniformRolls(0)
+    const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
+    if (defenderEffects.kind === "blocked") return uniformRolls(0)
 
     const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
@@ -612,9 +636,7 @@ export const calculateDamage = ({
             defenderStatus,
             isCriticalHit,
             typeEffectiveness,
-            isTargetMinimized,
-            isTargetProtected,
-            isTargetDefenseless,
+            defenderEffects,
         },
     )
     const singleHitInput = {
