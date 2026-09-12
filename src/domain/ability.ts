@@ -26,7 +26,7 @@ interface AttackerHooks {
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
     forcesMaxHits?: MaxHitsHook
-    ignoresScreens?: PredicateHook
+    ignoresScreens?: MaxHitsHook
 }
 
 interface DefenderHooks {
