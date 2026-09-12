@@ -101,10 +101,10 @@ export interface Ranks {
     s?: number
 }
 
-interface CalculateDamageInput {
+export interface CalculateDamageInput {
     moveId: MoveId
-    main: PokemonReal
-    target: PokemonReal
+    attacker: PokemonReal
+    defender: PokemonReal
     weatherId?: WeatherId
     terrainId?: TerrainId
     battleFormat?: BattleFormat
@@ -112,9 +112,9 @@ interface CalculateDamageInput {
     isLoneTarget?: boolean
     isCritical?: boolean
     criticalStage?: number
-    mainStatus?: StatusCondition
-    mainRanks?: Ranks
-    targetRanks?: Ranks
+    attackerStatus?: StatusCondition
+    attackerRanks?: Ranks
+    defenderRanks?: Ranks
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -142,17 +142,17 @@ interface CalculateDamageInput {
  */
 export const calculateDamage = ({
     moveId,
-    main,
-    target,
+    attacker,
+    defender,
     weatherId,
     terrainId,
     battleFormat,
     isLoneTarget,
     isCritical,
     criticalStage,
-    mainStatus,
-    mainRanks,
-    targetRanks,
+    attackerStatus,
+    attackerRanks,
+    defenderRanks,
     hits,
 }: CalculateDamageInput) => {
     const move = getMoves(moveId)
@@ -160,8 +160,8 @@ export const calculateDamage = ({
 
     const abilityCtx: AbilityContext = {
         move,
-        attacker: main,
-        defender: target,
+        attacker,
+        defender,
     }
     const hitCount = resolveHitCount(abilityCtx, hits)
 
@@ -170,21 +170,21 @@ export const calculateDamage = ({
 
     // ふうせんのじめん無効はここで合成する。item.ts が ability.ts に依存しているため、
     // ability.ts の getFinalTypeEffectiveness からもちもののフックを呼べない
-    const typeEffectiveness = isImmuneByItem(target.itemId, abilityCtx)
+    const typeEffectiveness = isImmuneByItem(defender.itemId, abilityCtx)
         ? NO_EFFECT
         : getFinalTypeEffectiveness(abilityCtx)
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
         // 現在 HP の入力がまだ無いため最大 HP を残り HP とみなす
-        const remainingHp = target.realStats.h
+        const remainingHp = defender.realStats.h
         return uniformRolls(
             typeEffectiveness === NO_EFFECT
                 ? 0
                 : calculateFixedDamageForHits(
                       move.fixedDamage,
                       remainingHp,
-                      isParentalBond(main.abilityId) ? 2 : 1,
+                      isParentalBond(attacker.abilityId) ? 2 : 1,
                   ),
         )
     }
@@ -206,27 +206,29 @@ export const calculateDamage = ({
     const criticalModifier = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     // やけど補正（物理技のみ）
     const burnModifier =
-        mainStatus === "burn" && move.category === "physical"
+        attackerStatus === "burn" && move.category === "physical"
             ? BURN_MODIFIER
             : 1.0
     // タイプ一致補正（てきおうりょく考慮）
     const sameTypeAttackBonus = getSameTypeAttackBonus(
         abilityCtx,
-        main.abilityId,
+        attacker.abilityId,
     )
     // ダメージ補正値（とくせい・もちもの）
     const damageModifier =
-        getAttackerDamageModifier(main.abilityId, abilityCtx) *
-        getDefenderDamageModifier(target.abilityId, abilityCtx) *
-        getAttackerItemDamageModifier(main.itemId, abilityCtx) *
-        getDefenderItemDamageModifier(target.itemId, abilityCtx) *
-        getSniperCriticalDamageModifier(main.abilityId, isCriticalHit)
+        getAttackerDamageModifier(attacker.abilityId, abilityCtx) *
+        getDefenderDamageModifier(defender.abilityId, abilityCtx) *
+        getAttackerItemDamageModifier(attacker.itemId, abilityCtx) *
+        getDefenderItemDamageModifier(defender.itemId, abilityCtx) *
+        getSniperCriticalDamageModifier(attacker.abilityId, isCriticalHit)
 
     // 計算開始
-    const ad = calculateAD(move, main, target)
+    const ad = calculateAD(move, attacker, defender)
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
     const attackRankRaw =
-        move.category === "physical" ? (mainRanks?.a ?? 0) : (mainRanks?.c ?? 0)
+        move.category === "physical"
+            ? (attackerRanks?.a ?? 0)
+            : (attackerRanks?.c ?? 0)
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -234,31 +236,31 @@ export const calculateDamage = ({
     // 能力ランク補正: ぼうぎょ、とくぼう
     const defenseRankRaw =
         move.category === "physical"
-            ? (targetRanks?.b ?? 0)
-            : (targetRanks?.d ?? 0)
+            ? (defenderRanks?.b ?? 0)
+            : (defenderRanks?.d ?? 0)
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
     const rankedDefense = Math.floor(ad.d * rankMultiplier(defenseRank))
     // 威力補正（とくせい・もちもの・フィールド）
     const terrainAttackerPower =
-        terrainId !== undefined && isGrounded(main)
+        terrainId !== undefined && isGrounded(attacker)
             ? getTerrainAttackerPowerModifier(terrainId, move.type)
             : 1.0
     const terrainDefenderPower =
-        terrainId !== undefined && isGrounded(target)
+        terrainId !== undefined && isGrounded(defender)
             ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
             : 1.0
     const powerModifier =
-        getAttackerPowerModifier(main.abilityId, abilityCtx) *
-        getDefenderPowerModifier(target.abilityId, abilityCtx) *
-        getAttackerItemPowerModifier(main.itemId, abilityCtx) *
+        getAttackerPowerModifier(attacker.abilityId, abilityCtx) *
+        getDefenderPowerModifier(defender.abilityId, abilityCtx) *
+        getAttackerItemPowerModifier(attacker.itemId, abilityCtx) *
         terrainAttackerPower *
         terrainDefenderPower
     // 攻撃補正（とくせい・もちもの）
     const attackModifier =
-        getAttackerAttackModifier(main.abilityId, abilityCtx) *
-        getAttackerItemAttackModifier(main.itemId, abilityCtx)
+        getAttackerAttackModifier(attacker.abilityId, abilityCtx) *
+        getAttackerItemAttackModifier(attacker.itemId, abilityCtx)
     const a = Math.max(
         roundHalfDown(rankedAttack * attackModifier),
         LOWER_LIMIT,
@@ -267,14 +269,14 @@ export const calculateDamage = ({
     const baseDefense = weatherId
         ? getWeatherDefenseBoost(
               weatherId,
-              target.types,
+              defender.types,
               move.category,
               rankedDefense,
           )
         : rankedDefense
     const defenseModifier =
-        getDefenderDefenseModifier(target.abilityId, abilityCtx) *
-        getDefenderItemDefenseModifier(target.itemId, abilityCtx)
+        getDefenderDefenseModifier(defender.abilityId, abilityCtx) *
+        getDefenderItemDefenseModifier(defender.itemId, abilityCtx)
     const d = Math.max(
         roundHalfDown(baseDefense * defenseModifier),
         LOWER_LIMIT,
@@ -315,12 +317,12 @@ export const calculateDamage = ({
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (isMultiHitMove || spreadHit || !isParentalBond(main.abilityId))
+    if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
         return total
 
     const secondHit = computeHit(
         move.power,
-        getParentalBondSecondHitModifier(main.abilityId),
+        getParentalBondSecondHitModifier(attacker.abilityId),
     )
     return sumRolls(total, secondHit)
 }
@@ -328,13 +330,13 @@ export const calculateDamage = ({
 /** 技の分類に応じて、攻撃側の攻撃値と防御側の防御値を取得する。 */
 export const calculateAD = (
     move: Move,
-    main: PokemonReal,
-    target: PokemonReal,
+    attacker: PokemonReal,
+    defender: PokemonReal,
 ) => {
     if (move.category === "physical")
-        return { a: main.realStats.a, d: target.realStats.b }
+        return { a: attacker.realStats.a, d: defender.realStats.b }
     else if (move.category === "special")
-        return { a: main.realStats.c, d: target.realStats.d }
+        return { a: attacker.realStats.c, d: defender.realStats.d }
     throw new Error("Invalid move category")
 }
 
