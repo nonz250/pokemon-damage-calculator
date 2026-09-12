@@ -11,6 +11,8 @@ import {
     getSameTypeAttackBonus,
     isSpreadHit,
     rankMultiplier,
+    resolveCombatStats,
+    resolveDamageModifiers,
     resolveHitCount,
 } from "./damage"
 
@@ -162,6 +164,101 @@ describe("calculateSingleHitRolls", () => {
         ).toStrictEqual([
             11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
         ])
+    })
+})
+
+describe("resolveCombatStats", () => {
+    it("技分類に対応する攻撃と防御を解決すること", () => {
+        const ctx: AbilityContext = {
+            move: getMoves("Lumina-Crash") as Move,
+            attacker: myEspathra(),
+            defender: myEspathra(),
+        }
+
+        expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
+            { attack: 121, defense: 80 },
+        )
+    })
+
+    it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
+        const ctx: AbilityContext = {
+            move: getMoves("Lumina-Crash") as Move,
+            attacker: myEspathra(),
+            defender: myEspathra(),
+        }
+
+        expect(
+            resolveCombatStats(ctx, {
+                attackerRanks: { c: -2 },
+                defenderRanks: { d: 2 },
+                isCriticalHit: true,
+            }),
+        ).toStrictEqual({ attack: 121, defense: 80 })
+    })
+
+    it("天候による防御補正を解決すること", () => {
+        const ctx: AbilityContext = {
+            move: getMoves("Lumina-Crash") as Move,
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+        }
+
+        expect(
+            resolveCombatStats(ctx, {
+                weatherId: "Sandstorm",
+                isCriticalHit: false,
+            }),
+        ).toStrictEqual({ attack: 121, defense: 160 })
+    })
+})
+
+describe("resolveDamageModifiers", () => {
+    const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
+        const ctx: AbilityContext = {
+            move: getMoves("Thunderbolt") as Move,
+            attacker:
+                abilityId === undefined
+                    ? csPikachu()
+                    : csPikachu({ abilityId }),
+            defender: hdCorviknight(),
+        }
+        return resolveDamageModifiers(ctx, {
+            moveId: "Thunderbolt",
+            terrainId: "Electric-Terrain",
+            isCriticalHit: false,
+            typeEffectiveness: 2,
+        })
+    }
+
+    it("接地した攻撃側にはフィールドの威力補正を適用すること", () => {
+        expect(resolveThunderboltModifiers()).toMatchObject({
+            powerModifier: 1.3,
+            typeEffectiveness: 2,
+        })
+    })
+
+    it("接地していない攻撃側にはフィールドの威力補正を適用しないこと", () => {
+        expect(resolveThunderboltModifiers("Levitate")).toMatchObject({
+            powerModifier: 1,
+            typeEffectiveness: 2,
+        })
+    })
+
+    it("ダブルの全体技では複数対象補正を解決すること", () => {
+        const ctx: AbilityContext = {
+            move: getMoves("Earthquake") as Move,
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+        }
+
+        expect(
+            resolveDamageModifiers(ctx, {
+                moveId: "Earthquake",
+                battleFormat: "doubles",
+                isCriticalHit: false,
+                typeEffectiveness: 1,
+            }),
+        ).toMatchObject({ spreadHit: true, spreadModifier: 0.75 })
     })
 })
 
