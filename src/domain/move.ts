@@ -7,6 +7,7 @@ export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" */
 export type MoveRange = string /* "all-foes" | "all-adjacent" */
 
+/** ダブルバトルで複数対象補正の対象となる技の範囲。 */
 export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
 
 export interface Move {
