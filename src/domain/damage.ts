@@ -58,8 +58,8 @@ const CRITICAL_MODIFIER = 1.5
 const BURN_MODIFIER = 0.5
 /** 【8】の下限。現行データでは到達しない【2】【4】【6】にもチャンピオンズのダメージ計算式に従って適用する。 */
 const LOWER_LIMIT = 1
-/** ダメージ乱数のパターン数。 */
 const SPREAD_MODIFIER = 0.75
+/** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
 /** 連続技でない技に適用する攻撃回数の範囲。 */
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
