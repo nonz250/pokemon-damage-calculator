@@ -126,16 +126,29 @@ describe("calculateSingleHitRolls", () => {
         power: 80,
         attack: 121,
         defense: 80,
-        powerModifier: 1,
-        spreadModifier: 1,
         parentalBondModifier: 1,
-        weatherWeaken: 1,
-        weatherStrengthen: 1,
-        criticalModifier: 1,
-        sameTypeAttackBonus: 1.5,
-        typeEffectiveness: 0.5,
-        burnModifier: 1,
-        damageModifier: 1,
+        modifiers: {
+            power: {
+                attackerAbility: 1,
+                defenderAbility: 1,
+                attackerItem: 1,
+                attackerTerrain: 1,
+                defenderTerrain: 1,
+            },
+            spread: 1,
+            weather: { weaken: 1, strengthen: 1 },
+            critical: 1,
+            stab: 1.5,
+            typeEffectiveness: 0.5,
+            burn: 1,
+            finalDamage: {
+                attackerAbility: 1,
+                defenderAbility: 1,
+                attackerItem: 1,
+                defenderItem: 1,
+                sniperCritical: 1,
+            },
+        },
     }
 
     it("解決済みの値から1発分の16通りを計算すること", () => {
@@ -148,7 +161,10 @@ describe("calculateSingleHitRolls", () => {
         expect(
             calculateSingleHitRolls({
                 ...baseInput,
-                typeEffectiveness: 0,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    typeEffectiveness: 0,
+                },
             }),
         ).toStrictEqual(Array.from({ length: 16 }, () => 0))
     })
@@ -157,9 +173,12 @@ describe("calculateSingleHitRolls", () => {
         expect(
             calculateSingleHitRolls({
                 ...baseInput,
-                sameTypeAttackBonus: 1,
-                typeEffectiveness: 1,
                 parentalBondModifier: 0.25,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    stab: 1,
+                    typeEffectiveness: 1,
+                },
             }),
         ).toStrictEqual([
             11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
@@ -232,15 +251,31 @@ describe("resolveDamageModifiers", () => {
 
     it("接地した攻撃側にはフィールドの威力補正を適用すること", () => {
         expect(resolveThunderboltModifiers()).toMatchObject({
-            powerModifier: 1.3,
-            typeEffectiveness: 2,
+            modifiers: {
+                power: {
+                    attackerAbility: 1,
+                    defenderAbility: 1,
+                    attackerItem: 1,
+                    attackerTerrain: 1.3,
+                    defenderTerrain: 1,
+                },
+                typeEffectiveness: 2,
+            },
         })
     })
 
     it("接地していない攻撃側にはフィールドの威力補正を適用しないこと", () => {
         expect(resolveThunderboltModifiers("Levitate")).toMatchObject({
-            powerModifier: 1,
-            typeEffectiveness: 2,
+            modifiers: {
+                power: {
+                    attackerAbility: 1,
+                    defenderAbility: 1,
+                    attackerItem: 1,
+                    attackerTerrain: 1,
+                    defenderTerrain: 1,
+                },
+                typeEffectiveness: 2,
+            },
         })
     })
 
@@ -258,7 +293,32 @@ describe("resolveDamageModifiers", () => {
                 isCriticalHit: false,
                 typeEffectiveness: 1,
             }),
-        ).toMatchObject({ spreadHit: true, spreadModifier: 0.75 })
+        ).toMatchObject({
+            isSpreadHit: true,
+            modifiers: { spread: 0.75 },
+        })
+    })
+
+    it("最終ダメージ補正を由来ごとに保持すること", () => {
+        const ctx: AbilityContext = {
+            move: getMoves("Energy-Ball") as Move,
+            attacker: myEspathra({ abilityId: "Sniper", itemId: "Life-Orb" }),
+            defender: adRhyperior({ abilityId: "Solid-Rock" }),
+        }
+
+        expect(
+            resolveDamageModifiers(ctx, {
+                moveId: "Energy-Ball",
+                isCriticalHit: true,
+                typeEffectiveness: 4,
+            }).modifiers.finalDamage,
+        ).toStrictEqual({
+            attackerAbility: 1,
+            defenderAbility: 0.75,
+            attackerItem: 1.3,
+            defenderItem: 1,
+            sniperCritical: 1.5,
+        })
     })
 })
 
