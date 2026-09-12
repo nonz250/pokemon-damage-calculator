@@ -18,10 +18,13 @@ export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
     "attacker",
     "defender",
 ]
+/** 技の追加効果を表す既知のフラグ。 */
 export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
+/** 基礎威力を計算する既知の式。 */
 export const POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
     "remaining-hp-ratio",
 ]
+/** 条件付きの威力変化を判定する既知の条件。 */
 export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [
     "attacker-has-no-item",
     "defender-has-item",
@@ -75,13 +78,19 @@ export interface Move {
 
 export type Moves = Record<string, Move>
 
-/** 技 ID に対応する技データを取得する。 */
+/**
+ * 技 ID に対応する技データを取得する。
+ * @returns 技データ。ID が未定義の場合は undefined。
+ */
 export const getMoves = (id: MoveId) => {
     const moves: Moves = movesJson
     return moves[id]
 }
 
-/** 技固有の相性を反映した、防御側の単一タイプへの倍率を取得する。 */
+/**
+ * 技固有の相性上書き・追加タイプを反映し、防御側の単一タイプへの倍率を取得する。
+ * @returns 通常は技タイプの倍率。複数の相性を持つ技では各倍率を乗算した値。
+ */
 export const getMoveMatchup = (move: Move, defenderTypeId: TypeId) => {
     const override = move.matchupOverrides?.[defenderTypeId]
     if (override !== undefined) return override
