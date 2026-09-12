@@ -153,5 +153,11 @@
     "category": "physical",
     "power": 20,
     "hits": { "min": 1, "max": 10 }
+  },
+  "Dragon-Claw": {
+    "name": { "ja": "ドラゴンクロー", "en": "Dragon Claw" },
+    "type": "Dragon",
+    "category": "physical",
+    "power": 80
   }
 }

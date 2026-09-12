@@ -1,28 +1,20 @@
 import abilitiesJson from "@/data/abilities.json"
-import { getMoveMatchup, type Move } from "@/domain/move"
-import type { PokemonReal } from "@/domain/pokemon"
+import type { CombatContext, TypeMatchupContext } from "@/domain/combat-context"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = string
 
-export interface AbilityContext {
-    move: Move
-    attacker: PokemonReal
-    defender: PokemonReal
-}
-
-interface MatchupContext {
-    move: Move
-    defenderTypeId: TypeId
-    matchup: number
-}
+export type AbilityContext = CombatContext
 
 type ModifierHook = (ctx: AbilityContext) => number
+type DamageModifierHook = (
+    ctx: AbilityContext,
+    typeEffectiveness: number,
+) => number
 type ValueHook = (ctx: AbilityContext) => number
-// immune と typeMatchup は最終的な相性そのものを決めるフックなので、
-// この中から getFinalTypeEffectiveness を呼ぶと再帰する
+// immune と typeMatchup は最終的な相性そのものを決めるフック
 type ImmunityHook = (ctx: AbilityContext) => boolean
-type MatchupHook = (ctx: MatchupContext) => number
+type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
 
@@ -30,7 +22,7 @@ interface AttackerHooks {
     powerModifier?: ModifierHook
     attackModifier?: ModifierHook
     stabValue?: ValueHook
-    damageModifier?: ModifierHook
+    damageModifier?: DamageModifierHook
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
     forcesMaxHits?: MaxHitsHook
@@ -39,7 +31,7 @@ interface AttackerHooks {
 interface DefenderHooks {
     powerModifier?: ModifierHook
     defenseModifier?: ModifierHook
-    damageModifier?: ModifierHook
+    damageModifier?: DamageModifierHook
     immune?: ImmunityHook
     blocksCritical?: ImmunityHook
 }
@@ -47,6 +39,11 @@ interface DefenderHooks {
 interface AbilityHooks {
     attacker?: AttackerHooks
     defender?: DefenderHooks
+    /**
+     * 地面にいない扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない。
+     * このフラグ自体はじめん技の無効化を与えない。無効化は defender.immune で別に宣言する
+     */
+    ungrounded?: boolean
 }
 
 /** ハードロックが効果抜群の技に掛けるダメージ補正。 */
@@ -67,16 +64,15 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     },
     "Solid-Rock": {
         defender: {
-            damageModifier: (ctx) =>
-                getFinalTypeEffectiveness(ctx) > 1.0
-                    ? SOLID_ROCK_MODIFIER
-                    : 1.0,
+            damageModifier: (_ctx, typeEffectiveness) =>
+                typeEffectiveness > 1.0 ? SOLID_ROCK_MODIFIER : 1.0,
         },
     },
     Levitate: {
         defender: {
             immune: ({ move }) => move.type === "Ground",
         },
+        ungrounded: true,
     },
     "Volt-Absorb": {
         defender: {
@@ -189,7 +185,14 @@ export const getAttackerAttackModifier = (
 export const getAttackerDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callModifier(abilityId, (h) => h.attacker?.damageModifier, ctx)
+    typeEffectiveness: number,
+) =>
+    abilityId === undefined
+        ? 1.0
+        : (abilityHooks[abilityId]?.attacker?.damageModifier?.(
+              ctx,
+              typeEffectiveness,
+          ) ?? 1.0)
 
 /** 防御側特性による技威力の補正値を取得する。 */
 export const getDefenderPowerModifier = (
@@ -207,7 +210,14 @@ export const getDefenderDefenseModifier = (
 export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callModifier(abilityId, (h) => h.defender?.damageModifier, ctx)
+    typeEffectiveness: number,
+) =>
+    abilityId === undefined
+        ? 1.0
+        : (abilityHooks[abilityId]?.defender?.damageModifier?.(
+              ctx,
+              typeEffectiveness,
+          ) ?? 1.0)
 
 /** 攻撃側特性によるタイプ一致補正値を取得する。 */
 export const getAttackerStabValue = (
@@ -245,6 +255,13 @@ export const isImmuneByAbility = (
     return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
 }
 
+export const isUngroundedByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return abilityHooks[abilityId]?.ungrounded === true
+}
+
 /** 防御側特性が急所を無効化するか判定する。 */
 export const blocksCriticalByAbility = (
     abilityId: AbilityId | undefined,
@@ -255,33 +272,12 @@ export const blocksCriticalByAbility = (
 }
 
 /** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */
-const applyMatchupHook = (
+export const applyAttackerTypeMatchupByAbility = (
     abilityId: AbilityId | undefined,
-    ctx: MatchupContext,
+    ctx: TypeMatchupContext,
 ): number => {
     if (abilityId === undefined) return ctx.matchup
     return abilityHooks[abilityId]?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
-}
-
-/**
- * 技・両者の特性を反映した最終的なタイプ相性を取得する。
- * 相性と特性の両方に依存するため、このモジュールで管理する。
- */
-export const getFinalTypeEffectiveness = (ctx: AbilityContext): number => {
-    const { move, attacker, defender } = ctx
-    if (isImmuneByAbility(defender.abilityId, ctx)) return NO_EFFECT
-
-    // 複合タイプの片方だけが無効のとき、積を書き換えると残り半分の耐性まで消える
-    return defender.types.reduce(
-        (acc, defenderTypeId) =>
-            acc *
-            applyMatchupHook(attacker.abilityId, {
-                move,
-                defenderTypeId,
-                matchup: getMoveMatchup(move, defenderTypeId),
-            }),
-        1.0,
-    )
 }
 
 const PARENTAL_BOND_SECOND_HIT_MODIFIER = 0.25

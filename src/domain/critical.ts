@@ -1,12 +1,12 @@
 // 攻撃側のとくせい・もちもの・技を集約するため、ability.ts に置くと item.ts 経由で循環参照になる
 import {
-    type AbilityContext,
     blocksCriticalByAbility,
     getAttackerCriticalStage,
 } from "@/domain/ability"
+import type { CombatContext } from "@/domain/combat-context"
 import { getAttackerItemCriticalStage } from "@/domain/item"
 
-export type CriticalContext = AbilityContext
+export type CriticalContext = CombatContext
 
 /** 急所ランク 0〜2 に対応する急所率。 */
 const CRITICAL_RATES = [1 / 24, 1 / 8, 1 / 2] as const
