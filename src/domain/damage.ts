@@ -122,7 +122,7 @@ export interface Ranks {
 }
 
 /** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
-export interface DefenderState {
+export interface DefenderTransientState {
     minimized?: boolean
     protected?: boolean
     /** きょけんとつげきを使った直後の状態。 */
@@ -152,7 +152,7 @@ export interface CalculateDamageInput {
     attackerCurrentHp?: number
     /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
     defenderCurrentHp?: number
-    defenderState?: DefenderState
+    defenderState?: DefenderTransientState
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
 }
@@ -267,7 +267,7 @@ export type ResolvedDefenderEffects =
 /** 防御側状態を 1 回だけ解決する。 */
 export const resolveDefenderEffects = (
     ctx: CombatContext,
-    defenderState: DefenderState | undefined,
+    defenderState: DefenderTransientState | undefined,
 ): ResolvedDefenderEffects => {
     const { attacker, move } = ctx
     const protectedByMove = defenderState?.protected === true
