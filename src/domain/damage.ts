@@ -248,28 +248,42 @@ export interface ResolveDamageModifiersInput {
     defenderStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
-    defenderState?: DefenderState | undefined
-    protection?: ProtectionResolution | undefined
+    defenderEffects: DamageApplicableDefenderEffects
 }
 
-/** まもる状態と攻撃側の性質から導出した防御結果。 */
-export interface ProtectionResolution {
-    isBlocked: boolean
-    damageModifier: number
+/** ダメージ計算を続けられるよう解決済みの防御側効果。 */
+export interface DamageApplicableDefenderEffects {
+    kind: "damage"
+    defenselessModifier: number
+    minimizeModifier: number
+    protectModifier: number
 }
 
-/** まもるへの干渉を 1 回だけ解決する。 */
-export const resolveProtection = (
+/** 防御側状態を、攻撃ごとの結果とダメージ補正へ解決する。 */
+export type ResolvedDefenderEffects =
+    | { kind: "blocked" }
+    | DamageApplicableDefenderEffects
+
+/** 防御側状態を 1 回だけ解決する。 */
+export const resolveDefenderEffects = (
     ctx: CombatContext,
     defenderState: DefenderState | undefined,
-): ProtectionResolution => {
-    if (defenderState?.protected !== true)
-        return { isBlocked: false, damageModifier: 1.0 }
+): ResolvedDefenderEffects => {
+    const { attacker, move } = ctx
+    const protectedByMove = defenderState?.protected === true
+    if (protectedByMove && !piercesProtectByAbility(attacker.abilityId, ctx))
+        return { kind: "blocked" }
 
-    if (!piercesProtectByAbility(ctx.attacker.abilityId, ctx))
-        return { isBlocked: true, damageModifier: 1.0 }
-
-    return { isBlocked: false, damageModifier: PROTECT_PIERCE_MODIFIER }
+    return {
+        kind: "damage",
+        defenselessModifier:
+            defenderState?.defenseless === true ? DEFENSELESS_MODIFIER : 1.0,
+        minimizeModifier:
+            defenderState?.minimized === true && move.hitsMinimized === true
+                ? MINIMIZE_DAMAGE_MODIFIER
+                : 1.0,
+        protectModifier: protectedByMove ? PROTECT_PIERCE_MODIFIER : 1.0,
+    }
 }
 
 export interface PowerModifiers {
@@ -364,8 +378,7 @@ export const resolveDamageModifiers = (
         defenderStatus,
         isCriticalHit,
         typeEffectiveness,
-        defenderState,
-        protection,
+        defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
     const { move, attacker, defender } = ctx
@@ -377,8 +390,6 @@ export const resolveDamageModifiers = (
         : 1.0
     const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
     const spread = spreadHit ? SPREAD_MODIFIER : 1.0
-    const defenseless =
-        defenderState?.defenseless === true ? DEFENSELESS_MODIFIER : 1.0
     const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     const burn =
         attackerStatus === "burn" &&
@@ -421,12 +432,12 @@ export const resolveDamageModifiers = (
             weaken: weatherWeaken,
             strengthen: weatherStrengthen,
         },
-        defenseless,
+        defenseless: defenderEffects.defenselessModifier,
         critical,
         stab,
         typeEffectiveness,
         burn,
-        protectPierce: protection?.damageModifier ?? 1.0,
+        protectPierce: defenderEffects.protectModifier,
         finalDamage: {
             attackerAbility: getAttackerDamageModifier(
                 attacker.abilityId,
@@ -454,10 +465,7 @@ export const resolveDamageModifiers = (
             ),
             screen,
             friendGuard,
-            minimize:
-                defenderState?.minimized === true && move.hitsMinimized === true
-                    ? MINIMIZE_DAMAGE_MODIFIER
-                    : 1.0,
+            minimize: defenderEffects.minimizeModifier,
         },
     }
 
@@ -584,8 +592,8 @@ export const calculateDamage = ({
     if (move.category === "status") return uniformRolls(0)
 
     // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
-    const protection = resolveProtection(combatCtx, defenderState)
-    if (protection.isBlocked) return uniformRolls(0)
+    const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
+    if (defenderEffects.kind === "blocked") return uniformRolls(0)
 
     const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
@@ -626,8 +634,7 @@ export const calculateDamage = ({
             defenderStatus,
             isCriticalHit,
             typeEffectiveness,
-            defenderState,
-            protection,
+            defenderEffects,
         },
     )
     const singleHitInput = {
