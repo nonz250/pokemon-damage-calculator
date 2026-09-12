@@ -16,8 +16,8 @@ import {
     resolveCombatStats,
     resolveCurrentHp,
     resolveDamageModifiers,
+    resolveDefenderEffects,
     resolveHitCount,
-    resolveProtection,
 } from "./damage"
 
 interface buildOptions {
@@ -265,6 +265,13 @@ describe("resolveCombatStats", () => {
 })
 
 describe("resolveDamageModifiers", () => {
+    const defenderEffects = {
+        kind: "damage" as const,
+        defenselessModifier: 1.0,
+        minimizeModifier: 1.0,
+        protectModifier: 1.0,
+    }
+
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
         const ctx: CombatContext = {
             move: getMoves("Thunderbolt") as Move,
@@ -279,6 +286,7 @@ describe("resolveDamageModifiers", () => {
             terrainId: "Electric-Terrain",
             isCriticalHit: false,
             typeEffectiveness: 2,
+            defenderEffects,
         })
     }
 
@@ -325,6 +333,7 @@ describe("resolveDamageModifiers", () => {
                 battleFormat: "doubles",
                 isCriticalHit: false,
                 typeEffectiveness: 1,
+                defenderEffects,
             }),
         ).toMatchObject({
             isSpreadHit: true,
@@ -344,6 +353,7 @@ describe("resolveDamageModifiers", () => {
                 moveId: "Energy-Ball",
                 isCriticalHit: true,
                 typeEffectiveness: 4,
+                defenderEffects,
             }).modifiers.finalDamage,
         ).toStrictEqual({
             attackerAbility: 1,
@@ -358,35 +368,53 @@ describe("resolveDamageModifiers", () => {
     })
 })
 
-describe("resolveProtection", () => {
+describe("resolveDefenderEffects", () => {
     const contactCtx: CombatContext = {
         move: getMoves("Dragon-Claw") as Move,
         attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
         defender: adRhyperior(),
     }
 
-    it("まもり状態でなければダメージを軽減しないこと", () => {
-        expect(resolveProtection(contactCtx, undefined)).toStrictEqual({
-            isBlocked: false,
-            damageModifier: 1.0,
+    it("防御側状態がなければ、まもるを含む各補正を適用しないこと", () => {
+        expect(resolveDefenderEffects(contactCtx, undefined)).toStrictEqual({
+            kind: "damage",
+            defenselessModifier: 1.0,
+            minimizeModifier: 1.0,
+            protectModifier: 1.0,
         })
     })
 
     it("まもり状態の非貫通技を遮断すること", () => {
         expect(
-            resolveProtection(
+            resolveDefenderEffects(
                 { ...contactCtx, attacker: myTyranitar() },
                 { protected: true },
             ),
-        ).toStrictEqual({ isBlocked: true, damageModifier: 1.0 })
+        ).toStrictEqual({ kind: "blocked" })
     })
 
     it("まもりを貫通する接触技の補正を解決すること", () => {
         expect(
-            resolveProtection(contactCtx, { protected: true }),
+            resolveDefenderEffects(contactCtx, { protected: true }),
         ).toStrictEqual({
-            isBlocked: false,
-            damageModifier: 1024 / 4096,
+            kind: "damage",
+            defenselessModifier: 1.0,
+            minimizeModifier: 1.0,
+            protectModifier: 1024 / 4096,
+        })
+    })
+
+    it("ちいさくなる・無防備の補正を技とともに解決すること", () => {
+        expect(
+            resolveDefenderEffects(
+                { ...contactCtx, move: getMoves("Body-Slam") as Move },
+                { minimized: true, defenseless: true },
+            ),
+        ).toStrictEqual({
+            kind: "damage",
+            defenselessModifier: 8192 / 4096,
+            minimizeModifier: 8192 / 4096,
+            protectModifier: 1.0,
         })
     })
 })
