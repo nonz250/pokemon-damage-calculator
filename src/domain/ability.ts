@@ -17,6 +17,7 @@ type ImmunityHook = (ctx: AbilityContext) => boolean
 type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
+type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 
 interface AttackerHooks {
     powerModifier?: ModifierHook
@@ -26,7 +27,7 @@ interface AttackerHooks {
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
     forcesMaxHits?: MaxHitsHook
-    ignoresScreens?: MaxHitsHook
+    ignoresScreens?: IgnoresScreensHook
 }
 
 interface DefenderHooks {
