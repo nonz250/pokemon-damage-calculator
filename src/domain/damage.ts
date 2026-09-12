@@ -135,6 +135,164 @@ export interface SingleHitDamageInput {
     damageModifier: number
 }
 
+export interface ResolveCombatStatsInput {
+    weatherId?: WeatherId | undefined
+    attackerRanks?: Ranks | undefined
+    defenderRanks?: Ranks | undefined
+    isCriticalHit: boolean
+}
+
+export interface ResolvedCombatStats {
+    attack: number
+    defense: number
+}
+
+/** 技に使用する最終攻撃・最終防御を解決する。 */
+export const resolveCombatStats = (
+    ctx: AbilityContext,
+    {
+        weatherId,
+        attackerRanks,
+        defenderRanks,
+        isCriticalHit,
+    }: ResolveCombatStatsInput,
+): ResolvedCombatStats => {
+    const { move, attacker, defender } = ctx
+    const ad = calculateAD(move, attacker, defender)
+
+    // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
+    const attackRankRaw =
+        move.category === "physical"
+            ? (attackerRanks?.a ?? 0)
+            : (attackerRanks?.c ?? 0)
+    const attackRank = isCriticalHit
+        ? Math.max(attackRankRaw, 0)
+        : attackRankRaw
+    const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
+    const attackModifier =
+        getAttackerAttackModifier(attacker.abilityId, ctx) *
+        getAttackerItemAttackModifier(attacker.itemId, ctx)
+    const attack = Math.max(
+        roundHalfDown(rankedAttack * attackModifier),
+        LOWER_LIMIT,
+    )
+
+    // 能力ランク補正: ぼうぎょ、とくぼう（急所時は有利ランクを無視）
+    const defenseRankRaw =
+        move.category === "physical"
+            ? (defenderRanks?.b ?? 0)
+            : (defenderRanks?.d ?? 0)
+    const defenseRank = isCriticalHit
+        ? Math.min(defenseRankRaw, 0)
+        : defenseRankRaw
+    const rankedDefense = Math.floor(ad.d * rankMultiplier(defenseRank))
+    const baseDefense = weatherId
+        ? getWeatherDefenseBoost(
+              weatherId,
+              defender.types,
+              move.category,
+              rankedDefense,
+          )
+        : rankedDefense
+    const defenseModifier =
+        getDefenderDefenseModifier(defender.abilityId, ctx) *
+        getDefenderItemDefenseModifier(defender.itemId, ctx)
+    const defense = Math.max(
+        roundHalfDown(baseDefense * defenseModifier),
+        LOWER_LIMIT,
+    )
+
+    return { attack, defense }
+}
+
+export interface ResolveDamageModifiersInput {
+    moveId: MoveId
+    weatherId?: WeatherId | undefined
+    terrainId?: TerrainId | undefined
+    battleFormat?: BattleFormat | undefined
+    isLoneTarget?: boolean | undefined
+    attackerStatus?: StatusCondition | undefined
+    isCriticalHit: boolean
+    typeEffectiveness: number
+}
+
+export interface ResolvedDamageModifiers {
+    powerModifier: number
+    spreadModifier: number
+    weatherWeaken: number
+    weatherStrengthen: number
+    criticalModifier: number
+    sameTypeAttackBonus: number
+    typeEffectiveness: number
+    burnModifier: number
+    damageModifier: number
+    spreadHit: boolean
+}
+
+/** 技・場・ポケモンの状態から、ダメージ式へ渡す補正値を解決する。 */
+export const resolveDamageModifiers = (
+    ctx: AbilityContext,
+    {
+        moveId,
+        weatherId,
+        terrainId,
+        battleFormat,
+        isLoneTarget,
+        attackerStatus,
+        isCriticalHit,
+        typeEffectiveness,
+    }: ResolveDamageModifiersInput,
+): ResolvedDamageModifiers => {
+    const { move, attacker, defender } = ctx
+    const weatherWeaken = weatherId
+        ? getWeatherWeaken(weatherId, move.type)
+        : 1.0
+    const weatherStrengthen = weatherId
+        ? getWeatherStrengthen(weatherId, move.type)
+        : 1.0
+    const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
+    const spreadModifier = spreadHit ? SPREAD_MODIFIER : 1.0
+    const criticalModifier = isCriticalHit ? CRITICAL_MODIFIER : 1.0
+    const burnModifier =
+        attackerStatus === "burn" && move.category === "physical"
+            ? BURN_MODIFIER
+            : 1.0
+    const sameTypeAttackBonus = getSameTypeAttackBonus(ctx, attacker.abilityId)
+    const damageModifier =
+        getAttackerDamageModifier(attacker.abilityId, ctx) *
+        getDefenderDamageModifier(defender.abilityId, ctx) *
+        getAttackerItemDamageModifier(attacker.itemId, ctx) *
+        getDefenderItemDamageModifier(defender.itemId, ctx) *
+        getSniperCriticalDamageModifier(attacker.abilityId, isCriticalHit)
+    const terrainAttackerPower =
+        terrainId !== undefined && isGrounded(attacker)
+            ? getTerrainAttackerPowerModifier(terrainId, move.type)
+            : 1.0
+    const terrainDefenderPower =
+        terrainId !== undefined && isGrounded(defender)
+            ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
+            : 1.0
+    const powerModifier =
+        getAttackerPowerModifier(attacker.abilityId, ctx) *
+        getDefenderPowerModifier(defender.abilityId, ctx) *
+        getAttackerItemPowerModifier(attacker.itemId, ctx) *
+        terrainAttackerPower *
+        terrainDefenderPower
+
+    return {
+        powerModifier,
+        spreadModifier,
+        weatherWeaken,
+        weatherStrengthen,
+        criticalModifier,
+        sameTypeAttackBonus,
+        typeEffectiveness,
+        burnModifier,
+        damageModifier,
+        spreadHit,
+    }
+}
+
 /** 解決済みの能力値と補正値から、1 発分のダメージロールを計算する。 */
 export const calculateSingleHitRolls = ({
     power,
@@ -259,102 +417,40 @@ export const calculateDamage = ({
         )
     }
 
-    // 補正関連
-    // 天気補正
-    const weatherWeaken = weatherId
-        ? getWeatherWeaken(weatherId, move.type)
-        : 1.0
-    const weatherStrengthen = weatherId
-        ? getWeatherStrengthen(weatherId, move.type)
-        : 1.0
-    // 複数対象補正
-    const spreadHit = isSpreadHit(move, battleFormat, isLoneTarget)
-    const spreadModifier = spreadHit ? SPREAD_MODIFIER : 1.0
     // 急所補正
     const criticalRate = getCriticalRate(abilityCtx, criticalStage)
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
-    const criticalModifier = isCriticalHit ? CRITICAL_MODIFIER : 1.0
-    // やけど補正（物理技のみ）
-    const burnModifier =
-        attackerStatus === "burn" && move.category === "physical"
-            ? BURN_MODIFIER
-            : 1.0
-    // タイプ一致補正（てきおうりょく考慮）
-    const sameTypeAttackBonus = getSameTypeAttackBonus(
-        abilityCtx,
-        attacker.abilityId,
-    )
-    // ダメージ補正値（とくせい・もちもの）
-    const damageModifier =
-        getAttackerDamageModifier(attacker.abilityId, abilityCtx) *
-        getDefenderDamageModifier(defender.abilityId, abilityCtx) *
-        getAttackerItemDamageModifier(attacker.itemId, abilityCtx) *
-        getDefenderItemDamageModifier(defender.itemId, abilityCtx) *
-        getSniperCriticalDamageModifier(attacker.abilityId, isCriticalHit)
 
-    // 計算開始
-    const ad = calculateAD(move, attacker, defender)
-    // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
-    const attackRankRaw =
-        move.category === "physical"
-            ? (attackerRanks?.a ?? 0)
-            : (attackerRanks?.c ?? 0)
-    const attackRank = isCriticalHit
-        ? Math.max(attackRankRaw, 0)
-        : attackRankRaw
-    const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
-    // 能力ランク補正: ぼうぎょ、とくぼう
-    const defenseRankRaw =
-        move.category === "physical"
-            ? (defenderRanks?.b ?? 0)
-            : (defenderRanks?.d ?? 0)
-    const defenseRank = isCriticalHit
-        ? Math.min(defenseRankRaw, 0)
-        : defenseRankRaw
-    const rankedDefense = Math.floor(ad.d * rankMultiplier(defenseRank))
-    // 威力補正（とくせい・もちもの・フィールド）
-    const terrainAttackerPower =
-        terrainId !== undefined && isGrounded(attacker)
-            ? getTerrainAttackerPowerModifier(terrainId, move.type)
-            : 1.0
-    const terrainDefenderPower =
-        terrainId !== undefined && isGrounded(defender)
-            ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
-            : 1.0
-    const powerModifier =
-        getAttackerPowerModifier(attacker.abilityId, abilityCtx) *
-        getDefenderPowerModifier(defender.abilityId, abilityCtx) *
-        getAttackerItemPowerModifier(attacker.itemId, abilityCtx) *
-        terrainAttackerPower *
-        terrainDefenderPower
-    // 攻撃補正（とくせい・もちもの）
-    const attackModifier =
-        getAttackerAttackModifier(attacker.abilityId, abilityCtx) *
-        getAttackerItemAttackModifier(attacker.itemId, abilityCtx)
-    const a = Math.max(
-        roundHalfDown(rankedAttack * attackModifier),
-        LOWER_LIMIT,
-    )
-    // 防御補正（天候・とくせい・もちもの）
-    const baseDefense = weatherId
-        ? getWeatherDefenseBoost(
-              weatherId,
-              defender.types,
-              move.category,
-              rankedDefense,
-          )
-        : rankedDefense
-    const defenseModifier =
-        getDefenderDefenseModifier(defender.abilityId, abilityCtx) *
-        getDefenderItemDefenseModifier(defender.itemId, abilityCtx)
-    const d = Math.max(
-        roundHalfDown(baseDefense * defenseModifier),
-        LOWER_LIMIT,
-    )
+    const { attack, defense } = resolveCombatStats(abilityCtx, {
+        weatherId,
+        attackerRanks,
+        defenderRanks,
+        isCriticalHit,
+    })
+    const {
+        spreadHit,
+        powerModifier,
+        spreadModifier,
+        weatherWeaken,
+        weatherStrengthen,
+        criticalModifier,
+        sameTypeAttackBonus,
+        burnModifier,
+        damageModifier,
+    } = resolveDamageModifiers(abilityCtx, {
+        moveId,
+        weatherId,
+        terrainId,
+        battleFormat,
+        isLoneTarget,
+        attackerStatus,
+        isCriticalHit,
+        typeEffectiveness,
+    })
 
     const singleHitInput = {
-        attack: a,
-        defense: d,
+        attack,
+        defense,
         powerModifier,
         spreadModifier,
         weatherWeaken,
