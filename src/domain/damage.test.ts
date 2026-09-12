@@ -3968,8 +3968,8 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("相手のほうが速いジャイロボールは威力が上がること", () => {
         const actual = calculateDamage({
             moveId: "Gyro-Ball",
-            main: adRhyperior(),
-            target: myEspathra(),
+            attacker: adRhyperior(),
+            defender: myEspathra(),
         })
         const expected = [
             45, 46, 46, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 52, 53, 54,
@@ -3980,8 +3980,8 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("ジャイロボールはいまひとつでも素早さ差で威力が決まること", () => {
         const actual = calculateDamage({
             moveId: "Gyro-Ball",
-            main: adRhyperior(),
-            target: csPikachu(),
+            attacker: adRhyperior(),
+            defender: csPikachu(),
         })
         const expected = [
             44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
@@ -3992,8 +3992,8 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("相手より速いエレキボールは威力60になること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            main: csPikachu(),
-            target: hdCorviknight(),
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
         })
         const expected = [
             50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
@@ -4004,9 +4004,9 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("素早さランクが下がったエレキボールは威力40になること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            main: csPikachu(),
-            target: hdCorviknight(),
-            mainRanks: { s: -6 },
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            attackerRanks: { s: -6 },
         })
         const expected = [
             36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
@@ -4017,9 +4017,9 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("まひした攻撃側のエレキボールは素早さが半分になること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            main: csPikachu(),
-            target: hdCorviknight(),
-            mainStatus: "paralysis",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            attackerStatus: "paralysis",
         })
         const expected = [
             36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
@@ -4030,9 +4030,9 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("まひした相手へのエレキボールは威力が上がること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            main: csPikachu(),
-            target: hdCorviknight(),
-            targetStatus: "paralysis",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            defenderStatus: "paralysis",
         })
         const expected = [
             102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
@@ -4044,9 +4044,9 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("相手の素早さランクが下がったエレキボールは威力150になること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            main: csPikachu(),
-            target: hdCorviknight(),
-            targetRanks: { s: -6 },
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            defenderRanks: { s: -6 },
         })
         const expected = [
             128, 128, 132, 132, 134, 134, 138, 138, 140, 140, 144, 144, 146,
@@ -4060,8 +4060,8 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     it("重い相手へのけたぐりは威力120になること", () => {
         const actual = calculateDamage({
             moveId: "Low-Kick",
-            main: myTyranitar(),
-            target: adRhyperior(),
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
         })
         const expected = [
             120, 122, 122, 124, 126, 126, 128, 130, 132, 132, 134, 136, 136,
@@ -4073,8 +4073,8 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     it("中量級の相手へのけたぐりは威力80になること", () => {
         const actual = calculateDamage({
             moveId: "Low-Kick",
-            main: myTyranitar(),
-            target: hdCorviknight(),
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
         })
         const expected = [
             44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
@@ -4085,8 +4085,8 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     it("くさむすびも相手の体重で威力が決まること", () => {
         const actual = calculateDamage({
             moveId: "Grass-Knot",
-            main: myEspathra(),
-            target: hdHippowdon(),
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
         })
         const expected = [
             90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104,
@@ -4098,8 +4098,8 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     it("自分より十分軽い相手へのヘビーボンバーは威力120になること", () => {
         const actual = calculateDamage({
             moveId: "Heavy-Slam",
-            main: adRhyperior(),
-            target: csPikachu(),
+            attacker: adRhyperior(),
+            defender: csPikachu(),
         })
         const expected = [
             79, 80, 81, 82, 83, 84, 85, 86, 86, 87, 88, 89, 90, 91, 92, 93,
@@ -4110,8 +4110,8 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     it("自分より重い相手へのヘビーボンバーは威力40になること", () => {
         const actual = calculateDamage({
             moveId: "Heavy-Slam",
-            main: hdCorviknight(),
-            target: myEspathra(),
+            attacker: hdCorviknight(),
+            defender: myEspathra(),
         })
         const expected = [
             24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28,
@@ -4124,8 +4124,8 @@ describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     it("能力ランクが上がっていないアシストパワーは威力20であること", () => {
         const actual = calculateDamage({
             moveId: "Stored-Power",
-            main: myEspathra(),
-            target: hdHippowdon(),
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
         })
         const expected = [
             12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 15,
@@ -4136,9 +4136,9 @@ describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     it("とくこうが2段階上がったアシストパワーは威力60になること", () => {
         const actual = calculateDamage({
             moveId: "Stored-Power",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            mainRanks: { c: 2 },
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerRanks: { c: 2 },
         })
         const expected = [
             67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
@@ -4149,9 +4149,9 @@ describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     it("下がった能力ランクはアシストパワーの威力を下げないこと", () => {
         const actual = calculateDamage({
             moveId: "Stored-Power",
-            main: myEspathra(),
-            target: hdHippowdon(),
-            mainRanks: { c: 2, b: -2 },
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            attackerRanks: { c: 2, b: -2 },
         })
         const expected = [
             67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
