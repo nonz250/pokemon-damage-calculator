@@ -79,7 +79,8 @@
     "name": { "ja": "じしん", "en": "Earthquake" },
     "type": "Ground",
     "category": "physical",
-    "power": 100
+    "power": 100,
+    "range": "all-adjacent"
   },
   "Energy-Ball": {
     "name": { "ja": "エナジーボール", "en": "Energy Ball" },
@@ -93,7 +94,8 @@
     "type": "Normal",
     "category": "special",
     "power": 90,
-    "flags": ["sound"]
+    "flags": ["sound"],
+    "range": "all-foes"
   },
   "Shadow-Ball": {
     "name": { "ja": "シャドーボール", "en": "Shadow Ball" },

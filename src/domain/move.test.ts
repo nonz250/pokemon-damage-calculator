@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest"
 import expeteds from "@/data/moves.json"
-import { getMoveMatchup, getMoves, type Move } from "@/domain/move"
+import {
+    getMoveMatchup,
+    getMoves,
+    type Move,
+    type Moves,
+    SPREAD_RANGES,
+} from "@/domain/move"
 
 describe("getMoves", () => {
     it("ルミナコリジョンのわざ情報が取得できること", () => {
@@ -29,6 +35,18 @@ describe("getMoves", () => {
 
     it("ルミナコリジョンはフラグを持たないこと", () => {
         expect(getMoves("Lumina-Crash")?.flags).toBeUndefined()
+    })
+
+    it("じしんは全体技であること", () => {
+        expect(getMoves("Earthquake")?.range).toBe("all-adjacent")
+    })
+
+    it("ハイパーボイスは相手全体技であること", () => {
+        expect(getMoves("Hyper-Voice")?.range).toBe("all-foes")
+    })
+
+    it("ルミナコリジョンは対象範囲を持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.range).toBeUndefined()
     })
 
     it("フリーズドライはみずへの相性の上書きを持つこと", () => {
@@ -119,5 +137,30 @@ describe("getMoveMatchup", () => {
             matchupOverrides: { Normal: 0 },
         }
         expect(getMoveMatchup(move, "Normal")).toBe(0)
+    })
+})
+
+describe("moves.json のデータ整合性", () => {
+    const moves: Moves = expeteds
+
+    it("対象範囲を持つ技は回数を持たないこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.range !== undefined && move.hits !== undefined,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("対象範囲の値は複数対象を表す2種類だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.range !== undefined &&
+                    !SPREAD_RANGES.includes(move.range),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 })

@@ -8,6 +8,7 @@ import {
     calculateDamage,
     calculateFixedDamage,
     getSameTypeAttackBonus,
+    isSpreadHit,
     rankMultiplier,
     resolveHitCount,
 } from "./damage"
@@ -643,6 +644,30 @@ describe("calculateDamage: 固定ダメージ", () => {
             target: asBasculegion(),
         })
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きもったまのちきゅうなげはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きもったまのいかりのまえばはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            main: myEspathra({ abilityId: "Scrappy" }),
+            target: asBasculegion(),
+        })
+        const expected = [
+            98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98, 98,
+        ]
         expect(actual).toStrictEqual(expected)
     })
 
@@ -1699,6 +1724,255 @@ describe("calculateDamage: 連続技", () => {
                 target: myEspathra(),
             }),
         )
+    })
+})
+
+describe("calculateDamage: 複数対象補正", () => {
+    it("シングルではじしんが0.75倍されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            main: myTyranitar(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("シングルの明示指定は対戦形式の省略時と一致すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: myTyranitar(),
+                target: adRhyperior(),
+                battleFormat: "singles",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: myTyranitar(),
+                target: adRhyperior(),
+            }),
+        )
+    })
+
+    it("ダブルでは全体技のじしんが0.75倍されること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            main: myTyranitar(),
+            target: adRhyperior(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("シングルではハイパーボイスが0.75倍されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルでは相手全体技のハイパーボイスが0.75倍されること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            main: myEspathra(),
+            target: adRhyperior(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 17,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルでも対象範囲を持たないルミナコリジョンは変わらないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra(),
+                target: adRhyperior(),
+                battleFormat: "doubles",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                main: myEspathra(),
+                target: adRhyperior(),
+            }),
+        )
+    })
+
+    it("ダブルでも対象が場に1体だけならじしんは0.75倍されないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: myTyranitar(),
+                target: adRhyperior(),
+                battleFormat: "doubles",
+                isLoneTarget: true,
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: myTyranitar(),
+                target: adRhyperior(),
+            }),
+        )
+    })
+
+    it("ダブルでも対象範囲を持たない連続技のつららばりは変わらないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+                battleFormat: "doubles",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                main: asMetagross(),
+                target: hdCorviknight(),
+            }),
+        )
+    })
+
+    it("ダブルでもまもるは0ダメージのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Protect",
+            main: myEspathra(),
+            target: adRhyperior(),
+            battleFormat: "doubles",
+        })
+        expect(actual).toStrictEqual([
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+        ])
+    })
+
+    it("ダブルでもちきゅうなげは50固定であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            main: myEspathra(),
+            target: adRhyperior(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: おやこあいと複数対象補正の排他", () => {
+    it("シングルではおやこあいメガガルーラのじしんが2発合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
+        })
+        const expected = [
+            112, 112, 114, 114, 116, 116, 118, 118, 122, 122, 124, 124, 126,
+            126, 128, 132,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルではおやこあいメガガルーラのじしんが0.75倍の1発だけになること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+        expect(actual).toStrictEqual(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: asMegaKangaskhan({ abilityId: "Speed-Boost" }),
+                target: adRhyperior(),
+                battleFormat: "doubles",
+            }),
+        )
+    })
+
+    it("ダブルでも対象が場に1体だけならおやこあいのじしんはシングルと一致すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: asMegaKangaskhan(),
+                target: adRhyperior(),
+                battleFormat: "doubles",
+                isLoneTarget: true,
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Earthquake",
+                main: asMegaKangaskhan(),
+                target: adRhyperior(),
+            }),
+        )
+    })
+
+    it("ダブルでも対象範囲を持たないねこだましは2発合算されたままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            main: asMegaKangaskhan(),
+            target: adRhyperior(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            16, 16, 17, 17, 17, 17, 18, 18, 18, 18, 18, 18, 18, 18, 18, 19,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("isSpreadHit", () => {
+    const earthquake = getMoves("Earthquake") as Move
+    const hyperVoice = getMoves("Hyper-Voice") as Move
+    const luminaCrash = getMoves("Lumina-Crash") as Move
+
+    it("対戦形式の省略時は複数対象にならないこと", () => {
+        expect(isSpreadHit(earthquake)).toBe(false)
+    })
+
+    it("シングルでは全体技でも複数対象にならないこと", () => {
+        expect(isSpreadHit(earthquake, "singles")).toBe(false)
+    })
+
+    it("ダブルの全体技は複数対象になること", () => {
+        expect(isSpreadHit(earthquake, "doubles")).toBe(true)
+    })
+
+    it("ダブルの相手全体技は複数対象になること", () => {
+        expect(isSpreadHit(hyperVoice, "doubles")).toBe(true)
+    })
+
+    it("ダブルでも対象範囲を持たない技は複数対象にならないこと", () => {
+        expect(isSpreadHit(luminaCrash, "doubles")).toBe(false)
+    })
+
+    it("ダブルでも対象が場に1体だけなら複数対象にならないこと", () => {
+        expect(isSpreadHit(earthquake, "doubles", true)).toBe(false)
+    })
+
+    it("未対応の対象範囲は複数対象にならないこと", () => {
+        const allAllies: Move = { ...luminaCrash, range: "all-allies" }
+        expect(isSpreadHit(allAllies, "doubles")).toBe(false)
     })
 })
 

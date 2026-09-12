@@ -5,6 +5,10 @@ export type MoveId = string
 export type Power = number
 export type FixedDamageId = string /* "level" | "half-remaining-hp" */
 export type MoveFlag = string /* "sound" | "bullet" */
+export type MoveRange = string /* "all-foes" | "all-adjacent" */
+
+/** ダブルバトルで複数対象補正の対象となる技の範囲。 */
+export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
 
 export interface Move {
     name: { ja: string; en: string }
@@ -13,6 +17,9 @@ export interface Move {
     power: Power
     fixedDamage?: FixedDamageId
     flags?: MoveFlag[]
+    /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
+    range?: MoveRange
+    /** 急所ランクの加算段階。3 以上で確定急所になる */
     criticalStage?: number
     /** 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う */
     hits?: { min: number; max: number }
