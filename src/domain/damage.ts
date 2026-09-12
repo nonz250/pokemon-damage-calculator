@@ -114,7 +114,6 @@ export interface CalculateDamageInput {
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
     isLoneTarget?: boolean
     screens?: ScreenState
-    /** 味方のフレンドガードで守られている状態。急所でもすりぬけでも無視されない */
     isFriendGuarded?: boolean
     isCritical?: boolean
     criticalStage?: number
