@@ -4,6 +4,13 @@ import type {
     CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
+import {
+    rankMultiplier,
+    resolveCombatContext,
+    resolveCurrentHp,
+    resolveSpeed,
+    sumRaisedRanks,
+} from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
@@ -16,16 +23,11 @@ import {
     getSameTypeAttackBonus,
     getStatusPowerModifier,
     isSpreadHit,
-    rankMultiplier,
-    resolveCombatContext,
     resolveCombatStats,
-    resolveCurrentHp,
     resolveDamageModifiers,
     resolveDefenderEffects,
     resolveHitCount,
     resolvePower,
-    resolveSpeed,
-    sumRaisedRanks,
 } from "./damage"
 
 interface buildOptions {
