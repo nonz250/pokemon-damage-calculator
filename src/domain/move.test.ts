@@ -283,6 +283,18 @@ describe("getMoves", () => {
         expect(getMoves("Stored-Power")?.power).toBe(20)
         expect(getMoves("Stored-Power")?.powerFormula).toBe("raised-rank-total")
     })
+
+    it("技データは読み込み時に凍結され、ネストした値まで書き換えられないこと", () => {
+        const gyroBall = getMoves("Gyro-Ball") as Move
+        expect(() => {
+            gyroBall.power = 1
+        }).toThrow(TypeError)
+        expect(() => gyroBall.flags?.push("sound")).toThrow(TypeError)
+        expect(getMoves("Gyro-Ball")).toMatchObject({
+            power: 0,
+            flags: ["contact", "bullet"],
+        })
+    })
 })
 
 describe("getMoveMatchup", () => {
