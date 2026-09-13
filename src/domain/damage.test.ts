@@ -4402,13 +4402,21 @@ describe("resolvePower: 体重依存", () => {
     })
 
     it.each([
-        ["1/5", asMegaKangaskhan(), 20, 120],
-        ["1/4", asMegaKangaskhan(), 25, 100],
-        ["1/3", hdHippowdon(), 100, 80],
-        ["1/2", asMegaKangaskhan(), 50, 60],
-        ["1/2超", asMegaKangaskhan(), 50.1, 40],
-    ])("ヘビーボンバー: 体重比%s", (_ratio, attacker, weight, expected) => {
-        const ctx = contextOf("Heavy-Slam", attacker, withWeight(weight))
+        [100, 20, 120],
+        [100, 20.1, 100],
+        [100, 25, 100],
+        [300, 100, 80],
+        // kg の小数どうしで割ると、比がちょうど 1/3 でも誤差で境界を外れる
+        [3.3, 1.1, 80],
+        [282.9, 94.3, 80],
+        [100, 50, 60],
+        [100, 50.1, 40],
+    ])("ヘビーボンバー: 自分が %f kg、相手が %f kg なら威力 %i", (attackerWeight, defenderWeight, expected) => {
+        const ctx = contextOf(
+            "Heavy-Slam",
+            withWeight(attackerWeight),
+            withWeight(defenderWeight),
+        )
         expect(resolvePower(ctx.move, ctx)).toBe(expected)
     })
 })
