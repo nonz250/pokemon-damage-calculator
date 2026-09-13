@@ -35,6 +35,11 @@ const ctx = resolveCombatContext({
     defender: main,
 })
 
+const getMovePowerModifier = (
+    abilityId: AbilityId | undefined,
+    context: ReturnType<typeof resolveCombatContext>,
+) => getAttackerPowerModifier(abilityId, context, { power: context.move.power })
+
 const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal =>
     pokemon({
         pokemonId,
@@ -72,21 +77,33 @@ describe("getAbility", () => {
 
 describe("ability modifiers", () => {
     it("abilityIdがundefinedのときは1.0を返すこと", () => {
-        expect(getAttackerPowerModifier(undefined, ctx)).toBe(1.0)
+        expect(getAttackerPowerModifier(undefined, ctx, { power: 80 })).toBe(
+            1.0,
+        )
         expect(getAttackerAttackModifier(undefined, ctx)).toBe(1.0)
-        expect(getDefenderPowerModifier(undefined, ctx)).toBe(1.0)
+        expect(getDefenderPowerModifier(undefined, ctx, { power: 80 })).toBe(
+            1.0,
+        )
         expect(getDefenderDefenseModifier(undefined, ctx)).toBe(1.0)
     })
 
     it("該当ステップのフックを持たないとくせいは1.0を返すこと", () => {
-        expect(getAttackerPowerModifier("Speed-Boost", ctx)).toBe(1.0)
+        expect(
+            getAttackerPowerModifier("Speed-Boost", ctx, { power: 80 }),
+        ).toBe(1.0)
         expect(getAttackerAttackModifier("Speed-Boost", ctx)).toBe(1.0)
-        expect(getDefenderPowerModifier("Speed-Boost", ctx)).toBe(1.0)
+        expect(
+            getDefenderPowerModifier("Speed-Boost", ctx, { power: 80 }),
+        ).toBe(1.0)
         expect(getDefenderDefenseModifier("Speed-Boost", ctx)).toBe(1.0)
     })
 
     it("未登録のabilityIdは1.0を返すこと", () => {
-        expect(getAttackerPowerModifier(uncheckedId("Unknown"), ctx)).toBe(1.0)
+        expect(
+            getAttackerPowerModifier(uncheckedId("Unknown"), ctx, {
+                power: 80,
+            }),
+        ).toBe(1.0)
     })
 })
 
@@ -114,6 +131,7 @@ describe("getDefenderPowerModifier", () => {
                     attacker: main,
                     defender: build("Corviknight", "Dry-Skin"),
                 }),
+                { power: 90 },
             ),
         ).toBe(1.25)
     })
@@ -127,6 +145,7 @@ describe("getDefenderPowerModifier", () => {
                     attacker: main,
                     defender: build("Corviknight", "Dry-Skin"),
                 }),
+                { power: 120 },
             ),
         ).toBe(1.0)
     })
@@ -818,138 +837,134 @@ const moveCtx = (moveId: MoveId) => ({
 
 describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () => {
     it("がんじょうあごは噛む技を1.5倍にすること", () => {
-        expect(getAttackerPowerModifier("Strong-Jaw", moveCtx("Crunch"))).toBe(
+        expect(getMovePowerModifier("Strong-Jaw", moveCtx("Crunch"))).toBe(
             6144 / 4096,
         )
     })
 
     it("がんじょうあごは噛まない技を1.0倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Strong-Jaw", moveCtx("Dragon-Claw")),
-        ).toBe(1.0)
+        expect(getMovePowerModifier("Strong-Jaw", moveCtx("Dragon-Claw"))).toBe(
+            1.0,
+        )
     })
 
     it("メガランチャーは波動技を1.5倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Mega-Launcher", moveCtx("Aura-Sphere")),
+            getMovePowerModifier("Mega-Launcher", moveCtx("Aura-Sphere")),
         ).toBe(6144 / 4096)
     })
 
     it("メガランチャーは波動でない弾の技を1.0倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Mega-Launcher", moveCtx("Shadow-Ball")),
+            getMovePowerModifier("Mega-Launcher", moveCtx("Shadow-Ball")),
         ).toBe(1.0)
     })
 
     it("きれあじは切る技を1.5倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Sharpness", moveCtx("Psycho-Cut")),
-        ).toBe(6144 / 4096)
+        expect(getMovePowerModifier("Sharpness", moveCtx("Psycho-Cut"))).toBe(
+            6144 / 4096,
+        )
     })
 
     it("きれあじは切らない接触技を1.0倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Sharpness", moveCtx("Dragon-Claw")),
-        ).toBe(1.0)
+        expect(getMovePowerModifier("Sharpness", moveCtx("Dragon-Claw"))).toBe(
+            1.0,
+        )
     })
 
     it("てつのこぶしはパンチ技を1.2倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Iron-Fist", moveCtx("Drain-Punch")),
-        ).toBe(4915 / 4096)
+        expect(getMovePowerModifier("Iron-Fist", moveCtx("Drain-Punch"))).toBe(
+            4915 / 4096,
+        )
     })
 
     it("てつのこぶしはパンチでない接触技を1.0倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Iron-Fist", moveCtx("Dragon-Claw")),
-        ).toBe(1.0)
+        expect(getMovePowerModifier("Iron-Fist", moveCtx("Dragon-Claw"))).toBe(
+            1.0,
+        )
     })
 
     it("すてみは反動技を1.2倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Reckless", moveCtx("Wave-Crash")),
-        ).toBe(4915 / 4096)
+        expect(getMovePowerModifier("Reckless", moveCtx("Wave-Crash"))).toBe(
+            4915 / 4096,
+        )
     })
 
     it("すてみは反動の無い接触技を1.0倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Reckless", moveCtx("Dragon-Claw")),
-        ).toBe(1.0)
+        expect(getMovePowerModifier("Reckless", moveCtx("Dragon-Claw"))).toBe(
+            1.0,
+        )
     })
 
     it("かたいツメは接触技を1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Tough-Claws", moveCtx("Dragon-Claw")),
+            getMovePowerModifier("Tough-Claws", moveCtx("Dragon-Claw")),
         ).toBe(5325 / 4096)
     })
 
     it("かたいツメは非接触技を1.0倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Tough-Claws", moveCtx("Flamethrower")),
+            getMovePowerModifier("Tough-Claws", moveCtx("Flamethrower")),
         ).toBe(1.0)
     })
 
     it("パンクロックは音技を1.3倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Punk-Rock", moveCtx("Hyper-Voice")),
-        ).toBe(5325 / 4096)
+        expect(getMovePowerModifier("Punk-Rock", moveCtx("Hyper-Voice"))).toBe(
+            5325 / 4096,
+        )
     })
 
     it("パンクロックは音でない技を1.0倍にすること", () => {
-        expect(
-            getAttackerPowerModifier("Punk-Rock", moveCtx("Lumina-Crash")),
-        ).toBe(1.0)
+        expect(getMovePowerModifier("Punk-Rock", moveCtx("Lumina-Crash"))).toBe(
+            1.0,
+        )
     })
 })
 
 describe("getAttackerPowerModifier: テクニシャン", () => {
     it("威力60の技を1.5倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Technician", moveCtx("Storm-Throw")),
+            getAttackerPowerModifier("Technician", moveCtx("Storm-Throw"), {
+                power: 60,
+            }),
         ).toBe(6144 / 4096)
     })
 
     it("威力60を超える技を1.0倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Technician", moveCtx("Psycho-Cut")),
+            getAttackerPowerModifier("Technician", moveCtx("Psycho-Cut"), {
+                power: 70,
+            }),
         ).toBe(1.0)
     })
 
     it("その回の威力が60なら1.5倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Technician", {
-                ...moveCtx("Triple-Axel"),
-                movePower: 60,
+            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel"), {
+                power: 60,
             }),
         ).toBe(6144 / 4096)
     })
 
     it("その回の威力が61なら1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Technician", {
-                ...moveCtx("Triple-Axel"),
-                movePower: 61,
+            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel"), {
+                power: 61,
             }),
         ).toBe(1.0)
-    })
-
-    it("その回の威力の省略時は技の威力で判定すること", () => {
-        expect(
-            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel")),
-        ).toBe(6144 / 4096)
     })
 })
 
 describe("getAttackerPowerModifier: ちからずく", () => {
     it("追加効果のある技を1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sheer-Force", moveCtx("Flamethrower")),
+            getMovePowerModifier("Sheer-Force", moveCtx("Flamethrower")),
         ).toBe(5325 / 4096)
     })
 
     it("追加効果の無い技を1.0倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sheer-Force", moveCtx("Hyper-Voice")),
+            getMovePowerModifier("Sheer-Force", moveCtx("Hyper-Voice")),
         ).toBe(1.0)
     })
 })
@@ -957,8 +972,8 @@ describe("getAttackerPowerModifier: ちからずく", () => {
 describe("getAttackerPowerModifier: すなのちから", () => {
     it("すなあらしのじめん技を1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Earthquake"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
+                power: 100,
                 weatherId: "Sandstorm",
             }),
         ).toBe(5325 / 4096)
@@ -966,18 +981,24 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("すなあらしのいわ技も1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...ctx,
-                move: { ...(getMoves("Earthquake") as Move), type: "Rock" },
-                weatherId: "Sandstorm",
-            }),
+            getAttackerPowerModifier(
+                "Sand-Force",
+                {
+                    ...ctx,
+                    move: { ...(getMoves("Earthquake") as Move), type: "Rock" },
+                },
+                {
+                    power: 100,
+                    weatherId: "Sandstorm",
+                },
+            ),
         ).toBe(5325 / 4096)
     })
 
     it("すなあらしのはがね技も1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Heavy-Slam"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Heavy-Slam"), {
+                power: 120,
                 weatherId: "Sandstorm",
             }),
         ).toBe(5325 / 4096)
@@ -985,8 +1006,8 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("すなあらしでも対象外のタイプの技は1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Flamethrower"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Flamethrower"), {
+                power: 90,
                 weatherId: "Sandstorm",
             }),
         ).toBe(1.0)
@@ -994,14 +1015,16 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("天候が無ければ1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake")),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
+                power: 100,
+            }),
         ).toBe(1.0)
     })
 
     it("すなあらし以外の天候では1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Earthquake"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
+                power: 100,
                 weatherId: "Snow",
             }),
         ).toBe(1.0)
