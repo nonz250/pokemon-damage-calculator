@@ -166,9 +166,7 @@ export const resolveCombatStats = (
 
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
     const attackRankRaw =
-        move.category === "physical"
-            ? (attacker.ranks?.a ?? 0)
-            : (attacker.ranks?.c ?? 0)
+        move.category === "physical" ? attacker.ranks.a : attacker.ranks.c
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -183,9 +181,7 @@ export const resolveCombatStats = (
 
     // 能力ランク補正: ぼうぎょ、とくぼう（急所時は有利ランクを無視）
     const defenseRankRaw =
-        move.category === "physical"
-            ? (defender.ranks?.b ?? 0)
-            : (defender.ranks?.d ?? 0)
+        move.category === "physical" ? defender.ranks.b : defender.ranks.d
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
