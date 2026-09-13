@@ -16,15 +16,24 @@ import {
 } from "@/domain/ability"
 import type {
     CombatContext,
-    Ranks,
     ResolvedCombatContext,
-    StatusCondition,
+} from "@/domain/combat-context"
+import {
+    type Ranks,
+    rankMultiplier,
+    resolveCombatContext,
+    type StatusCondition,
 } from "@/domain/combat-context"
 
 export {
     type Ranks,
+    rankMultiplier,
+    resolveCombatContext,
+    resolveCurrentHp,
+    resolveSpeed,
     STATUS_CONDITIONS,
     type StatusCondition,
+    sumRaisedRanks,
 } from "@/domain/combat-context"
 
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
@@ -110,12 +119,6 @@ const sumRolls = (acc: number[], rolls: number[]) =>
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
     Object.hasOwn(rules, id) ? rules[id] : undefined
-
-/** 能力ランクから補正値を取得する。正は (2+rank)/2、負は 2/(2+|rank|)。 */
-export const rankMultiplier = (rank: number): number => {
-    if (rank >= 0) return (2 + rank) / 2
-    return 2 / (2 + Math.abs(rank))
-}
 
 /** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
 export interface DefenderTransientState {
@@ -690,70 +693,6 @@ export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
     if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
     return hits ?? min
 }
-
-/** 現在 HP として受け付ける最小値。 */
-const MINIMUM_CURRENT_HP = 1
-
-/**
- * 最大 HP と任意の現在 HP から、検証済みの現在 HP を取得する。
- * @throws 現在 HP が整数でない、または 1 から最大 HP の範囲外の場合。
- */
-export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
-    if (currentHp === undefined) return maxHp
-    if (
-        !Number.isInteger(currentHp) ||
-        currentHp < MINIMUM_CURRENT_HP ||
-        currentHp > maxHp
-    )
-        throw new Error(`Invalid currentHp: ${currentHp}`)
-    return currentHp
-}
-
-/** まひ状態の素早さを半減するときの除数。 */
-const PARALYSIS_SPEED_DIVISOR = 2
-
-export const resolveSpeed = (
-    speed: number,
-    rank?: number,
-    status?: StatusCondition,
-): number => {
-    const ranked = Math.floor(speed * rankMultiplier(rank ?? 0))
-    // まひの半減はランク補正を切り捨てたあとに掛ける。切り捨てが 2 回入るので順序で 1 ずれる
-    return status === "paralysis"
-        ? Math.floor(ranked / PARALYSIS_SPEED_DIVISOR)
-        : ranked
-}
-
-const RANK_KEYS: readonly (keyof Ranks)[] = ["a", "b", "c", "d", "s"]
-
-export const sumRaisedRanks = (ranks?: Ranks): number =>
-    RANK_KEYS.reduce((total, key) => total + Math.max(ranks?.[key] ?? 0, 0), 0)
-
-/** 入力の戦闘状態を検証し、ダメージ計算で必要な派生値を解決する。 */
-export const resolveCombatContext = (
-    ctx: CombatContext,
-): ResolvedCombatContext => ({
-    ...ctx,
-    attackerCurrentHp: resolveCurrentHp(
-        ctx.attacker.realStats.h,
-        ctx.attackerCurrentHp,
-    ),
-    defenderCurrentHp: resolveCurrentHp(
-        ctx.defender.realStats.h,
-        ctx.defenderCurrentHp,
-    ),
-    attackerSpeed: resolveSpeed(
-        ctx.attacker.realStats.s,
-        ctx.attackerRanks?.s,
-        ctx.attackerStatus,
-    ),
-    defenderSpeed: resolveSpeed(
-        ctx.defender.realStats.s,
-        ctx.defenderRanks?.s,
-        ctx.defenderStatus,
-    ),
-    attackerRaisedRankTotal: sumRaisedRanks(ctx.attackerRanks),
-})
 
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
