@@ -4346,159 +4346,36 @@ describe("getConditionalPowerModifier", () => {
 })
 
 describe("resolvePower: 素早さ依存", () => {
-    it("素早さの指定が無ければ実数値が使われること", () => {
-        const ctx = contextOf("Gyro-Ball", adRhyperior(), myEspathra())
-        expect(resolvePower(ctx.move, ctx)).toBe(61)
-    })
-
-    it("相手が速いほどジャイロボールの威力が上がること", () => {
-        const ctx = {
-            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attacker: {
-                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
-                speed: 40,
-            },
-            defender: {
-                ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()).defender,
-                speed: 160,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(101)
-    })
-
-    it("同速のジャイロボールは威力26であること", () => {
-        const ctx = {
-            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attacker: {
-                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
-                speed: 100,
-            },
-            defender: {
-                ...contextOf("Gyro-Ball", adRhyperior()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(26)
-    })
-
-    it("自分のほうが速いジャイロボールは下限の威力1になること", () => {
-        const ctx = {
-            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attacker: {
-                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
-                speed: 200,
-            },
-            defender: {
-                ...contextOf("Gyro-Ball", adRhyperior()).defender,
-                speed: 1,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(1)
-    })
-
-    it("ジャイロボールの威力は150で頭打ちになること", () => {
-        const ctx = {
-            ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attacker: {
-                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
-                speed: 100,
-            },
-            defender: {
-                ...contextOf("Gyro-Ball", adRhyperior()).defender,
-                speed: 600,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(150)
-    })
-
-    it("素早さが4倍のエレキボールは威力150であること", () => {
-        const ctx = {
-            ...contextOf("Electro-Ball", csPikachu()),
-            attacker: {
-                ...contextOf("Electro-Ball", csPikachu()).attacker,
-                speed: 400,
-            },
-            defender: {
-                ...contextOf("Electro-Ball", csPikachu()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(150)
-    })
-
-    it("素早さが4倍未満のエレキボールは威力120であること", () => {
-        const ctx = {
-            ...contextOf("Electro-Ball", csPikachu()),
-            attacker: {
-                ...contextOf("Electro-Ball", csPikachu()).attacker,
-                speed: 399,
-            },
-            defender: {
-                ...contextOf("Electro-Ball", csPikachu()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(120)
-    })
-
-    it("素早さが3倍のエレキボールは威力120であること", () => {
-        const ctx = {
-            ...contextOf("Electro-Ball", csPikachu()),
-            attacker: {
-                ...contextOf("Electro-Ball", csPikachu()).attacker,
-                speed: 300,
-            },
-            defender: {
-                ...contextOf("Electro-Ball", csPikachu()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(120)
-    })
-
-    it("素早さが2倍のエレキボールは威力80であること", () => {
-        const ctx = {
-            ...contextOf("Electro-Ball", csPikachu()),
-            attacker: {
-                ...contextOf("Electro-Ball", csPikachu()).attacker,
-                speed: 200,
-            },
-            defender: {
-                ...contextOf("Electro-Ball", csPikachu()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(80)
-    })
-
-    it("同速のエレキボールは威力60であること", () => {
-        const ctx = {
-            ...contextOf("Electro-Ball", csPikachu()),
-            attacker: {
-                ...contextOf("Electro-Ball", csPikachu()).attacker,
-                speed: 100,
-            },
-            defender: {
-                ...contextOf("Electro-Ball", csPikachu()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(60)
-    })
-
-    it("相手のほうが速いエレキボールは威力40であること", () => {
-        const ctx = {
-            ...contextOf("Electro-Ball", csPikachu()),
-            attacker: {
-                ...contextOf("Electro-Ball", csPikachu()).attacker,
-                speed: 99,
-            },
-            defender: {
-                ...contextOf("Electro-Ball", csPikachu()).defender,
-                speed: 100,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(40)
+    it.each([
+        ["Gyro-Ball", 0, 0, 61],
+        ["Gyro-Ball", 40, 160, 101],
+        ["Gyro-Ball", 100, 100, 26],
+        ["Gyro-Ball", 200, 1, 1],
+        ["Gyro-Ball", 100, 600, 150],
+        ["Electro-Ball", 400, 100, 150],
+        ["Electro-Ball", 399, 100, 120],
+        ["Electro-Ball", 300, 100, 120],
+        ["Electro-Ball", 200, 100, 80],
+        ["Electro-Ball", 100, 100, 60],
+        ["Electro-Ball", 99, 100, 40],
+    ])("%s: 攻撃側速度 %i、防御側速度 %i では威力 %i", (moveId, attackerSpeed, defenderSpeed, expected) => {
+        const ctx = contextOf(
+            moveId as MoveId,
+            moveId === "Gyro-Ball" ? adRhyperior() : csPikachu(),
+            moveId === "Gyro-Ball" ? myEspathra() : hdCorviknight(),
+        )
+        expect(
+            resolvePower(
+                ctx.move,
+                attackerSpeed === 0
+                    ? ctx
+                    : {
+                          ...ctx,
+                          attacker: { ...ctx.attacker, speed: attackerSpeed },
+                          defender: { ...ctx.defender, speed: defenderSpeed },
+                      },
+            ),
+        ).toBe(expected)
     })
 })
 
@@ -4508,83 +4385,31 @@ const withWeight = (weight: number): PokemonReal => ({
 })
 
 describe("resolvePower: 体重依存", () => {
-    it("ちょうど200kgの相手へのけたぐりは威力120であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(200))
-        expect(resolvePower(ctx.move, ctx)).toBe(120)
+    it.each([
+        [200, 120],
+        [199.9, 100],
+        [100, 100],
+        [99.9, 80],
+        [50, 80],
+        [49.9, 60],
+        [25, 60],
+        [24.9, 40],
+        [10, 40],
+        [9.9, 20],
+    ])("けたぐり: 相手が %f kg なら威力 %i", (weight, expected) => {
+        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(weight))
+        expect(resolvePower(ctx.move, ctx)).toBe(expected)
     })
 
-    it("200kg未満の相手へのけたぐりは威力100であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(199.9))
-        expect(resolvePower(ctx.move, ctx)).toBe(100)
-    })
-
-    it("ちょうど100kgの相手へのけたぐりは威力100であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), asMegaKangaskhan())
-        expect(resolvePower(ctx.move, ctx)).toBe(100)
-    })
-
-    it("100kg未満の相手へのけたぐりは威力80であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(99.9))
-        expect(resolvePower(ctx.move, ctx)).toBe(80)
-    })
-
-    it("ちょうど50kgの相手へのけたぐりは威力80であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(50))
-        expect(resolvePower(ctx.move, ctx)).toBe(80)
-    })
-
-    it("50kg未満の相手へのけたぐりは威力60であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(49.9))
-        expect(resolvePower(ctx.move, ctx)).toBe(60)
-    })
-
-    it("ちょうど25kgの相手へのけたぐりは威力60であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(25))
-        expect(resolvePower(ctx.move, ctx)).toBe(60)
-    })
-
-    it("25kg未満の相手へのけたぐりは威力40であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(24.9))
-        expect(resolvePower(ctx.move, ctx)).toBe(40)
-    })
-
-    it("ちょうど10kgの相手へのけたぐりは威力40であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(10))
-        expect(resolvePower(ctx.move, ctx)).toBe(40)
-    })
-
-    it("10kg未満の相手へのけたぐりは威力20であること", () => {
-        const ctx = contextOf("Low-Kick", myTyranitar(), csPikachu())
-        expect(resolvePower(ctx.move, ctx)).toBe(20)
-    })
-
-    it("相手が自分の体重のちょうど5分の1ならヘビーボンバーは威力120であること", () => {
-        const ctx = contextOf("Heavy-Slam", asMegaKangaskhan(), withWeight(20))
-        expect(resolvePower(ctx.move, ctx)).toBe(120)
-    })
-
-    it("相手が自分の体重のちょうど4分の1ならヘビーボンバーは威力100であること", () => {
-        const ctx = contextOf("Heavy-Slam", asMegaKangaskhan(), withWeight(25))
-        expect(resolvePower(ctx.move, ctx)).toBe(100)
-    })
-
-    it("相手が自分の体重のちょうど3分の1ならヘビーボンバーは威力80であること", () => {
-        const ctx = contextOf("Heavy-Slam", hdHippowdon(), asMegaKangaskhan())
-        expect(resolvePower(ctx.move, ctx)).toBe(80)
-    })
-
-    it("相手が自分の体重のちょうど半分ならヘビーボンバーは威力60であること", () => {
-        const ctx = contextOf("Heavy-Slam", asMegaKangaskhan(), withWeight(50))
-        expect(resolvePower(ctx.move, ctx)).toBe(60)
-    })
-
-    it("相手が自分の体重の半分より重ければヘビーボンバーは威力40であること", () => {
-        const ctx = contextOf(
-            "Heavy-Slam",
-            asMegaKangaskhan(),
-            withWeight(50.1),
-        )
-        expect(resolvePower(ctx.move, ctx)).toBe(40)
+    it.each([
+        ["1/5", asMegaKangaskhan(), 20, 120],
+        ["1/4", asMegaKangaskhan(), 25, 100],
+        ["1/3", hdHippowdon(), 100, 80],
+        ["1/2", asMegaKangaskhan(), 50, 60],
+        ["1/2超", asMegaKangaskhan(), 50.1, 40],
+    ])("ヘビーボンバー: 体重比%s", (_ratio, attacker, weight, expected) => {
+        const ctx = contextOf("Heavy-Slam", attacker, withWeight(weight))
+        expect(resolvePower(ctx.move, ctx)).toBe(expected)
     })
 })
 
