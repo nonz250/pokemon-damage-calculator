@@ -73,6 +73,19 @@ const PARALYSIS_SPEED_DIVISOR = 2
 /** ランクとして保持・集計する能力値のキー。 */
 const RANK_KEYS: readonly (keyof Ranks)[] = ["a", "b", "c", "d", "s"]
 
+/** JSON 由来の戦闘データを、ネストした値まで再帰的に凍結する。 */
+const deepFreeze = <T extends object>(value: T): T => {
+    for (const nested of Object.values(value)) {
+        if (
+            nested !== null &&
+            typeof nested === "object" &&
+            !Object.isFrozen(nested)
+        )
+            deepFreeze(nested)
+    }
+    return Object.freeze(value)
+}
+
 /**
  * 能力ランクから補正値を取得する。
  * 正のランクは `(2 + rank) / 2`、負のランクは `2 / (2 + |rank|)` を返す。
@@ -162,7 +175,7 @@ const resolveBattlePokemon = (
 ): ResolvedBattlePokemon => {
     const status = resolveStatus(side, pokemon.status)
     const ranks = resolveRanks(side, pokemon.ranks)
-    return Object.freeze({
+    return deepFreeze({
         ...pokemon,
         status,
         ranks,
@@ -178,12 +191,14 @@ const resolveBattlePokemon = (
  */
 export const resolveCombatContext = (
     ctx: CombatContext,
-): ResolvedCombatContext =>
-    Object.freeze({
-        ...ctx,
-        attacker: resolveBattlePokemon("attacker", ctx.attacker),
-        defender: resolveBattlePokemon("defender", ctx.defender),
+): ResolvedCombatContext => {
+    const copied = structuredClone(ctx)
+    return deepFreeze({
+        ...copied,
+        attacker: resolveBattlePokemon("attacker", copied.attacker),
+        defender: resolveBattlePokemon("defender", copied.defender),
     })
+}
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
 export interface TypeMatchupContext {
