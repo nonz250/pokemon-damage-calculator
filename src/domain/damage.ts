@@ -203,16 +203,20 @@ export const resolveCombatStats = (
     return { attack, defense }
 }
 
-export interface ResolveDamageModifiersInput {
+export interface ResolvePowerModifiersInput {
     /** その回の条件を反映した、補正適用前の技威力。 */
     power: Power
     weatherId?: WeatherId | undefined
     terrainId?: TerrainId | undefined
+    isHelpingHand?: boolean | undefined
+}
+
+export interface ResolveDamageModifiersInput
+    extends ResolvePowerModifiersInput {
     battleFormat?: BattleFormat | undefined
     isLoneTarget?: boolean | undefined
     screens?: ScreenState | undefined
     isFriendGuarded?: boolean | undefined
-    isHelpingHand?: boolean | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
     defenderEffects: DamageApplicableDefenderEffects
@@ -291,13 +295,6 @@ export interface ResolvedDamageModifiers {
 export interface ResolvedDamageState {
     modifiers: ResolvedDamageModifiers
     isSpreadHit: boolean
-}
-
-export interface ResolvePowerModifiersInput {
-    power: Power
-    weatherId?: WeatherId | undefined
-    terrainId?: TerrainId | undefined
-    isHelpingHand?: boolean | undefined
 }
 
 /** 威力補正を既存の順序どおりに掛け合わせる。 */
@@ -632,10 +629,8 @@ export const calculateDamage = ({
         modifiers: {
             ...modifiers,
             power: resolvePowerModifiers(combatCtx, {
+                ...modifierInput,
                 power,
-                weatherId,
-                terrainId,
-                isHelpingHand,
             }),
         },
     })
