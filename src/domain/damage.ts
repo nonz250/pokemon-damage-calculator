@@ -203,14 +203,20 @@ export const resolveCombatStats = (
     return { attack, defense }
 }
 
-export interface ResolveDamageModifiersInput {
+export interface ResolvePowerModifiersInput {
+    /** その回の条件を反映した、補正適用前の技威力。 */
+    power: Power
     weatherId?: WeatherId | undefined
     terrainId?: TerrainId | undefined
+    isHelpingHand?: boolean | undefined
+}
+
+export interface ResolveDamageModifiersInput
+    extends ResolvePowerModifiersInput {
     battleFormat?: BattleFormat | undefined
     isLoneTarget?: boolean | undefined
     screens?: ScreenState | undefined
     isFriendGuarded?: boolean | undefined
-    isHelpingHand?: boolean | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
     defenderEffects: DamageApplicableDefenderEffects
@@ -302,6 +308,43 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
     (power.statusPower ?? 1.0) *
     (power.conditionalPower ?? 1.0)
 
+/** 発ごとの技威力と場の状態から、【1】威力補正だけを解決する。 */
+export const resolvePowerModifiers = (
+    ctx: ResolvedCombatContext,
+    { power, weatherId, terrainId, isHelpingHand }: ResolvePowerModifiersInput,
+): PowerModifiers => {
+    const { moveId, move, attacker, defender } = ctx
+    const abilityInput = { power, weatherId }
+    return {
+        attackerAbility: getAttackerPowerModifier(
+            attacker.abilityId,
+            ctx,
+            abilityInput,
+        ),
+        defenderAbility: getDefenderPowerModifier(
+            defender.abilityId,
+            ctx,
+            abilityInput,
+        ),
+        attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
+        attackerTerrain:
+            terrainId !== undefined && isGrounded(attacker)
+                ? getTerrainAttackerPowerModifier(terrainId, move.type)
+                : 1.0,
+        defenderTerrain:
+            terrainId !== undefined && isGrounded(defender)
+                ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
+                : 1.0,
+        helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
+        statusPower: getStatusPowerModifier(
+            move,
+            attacker.status,
+            defender.status,
+        ),
+        conditionalPower: getConditionalPowerModifier(ctx),
+    }
+}
+
 /**
  * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
  * 最終ダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
@@ -333,6 +376,7 @@ const combineFinalDamageModifiers = (
 export const resolveDamageModifiers = (
     ctx: ResolvedCombatContext,
     {
+        power,
         weatherId,
         terrainId,
         battleFormat,
@@ -345,7 +389,7 @@ export const resolveDamageModifiers = (
         defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
-    const { moveId, move, attacker, defender } = ctx
+    const { move, attacker, defender } = ctx
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
         : 1.0
@@ -362,14 +406,6 @@ export const resolveDamageModifiers = (
             ? BURN_MODIFIER
             : 1.0
     const stab = getSameTypeAttackBonus(ctx, attacker.abilityId)
-    const terrainAttackerPower =
-        terrainId !== undefined && isGrounded(attacker)
-            ? getTerrainAttackerPowerModifier(terrainId, move.type)
-            : 1.0
-    const terrainDefenderPower =
-        terrainId !== undefined && isGrounded(defender)
-            ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
-            : 1.0
     // 急所とすりぬけは壁を貫通する。フレンドガードは同じ条件では貫通されない
     const screen =
         isCriticalHit || ignoresScreensByAbility(attacker.abilityId, ctx)
@@ -378,20 +414,12 @@ export const resolveDamageModifiers = (
     const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
-        power: {
-            attackerAbility: getAttackerPowerModifier(attacker.abilityId, ctx),
-            defenderAbility: getDefenderPowerModifier(defender.abilityId, ctx),
-            attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
-            attackerTerrain: terrainAttackerPower,
-            defenderTerrain: terrainDefenderPower,
-            helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
-            statusPower: getStatusPowerModifier(
-                move,
-                ctx.attacker.status,
-                ctx.defender.status,
-            ),
-            conditionalPower: getConditionalPowerModifier(ctx),
-        },
+        power: resolvePowerModifiers(ctx, {
+            power,
+            weatherId,
+            terrainId,
+            isHelpingHand,
+        }),
         spread,
         weather: {
             weaken: weatherWeaken,
@@ -575,33 +603,40 @@ export const calculateDamage = ({
         weatherId,
         isCriticalHit,
     })
+    const basePower = resolvePower(combatCtx)
+    const modifierInput = {
+        power: basePower,
+        weatherId,
+        terrainId,
+        battleFormat,
+        isLoneTarget,
+        screens,
+        isFriendGuarded,
+        isHelpingHand,
+        isCriticalHit,
+        typeEffectiveness,
+        defenderEffects,
+    }
     const { modifiers, isSpreadHit: spreadHit } = resolveDamageModifiers(
         combatCtx,
-        {
-            weatherId,
-            terrainId,
-            battleFormat,
-            isLoneTarget,
-            screens,
-            isFriendGuarded,
-            isHelpingHand,
-            isCriticalHit,
-            typeEffectiveness,
-            defenderEffects,
-        },
+        modifierInput,
     )
-    const singleHitInput = {
+    const singleHitInput = (power: Power) => ({
+        power,
         attack,
         defense,
-        modifiers,
-    }
-
-    const basePower = resolvePower(combatCtx)
+        modifiers: {
+            ...modifiers,
+            power: resolvePowerModifiers(combatCtx, {
+                ...modifierInput,
+                power,
+            }),
+        },
+    })
 
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
-            ...singleHitInput,
-            power: basePower + (move.powerIncrement ?? 0) * i,
+            ...singleHitInput(basePower + (move.powerIncrement ?? 0) * i),
             parentalBondModifier: 1.0,
         }),
     ).reduce(sumRolls, uniformRolls(0))
@@ -612,8 +647,7 @@ export const calculateDamage = ({
         return total
 
     const secondHit = calculateSingleHitRolls({
-        ...singleHitInput,
-        power: basePower,
+        ...singleHitInput(basePower),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
