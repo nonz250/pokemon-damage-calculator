@@ -59,6 +59,40 @@ describe("combat context resolution", () => {
         ).toThrow("Invalid moveId: Unknown")
     })
 
+    it("天候、次に特性の順で技タイプを解決する", () => {
+        const skinContext = resolveCombatContext({
+            moveId: "Weather-Ball",
+            attacker: { ...espathra(), abilityId: "Aerilate" },
+            defender: espathra(),
+        })
+        expect(skinContext.baseMove.type).toBe("Normal")
+        expect(skinContext.move.type).toBe("Flying")
+        expect(skinContext.moveTypeChangedByWeather).toBe(false)
+        expect(skinContext.moveTypeChangedByAbility).toBe(true)
+
+        const rainContext = resolveCombatContext({
+            moveId: "Weather-Ball",
+            attacker: { ...espathra(), abilityId: "Aerilate" },
+            defender: espathra(),
+            weatherId: "Rain",
+        })
+        expect(rainContext.baseMove.type).toBe("Normal")
+        expect(rainContext.move.type).toBe("Water")
+        expect(rainContext.moveTypeChangedByWeather).toBe(true)
+        expect(rainContext.moveTypeChangedByAbility).toBe(false)
+    })
+
+    it("未知の天候 ID を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Weather-Ball",
+                attacker: espathra(),
+                defender: espathra(),
+                weatherId: uncheckedId("Unknown"),
+            }),
+        ).toThrow("Invalid weatherId: Unknown")
+    })
+
     it.each([
         ["範囲を下回る", { a: -7 }],
         ["範囲を上回る", { b: 7 }],

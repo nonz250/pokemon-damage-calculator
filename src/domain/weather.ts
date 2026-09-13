@@ -12,6 +12,8 @@ export const isWeatherId = (value: string): value is WeatherId =>
 
 type Weather = {
     name: { ja: string; en: string }
+    /** 天候に対応するタイプ。ウェザーボールがこのタイプになる。 */
+    typeId: TypeId
     moveDamage: Partial<Record<TypeId, number>>
     statBoost: Partial<Record<TypeId, Partial<Record<StatKey, number>>>>
 }
@@ -19,9 +21,12 @@ type Weather = {
 type Weathers = Record<string, Weather>
 
 export const getWeather = (weatherId: WeatherId) => {
-    const weathers: Weathers = weathersJson
+    const weathers = weathersJson as unknown as Weathers
     return weathers[weatherId]
 }
+
+export const getWeatherTypeId = (weatherId: WeatherId): TypeId | undefined =>
+    getWeather(weatherId)?.typeId
 
 export const getWeatherWeaken = (weatherId: WeatherId, moveTypeId: TypeId) => {
     const weather = getWeather(weatherId)

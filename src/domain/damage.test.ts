@@ -21,6 +21,7 @@ import {
     toWeightHg,
 } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
+import type { WeatherId } from "@/domain/weather"
 import {
     calculateAD,
     calculateDamage,
@@ -267,11 +268,11 @@ describe("resolveCombatStats", () => {
             moveId: "Lumina-Crash",
             attacker: myEspathra(),
             defender: adRhyperior(),
+            weatherId: "Sandstorm",
         })
 
         expect(
             resolveCombatStats(ctx, {
-                weatherId: "Sandstorm",
                 isCriticalHit: false,
             }),
         ).toStrictEqual({ attack: 121, defense: 160 })
@@ -355,17 +356,17 @@ describe("resolveDamageModifiers", () => {
         })
     })
 
-    it("第2引数の天候をすなのちからの威力補正へ渡すこと", () => {
+    it("コンテキストの天候をすなのちからの威力補正へ渡すこと", () => {
         const ctx = resolveCombatContext({
             moveId: "Earthquake",
             attacker: myTyranitar({ abilityId: "Sand-Force" }),
             defender: hdHippowdon(),
+            weatherId: "Sandstorm",
         })
 
         expect(
             resolveDamageModifiers(ctx, {
                 power: ctx.move.power,
-                weatherId: "Sandstorm",
                 isCriticalHit: false,
                 typeEffectiveness: 1,
                 defenderEffects,
@@ -4681,5 +4682,53 @@ describe("resolvePower: 能力ランク依存", () => {
             hdHippowdon(),
         )
         expect(resolvePower(ctx)).toBe(expected)
+    })
+})
+
+describe("calculateDamage: 技タイプ変換", () => {
+    const damageWith = (
+        moveId: MoveId,
+        abilityId: AbilityId,
+        weatherId?: WeatherId,
+    ) =>
+        calculateDamage({
+            moveId,
+            attacker: myEspathra({ abilityId }),
+            defender: myTyranitar(),
+            weatherId,
+        })
+
+    it("スキン系特性はノーマル技のタイプを変え、威力補正を掛けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: myEspathra({ abilityId: "Pixilate" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ])
+    })
+
+    it("ウェザーボールは天候下でタイプが変わり、威力が2倍になること", () => {
+        expect(damageWith("Weather-Ball", "Speed-Boost", "Rain")).toStrictEqual(
+            [
+                116, 118, 120, 120, 122, 124, 124, 126, 128, 128, 130, 132, 132,
+                134, 136, 138,
+            ],
+        )
+    })
+
+    it("天候で変化したウェザーボールにはスキン系特性が乗らないこと", () => {
+        expect(damageWith("Weather-Ball", "Aerilate", "Rain")).toStrictEqual([
+            116, 118, 120, 120, 122, 124, 124, 126, 128, 128, 130, 132, 132,
+            134, 136, 138,
+        ])
+    })
+
+    it("無天候のウェザーボールにはスキン系特性が乗ること", () => {
+        expect(damageWith("Weather-Ball", "Aerilate")).toStrictEqual([
+            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+        ])
     })
 })
