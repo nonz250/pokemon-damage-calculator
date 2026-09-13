@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
-import type { CombatContext } from "@/domain/combat-context"
+import type {
+    CombatContext,
+    ResolvedCombatContext,
+} from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
@@ -14,6 +17,7 @@ import {
     getStatusPowerModifier,
     isSpreadHit,
     rankMultiplier,
+    resolveCombatContext,
     resolveCombatStats,
     resolveCurrentHp,
     resolveDamageModifiers,
@@ -225,11 +229,11 @@ describe("calculateSingleHitRolls", () => {
 
 describe("resolveCombatStats", () => {
     it("技分類に対応する攻撃と防御を解決すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: myEspathra(),
-        }
+        })
 
         expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
             { attack: 121, defense: 80 },
@@ -237,27 +241,27 @@ describe("resolveCombatStats", () => {
     })
 
     it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: myEspathra(),
-        }
+            attackerRanks: { c: -2 },
+            defenderRanks: { d: 2 },
+        })
 
         expect(
             resolveCombatStats(ctx, {
-                attackerRanks: { c: -2 },
-                defenderRanks: { d: 2 },
                 isCriticalHit: true,
             }),
         ).toStrictEqual({ attack: 121, defense: 80 })
     })
 
     it("天候による防御補正を解決すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: adRhyperior(),
-        }
+        })
 
         expect(
             resolveCombatStats(ctx, {
@@ -4250,11 +4254,12 @@ const contextOf = (
     moveId: MoveId,
     attacker: PokemonReal,
     defender: PokemonReal = hdCorviknight(),
-): CombatContext => ({
-    move: getMoves(moveId) as Move,
-    attacker,
-    defender,
-})
+): ResolvedCombatContext =>
+    resolveCombatContext({
+        move: getMoves(moveId) as Move,
+        attacker,
+        defender,
+    })
 
 describe("resolveHitCount", () => {
     it("連続技でない技は1回になること", () => {
@@ -4463,6 +4468,27 @@ describe("resolveSpeed", () => {
 
     it("まひ以外の状態異常では変わらないこと", () => {
         expect(resolveSpeed(156, 0, "burn")).toBe(156)
+    })
+})
+
+describe("resolveCombatContext", () => {
+    it("現在HP・素早さ・上昇ランクを一貫して解決すること", () => {
+        const ctx = resolveCombatContext({
+            move: getMoves("Electro-Ball") as Move,
+            attacker: csPikachu(),
+            defender: myEspathra(),
+            attackerCurrentHp: 50,
+            attackerStatus: "paralysis",
+            attackerRanks: { a: 2, c: -1, s: 1 },
+        })
+
+        expect(ctx).toMatchObject({
+            attackerCurrentHp: 50,
+            defenderCurrentHp: myEspathra().realStats.h,
+            attackerSpeed: 117,
+            defenderSpeed: myEspathra().realStats.s,
+            attackerRaisedRankTotal: 3,
+        })
     })
 })
 
