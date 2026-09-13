@@ -26,19 +26,6 @@ import {
     type StatusCondition,
 } from "@/domain/combat-context"
 
-export {
-    type BattlePokemon,
-    type Ranks,
-    type ResolvedBattlePokemon,
-    rankMultiplier,
-    resolveCombatContext,
-    resolveCurrentHp,
-    resolveSpeed,
-    STATUS_CONDITIONS,
-    type StatusCondition,
-    sumRaisedRanks,
-} from "@/domain/combat-context"
-
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
