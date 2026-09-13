@@ -10,10 +10,10 @@ import {
     type Moves,
     POWER_CONDITION_IDS,
     POWER_FORMULA_IDS,
+    type PowerFormulaId,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
-import { usesMovePower } from "@/domain/power"
 
 describe("getMoves", () => {
     it("ルミナコリジョンのわざ情報が取得できること", () => {
@@ -332,6 +332,15 @@ describe("getMoveMatchup", () => {
 
 describe("moves.json のデータ整合性", () => {
     const moves = expeteds as unknown as Moves
+    /** 基礎威力の式が技データの威力を入力に使うか。使う式の技は威力を 1 以上、使わない式の技は 0 にする */
+    const usesMovePower = {
+        "remaining-hp-ratio": true,
+        "inverse-speed-ratio": false,
+        "speed-ratio-tiers": false,
+        "target-weight-tiers": false,
+        "weight-ratio-tiers": false,
+        "raised-rank-total": true,
+    } satisfies Record<PowerFormulaId, boolean>
 
     it("対象範囲を持つ技は回数を持たないこと", () => {
         const invalid = Object.entries(moves)
@@ -436,7 +445,7 @@ describe("moves.json のデータ整合性", () => {
             .filter(
                 ([, move]) =>
                     move.powerFormula !== undefined &&
-                    usesMovePower(move.powerFormula) &&
+                    usesMovePower[move.powerFormula] &&
                     move.power < 1,
             )
             .map(([id]) => id)
@@ -448,7 +457,7 @@ describe("moves.json のデータ整合性", () => {
             .filter(
                 ([, move]) =>
                     move.powerFormula !== undefined &&
-                    !usesMovePower(move.powerFormula) &&
+                    !usesMovePower[move.powerFormula] &&
                     move.power !== 0,
             )
             .map(([id]) => id)
