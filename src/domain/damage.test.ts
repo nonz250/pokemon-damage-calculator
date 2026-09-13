@@ -4490,6 +4490,50 @@ describe("resolveCombatContext", () => {
             attackerRaisedRankTotal: 3,
         })
     })
+
+    it.each([
+        ["範囲を下回る", { a: -7 }],
+        ["範囲を上回る", { b: 7 }],
+        ["整数でない", { c: 0.5 }],
+        ["有限数でない", { s: Number.NaN }],
+    ])("%s能力ランクを拒否すること", (_case, attackerRanks) => {
+        expect(() =>
+            resolveCombatContext({
+                move: getMoves("Electro-Ball") as Move,
+                attacker: csPikachu(),
+                defender: myEspathra(),
+                attackerRanks,
+            }),
+        ).toThrow("Invalid attackerRanks")
+    })
+
+    it("未知の状態異常を拒否すること", () => {
+        expect(() =>
+            resolveCombatContext({
+                move: getMoves("Electro-Ball") as Move,
+                attacker: csPikachu(),
+                defender: myEspathra(),
+                attackerStatus: "unknown" as never,
+            }),
+        ).toThrow("Invalid attackerStatus: unknown")
+    })
+
+    it("入力から独立した変更不能なコンテキストを返すこと", () => {
+        const attackerRanks: { s: number } = { s: 1 }
+        const ctx = resolveCombatContext({
+            move: getMoves("Electro-Ball") as Move,
+            attacker: csPikachu(),
+            defender: myEspathra(),
+            attackerRanks,
+        })
+
+        attackerRanks.s = 6
+
+        expect(ctx.attackerRanks?.s).toBe(1)
+        expect(ctx.attackerSpeed).toBe(234)
+        expect(Object.isFrozen(ctx)).toBe(true)
+        expect(Object.isFrozen(ctx.attackerRanks)).toBe(true)
+    })
 })
 
 describe("resolvePower: 素早さ依存", () => {
