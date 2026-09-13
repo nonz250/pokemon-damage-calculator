@@ -2,7 +2,10 @@ import abilitiesJson from "@/data/abilities.json"
 import type { CombatContext, TypeMatchupContext } from "@/domain/combat-context"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 
-export type AbilityId = string
+export type AbilityId = keyof typeof abilitiesJson
+
+export const isAbilityId = (value: string): value is AbilityId =>
+    Object.hasOwn(abilitiesJson, value)
 
 /** 特性ルールを単体でも評価できる戦闘状態。 */
 export type AbilityContext = CombatContext
@@ -83,7 +86,7 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
 const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
     move.flags?.includes("contact") === true
 
-const abilityHooks: Record<AbilityId, AbilityHooks> = {
+const abilityHooks = {
     "Speed-Boost": {},
     Adaptability: {
         attacker: {
@@ -201,7 +204,12 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
             piercesProtect: piercesProtectOnContact,
         },
     },
-}
+} satisfies Partial<Record<AbilityId, AbilityHooks>>
+
+const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
+    isAbilityId(abilityId)
+        ? (abilityHooks as Partial<Record<AbilityId, AbilityHooks>>)[abilityId]
+        : undefined
 
 interface Ability {
     name: { ja: string; en: string }
@@ -221,7 +229,7 @@ const callModifier = (
     ctx: AbilityContext,
 ): number => {
     if (abilityId === undefined) return 1.0
-    const hooks = abilityHooks[abilityId]
+    const hooks = getAbilityHooks(abilityId)
     if (hooks === undefined) return 1.0
     return pick(hooks)?.(ctx) ?? 1.0
 }
@@ -246,7 +254,7 @@ export const getAttackerDamageModifier = (
 ) =>
     abilityId === undefined
         ? 1.0
-        : (abilityHooks[abilityId]?.attacker?.damageModifier?.(
+        : (getAbilityHooks(abilityId)?.attacker?.damageModifier?.(
               ctx,
               typeEffectiveness,
           ) ?? 1.0)
@@ -271,7 +279,7 @@ export const getDefenderDamageModifier = (
 ) =>
     abilityId === undefined
         ? 1.0
-        : (abilityHooks[abilityId]?.defender?.damageModifier?.(
+        : (getAbilityHooks(abilityId)?.defender?.damageModifier?.(
               ctx,
               typeEffectiveness,
           ) ?? 1.0)
@@ -282,7 +290,7 @@ export const getAttackerStabValue = (
     ctx: AbilityContext,
 ): number | undefined => {
     if (abilityId === undefined) return undefined
-    return abilityHooks[abilityId]?.attacker?.stabValue?.(ctx)
+    return getAbilityHooks(abilityId)?.attacker?.stabValue?.(ctx)
 }
 
 /** 攻撃側特性による急所ランク補正を取得する。 */
@@ -291,7 +299,7 @@ export const getAttackerCriticalStage = (
     ctx: AbilityContext,
 ): number => {
     if (abilityId === undefined) return 0
-    return abilityHooks[abilityId]?.attacker?.criticalStage?.(ctx) ?? 0
+    return getAbilityHooks(abilityId)?.attacker?.criticalStage?.(ctx) ?? 0
 }
 
 /** 攻撃側特性が連続技を最大回数に固定するか判定する。 */
@@ -300,7 +308,7 @@ export const forcesMaxHitsByAbility = (
     ctx: AbilityContext,
 ): boolean => {
     if (abilityId === undefined) return false
-    return abilityHooks[abilityId]?.attacker?.forcesMaxHits?.(ctx) ?? false
+    return getAbilityHooks(abilityId)?.attacker?.forcesMaxHits?.(ctx) ?? false
 }
 
 /** 攻撃側特性が壁のダメージ軽減を無視するか判定する。 */
@@ -309,7 +317,7 @@ export const ignoresScreensByAbility = (
     ctx: AbilityContext,
 ): boolean => {
     if (abilityId === undefined) return false
-    return abilityHooks[abilityId]?.attacker?.ignoresScreens?.(ctx) ?? false
+    return getAbilityHooks(abilityId)?.attacker?.ignoresScreens?.(ctx) ?? false
 }
 
 /** 攻撃側特性がまもるを貫通するか判定する。 */
@@ -318,7 +326,7 @@ export const piercesProtectByAbility = (
     ctx: AbilityContext,
 ): boolean => {
     if (abilityId === undefined) return false
-    return abilityHooks[abilityId]?.attacker?.piercesProtect?.(ctx) ?? false
+    return getAbilityHooks(abilityId)?.attacker?.piercesProtect?.(ctx) ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
@@ -327,7 +335,7 @@ export const isImmuneByAbility = (
     ctx: AbilityContext,
 ): boolean => {
     if (abilityId === undefined) return false
-    return abilityHooks[abilityId]?.defender?.immune?.(ctx) ?? false
+    return getAbilityHooks(abilityId)?.defender?.immune?.(ctx) ?? false
 }
 
 /** 特性によって地面にいない状態になるか判定する。 */
@@ -335,7 +343,7 @@ export const isUngroundedByAbility = (
     abilityId: AbilityId | undefined,
 ): boolean => {
     if (abilityId === undefined) return false
-    return abilityHooks[abilityId]?.ungrounded === true
+    return getAbilityHooks(abilityId)?.ungrounded === true
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */
@@ -344,7 +352,7 @@ export const blocksCriticalByAbility = (
     ctx: AbilityContext,
 ): boolean => {
     if (abilityId === undefined) return false
-    return abilityHooks[abilityId]?.defender?.blocksCritical?.(ctx) ?? false
+    return getAbilityHooks(abilityId)?.defender?.blocksCritical?.(ctx) ?? false
 }
 
 /** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */
@@ -353,7 +361,9 @@ export const applyAttackerTypeMatchupByAbility = (
     ctx: TypeMatchupContext,
 ): number => {
     if (abilityId === undefined) return ctx.matchup
-    return abilityHooks[abilityId]?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
+    return (
+        getAbilityHooks(abilityId)?.attacker?.typeMatchup?.(ctx) ?? ctx.matchup
+    )
 }
 
 /** おやこあいの 2 発目に掛けるダメージ補正値。 */

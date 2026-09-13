@@ -10,6 +10,7 @@ import {
 } from "@/domain/item"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 
 const move = getMoves("Lumina-Crash") as Move
 const physicalMove = getMoves("Psycho-Cut") as Move
@@ -97,7 +98,7 @@ describe("getItem", () => {
     })
 
     it("存在しないもちものはundefinedを返すこと", () => {
-        expect(getItem("Unknown")).toBe(undefined)
+        expect(getItem(uncheckedId("Unknown"))).toBe(undefined)
     })
 
     it("ふうせんが取得できること", () => {
@@ -314,7 +315,7 @@ describe("getAttackerItemCriticalStage", () => {
 
     it("未登録のitemIdは0を返すこと", () => {
         expect(
-            getAttackerItemCriticalStage("Unknown", {
+            getAttackerItemCriticalStage(uncheckedId("Unknown"), {
                 move,
                 attacker: main,
                 defender: targetEspathra,
@@ -366,7 +367,7 @@ describe("isImmuneByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(
-            isImmuneByItem("Unknown", {
+            isImmuneByItem(uncheckedId("Unknown"), {
                 move: groundMove,
                 attacker: main,
                 defender: targetEspathra,
@@ -389,6 +390,6 @@ describe("isUngroundedByItem", () => {
     })
 
     it("未登録のitemIdは false を返すこと", () => {
-        expect(isUngroundedByItem("Unknown")).toBe(false)
+        expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
     })
 })

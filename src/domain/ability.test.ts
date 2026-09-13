@@ -19,6 +19,7 @@ import {
 } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const move = getMoves("Lumina-Crash") as Move
@@ -59,7 +60,7 @@ describe("getAbility", () => {
     })
 
     it("存在しないとくせいはundefinedを返すこと", () => {
-        expect(getAbility("Unknown")).toBe(undefined)
+        expect(getAbility(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 
@@ -79,7 +80,7 @@ describe("ability modifiers", () => {
     })
 
     it("未登録のabilityIdは1.0を返すこと", () => {
-        expect(getAttackerPowerModifier("Unknown", ctx)).toBe(1.0)
+        expect(getAttackerPowerModifier(uncheckedId("Unknown"), ctx)).toBe(1.0)
     })
 })
 
@@ -149,7 +150,7 @@ describe("isImmuneByAbility", () => {
     })
 
     it("未登録のabilityIdは false を返すこと", () => {
-        expect(isImmuneByAbility("Unknown", ctx)).toBe(false)
+        expect(isImmuneByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 
     it("defenderフックはあるが無効化フックを持たないとくせいは false を返すこと", () => {
@@ -515,7 +516,7 @@ describe("getAttackerCriticalStage", () => {
     })
 
     it("未登録のabilityIdは0を返すこと", () => {
-        expect(getAttackerCriticalStage("Unknown", ctx)).toBe(0)
+        expect(getAttackerCriticalStage(uncheckedId("Unknown"), ctx)).toBe(0)
     })
 })
 
@@ -541,7 +542,7 @@ describe("blocksCriticalByAbility", () => {
     })
 
     it("未登録のabilityIdはfalseを返すこと", () => {
-        expect(blocksCriticalByAbility("Unknown", ctx)).toBe(false)
+        expect(blocksCriticalByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
 
@@ -563,7 +564,9 @@ describe("getSniperCriticalDamageModifier", () => {
     })
 
     it("未登録のabilityIdは1.0倍であること", () => {
-        expect(getSniperCriticalDamageModifier("Unknown", true)).toBe(1.0)
+        expect(
+            getSniperCriticalDamageModifier(uncheckedId("Unknown"), true),
+        ).toBe(1.0)
     })
 })
 
@@ -585,7 +588,7 @@ describe("forcesMaxHitsByAbility", () => {
     })
 
     it("未登録のabilityIdはfalseになること", () => {
-        expect(forcesMaxHitsByAbility("Unknown", ctx)).toBe(false)
+        expect(forcesMaxHitsByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
 
@@ -603,7 +606,7 @@ describe("isUngroundedByAbility", () => {
     })
 
     it("未登録のabilityIdは false を返すこと", () => {
-        expect(isUngroundedByAbility("Unknown")).toBe(false)
+        expect(isUngroundedByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
@@ -625,7 +628,7 @@ describe("ignoresScreensByAbility", () => {
     })
 
     it("存在しないとくせいは無視しないこと", () => {
-        expect(ignoresScreensByAbility("Unknown", ctx)).toBe(false)
+        expect(ignoresScreensByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
 
@@ -782,6 +785,8 @@ describe("piercesProtectByAbility", () => {
     })
 
     it("存在しないとくせいは貫通しないこと", () => {
-        expect(piercesProtectByAbility("Unknown", contactCtx)).toBe(false)
+        expect(
+            piercesProtectByAbility(uncheckedId("Unknown"), contactCtx),
+        ).toBe(false)
     })
 })

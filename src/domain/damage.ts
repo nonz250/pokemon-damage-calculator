@@ -19,12 +19,7 @@ import type {
     CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
-import {
-    rankMultiplier,
-    resolveCombatContext,
-    type StatusCondition,
-} from "@/domain/combat-context"
-
+import { rankMultiplier, resolveCombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
@@ -48,6 +43,7 @@ import {
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
+import type { StatusCondition } from "@/domain/status-condition"
 import {
     getTerrainAttackerPowerModifier,
     getTerrainDefenderPowerModifier,
@@ -733,7 +729,7 @@ const MINIMUM_WEIGHT_RATIO_POWER = 40
 type PowerFormulaRule = (power: Power, ctx: ResolvedCombatContext) => Power
 
 /** 基礎威力の式 ID と計算規則の対応表。 */
-const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
+const powerFormulaRules = {
     "remaining-hp-ratio": (power, { attacker }) => {
         const maxHp = attacker.realStats.h
         return Math.max(
@@ -768,7 +764,7 @@ const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
     },
     "raised-rank-total": (power, { attacker }) =>
         power + POWER_PER_RAISED_RANK * attacker.raisedRankTotal,
-}
+} satisfies Record<PowerFormulaId, PowerFormulaRule>
 
 /** 指定された基礎威力の式を適用する。 */
 const applyPowerFormula = (
@@ -786,14 +782,14 @@ const applyPowerFormula = (
 type PowerConditionRule = (ctx: ResolvedCombatContext) => boolean
 
 /** 威力条件 ID と判定規則の対応表。 */
-const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
+const powerConditionRules = {
     "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
     "defender-has-item": ({ defender }) => defender.itemId !== undefined,
     "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
         attackerMovingAfterDefender === true,
     "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
         attackerDamagedThisTurn === true,
-}
+} satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */
 const isPowerConditionMet = (
@@ -843,14 +839,14 @@ type FixedDamageRule = (remainingHp: number) => number
 /**
  * 固定ダメージの種別ごとにダメージ計算規則を対応付ける。
  */
-const fixedDamageRules: Record<FixedDamageId, FixedDamageRule> = {
+const fixedDamageRules = {
     level: () => POKEMON_CHAMPIONS_LEVEL,
     "half-remaining-hp": (remainingHp) =>
         Math.max(
             Math.floor(remainingHp / HALF_REMAINING_HP_DIVISOR),
             HALF_REMAINING_HP_MINIMUM,
         ),
-}
+} satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
  * 固定ダメージの種別と対象の残り HP からダメージを計算する。
