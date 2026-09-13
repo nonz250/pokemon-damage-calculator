@@ -82,94 +82,42 @@ const speedOf = ({
 const sumRaisedRanks = (ranks: ResolvedRanks): number =>
     Object.values(ranks).reduce((total, rank) => total + Math.max(rank, 0), 0)
 
-/**
- * 技の基礎威力を戦闘状態から計算する規則。技データの威力を入力に使うかを式ごとに宣言する。
- * 使わない式の計算関数には威力を渡さないので、宣言と実装が食い違わない。
- */
-type PowerFormulaRule =
-    | {
-          /** 技データの威力を式の入力に使う。技データの威力は 1 以上にする */
-          readonly usesMovePower: true
-          readonly resolve: (power: Power, ctx: ResolvedCombatContext) => Power
-      }
-    | {
-          /** 技データの威力を使わず、戦闘状態だけで決まる。技データの威力は 0 にする */
-          readonly usesMovePower: false
-          readonly resolve: (ctx: ResolvedCombatContext) => Power
-      }
+/** 技の基礎威力を戦闘状態から計算する規則。 */
+type PowerFormulaRule = (power: Power, ctx: ResolvedCombatContext) => Power
 
 /** 基礎威力の式 ID と計算規則の対応表。 */
 const powerFormulaRules = {
-    "remaining-hp-ratio": {
-        usesMovePower: true,
-        resolve: (power, { attacker }) =>
-            Math.max(
-                Math.floor((power * attacker.currentHp) / attacker.realStats.h),
-                MINIMUM_POWER,
-            ),
+    "remaining-hp-ratio": (power, { attacker }) =>
+        Math.max(
+            Math.floor((power * attacker.currentHp) / attacker.realStats.h),
+            MINIMUM_POWER,
+        ),
+    "inverse-speed-ratio": (_power, { attacker, defender }) =>
+        Math.min(
+            Math.floor(
+                (INVERSE_SPEED_POWER_FACTOR * speedOf(defender)) /
+                    speedOf(attacker),
+            ) + 1,
+            INVERSE_SPEED_POWER_LIMIT,
+        ),
+    "speed-ratio-tiers": (_power, { attacker, defender }) => {
+        const ratio = speedOf(attacker) / speedOf(defender)
+        return (
+            SPEED_RATIO_POWER_TIERS.find(({ minRatio }) => ratio >= minRatio)
+                ?.power ?? MINIMUM_SPEED_RATIO_POWER
+        )
     },
-    "inverse-speed-ratio": {
-        usesMovePower: false,
-        resolve: ({ attacker, defender }) =>
-            Math.min(
-                Math.floor(
-                    (INVERSE_SPEED_POWER_FACTOR * speedOf(defender)) /
-                        speedOf(attacker),
-                ) + 1,
-                INVERSE_SPEED_POWER_LIMIT,
-            ),
-    },
-    "speed-ratio-tiers": {
-        usesMovePower: false,
-        resolve: ({ attacker, defender }) => {
-            const ratio = speedOf(attacker) / speedOf(defender)
-            return (
-                SPEED_RATIO_POWER_TIERS.find(
-                    ({ minRatio }) => ratio >= minRatio,
-                )?.power ?? MINIMUM_SPEED_RATIO_POWER
-            )
-        },
-    },
-    "target-weight-tiers": {
-        usesMovePower: false,
-        resolve: ({ defender }) =>
-            WEIGHT_POWER_TIERS.find(
-                ({ minWeightHg }) => defender.weightHg >= minWeightHg,
-            )?.power ?? MINIMUM_WEIGHT_POWER,
-    },
-    "weight-ratio-tiers": {
-        usesMovePower: false,
-        resolve: ({ attacker, defender }) =>
-            WEIGHT_RATIO_POWER_TIERS.find(
-                ({ minRatio }) =>
-                    attacker.weightHg >= defender.weightHg * minRatio,
-            )?.power ?? MINIMUM_WEIGHT_RATIO_POWER,
-    },
-    "raised-rank-total": {
-        usesMovePower: true,
-        resolve: (power, { attacker }) =>
-            power + POWER_PER_RAISED_RANK * sumRaisedRanks(attacker.ranks),
-    },
+    "target-weight-tiers": (_power, { defender }) =>
+        WEIGHT_POWER_TIERS.find(
+            ({ minWeightHg }) => defender.weightHg >= minWeightHg,
+        )?.power ?? MINIMUM_WEIGHT_POWER,
+    "weight-ratio-tiers": (_power, { attacker, defender }) =>
+        WEIGHT_RATIO_POWER_TIERS.find(
+            ({ minRatio }) => attacker.weightHg >= defender.weightHg * minRatio,
+        )?.power ?? MINIMUM_WEIGHT_RATIO_POWER,
+    "raised-rank-total": (power, { attacker }) =>
+        power + POWER_PER_RAISED_RANK * sumRaisedRanks(attacker.ranks),
 } satisfies Record<PowerFormulaId, PowerFormulaRule>
-
-/**
- * 基礎威力の式 ID に対応する規則を取得する。
- * @throws 未定義の威力式が指定された場合。
- */
-const getPowerFormulaRule = (formulaId: PowerFormulaId): PowerFormulaRule => {
-    const rule = lookupRule<PowerFormulaRule>(powerFormulaRules, formulaId)
-    if (rule === undefined)
-        throw new Error(`Invalid powerFormula: ${formulaId}`)
-    return rule
-}
-
-/**
- * 基礎威力の式が技データの威力を入力に使うか判定する。
- * 使う式の技は技データの威力を 1 以上、使わない式の技は 0 にする。
- * @throws 未定義の威力式が指定された場合。
- */
-export const usesMovePower = (formulaId: PowerFormulaId): boolean =>
-    getPowerFormulaRule(formulaId).usesMovePower
 
 /** 指定された基礎威力の式を適用する。 */
 const applyPowerFormula = (
@@ -177,8 +125,10 @@ const applyPowerFormula = (
     power: Power,
     ctx: ResolvedCombatContext,
 ): Power => {
-    const rule = getPowerFormulaRule(formulaId)
-    return rule.usesMovePower ? rule.resolve(power, ctx) : rule.resolve(ctx)
+    const rule = lookupRule(powerFormulaRules, formulaId)
+    if (rule === undefined)
+        throw new Error(`Invalid powerFormula: ${formulaId}`)
+    return rule(power, ctx)
 }
 
 /** 条件付き威力変化を有効にするか判定する規則。 */
