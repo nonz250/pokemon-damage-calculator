@@ -3,20 +3,23 @@
     "name": { "ja": "ルミナコリジョン", "en": "Lumina Crash" },
     "type": "Psychic",
     "category": "special",
-    "power": 80
+    "power": 80,
+    "hasSecondaryEffect": true
   },
   "Psycho-Cut": {
     "name": { "ja": "サイコカッター", "en": "Psycho Cut" },
     "type": "Psychic",
     "category": "physical",
     "power": 70,
+    "flags": ["slicing"],
     "criticalStage": 1
   },
   "Wave-Crash": {
     "name": { "ja": "ウェーブタックル", "en": "Wave Crash" },
     "type": "Water",
     "category": "physical",
-    "power": 120
+    "power": 120,
+    "flags": ["contact", "recoil"]
   },
   "Giga-Impact": {
     "name": { "ja": "ギガインパクト", "en": "Giga Impact" },
@@ -35,7 +38,8 @@
     "name": { "ja": "ねこだまし", "en": "Fake Out" },
     "type": "Normal",
     "category": "physical",
-    "power": 40
+    "power": 40,
+    "flags": ["contact"]
   },
   "Thunderbolt": {
     "name": { "ja": "10まんボルト", "en": "Thunderbolt" },
@@ -74,7 +78,8 @@
     "name": { "ja": "かえんほうしゃ", "en": "Flamethrower" },
     "type": "Fire",
     "category": "special",
-    "power": 90
+    "power": 90,
+    "hasSecondaryEffect": true
   },
   "Earthquake": {
     "name": { "ja": "じしん", "en": "Earthquake" },
@@ -324,5 +329,27 @@
     "category": "special",
     "power": 20,
     "powerFormula": "raised-rank-total"
+  },
+  "Crunch": {
+    "name": { "ja": "かみくだく", "en": "Crunch" },
+    "type": "Dark",
+    "category": "physical",
+    "power": 80,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
+  },
+  "Aura-Sphere": {
+    "name": { "ja": "はどうだん", "en": "Aura Sphere" },
+    "type": "Fighting",
+    "category": "special",
+    "power": 80,
+    "flags": ["bullet", "pulse"]
+  },
+  "Drain-Punch": {
+    "name": { "ja": "ドレインパンチ", "en": "Drain Punch" },
+    "type": "Fighting",
+    "category": "physical",
+    "power": 75,
+    "flags": ["contact", "punch"]
   }
 }
