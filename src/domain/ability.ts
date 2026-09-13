@@ -4,6 +4,7 @@ import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = string
 
+/** 特性ルールを単体でも評価できる戦闘状態。 */
 export type AbilityContext = CombatContext
 
 type ModifierHook = (ctx: AbilityContext) => number
