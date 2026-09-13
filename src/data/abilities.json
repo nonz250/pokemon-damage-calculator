@@ -124,5 +124,17 @@
   },
   "Punk-Rock": {
     "name": { "ja": "パンクロック", "en": "Punk Rock" }
+  },
+  "Aerilate": {
+    "name": { "ja": "スカイスキン", "en": "Aerilate" }
+  },
+  "Pixilate": {
+    "name": { "ja": "フェアリースキン", "en": "Pixilate" }
+  },
+  "Refrigerate": {
+    "name": { "ja": "フリーズスキン", "en": "Refrigerate" }
+  },
+  "Dragonize": {
+    "name": { "ja": "ドラゴンスキン", "en": "Dragonize" }
   }
 }

@@ -4,6 +4,7 @@ import {
     getWeather,
     getWeatherDefenseBoost,
     getWeatherStrengthen,
+    getWeatherTypeId,
     getWeatherWeaken,
 } from "@/domain/weather"
 
@@ -11,6 +12,7 @@ describe("getWeather", () => {
     it("晴れの天候データが取得できること", () => {
         expect(getWeather("Sunny")).toStrictEqual({
             name: { ja: "にほんばれ", en: "Sunny" },
+            typeId: "Fire",
             moveDamage: { Fire: 1.5, Water: 0.5 },
             statBoost: {},
         })
@@ -18,6 +20,28 @@ describe("getWeather", () => {
 
     it("存在しない天候はundefinedを返すこと", () => {
         expect(getWeather(uncheckedId("Unknown"))).toBe(undefined)
+    })
+})
+
+describe("getWeatherTypeId", () => {
+    it("晴れはほのおタイプ", () => {
+        expect(getWeatherTypeId("Sunny")).toBe("Fire")
+    })
+
+    it("雨はみずタイプ", () => {
+        expect(getWeatherTypeId("Rain")).toBe("Water")
+    })
+
+    it("砂嵐はいわタイプ", () => {
+        expect(getWeatherTypeId("Sandstorm")).toBe("Rock")
+    })
+
+    it("雪はこおりタイプ", () => {
+        expect(getWeatherTypeId("Snow")).toBe("Ice")
+    })
+
+    it("存在しない天候はundefinedを返すこと", () => {
+        expect(getWeatherTypeId(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 

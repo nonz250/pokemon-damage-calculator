@@ -6,6 +6,7 @@ import {
     getAbility,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
+    getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerStabValue,
     getDefenderDamageModifier,
@@ -830,10 +831,16 @@ describe("piercesProtectByAbility", () => {
     })
 })
 
-const moveCtx = (moveId: MoveId) => ({
-    ...ctx,
-    move: getMoves(moveId) as Move,
-})
+const moveCtx = (
+    moveId: MoveId,
+    weatherId?: "Sunny" | "Rain" | "Sandstorm" | "Snow",
+) =>
+    resolveCombatContext({
+        moveId,
+        attacker: main,
+        defender: main,
+        ...(weatherId !== undefined && { weatherId }),
+    })
 
 describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () => {
     it("がんじょうあごは噛む技を1.5倍にすること", () => {
@@ -972,10 +979,11 @@ describe("getAttackerPowerModifier: ちからずく", () => {
 describe("getAttackerPowerModifier: すなのちから", () => {
     it("すなあらしのじめん技を1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
-                power: 100,
-                weatherId: "Sandstorm",
-            }),
+            getAttackerPowerModifier(
+                "Sand-Force",
+                moveCtx("Earthquake", "Sandstorm"),
+                { power: 100 },
+            ),
         ).toBe(5325 / 4096)
     })
 
@@ -986,30 +994,30 @@ describe("getAttackerPowerModifier: すなのちから", () => {
                 {
                     ...ctx,
                     move: { ...(getMoves("Earthquake") as Move), type: "Rock" },
-                },
-                {
-                    power: 100,
                     weatherId: "Sandstorm",
                 },
+                { power: 100 },
             ),
         ).toBe(5325 / 4096)
     })
 
     it("すなあらしのはがね技も1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", moveCtx("Heavy-Slam"), {
-                power: 120,
-                weatherId: "Sandstorm",
-            }),
+            getAttackerPowerModifier(
+                "Sand-Force",
+                moveCtx("Heavy-Slam", "Sandstorm"),
+                { power: 120 },
+            ),
         ).toBe(5325 / 4096)
     })
 
     it("すなあらしでも対象外のタイプの技は1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", moveCtx("Flamethrower"), {
-                power: 90,
-                weatherId: "Sandstorm",
-            }),
+            getAttackerPowerModifier(
+                "Sand-Force",
+                moveCtx("Flamethrower", "Sandstorm"),
+                { power: 90 },
+            ),
         ).toBe(1.0)
     })
 
@@ -1023,10 +1031,42 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("すなあらし以外の天候では1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
-                power: 100,
-                weatherId: "Snow",
-            }),
+            getAttackerPowerModifier(
+                "Sand-Force",
+                moveCtx("Earthquake", "Snow"),
+                { power: 100 },
+            ),
         ).toBe(1.0)
+    })
+})
+
+describe("getAttackerMoveTypeChange", () => {
+    it.each([
+        ["Aerilate", "Flying"],
+        ["Pixilate", "Fairy"],
+        ["Refrigerate", "Ice"],
+        ["Dragonize", "Dragon"],
+    ] as const)("%sはノーマル技を%sタイプに変えること", (abilityId, typeId) => {
+        expect(
+            getAttackerMoveTypeChange(
+                abilityId,
+                getMoves("Hyper-Voice") as Move,
+            ),
+        ).toStrictEqual({ typeId })
+    })
+
+    it("ノーマル以外の技と未登録の特性では変換しないこと", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Aerilate",
+                getMoves("Flamethrower") as Move,
+            ),
+        ).toBeUndefined()
+        expect(
+            getAttackerMoveTypeChange(
+                uncheckedId("Unknown"),
+                getMoves("Hyper-Voice") as Move,
+            ),
+        ).toBeUndefined()
     })
 })

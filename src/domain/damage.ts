@@ -114,7 +114,7 @@ export interface CalculateDamageInput {
     moveId: MoveId
     attacker: BattlePokemon
     defender: BattlePokemon
-    weatherId?: WeatherId
+    weatherId?: WeatherId | undefined
     terrainId?: TerrainId
     battleFormat?: BattleFormat
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
@@ -145,7 +145,6 @@ export interface SingleHitDamageInput {
 }
 
 export interface ResolveCombatStatsInput {
-    weatherId?: WeatherId | undefined
     isCriticalHit: boolean
 }
 
@@ -157,9 +156,9 @@ export interface ResolvedCombatStats {
 /** 技に使用する最終攻撃・最終防御を解決する。 */
 export const resolveCombatStats = (
     ctx: ResolvedCombatContext,
-    { weatherId, isCriticalHit }: ResolveCombatStatsInput,
+    { isCriticalHit }: ResolveCombatStatsInput,
 ): ResolvedCombatStats => {
-    const { move, attacker, defender } = ctx
+    const { move, attacker, defender, weatherId } = ctx
     const ad = calculateAD(move, attacker, defender)
 
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
@@ -206,7 +205,6 @@ export const resolveCombatStats = (
 export interface ResolvePowerModifiersInput {
     /** その回の条件を反映した、補正適用前の技威力。 */
     power: Power
-    weatherId?: WeatherId | undefined
     terrainId?: TerrainId | undefined
     isHelpingHand?: boolean | undefined
 }
@@ -311,10 +309,10 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
 /** 発ごとの技威力と場の状態から、【1】威力補正だけを解決する。 */
 export const resolvePowerModifiers = (
     ctx: ResolvedCombatContext,
-    { power, weatherId, terrainId, isHelpingHand }: ResolvePowerModifiersInput,
+    { power, terrainId, isHelpingHand }: ResolvePowerModifiersInput,
 ): PowerModifiers => {
     const { moveId, move, attacker, defender } = ctx
-    const abilityInput = { power, weatherId }
+    const abilityInput = { power }
     return {
         attackerAbility: getAttackerPowerModifier(
             attacker.abilityId,
@@ -377,7 +375,6 @@ export const resolveDamageModifiers = (
     ctx: ResolvedCombatContext,
     {
         power,
-        weatherId,
         terrainId,
         battleFormat,
         isLoneTarget,
@@ -389,7 +386,7 @@ export const resolveDamageModifiers = (
         defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
-    const { move, attacker, defender } = ctx
+    const { move, attacker, defender, weatherId } = ctx
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
         : 1.0
@@ -416,7 +413,6 @@ export const resolveDamageModifiers = (
     const modifiers: ResolvedDamageModifiers = {
         power: resolvePowerModifiers(ctx, {
             power,
-            weatherId,
             terrainId,
             isHelpingHand,
         }),
@@ -571,6 +567,7 @@ export const calculateDamage = ({
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+        weatherId,
     })
     const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
@@ -601,13 +598,11 @@ export const calculateDamage = ({
     const criticalRate = getCriticalRate(combatCtx, criticalStage)
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
     const { attack, defense } = resolveCombatStats(combatCtx, {
-        weatherId,
         isCriticalHit,
     })
     const basePower = resolvePower(combatCtx)
     const modifierInput = {
         power: basePower,
-        weatherId,
         terrainId,
         battleFormat,
         isLoneTarget,

@@ -3,9 +3,8 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
-import type { MoveFlag, Power } from "@/domain/move"
+import type { Move, MoveFlag, Power } from "@/domain/move"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
-import type { WeatherId } from "@/domain/weather"
 
 export type AbilityId = keyof typeof abilitiesJson
 
@@ -19,7 +18,6 @@ export type AbilityContext = ResolvedCombatContext
 export interface PowerModifierInput {
     /** その回の条件を反映した、補正適用前の技威力。 */
     readonly power: Power
-    readonly weatherId?: WeatherId | undefined
 }
 
 type ModifierHook = (ctx: AbilityContext) => number
@@ -39,8 +37,13 @@ type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
+interface MoveTypeChange {
+    typeId: TypeId
+}
+type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 
 interface AttackerHooks {
+    moveType?: MoveTypeHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
     stabValue?: ValueHook
@@ -103,6 +106,14 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
                 ? PINCH_MODIFIER
                 : 1.0
         },
+    },
+})
+
+const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
+    attacker: {
+        moveType: (move) => (move.type === "Normal" ? { typeId } : undefined),
+        powerModifier: ({ moveTypeChangedByAbility }) =>
+            moveTypeChangedByAbility ? POWER_MODIFIER_1_2X : 1.0,
     },
 })
 
@@ -256,13 +267,17 @@ const abilityHooks = {
     },
     "Sand-Force": {
         attacker: {
-            powerModifier: ({ move }, { weatherId }) =>
+            powerModifier: ({ move, weatherId }) =>
                 weatherId === "Sandstorm" &&
                 SAND_FORCE_MOVE_TYPES.includes(move.type)
                     ? POWER_MODIFIER_1_3X
                     : 1.0,
         },
     },
+    Aerilate: skinAbilityHooks("Flying"),
+    Pixilate: skinAbilityHooks("Fairy"),
+    Refrigerate: skinAbilityHooks("Ice"),
+    Dragonize: skinAbilityHooks("Dragon"),
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -312,6 +327,14 @@ export const getAttackerPowerModifier = (
     ctx: AbilityContext,
     input: PowerModifierInput,
 ) => callPowerModifier(abilityId, (h) => h.attacker?.powerModifier, ctx, input)
+
+export const getAttackerMoveTypeChange = (
+    abilityId: AbilityId | undefined,
+    move: Move,
+): MoveTypeChange | undefined => {
+    if (abilityId === undefined) return undefined
+    return getAbilityHooks(abilityId)?.attacker?.moveType?.(move)
+}
 
 /** 攻撃側特性による攻撃・特攻の補正値を取得する。 */
 export const getAttackerAttackModifier = (
