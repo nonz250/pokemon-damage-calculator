@@ -6,6 +6,7 @@ import {
     pokemon,
     toWeightHg,
 } from "@/domain/pokemon"
+import type { TypeId } from "@/domain/type"
 
 describe("calculateRealHP", () => {
     it("HP 実数値が計算できること（クエスパトラ）", () => {
@@ -68,7 +69,8 @@ describe("pokemon", () => {
             natureId: "Serious",
             abilityId: "Speed-Boost",
         } as const
-        expect(() => pokemon(build)?.types.push("Fire")).toThrow(TypeError)
+        const types = pokemon(build)?.types as TypeId[]
+        expect(() => types.push("Fire")).toThrow(TypeError)
         expect(pokemon(build)?.types).toStrictEqual(["Psychic"])
     })
 })

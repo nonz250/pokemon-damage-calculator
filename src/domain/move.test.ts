@@ -7,6 +7,7 @@ import {
     getMoves,
     MOVE_FLAGS,
     type Move,
+    type MoveFlag,
     type Moves,
     POWER_CONDITION_IDS,
     POWER_FORMULA_IDS,
@@ -287,10 +288,14 @@ describe("getMoves", () => {
 
     it("技データは読み込み時に凍結され、ネストした値まで書き換えられないこと", () => {
         const gyroBall = getMoves("Gyro-Ball") as Move
+        const mutableGyroBall = gyroBall as unknown as {
+            power: number
+            flags?: MoveFlag[]
+        }
         expect(() => {
-            gyroBall.power = 1
+            mutableGyroBall.power = 1
         }).toThrow(TypeError)
-        expect(() => gyroBall.flags?.push("sound")).toThrow(TypeError)
+        expect(() => mutableGyroBall.flags?.push("sound")).toThrow(TypeError)
         expect(getMoves("Gyro-Ball")).toMatchObject({
             power: 0,
             flags: ["contact", "bullet"],
