@@ -5,12 +5,15 @@ import type { TypeId } from "@/domain/type"
 const WEATHER_WEAKEN = 0.5
 const WEATHER_STRENGTHEN = 1.5
 
-export type WeatherId = string
+export type WeatherId = keyof typeof weathersJson
+
+export const isWeatherId = (value: string): value is WeatherId =>
+    Object.hasOwn(weathersJson, value)
 
 type Weather = {
     name: { ja: string; en: string }
-    moveDamage: Record<TypeId, number>
-    statBoost: Record<TypeId, Partial<Record<StatKey, number>>>
+    moveDamage: Partial<Record<TypeId, number>>
+    statBoost: Partial<Record<TypeId, Partial<Record<StatKey, number>>>>
 }
 
 type Weathers = Record<string, Weather>

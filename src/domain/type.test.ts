@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { uncheckedId } from "@/domain/test-helper"
 import { getType, getTypeMatchup } from "@/domain/type"
 
 describe("getType", () => {
@@ -28,7 +29,7 @@ describe("getTypeMatchup", () => {
     })
 
     it("存在しないタイプは例外になる", () => {
-        expect(() => getTypeMatchup("Unknown", "Normal")).toThrow(
+        expect(() => getTypeMatchup(uncheckedId("Unknown"), "Normal")).toThrow(
             "Invalid type ID",
         )
     })

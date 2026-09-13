@@ -8,6 +8,7 @@ import {
 } from "@/domain/combat-context"
 import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 
 const espathra = (): PokemonReal =>
     pokemon({
@@ -59,7 +60,7 @@ describe("combat context resolution", () => {
         expect(() =>
             resolveCombatContext({
                 move,
-                attacker: { ...espathra(), status: "unknown" as never },
+                attacker: { ...espathra(), status: uncheckedId("unknown") },
                 defender: espathra(),
             }),
         ).toThrow("Invalid attackerStatus: unknown")

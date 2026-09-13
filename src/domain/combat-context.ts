@@ -1,24 +1,15 @@
 import type { Move } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
+import {
+    isStatusCondition,
+    type StatusCondition,
+} from "@/domain/status-condition"
 import type { TypeId } from "@/domain/type"
 
-export type StatusCondition =
-    | "burn"
-    | "poison"
-    | "badly-poisoned"
-    | "paralysis"
-    | "sleep"
-    | "freeze"
-
-/** 状態依存の威力補正で判定できる状態異常。 */
-export const STATUS_CONDITIONS: readonly StatusCondition[] = [
-    "burn",
-    "poison",
-    "badly-poisoned",
-    "paralysis",
-    "sleep",
-    "freeze",
-]
+export {
+    STATUS_CONDITIONS,
+    type StatusCondition,
+} from "@/domain/status-condition"
 
 export interface Ranks {
     readonly a?: number
@@ -156,7 +147,7 @@ const resolveStatus = (
     side: "attacker" | "defender",
     status?: StatusCondition,
 ): StatusCondition | undefined => {
-    if (status !== undefined && !STATUS_CONDITIONS.includes(status))
+    if (status !== undefined && !isStatusCondition(status))
         throw new Error(`Invalid ${side}Status: ${status}`)
     return status
 }
