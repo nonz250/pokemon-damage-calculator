@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
-import type { ResolvedCombatContext } from "@/domain/combat-context"
+import type {
+    BattlePokemon,
+    CombatContext,
+    Ranks,
+    ResolvedCombatContext,
+} from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import {
@@ -9,7 +14,12 @@ import {
     type MoveId,
     type PowerFormulaId,
 } from "@/domain/move"
-import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
+import {
+    type PokemonReal,
+    pokemon,
+    type StatsValues,
+    toWeightHg,
+} from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 import {
     calculateAD,
@@ -1259,18 +1269,22 @@ describe("getSameTypeAttackBonus", () => {
             types: ["Normal"] as PokemonReal["types"],
         }
         expect(
-            getSameTypeAttackBonus({
-                move,
-                attacker: normalPokemon,
-                defender: psychicPokemon,
-            }),
+            getSameTypeAttackBonus(
+                resolveCombatContext({
+                    move,
+                    attacker: normalPokemon,
+                    defender: psychicPokemon,
+                }),
+            ),
         ).toBe(1)
         expect(
-            getSameTypeAttackBonus({
-                move,
-                attacker: psychicPokemon,
-                defender: psychicPokemon,
-            }),
+            getSameTypeAttackBonus(
+                resolveCombatContext({
+                    move,
+                    attacker: psychicPokemon,
+                    defender: psychicPokemon,
+                }),
+            ),
         ).toBe(1.5)
     })
 
@@ -1282,25 +1296,27 @@ describe("getSameTypeAttackBonus", () => {
             types: ["Normal", "Psychic"] as PokemonReal["types"],
         }
         expect(
-            getSameTypeAttackBonus({
-                move,
-                attacker: dualType,
-                defender: base,
-            }),
+            getSameTypeAttackBonus(
+                resolveCombatContext({
+                    move,
+                    attacker: dualType,
+                    defender: base,
+                }),
+            ),
         ).toBe(1.5)
     })
 
     it("てきおうりょくならタイプ一致は2.0倍", () => {
         const move = getMoves("Wave-Crash") as Move
         const attacker = asBasculegion()
-        const ctx = { move, attacker: attacker, defender: attacker }
+        const ctx = resolveCombatContext({ move, attacker, defender: attacker })
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(2.0)
     })
 
     it("てきおうりょくでもタイプ一致しない技は1.0倍", () => {
         const move = getMoves("Giga-Impact") as Move
         const attacker = asBasculegion()
-        const ctx = { move, attacker: attacker, defender: attacker }
+        const ctx = resolveCombatContext({ move, attacker, defender: attacker })
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(1.0)
     })
 })
@@ -4183,13 +4199,15 @@ describe("getStatusPowerModifier", () => {
 
 const contextOf = (
     moveId: MoveId,
-    attacker: PokemonReal,
-    defender: PokemonReal = hdCorviknight(),
+    attacker: BattlePokemon,
+    defender: BattlePokemon = hdCorviknight(),
+    state: Omit<CombatContext, "move" | "attacker" | "defender"> = {},
 ): ResolvedCombatContext =>
     resolveCombatContext({
         move: getMoves(moveId) as Move,
         attacker,
         defender,
+        ...state,
     })
 
 describe("resolveHitCount", () => {
@@ -4251,10 +4269,9 @@ describe("resolvePower", () => {
     })
 
     it("相手より後に攻撃するしっぺがえしは2倍になること", () => {
-        const ctx = {
-            ...contextOf("Payback", myTyranitar()),
+        const ctx = contextOf("Payback", myTyranitar(), hdCorviknight(), {
             attackerMovingAfterDefender: true,
-        }
+        })
         expect(resolvePower(ctx.move, ctx)).toBe(100)
     })
 
@@ -4264,10 +4281,9 @@ describe("resolvePower", () => {
     })
 
     it("このターン被弾したゆきなだれは2倍になること", () => {
-        const ctx = {
-            ...contextOf("Avalanche", myTyranitar()),
+        const ctx = contextOf("Avalanche", myTyranitar(), hdCorviknight(), {
             attackerDamagedThisTurn: true,
-        }
+        })
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
 
@@ -4277,24 +4293,12 @@ describe("resolvePower", () => {
     })
 
     it("残り HP が半分のふんかは威力も半分になること", () => {
-        const ctx = {
-            ...contextOf("Eruption", myEspathra()),
-            attacker: {
-                ...contextOf("Eruption", myEspathra()).attacker,
-                currentHp: 101,
-            },
-        }
+        const ctx = contextOf("Eruption", { ...myEspathra(), currentHp: 101 })
         expect(resolvePower(ctx.move, ctx)).toBe(75)
     })
 
     it("残り HP が1でもふんかの威力は1になること", () => {
-        const ctx = {
-            ...contextOf("Eruption", myEspathra()),
-            attacker: {
-                ...contextOf("Eruption", myEspathra()).attacker,
-                currentHp: 1,
-            },
-        }
+        const ctx = contextOf("Eruption", { ...myEspathra(), currentHp: 1 })
         expect(resolvePower(ctx.move, ctx)).toBe(1)
     })
 
@@ -4345,9 +4349,15 @@ describe("getConditionalPowerModifier", () => {
     })
 })
 
+type SpeedState = Pick<BattlePokemon, "ranks" | "status">
+
+const withSpeed = (speed: number, state: SpeedState = {}): BattlePokemon => {
+    const base = hdHippowdon()
+    return { ...base, realStats: { ...base.realStats, s: speed }, ...state }
+}
+
 describe("resolvePower: 素早さ依存", () => {
     it.each([
-        ["Gyro-Ball", 0, 0, 61],
         ["Gyro-Ball", 40, 160, 101],
         ["Gyro-Ball", 100, 100, 26],
         ["Gyro-Ball", 200, 1, 1],
@@ -4358,30 +4368,54 @@ describe("resolvePower: 素早さ依存", () => {
         ["Electro-Ball", 200, 100, 80],
         ["Electro-Ball", 100, 100, 60],
         ["Electro-Ball", 99, 100, 40],
-    ])("%s: 攻撃側速度 %i、防御側速度 %i では威力 %i", (moveId, attackerSpeed, defenderSpeed, expected) => {
+    ])("%s: 攻撃側の素早さ %i、防御側の素早さ %i では威力 %i", (moveId, attackerSpeed, defenderSpeed, expected) => {
         const ctx = contextOf(
             moveId as MoveId,
-            moveId === "Gyro-Ball" ? adRhyperior() : csPikachu(),
-            moveId === "Gyro-Ball" ? myEspathra() : hdCorviknight(),
+            withSpeed(attackerSpeed),
+            withSpeed(defenderSpeed),
         )
-        expect(
-            resolvePower(
-                ctx.move,
-                attackerSpeed === 0
-                    ? ctx
-                    : {
-                          ...ctx,
-                          attacker: { ...ctx.attacker, speed: attackerSpeed },
-                          defender: { ...ctx.defender, speed: defenderSpeed },
-                      },
-            ),
-        ).toBe(expected)
+        expect(resolvePower(ctx.move, ctx)).toBe(expected)
+    })
+
+    // エレキボールは素早さの比がちょうど 1 なら威力 60、1 未満なら 40。相手の素早さを 1 ずらして比べる値を特定する
+    it.each<[string, number, number, SpeedState]>([
+        ["ランク+1", 156, 234, { ranks: { s: 1 } }],
+        ["ランク-6", 156, 39, { ranks: { s: -6 } }],
+        ["まひ", 156, 78, { status: "paralysis" }],
+        ["ランク-6 とまひ", 156, 19, { ranks: { s: -6 }, status: "paralysis" }],
+        // ランク補正を切り捨ててから半減する。逆の順序だと 64 になる
+        ["ランク+1 とまひ", 87, 65, { ranks: { s: 1 }, status: "paralysis" }],
+        ["まひ以外の状態異常", 156, 156, { status: "burn" }],
+    ])("%s: 素早さ %i を %i として比べること", (_case, speed, expected, state) => {
+        const powerAgainst = (defenderSpeed: number) => {
+            const ctx = contextOf(
+                "Electro-Ball",
+                withSpeed(speed, state),
+                withSpeed(defenderSpeed),
+            )
+            return resolvePower(ctx.move, ctx)
+        }
+        expect(powerAgainst(expected)).toBe(60)
+        expect(powerAgainst(expected + 1)).toBe(40)
+    })
+
+    it("防御側の素早さにもランク補正とまひを反映すること", () => {
+        const powerFrom = (attackerSpeed: number) => {
+            const ctx = contextOf(
+                "Electro-Ball",
+                withSpeed(attackerSpeed),
+                withSpeed(87, { ranks: { s: 1 }, status: "paralysis" }),
+            )
+            return resolvePower(ctx.move, ctx)
+        }
+        expect(powerFrom(65)).toBe(60)
+        expect(powerFrom(64)).toBe(40)
     })
 })
 
-const withWeight = (weight: number): PokemonReal => ({
+const withWeight = (kilograms: number): PokemonReal => ({
     ...hdHippowdon(),
-    weight,
+    weightHg: toWeightHg(kilograms),
 })
 
 describe("resolvePower: 体重依存", () => {
@@ -4402,53 +4436,38 @@ describe("resolvePower: 体重依存", () => {
     })
 
     it.each([
-        ["1/5", asMegaKangaskhan(), 20, 120],
-        ["1/4", asMegaKangaskhan(), 25, 100],
-        ["1/3", hdHippowdon(), 100, 80],
-        ["1/2", asMegaKangaskhan(), 50, 60],
-        ["1/2超", asMegaKangaskhan(), 50.1, 40],
-    ])("ヘビーボンバー: 体重比%s", (_ratio, attacker, weight, expected) => {
-        const ctx = contextOf("Heavy-Slam", attacker, withWeight(weight))
+        [100, 20, 120],
+        [100, 20.1, 100],
+        [100, 25, 100],
+        [300, 100, 80],
+        // kg の小数どうしで割ると、比がちょうど 1/3 でも誤差で境界を外れる
+        [3.3, 1.1, 80],
+        [282.9, 94.3, 80],
+        [100, 50, 60],
+        [100, 50.1, 40],
+    ])("ヘビーボンバー: 自分が %f kg、相手が %f kg なら威力 %i", (attackerWeight, defenderWeight, expected) => {
+        const ctx = contextOf(
+            "Heavy-Slam",
+            withWeight(attackerWeight),
+            withWeight(defenderWeight),
+        )
         expect(resolvePower(ctx.move, ctx)).toBe(expected)
     })
 })
 
 describe("resolvePower: 能力ランク依存", () => {
-    it("能力ランクの指定が無ければ素の威力であること", () => {
-        const ctx = contextOf("Stored-Power", myEspathra(), hdHippowdon())
-        expect(resolvePower(ctx.move, ctx)).toBe(20)
-    })
-
-    it("能力ランクが上がっていなければ素の威力であること", () => {
-        const ctx = {
-            ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attacker: {
-                ...contextOf("Stored-Power", myEspathra()).attacker,
-                raisedRankTotal: 0,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(20)
-    })
-
-    it("1段階ごとに威力が20上がること", () => {
-        const ctx = {
-            ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attacker: {
-                ...contextOf("Stored-Power", myEspathra()).attacker,
-                raisedRankTotal: 1,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(40)
-    })
-
-    it("複数の能力の上昇を合計すること", () => {
-        const ctx = {
-            ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attacker: {
-                ...contextOf("Stored-Power", myEspathra()).attacker,
-                raisedRankTotal: 5,
-            },
-        }
-        expect(resolvePower(ctx.move, ctx)).toBe(120)
+    it.each<[string, number, Ranks | undefined]>([
+        ["指定なし", 20, undefined],
+        ["上昇なし", 20, { a: 0, s: 0 }],
+        ["1 段階上昇", 40, { c: 1 }],
+        ["5 つの能力が 1 段階ずつ上昇", 120, { a: 1, b: 1, c: 1, d: 1, s: 1 }],
+        ["下降したランクで打ち消さない", 80, { a: 2, b: -1, s: 1 }],
+    ])("アシストパワー: %s → 威力 %i", (_case, expected, ranks) => {
+        const ctx = contextOf(
+            "Stored-Power",
+            { ...myEspathra(), ranks },
+            hdHippowdon(),
+        )
+        expect(resolvePower(ctx.move, ctx)).toBe(expected)
     })
 })
