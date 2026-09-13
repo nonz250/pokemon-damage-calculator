@@ -1,3 +1,4 @@
+import { getAttackerMoveTypeChange } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import {
@@ -5,6 +6,7 @@ import {
     type StatusCondition,
 } from "@/domain/status-condition"
 import type { TypeId } from "@/domain/type"
+import { getWeatherTypeId, isWeatherId, type WeatherId } from "@/domain/weather"
 
 export {
     STATUS_CONDITIONS,
@@ -49,14 +51,20 @@ export interface CombatContext {
     readonly attackerMovingAfterDefender?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     readonly attackerDamagedThisTurn?: boolean
+    readonly weatherId?: WeatherId | undefined
 }
 
 /**
- * 入力を検証し、省略された値を既定値で補った戦闘状態。戦闘ルールはこの型を受け取る。
- * 素早さのように入力から求まる値は持たせず、使うルールの側で計算する。
+ * 入力を検証し、省略値と複数のルールで共有する実効技を一度だけ解決した戦闘状態。
+ * 素早さのように一部のルールだけが使う派生値は、使う側で計算する。
  */
 export interface ResolvedCombatContext extends CombatContext {
+    /** マスターデータ上の、タイプ変換前の技。 */
+    readonly baseMove: Move
+    /** 天候・特性によるタイプ変換を反映した技。 */
     readonly move: Move
+    readonly moveTypeChangedByWeather: boolean
+    readonly moveTypeChangedByAbility: boolean
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -157,6 +165,28 @@ const resolveBattlePokemon = (
     [resolvedBattlePokemonBrand]: true,
 })
 
+/** 天候、次に攻撃側特性の順で技の実効タイプを解決する。 */
+const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
+    const weatherTypeId =
+        baseMove.changesTypeByWeather === true && ctx.weatherId !== undefined
+            ? getWeatherTypeId(ctx.weatherId)
+            : undefined
+    const moveTypeChangedByWeather = weatherTypeId !== undefined
+    const weatherMove = moveTypeChangedByWeather
+        ? { ...baseMove, type: weatherTypeId }
+        : baseMove
+    // 天候でノーマル以外になった技にはスキン系特性を適用しない。
+    const abilityChange = getAttackerMoveTypeChange(
+        ctx.attacker.abilityId,
+        weatherMove,
+    )
+    const moveTypeChangedByAbility = abilityChange !== undefined
+    const move = moveTypeChangedByAbility
+        ? { ...weatherMove, type: abilityChange.typeId }
+        : weatherMove
+    return { move, moveTypeChangedByWeather, moveTypeChangedByAbility }
+}
+
 /**
  * 戦闘コンテキストと各ポケモンの現在状態を検証し、省略された値を既定値で補う。
  * 入力は複製も凍結もしない。計算中に共有するマスターデータ（技・種族）は読み込み時に凍結している。
@@ -164,12 +194,20 @@ const resolveBattlePokemon = (
 export const resolveCombatContext = (
     ctx: CombatContext,
 ): ResolvedCombatContext => {
-    const move = getMoves(ctx.moveId)
-    if (move === undefined) throw new Error(`Invalid moveId: ${ctx.moveId}`)
+    const baseMove = getMoves(ctx.moveId)
+    if (baseMove === undefined) throw new Error(`Invalid moveId: ${ctx.moveId}`)
+    if (ctx.weatherId !== undefined && !isWeatherId(ctx.weatherId))
+        throw new Error(`Invalid weatherId: ${ctx.weatherId}`)
+
+    const { move, moveTypeChangedByWeather, moveTypeChangedByAbility } =
+        resolveEffectiveMove(ctx, baseMove)
 
     return {
         ...ctx,
+        baseMove,
         move,
+        moveTypeChangedByWeather,
+        moveTypeChangedByAbility,
         attacker: resolveBattlePokemon("attacker", ctx.attacker),
         defender: resolveBattlePokemon("defender", ctx.defender),
         [resolvedCombatContextBrand]: true,

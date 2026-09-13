@@ -1,21 +1,25 @@
 {
   "Sunny": {
     "name": { "ja": "にほんばれ", "en": "Sunny" },
+    "typeId": "Fire",
     "moveDamage": { "Fire": 1.5, "Water": 0.5 },
     "statBoost": {}
   },
   "Rain": {
     "name": { "ja": "あめ", "en": "Rain" },
+    "typeId": "Water",
     "moveDamage": { "Water": 1.5, "Fire": 0.5 },
     "statBoost": {}
   },
   "Sandstorm": {
     "name": { "ja": "すなあらし", "en": "Sandstorm" },
+    "typeId": "Rock",
     "moveDamage": {},
     "statBoost": { "Rock": { "d": 1.5 } }
   },
   "Snow": {
     "name": { "ja": "ゆき", "en": "Snow" },
+    "typeId": "Ice",
     "moveDamage": {},
     "statBoost": { "Ice": { "b": 1.5 } }
   }
