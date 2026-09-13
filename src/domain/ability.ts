@@ -4,6 +4,7 @@ import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = string
 
+/** 特性ルールを単体でも評価できる戦闘状態。 */
 export type AbilityContext = CombatContext
 
 type ModifierHook = (ctx: AbilityContext) => number
@@ -69,10 +70,10 @@ const PINCH_HP_DENOMINATOR = 3
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
     attacker: {
         // 情報源の表記は「威力 1.5 倍」だが、計算式では【3】攻撃補正に乗る
-        attackModifier: ({ move, attacker, attackerCurrentHp }) => {
+        attackModifier: ({ move, attacker }) => {
             if (move.type !== moveType) return 1.0
             const maxHp = attacker.realStats.h
-            return (attackerCurrentHp ?? maxHp) * PINCH_HP_DENOMINATOR <= maxHp
+            return (attacker.currentHp ?? maxHp) * PINCH_HP_DENOMINATOR <= maxHp
                 ? PINCH_MODIFIER
                 : 1.0
         },
@@ -178,9 +179,9 @@ const abilityHooks: Record<AbilityId, AbilityHooks> = {
     },
     Multiscale: {
         defender: {
-            damageModifier: ({ defender, defenderCurrentHp }) => {
+            damageModifier: ({ defender }) => {
                 const maxHp = defender.realStats.h
-                return (defenderCurrentHp ?? maxHp) === maxHp
+                return (defender.currentHp ?? maxHp) === maxHp
                     ? MULTISCALE_MODIFIER
                     : 1.0
             },

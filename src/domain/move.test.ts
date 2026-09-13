@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import expeteds from "@/data/moves.json"
-import { STATUS_CONDITIONS } from "@/domain/damage"
+import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
     getMoveMatchup,
     getMoves,

@@ -4,6 +4,7 @@ import type { PokemonId } from "@/domain/pokemon"
 
 export type ItemId = string
 
+/** 持ち物ルールを単体でも評価できる戦闘状態。 */
 export type ItemContext = CombatContext
 
 type ModifierHook = (ctx: ItemContext) => number
