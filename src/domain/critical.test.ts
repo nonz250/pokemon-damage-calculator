@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
+import { resolveCombatContext } from "@/domain/combat-context"
 import {
     criticalRate,
     getCriticalRate,
@@ -29,7 +30,11 @@ const rateOf = (
     criticalStage?: number,
 ) =>
     getCriticalRate(
-        { move: getMoves(moveId) as Move, attacker, defender },
+        resolveCombatContext({
+            move: getMoves(moveId) as Move,
+            attacker,
+            defender,
+        }),
         criticalStage,
     )
 
