@@ -640,7 +640,7 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                 "Multiscale",
                 {
                     ...ctx,
-                    defenderCurrentHp: 202,
+                    defender: { ...ctx.defender, currentHp: 202 },
                 },
                 1,
             ),
@@ -653,7 +653,7 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                 "Multiscale",
                 {
                     ...ctx,
-                    defenderCurrentHp: 201,
+                    defender: { ...ctx.defender, currentHp: 201 },
                 },
                 1,
             ),
@@ -664,9 +664,13 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
 describe("getAttackerAttackModifier: ピンチ特性", () => {
     const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) => ({
         move: getMoves(moveId) as Move,
-        attacker: main,
+        attacker: {
+            ...main,
+            ...(attackerCurrentHp !== undefined && {
+                currentHp: attackerCurrentHp,
+            }),
+        },
         defender: main,
-        ...(attackerCurrentHp !== undefined && { attackerCurrentHp }),
     })
 
     it("もうかはHPが最大の1/3以下のほのお技を1.5倍にすること", () => {

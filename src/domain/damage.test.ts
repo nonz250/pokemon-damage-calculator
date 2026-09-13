@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
-import type { CombatContext } from "@/domain/combat-context"
+import type { ResolvedCombatContext } from "@/domain/combat-context"
+import { resolveCombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
@@ -13,15 +14,11 @@ import {
     getSameTypeAttackBonus,
     getStatusPowerModifier,
     isSpreadHit,
-    rankMultiplier,
     resolveCombatStats,
-    resolveCurrentHp,
     resolveDamageModifiers,
     resolveDefenderEffects,
     resolveHitCount,
     resolvePower,
-    resolveSpeed,
-    sumRaisedRanks,
 } from "./damage"
 
 interface buildOptions {
@@ -225,11 +222,11 @@ describe("calculateSingleHitRolls", () => {
 
 describe("resolveCombatStats", () => {
     it("技分類に対応する攻撃と防御を解決すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: myEspathra(),
-        }
+        })
 
         expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
             { attack: 121, defense: 80 },
@@ -237,27 +234,25 @@ describe("resolveCombatStats", () => {
     })
 
     it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
-            attacker: myEspathra(),
-            defender: myEspathra(),
-        }
+            attacker: { ...myEspathra(), ranks: { c: -2 } },
+            defender: { ...myEspathra(), ranks: { d: 2 } },
+        })
 
         expect(
             resolveCombatStats(ctx, {
-                attackerRanks: { c: -2 },
-                defenderRanks: { d: 2 },
                 isCriticalHit: true,
             }),
         ).toStrictEqual({ attack: 121, defense: 80 })
     })
 
     it("天候による防御補正を解決すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
             attacker: myEspathra(),
             defender: adRhyperior(),
-        }
+        })
 
         expect(
             resolveCombatStats(ctx, {
@@ -277,14 +272,14 @@ describe("resolveDamageModifiers", () => {
     }
 
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Thunderbolt") as Move,
             attacker:
                 abilityId === undefined
                     ? csPikachu()
                     : csPikachu({ abilityId }),
             defender: hdCorviknight(),
-        }
+        })
         return resolveDamageModifiers(ctx, {
             moveId: "Thunderbolt",
             terrainId: "Electric-Terrain",
@@ -325,11 +320,11 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("ダブルの全体技では複数対象補正を解決すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Earthquake") as Move,
             attacker: myTyranitar(),
             defender: adRhyperior(),
-        }
+        })
 
         expect(
             resolveDamageModifiers(ctx, {
@@ -346,11 +341,11 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("最終ダメージ補正を由来ごとに保持すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Energy-Ball") as Move,
             attacker: myEspathra({ abilityId: "Sniper", itemId: "Life-Orb" }),
             defender: adRhyperior({ abilityId: "Solid-Rock" }),
-        }
+        })
 
         expect(
             resolveDamageModifiers(ctx, {
@@ -372,11 +367,11 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("解決済みの防御側効果をダメージ補正に変換すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Body-Slam") as Move,
             attacker: myTyranitar(),
             defender: adRhyperior(),
-        }
+        })
 
         expect(
             resolveDamageModifiers(ctx, {
@@ -399,11 +394,11 @@ describe("resolveDamageModifiers", () => {
 })
 
 describe("resolveDefenderEffects", () => {
-    const contactCtx: CombatContext = {
+    const contactCtx = resolveCombatContext({
         move: getMoves("Dragon-Claw") as Move,
         attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
         defender: adRhyperior(),
-    }
+    })
 
     it("防御側状態がなければ、まもるを含む各補正を適用しないこと", () => {
         expect(resolveDefenderEffects(contactCtx, undefined)).toStrictEqual({
@@ -417,7 +412,10 @@ describe("resolveDefenderEffects", () => {
     it("まもり状態の非貫通技を遮断すること", () => {
         expect(
             resolveDefenderEffects(
-                { ...contactCtx, attacker: myTyranitar() },
+                resolveCombatContext({
+                    ...contactCtx,
+                    attacker: myTyranitar(),
+                }),
                 { protected: true },
             ),
         ).toStrictEqual({ kind: "blocked" })
@@ -437,7 +435,10 @@ describe("resolveDefenderEffects", () => {
     it("ちいさくなる・無防備の補正を技とともに解決すること", () => {
         expect(
             resolveDefenderEffects(
-                { ...contactCtx, move: getMoves("Body-Slam") as Move },
+                resolveCombatContext({
+                    ...contactCtx,
+                    move: getMoves("Body-Slam") as Move,
+                }),
                 { minimized: true, defenseless: true },
             ),
         ).toStrictEqual({
@@ -636,9 +637,8 @@ describe("calculateDamage", () => {
     it("やけどイダイトウがドサイドンにたいしてウェーブタックルは半減すること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            attacker: asBasculegion(),
+            attacker: { ...asBasculegion(), status: "burn" },
             defender: adRhyperior(),
-            attackerStatus: "burn",
         })
         const expected = [
             150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170,
@@ -652,9 +652,8 @@ describe("calculateDamage", () => {
     it("やけどクエスパトラがクエスパトラにたいしてルミナコリジョン(特殊)は半減しないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), status: "burn" },
             defender: myEspathra(),
-            attackerStatus: "burn",
         })
         const expected = [
             34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
@@ -849,13 +848,11 @@ describe("calculateDamage: 固定ダメージ", () => {
     it("ナイトヘッドは急所・天候・ランクを指定しても 50 のままであること", () => {
         const actual = calculateDamage({
             moveId: "Night-Shade",
-            attacker: myEspathra(),
-            defender: adRhyperior(),
+            attacker: { ...myEspathra(), ranks: { c: 6 } },
+            defender: { ...adRhyperior(), ranks: { d: -6 } },
             weatherId: "Sandstorm",
             isCritical: true,
             criticalStage: 3,
-            attackerRanks: { c: 6 },
-            defenderRanks: { d: -6 },
         })
         const expected = [
             50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
@@ -888,9 +885,8 @@ describe("calculateDamage: 固定ダメージ", () => {
     it("ちきゅうなげはやけど・いのちのたまでも 50 のままであること", () => {
         const actual = calculateDamage({
             moveId: "Seismic-Toss",
-            attacker: myEspathra({ itemId: "Life-Orb" }),
+            attacker: { ...myEspathra({ itemId: "Life-Orb" }), status: "burn" },
             defender: adRhyperior(),
-            attackerStatus: "burn",
         })
         const expected = [
             50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
@@ -1093,43 +1089,12 @@ describe("calculateFixedDamage", () => {
     })
 })
 
-describe("rankMultiplier", () => {
-    it("0ランクは1.0倍", () => {
-        expect(rankMultiplier(0)).toBe(1.0)
-    })
-
-    it("+1ランクは1.5倍", () => {
-        expect(rankMultiplier(1)).toBe(1.5)
-    })
-
-    it("+2ランクは2.0倍", () => {
-        expect(rankMultiplier(2)).toBe(2.0)
-    })
-
-    it("+6ランクは4.0倍", () => {
-        expect(rankMultiplier(6)).toBe(4.0)
-    })
-
-    it("-1ランクは約0.667倍", () => {
-        expect(rankMultiplier(-1)).toBeCloseTo(2 / 3)
-    })
-
-    it("-2ランクは0.5倍", () => {
-        expect(rankMultiplier(-2)).toBe(0.5)
-    })
-
-    it("-6ランクは0.25倍", () => {
-        expect(rankMultiplier(-6)).toBe(0.25)
-    })
-})
-
 describe("calculateDamage: 能力ランク補正", () => {
     it("c+1ランクでクエスパトラがクエスパトラにルミナコリジョン", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), ranks: { c: 1 } },
             defender: myEspathra(),
-            attackerRanks: { c: 1 },
         })
         const expected = [
             51, 51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60,
@@ -1142,9 +1107,8 @@ describe("calculateDamage: 能力ランク補正", () => {
     it("c-1ランクでクエスパトラがクエスパトラにルミナコリジョン", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), ranks: { c: -1 } },
             defender: myEspathra(),
-            attackerRanks: { c: -1 },
         })
         const expected = [
             23, 23, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 26, 27, 27, 27,
@@ -1157,10 +1121,9 @@ describe("calculateDamage: 能力ランク補正", () => {
     it("きゅうしょのとき攻撃側の負ランクは無視される", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), ranks: { c: -2 } },
             defender: myEspathra(),
             isCritical: true,
-            attackerRanks: { c: -2 },
         })
         const expected = [
             51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
@@ -1174,9 +1137,8 @@ describe("calculateDamage: 能力ランク補正", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             attacker: myEspathra(),
-            defender: myEspathra(),
+            defender: { ...myEspathra(), ranks: { d: 2 } },
             isCritical: true,
-            defenderRanks: { d: 2 },
         })
         const expected = [
             51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
@@ -1192,8 +1154,7 @@ describe("calculateDamage: 能力ランク補正", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             attacker,
-            defender,
-            defenderRanks: { d: 2 },
+            defender: { ...defender, ranks: { d: 2 } },
         })
         const expected = [
             14, 14, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 17,
@@ -1209,10 +1170,8 @@ describe("calculateDamage: 能力ランク補正", () => {
         expect(
             calculateDamage({
                 moveId: "Lumina-Crash",
-                attacker,
-                defender,
-                attackerRanks: {},
-                defenderRanks: {},
+                attacker: { ...attacker, ranks: {} },
+                defender: { ...defender, ranks: {} },
             }),
         ).toStrictEqual(
             calculateDamage({
@@ -1228,10 +1187,8 @@ describe("calculateDamage: ダメージ下限", () => {
     it("こうげき-6ピカチュウがぼうぎょ+6ドサイドンにたいしてねこだましは下限1になること", () => {
         const actual = calculateDamage({
             moveId: "Fake-Out",
-            attacker: csPikachu(),
-            defender: adRhyperior(),
-            attackerRanks: { a: -6 },
-            defenderRanks: { b: 6 },
+            attacker: { ...csPikachu(), ranks: { a: -6 } },
+            defender: { ...adRhyperior(), ranks: { b: 6 } },
         })
         const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
         expected.forEach((expected: number, i: number) => {
@@ -1242,10 +1199,8 @@ describe("calculateDamage: ダメージ下限", () => {
     it("やけどピカチュウがぼうぎょ+4ドサイドンにたいしてねこだましは下限1になること", () => {
         const actual = calculateDamage({
             moveId: "Fake-Out",
-            attacker: csPikachu(),
-            defender: adRhyperior(),
-            attackerStatus: "burn",
-            defenderRanks: { b: 4 },
+            attacker: { ...csPikachu(), status: "burn" },
+            defender: { ...adRhyperior(), ranks: { b: 4 } },
         })
         const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
         expected.forEach((expected: number, i: number) => {
@@ -1256,10 +1211,8 @@ describe("calculateDamage: ダメージ下限", () => {
     it("こうげき-6おやこあいメガガルーラがぼうぎょ+6ドサイドンにたいしてねこだましは2発とも下限1になること", () => {
         const actual = calculateDamage({
             moveId: "Fake-Out",
-            attacker: asMegaKangaskhan(),
-            defender: adRhyperior(),
-            attackerRanks: { a: -6 },
-            defenderRanks: { b: 6 },
+            attacker: { ...asMegaKangaskhan(), ranks: { a: -6 } },
+            defender: { ...adRhyperior(), ranks: { b: 6 } },
         })
         const expected = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3]
         expected.forEach((expected: number, i: number) => {
@@ -1642,10 +1595,9 @@ describe("calculateDamage: 急所", () => {
     it("シェルアーマーの相手では攻撃側の不利ランクが無視されないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), ranks: { c: -2 } },
             defender: myEspathra({ abilityId: "Shell-Armor" }),
             isCritical: true,
-            attackerRanks: { c: -2 },
         })
         const expected = [
             17, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 21,
@@ -1659,9 +1611,11 @@ describe("calculateDamage: 急所", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             attacker: myEspathra(),
-            defender: myEspathra({ abilityId: "Shell-Armor" }),
+            defender: {
+                ...myEspathra({ abilityId: "Shell-Armor" }),
+                ranks: { d: 2 },
+            },
             isCritical: true,
-            defenderRanks: { d: 2 },
         })
         const expected = [
             17, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 21,
@@ -2880,8 +2834,7 @@ describe("calculateDamage: 現在 HP", () => {
         const actual = calculateDamage({
             moveId: "Super-Fang",
             attacker: myEspathra(),
-            defender: adRhyperior(),
-            defenderCurrentHp: 101,
+            defender: { ...adRhyperior(), currentHp: 101 },
         })
         const expected = [
             50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
@@ -2893,8 +2846,7 @@ describe("calculateDamage: 現在 HP", () => {
         const actual = calculateDamage({
             moveId: "Super-Fang",
             attacker: myEspathra(),
-            defender: adRhyperior(),
-            defenderCurrentHp: 1,
+            defender: { ...adRhyperior(), currentHp: 1 },
         })
         const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
         expect(actual).toStrictEqual(expected)
@@ -2911,8 +2863,7 @@ describe("calculateDamage: 現在 HP", () => {
             calculateDamage({
                 moveId: "Super-Fang",
                 attacker: myEspathra(),
-                defender: adRhyperior(),
-                defenderCurrentHp: 191,
+                defender: { ...adRhyperior(), currentHp: 191 },
             }),
         )
     })
@@ -2921,9 +2872,8 @@ describe("calculateDamage: 現在 HP", () => {
         expect(() =>
             calculateDamage({
                 moveId: "Lumina-Crash",
-                attacker: myEspathra(),
+                attacker: { ...myEspathra(), currentHp: 0 },
                 defender: adRhyperior(),
-                attackerCurrentHp: 0,
             }),
         ).toThrow("Invalid currentHp: 0")
     })
@@ -2933,8 +2883,7 @@ describe("calculateDamage: 現在 HP", () => {
             calculateDamage({
                 moveId: "Lumina-Crash",
                 attacker: myEspathra(),
-                defender: adRhyperior(),
-                defenderCurrentHp: 192,
+                defender: { ...adRhyperior(), currentHp: 192 },
             }),
         ).toThrow("Invalid currentHp: 192")
     })
@@ -2943,9 +2892,8 @@ describe("calculateDamage: 現在 HP", () => {
         expect(() =>
             calculateDamage({
                 moveId: "Lumina-Crash",
-                attacker: myEspathra(),
+                attacker: { ...myEspathra(), currentHp: 1.5 },
                 defender: adRhyperior(),
-                attackerCurrentHp: 1.5,
             }),
         ).toThrow("Invalid currentHp: 1.5")
     })
@@ -2954,9 +2902,8 @@ describe("calculateDamage: 現在 HP", () => {
         expect(() =>
             calculateDamage({
                 moveId: "Lumina-Crash",
-                attacker: myEspathra(),
+                attacker: { ...myEspathra(), currentHp: Number.NaN },
                 defender: adRhyperior(),
-                attackerCurrentHp: Number.NaN,
             }),
         ).toThrow("Invalid currentHp: NaN")
     })
@@ -2965,9 +2912,8 @@ describe("calculateDamage: 現在 HP", () => {
         expect(() =>
             calculateDamage({
                 moveId: "Protect",
-                attacker: myEspathra(),
+                attacker: { ...myEspathra(), currentHp: 0 },
                 defender: adRhyperior(),
-                attackerCurrentHp: 0,
             }),
         ).toThrow("Invalid currentHp: 0")
     })
@@ -2977,8 +2923,7 @@ describe("calculateDamage: 現在 HP", () => {
             calculateDamage({
                 moveId: "Seismic-Toss",
                 attacker: myEspathra(),
-                defender: adRhyperior(),
-                defenderCurrentHp: 0,
+                defender: { ...adRhyperior(), currentHp: 0 },
             }),
         ).toThrow("Invalid currentHp: 0")
     })
@@ -3001,8 +2946,10 @@ describe("calculateDamage: マルチスケイル", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
-            defender: adRhyperior({ abilityId: "Multiscale" }),
-            defenderCurrentHp: 191,
+            defender: {
+                ...adRhyperior({ abilityId: "Multiscale" }),
+                currentHp: 191,
+            },
         })
         const expected = [
             20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
@@ -3014,8 +2961,10 @@ describe("calculateDamage: マルチスケイル", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
-            defender: adRhyperior({ abilityId: "Multiscale" }),
-            defenderCurrentHp: 190,
+            defender: {
+                ...adRhyperior({ abilityId: "Multiscale" }),
+                currentHp: 190,
+            },
         })
         const expected = [
             40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
@@ -3065,9 +3014,8 @@ describe("calculateDamage: ピンチ特性", () => {
     it("もうかはHPが最大の1/3以下でかえんほうしゃの攻撃を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
-            attacker: myEspathra({ abilityId: "Blaze" }),
+            attacker: { ...myEspathra({ abilityId: "Blaze" }), currentHp: 67 },
             defender: adRhyperior(),
-            attackerCurrentHp: 67,
         })
         const expected = [
             28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 34,
@@ -3078,9 +3026,8 @@ describe("calculateDamage: ピンチ特性", () => {
     it("もうかはHPが最大の1/3を超えると働かないこと", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
-            attacker: myEspathra({ abilityId: "Blaze" }),
+            attacker: { ...myEspathra({ abilityId: "Blaze" }), currentHp: 68 },
             defender: adRhyperior(),
-            attackerCurrentHp: 68,
         })
         const expected = [
             19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
@@ -3103,9 +3050,8 @@ describe("calculateDamage: ピンチ特性", () => {
     it("もうかはほのお以外の技には働かないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            attacker: myEspathra({ abilityId: "Blaze" }),
+            attacker: { ...myEspathra({ abilityId: "Blaze" }), currentHp: 67 },
             defender: myEspathra(),
-            attackerCurrentHp: 67,
         })
         const expected = [
             34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 39, 40, 41,
@@ -3116,9 +3062,11 @@ describe("calculateDamage: ピンチ特性", () => {
     it("しんりょくはHPが最大の1/3以下でエナジーボールの攻撃を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Energy-Ball",
-            attacker: myEspathra({ abilityId: "Overgrow" }),
+            attacker: {
+                ...myEspathra({ abilityId: "Overgrow" }),
+                currentHp: 67,
+            },
             defender: adRhyperior(),
-            attackerCurrentHp: 67,
         })
         const expected = [
             228, 232, 236, 236, 240, 244, 244, 248, 252, 252, 256, 260, 260,
@@ -3130,9 +3078,11 @@ describe("calculateDamage: ピンチ特性", () => {
     it("しんりょくはHPが最大の1/3を超えると働かないこと", () => {
         const actual = calculateDamage({
             moveId: "Energy-Ball",
-            attacker: myEspathra({ abilityId: "Overgrow" }),
+            attacker: {
+                ...myEspathra({ abilityId: "Overgrow" }),
+                currentHp: 68,
+            },
             defender: adRhyperior(),
-            attackerCurrentHp: 68,
         })
         const expected = [
             156, 156, 160, 160, 160, 164, 164, 168, 168, 172, 172, 176, 176,
@@ -3157,9 +3107,11 @@ describe("calculateDamage: ピンチ特性", () => {
     it("げきりゅうはHPが最大の1/3以下でウェーブタックルの攻撃を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            attacker: myTyranitar({ abilityId: "Torrent" }),
+            attacker: {
+                ...myTyranitar({ abilityId: "Torrent" }),
+                currentHp: 69,
+            },
             defender: asMetagross(),
-            attackerCurrentHp: 69,
         })
         const expected = [
             90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
@@ -3171,9 +3123,11 @@ describe("calculateDamage: ピンチ特性", () => {
     it("げきりゅうはHPが最大の1/3を超えると働かないこと", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            attacker: myTyranitar({ abilityId: "Torrent" }),
+            attacker: {
+                ...myTyranitar({ abilityId: "Torrent" }),
+                currentHp: 70,
+            },
             defender: asMetagross(),
-            attackerCurrentHp: 70,
         })
         const expected = [
             61, 61, 62, 63, 64, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72,
@@ -3196,9 +3150,11 @@ describe("calculateDamage: ピンチ特性", () => {
     it("げきりゅうのイダイトウのウェーブタックルが1.5倍になること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            attacker: asBasculegion({ abilityId: "Torrent" }),
+            attacker: {
+                ...asBasculegion({ abilityId: "Torrent" }),
+                currentHp: 65,
+            },
             defender: adRhyperior(),
-            attackerCurrentHp: 65,
         })
         const expected = [
             444, 448, 456, 460, 468, 472, 480, 480, 484, 492, 496, 504, 508,
@@ -3210,9 +3166,8 @@ describe("calculateDamage: ピンチ特性", () => {
     it("むしのしらせはHPが最大の1/3以下でむしのさざめきの攻撃を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Bug-Buzz",
-            attacker: myEspathra({ abilityId: "Swarm" }),
+            attacker: { ...myEspathra({ abilityId: "Swarm" }), currentHp: 67 },
             defender: adRhyperior(),
-            attackerCurrentHp: 67,
         })
         const expected = [
             57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65, 65, 66, 67, 68,
@@ -3223,9 +3178,8 @@ describe("calculateDamage: ピンチ特性", () => {
     it("むしのしらせはHPが最大の1/3を超えると働かないこと", () => {
         const actual = calculateDamage({
             moveId: "Bug-Buzz",
-            attacker: myEspathra({ abilityId: "Swarm" }),
+            attacker: { ...myEspathra({ abilityId: "Swarm" }), currentHp: 68 },
             defender: adRhyperior(),
-            attackerCurrentHp: 68,
         })
         const expected = [
             39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46,
@@ -3248,9 +3202,8 @@ describe("calculateDamage: ピンチ特性", () => {
     it("ピンチ特性でもまもるは0ダメージのままであること", () => {
         const actual = calculateDamage({
             moveId: "Protect",
-            attacker: myEspathra({ abilityId: "Blaze" }),
+            attacker: { ...myEspathra({ abilityId: "Blaze" }), currentHp: 67 },
             defender: adRhyperior(),
-            attackerCurrentHp: 67,
         })
         expect(actual).toStrictEqual([
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
@@ -3290,9 +3243,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("どくのからげんきは威力が2倍になること", () => {
         const actual = calculateDamage({
             moveId: "Facade",
-            attacker: myTyranitar(),
+            attacker: { ...myTyranitar(), status: "poison" },
             defender: hdHippowdon(),
-            attackerStatus: "poison",
         })
         expect(actual).toStrictEqual(facadeDoubled)
     })
@@ -3300,9 +3252,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("もうどくのからげんきは威力が2倍になること", () => {
         const actual = calculateDamage({
             moveId: "Facade",
-            attacker: myTyranitar(),
+            attacker: { ...myTyranitar(), status: "badly-poisoned" },
             defender: hdHippowdon(),
-            attackerStatus: "badly-poisoned",
         })
         expect(actual).toStrictEqual(facadeDoubled)
     })
@@ -3310,9 +3261,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("まひのからげんきは威力が2倍になること", () => {
         const actual = calculateDamage({
             moveId: "Facade",
-            attacker: myTyranitar(),
+            attacker: { ...myTyranitar(), status: "paralysis" },
             defender: hdHippowdon(),
-            attackerStatus: "paralysis",
         })
         expect(actual).toStrictEqual(facadeDoubled)
     })
@@ -3320,9 +3270,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("やけどのからげんきは2倍になりやけどの半減も受けないこと", () => {
         const actual = calculateDamage({
             moveId: "Facade",
-            attacker: myTyranitar(),
+            attacker: { ...myTyranitar(), status: "burn" },
             defender: hdHippowdon(),
-            attackerStatus: "burn",
         })
         expect(actual).toStrictEqual(facadeDoubled)
     })
@@ -3330,9 +3279,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("ねむりのからげんきは素の威力のままであること", () => {
         const actual = calculateDamage({
             moveId: "Facade",
-            attacker: myTyranitar(),
+            attacker: { ...myTyranitar(), status: "sleep" },
             defender: hdHippowdon(),
-            attackerStatus: "sleep",
         })
         expect(actual).toStrictEqual(facadeBase)
     })
@@ -3340,9 +3288,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("こおりのからげんきは素の威力のままであること", () => {
         const actual = calculateDamage({
             moveId: "Facade",
-            attacker: myTyranitar(),
+            attacker: { ...myTyranitar(), status: "freeze" },
             defender: hdHippowdon(),
-            attackerStatus: "freeze",
         })
         expect(actual).toStrictEqual(facadeBase)
     })
@@ -3351,8 +3298,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Facade",
             attacker: myTyranitar(),
-            defender: hdHippowdon(),
-            defenderStatus: "poison",
+            defender: { ...hdHippowdon(), status: "poison" },
         })
         expect(actual).toStrictEqual(facadeBase)
     })
@@ -3370,8 +3316,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Hex",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderStatus: "poison",
+            defender: { ...hdHippowdon(), status: "poison" },
         })
         expect(actual).toStrictEqual(hexDoubled)
     })
@@ -3380,8 +3325,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Hex",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderStatus: "sleep",
+            defender: { ...hdHippowdon(), status: "sleep" },
         })
         expect(actual).toStrictEqual(hexDoubled)
     })
@@ -3390,8 +3334,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Hex",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderStatus: "freeze",
+            defender: { ...hdHippowdon(), status: "freeze" },
         })
         expect(actual).toStrictEqual(hexDoubled)
     })
@@ -3399,9 +3342,8 @@ describe("calculateDamage: 状態異常による威力変化", () => {
     it("たたりめは自分の状態異常では2倍にならないこと", () => {
         const actual = calculateDamage({
             moveId: "Hex",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), status: "poison" },
             defender: hdHippowdon(),
-            attackerStatus: "poison",
         })
         expect(actual).toStrictEqual(hexBase)
     })
@@ -3419,8 +3361,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Venoshock",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderStatus: "poison",
+            defender: { ...hdHippowdon(), status: "poison" },
         })
         expect(actual).toStrictEqual(venoshockDoubled)
     })
@@ -3429,8 +3370,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Venoshock",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderStatus: "badly-poisoned",
+            defender: { ...hdHippowdon(), status: "badly-poisoned" },
         })
         expect(actual).toStrictEqual(venoshockDoubled)
     })
@@ -3439,8 +3379,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
         const actual = calculateDamage({
             moveId: "Venoshock",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderStatus: "burn",
+            defender: { ...hdHippowdon(), status: "burn" },
         })
         expect(actual).toStrictEqual(venoshockBase)
     })
@@ -3450,8 +3389,7 @@ describe("calculateDamage: 状態異常による威力変化", () => {
             calculateDamage({
                 moveId: "Lumina-Crash",
                 attacker: myEspathra(),
-                defender: hdHippowdon(),
-                defenderStatus: "poison",
+                defender: { ...hdHippowdon(), status: "poison" },
             }),
         ).toStrictEqual(
             calculateDamage({
@@ -3890,9 +3828,8 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("残り HP が半分のふんかは威力が75になること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), currentHp: 101 },
             defender: hdHippowdon(),
-            attackerCurrentHp: 101,
         })
         const expected = [
             28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 34,
@@ -3903,9 +3840,8 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("残り HP が67のふんかは威力が49になること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), currentHp: 67 },
             defender: hdHippowdon(),
-            attackerCurrentHp: 67,
         })
         const expected = [
             19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
@@ -3916,9 +3852,8 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("残り HP が1のふんかは威力が下限の1になること", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), currentHp: 1 },
             defender: hdHippowdon(),
-            attackerCurrentHp: 1,
         })
         const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]
         expect(actual).toStrictEqual(expected)
@@ -3928,8 +3863,7 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
         const actual = calculateDamage({
             moveId: "Eruption",
             attacker: myEspathra(),
-            defender: hdHippowdon(),
-            defenderCurrentHp: 1,
+            defender: { ...hdHippowdon(), currentHp: 1 },
         })
         const expected = [
             56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
@@ -3953,9 +3887,8 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("しおふきも残り HP で威力が変わること", () => {
         const actual = calculateDamage({
             moveId: "Water-Spout",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), currentHp: 101 },
             defender: hdHippowdon(),
-            attackerCurrentHp: 101,
         })
         const expected = [
             56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64, 64, 64, 66, 66, 68,
@@ -4004,9 +3937,8 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("素早さランクが下がったエレキボールは威力40になること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            attacker: csPikachu(),
+            attacker: { ...csPikachu(), ranks: { s: -6 } },
             defender: hdCorviknight(),
-            attackerRanks: { s: -6 },
         })
         const expected = [
             36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
@@ -4017,9 +3949,8 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("まひした攻撃側のエレキボールは素早さが半分になること", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
-            attacker: csPikachu(),
+            attacker: { ...csPikachu(), status: "paralysis" },
             defender: hdCorviknight(),
-            attackerStatus: "paralysis",
         })
         const expected = [
             36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
@@ -4031,8 +3962,7 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
             attacker: csPikachu(),
-            defender: hdCorviknight(),
-            defenderStatus: "paralysis",
+            defender: { ...hdCorviknight(), status: "paralysis" },
         })
         const expected = [
             102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
@@ -4045,8 +3975,7 @@ describe("calculateDamage: 素早さで威力が変わる技", () => {
         const actual = calculateDamage({
             moveId: "Electro-Ball",
             attacker: csPikachu(),
-            defender: hdCorviknight(),
-            defenderRanks: { s: -6 },
+            defender: { ...hdCorviknight(), ranks: { s: -6 } },
         })
         const expected = [
             128, 128, 132, 132, 134, 134, 138, 138, 140, 140, 144, 144, 146,
@@ -4136,9 +4065,8 @@ describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     it("とくこうが2段階上がったアシストパワーは威力60になること", () => {
         const actual = calculateDamage({
             moveId: "Stored-Power",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), ranks: { c: 2 } },
             defender: hdHippowdon(),
-            attackerRanks: { c: 2 },
         })
         const expected = [
             67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
@@ -4149,9 +4077,8 @@ describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     it("下がった能力ランクはアシストパワーの威力を下げないこと", () => {
         const actual = calculateDamage({
             moveId: "Stored-Power",
-            attacker: myEspathra(),
+            attacker: { ...myEspathra(), ranks: { c: 2, b: -2 } },
             defender: hdHippowdon(),
-            attackerRanks: { c: 2, b: -2 },
         })
         const expected = [
             67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
@@ -4250,11 +4177,12 @@ const contextOf = (
     moveId: MoveId,
     attacker: PokemonReal,
     defender: PokemonReal = hdCorviknight(),
-): CombatContext => ({
-    move: getMoves(moveId) as Move,
-    attacker,
-    defender,
-})
+): ResolvedCombatContext =>
+    resolveCombatContext({
+        move: getMoves(moveId) as Move,
+        attacker,
+        defender,
+    })
 
 describe("resolveHitCount", () => {
     it("連続技でない技は1回になること", () => {
@@ -4287,42 +4215,6 @@ describe("resolveHitCount", () => {
             asMetagross({ abilityId: "Skill-Link" }),
         )
         expect(() => resolveHitCount(ctx, 6)).toThrow("Invalid hits: 6")
-    })
-})
-
-describe("resolveCurrentHp", () => {
-    it("省略時は最大 HP になること", () => {
-        expect(resolveCurrentHp(202)).toBe(202)
-    })
-
-    it("最大 HP の指定はそのまま返ること", () => {
-        expect(resolveCurrentHp(202, 202)).toBe(202)
-    })
-
-    it("下限の 1 はそのまま返ること", () => {
-        expect(resolveCurrentHp(202, 1)).toBe(1)
-    })
-
-    it("0 は例外になること", () => {
-        expect(() => resolveCurrentHp(202, 0)).toThrow("Invalid currentHp: 0")
-    })
-
-    it("最大 HP を超えると例外になること", () => {
-        expect(() => resolveCurrentHp(202, 203)).toThrow(
-            "Invalid currentHp: 203",
-        )
-    })
-
-    it("整数でない値は例外になること", () => {
-        expect(() => resolveCurrentHp(202, 1.5)).toThrow(
-            "Invalid currentHp: 1.5",
-        )
-    })
-
-    it("NaN は例外になること", () => {
-        expect(() => resolveCurrentHp(202, Number.NaN)).toThrow(
-            "Invalid currentHp: NaN",
-        )
     })
 })
 
@@ -4379,7 +4271,10 @@ describe("resolvePower", () => {
     it("残り HP が半分のふんかは威力も半分になること", () => {
         const ctx = {
             ...contextOf("Eruption", myEspathra()),
-            attackerCurrentHp: 101,
+            attacker: {
+                ...contextOf("Eruption", myEspathra()).attacker,
+                currentHp: 101,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(75)
     })
@@ -4387,7 +4282,10 @@ describe("resolvePower", () => {
     it("残り HP が1でもふんかの威力は1になること", () => {
         const ctx = {
             ...contextOf("Eruption", myEspathra()),
-            attackerCurrentHp: 1,
+            attacker: {
+                ...contextOf("Eruption", myEspathra()).attacker,
+                currentHp: 1,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(1)
     })
@@ -4436,36 +4334,6 @@ describe("getConditionalPowerModifier", () => {
     })
 })
 
-describe("resolveSpeed", () => {
-    it("ランクも状態異常も無ければ実数値のままであること", () => {
-        expect(resolveSpeed(156)).toBe(156)
-    })
-
-    it("素早さランクが上がると切り捨てで掛かること", () => {
-        expect(resolveSpeed(156, 1)).toBe(234)
-    })
-
-    it("素早さランクが下がると切り捨てで掛かること", () => {
-        expect(resolveSpeed(156, -6)).toBe(39)
-    })
-
-    it("まひなら半分になること", () => {
-        expect(resolveSpeed(156, 0, "paralysis")).toBe(78)
-    })
-
-    it("まひの半減は切り捨てであること", () => {
-        expect(resolveSpeed(156, -6, "paralysis")).toBe(19)
-    })
-
-    it("まひの半減はランク補正のあとに掛かること", () => {
-        expect(resolveSpeed(87, 1, "paralysis")).toBe(65)
-    })
-
-    it("まひ以外の状態異常では変わらないこと", () => {
-        expect(resolveSpeed(156, 0, "burn")).toBe(156)
-    })
-})
-
 describe("resolvePower: 素早さ依存", () => {
     it("素早さの指定が無ければ実数値が使われること", () => {
         const ctx = contextOf("Gyro-Ball", adRhyperior(), myEspathra())
@@ -4475,8 +4343,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("相手が速いほどジャイロボールの威力が上がること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 40,
-            defenderSpeed: 160,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 40,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()).defender,
+                speed: 160,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(101)
     })
@@ -4484,8 +4358,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("同速のジャイロボールは威力26であること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 100,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 100,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(26)
     })
@@ -4493,8 +4373,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("自分のほうが速いジャイロボールは下限の威力1になること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 200,
-            defenderSpeed: 1,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 200,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior()).defender,
+                speed: 1,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(1)
     })
@@ -4502,8 +4388,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("ジャイロボールの威力は150で頭打ちになること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 100,
-            defenderSpeed: 600,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 100,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior()).defender,
+                speed: 600,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(150)
     })
@@ -4511,8 +4403,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが4倍のエレキボールは威力150であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 400,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 400,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(150)
     })
@@ -4520,8 +4418,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが4倍未満のエレキボールは威力120であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 399,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 399,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
@@ -4529,8 +4433,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが3倍のエレキボールは威力120であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 300,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 300,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
@@ -4538,8 +4448,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが2倍のエレキボールは威力80であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 200,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 200,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(80)
     })
@@ -4547,8 +4463,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("同速のエレキボールは威力60であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 100,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 100,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(60)
     })
@@ -4556,8 +4478,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("相手のほうが速いエレキボールは威力40であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 99,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 99,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(40)
     })
@@ -4649,24 +4577,6 @@ describe("resolvePower: 体重依存", () => {
     })
 })
 
-describe("sumRaisedRanks", () => {
-    it("ランクの指定が無ければ0であること", () => {
-        expect(sumRaisedRanks()).toBe(0)
-    })
-
-    it("空のランクなら0であること", () => {
-        expect(sumRaisedRanks({})).toBe(0)
-    })
-
-    it("上がっている段階を合計すること", () => {
-        expect(sumRaisedRanks({ a: 1, b: 1, c: 1, d: 1, s: 1 })).toBe(5)
-    })
-
-    it("下がっている段階は数えないこと", () => {
-        expect(sumRaisedRanks({ c: 2, b: -2, s: -1 })).toBe(2)
-    })
-})
-
 describe("resolvePower: 能力ランク依存", () => {
     it("能力ランクの指定が無ければ素の威力であること", () => {
         const ctx = contextOf("Stored-Power", myEspathra(), hdHippowdon())
@@ -4676,7 +4586,10 @@ describe("resolvePower: 能力ランク依存", () => {
     it("能力ランクが上がっていなければ素の威力であること", () => {
         const ctx = {
             ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attackerRaisedRankTotal: 0,
+            attacker: {
+                ...contextOf("Stored-Power", myEspathra()).attacker,
+                raisedRankTotal: 0,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(20)
     })
@@ -4684,7 +4597,10 @@ describe("resolvePower: 能力ランク依存", () => {
     it("1段階ごとに威力が20上がること", () => {
         const ctx = {
             ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attackerRaisedRankTotal: 1,
+            attacker: {
+                ...contextOf("Stored-Power", myEspathra()).attacker,
+                raisedRankTotal: 1,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(40)
     })
@@ -4692,7 +4608,10 @@ describe("resolvePower: 能力ランク依存", () => {
     it("複数の能力の上昇を合計すること", () => {
         const ctx = {
             ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attackerRaisedRankTotal: 5,
+            attacker: {
+                ...contextOf("Stored-Power", myEspathra()).attacker,
+                raisedRankTotal: 5,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
