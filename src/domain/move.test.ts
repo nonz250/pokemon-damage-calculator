@@ -408,6 +408,16 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it.each(
+        POWER_FORMULA_IDS,
+    )("威力式 %s を使う技が登録されていること", (formulaId) => {
+        expect(
+            Object.values(moves).some(
+                (move) => move.powerFormula === formulaId,
+            ),
+        ).toBe(true)
+    })
+
     it("段階で威力が決まる技はデータ上の威力が0であること", () => {
         const tierFormulaIds = [
             "inverse-speed-ratio",
