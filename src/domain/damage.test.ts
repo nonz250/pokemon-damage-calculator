@@ -3,8 +3,14 @@ import type { AbilityId } from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import {
+    getMoves,
+    type Move,
+    type MoveId,
+    type PowerFormulaId,
+} from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 import {
     calculateAD,
     calculateDamage,
@@ -1077,15 +1083,15 @@ describe("calculateFixedDamage", () => {
     })
 
     it("未知の種別は例外になること", () => {
-        expect(() => calculateFixedDamage("unknown", 191)).toThrow(
+        expect(() => calculateFixedDamage(uncheckedId("unknown"), 191)).toThrow(
             "Invalid fixedDamage: unknown",
         )
     })
 
     it("Object.prototype 由来の種別は例外になること", () => {
-        expect(() => calculateFixedDamage("constructor", 191)).toThrow(
-            "Invalid fixedDamage: constructor",
-        )
+        expect(() =>
+            calculateFixedDamage(uncheckedId("constructor"), 191),
+        ).toThrow("Invalid fixedDamage: constructor")
     })
 })
 
@@ -1251,7 +1257,7 @@ describe("getSameTypeAttackBonus", () => {
         const psychicPokemon = myEspathra()
         const normalPokemon = {
             ...psychicPokemon,
-            types: ["Normal"],
+            types: ["Normal"] as PokemonReal["types"],
         }
         expect(
             getSameTypeAttackBonus({
@@ -1274,7 +1280,7 @@ describe("getSameTypeAttackBonus", () => {
         const base = myEspathra()
         const dualType = {
             ...base,
-            types: ["Normal", "Psychic"],
+            types: ["Normal", "Psychic"] as PokemonReal["types"],
         }
         expect(
             getSameTypeAttackBonus({
@@ -4117,7 +4123,10 @@ describe("isSpreadHit", () => {
     })
 
     it("未対応の対象範囲は複数対象にならないこと", () => {
-        const allAllies: Move = { ...luminaCrash, range: "all-allies" }
+        const allAllies: Move = {
+            ...luminaCrash,
+            range: uncheckedId("all-allies"),
+        }
         expect(isSpreadHit(allAllies, "doubles")).toBe(false)
     })
 })
@@ -4162,7 +4171,7 @@ describe("getStatusPowerModifier", () => {
         const move: Move = {
             ...hex,
             statusPower: {
-                side: "unknown",
+                side: uncheckedId("unknown"),
                 conditions: ["poison"],
                 modifier: 2,
             },
@@ -4292,7 +4301,10 @@ describe("resolvePower", () => {
 
     it("未知の威力の式は例外になること", () => {
         const ctx = contextOf("Eruption", myEspathra())
-        const move: Move = { ...ctx.move, powerFormula: "unknown" }
+        const move = {
+            ...ctx.move,
+            powerFormula: "unknown" as unknown as PowerFormulaId,
+        }
         expect(() => resolvePower(move, ctx)).toThrow(
             "Invalid powerFormula: unknown",
         )
@@ -4324,7 +4336,7 @@ describe("getConditionalPowerModifier", () => {
         const move: Move = {
             ...ctx.move,
             conditionalPowerModifier: {
-                condition: "constructor",
+                condition: uncheckedId("constructor"),
                 modifier: 1.5,
             },
         }

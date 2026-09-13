@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import expeteds from "@/data/moves.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
+    FIXED_DAMAGE_IDS,
     getMoveMatchup,
     getMoves,
     MOVE_FLAGS,
@@ -317,7 +318,7 @@ describe("getMoveMatchup", () => {
 })
 
 describe("moves.json のデータ整合性", () => {
-    const moves: Moves = expeteds
+    const moves = expeteds as unknown as Moves
 
     it("対象範囲を持つ技は回数を持たないこと", () => {
         const invalid = Object.entries(moves)
@@ -391,6 +392,17 @@ describe("moves.json のデータ整合性", () => {
                 ([, move]) =>
                     move.powerFormula !== undefined &&
                     !POWER_FORMULA_IDS.includes(move.powerFormula),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("固定ダメージの種別は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.fixedDamage !== undefined &&
+                    !FIXED_DAMAGE_IDS.includes(move.fixedDamage),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])

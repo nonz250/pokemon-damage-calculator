@@ -4,6 +4,7 @@ import {
     getTerrainAttackerPowerModifier,
     getTerrainDefenderPowerModifier,
 } from "@/domain/terrain"
+import { uncheckedId } from "@/domain/test-helper"
 
 describe("getTerrain", () => {
     it("エレキフィールドのデータが取得できること", () => {
@@ -16,7 +17,7 @@ describe("getTerrain", () => {
     })
 
     it("存在しないフィールドはundefinedを返すこと", () => {
-        expect(getTerrain("Unknown")).toBe(undefined)
+        expect(getTerrain(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 
@@ -52,7 +53,9 @@ describe("getTerrainAttackerPowerModifier", () => {
     })
 
     it("未登録のterrainIdは1.0倍", () => {
-        expect(getTerrainAttackerPowerModifier("Unknown", "Electric")).toBe(1.0)
+        expect(
+            getTerrainAttackerPowerModifier(uncheckedId("Unknown"), "Electric"),
+        ).toBe(1.0)
     })
 })
 
@@ -109,7 +112,11 @@ describe("getTerrainDefenderPowerModifier", () => {
 
     it("未登録のterrainIdは1.0倍", () => {
         expect(
-            getTerrainDefenderPowerModifier("Unknown", "Earthquake", "Ground"),
+            getTerrainDefenderPowerModifier(
+                uncheckedId("Unknown"),
+                "Earthquake",
+                "Ground",
+            ),
         ).toBe(1.0)
     })
 })

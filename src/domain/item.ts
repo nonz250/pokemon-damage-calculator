@@ -2,7 +2,10 @@ import itemsJson from "@/data/items.json"
 import type { CombatContext } from "@/domain/combat-context"
 import type { PokemonId } from "@/domain/pokemon"
 
-export type ItemId = string
+export type ItemId = keyof typeof itemsJson
+
+export const isItemId = (value: string): value is ItemId =>
+    Object.hasOwn(itemsJson, value)
 
 /** 持ち物ルールを単体でも評価できる戦闘状態。 */
 export type ItemContext = CombatContext
@@ -54,7 +57,7 @@ const LEEK_CRITICAL_STAGE = 2
 const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
 
 /** もちものごとのダメージ計算フック。 */
-const itemHooks: Record<ItemId, ItemHooks> = {
+const itemHooks = {
     "Expert-Belt": {
         attacker: {
             damageModifier: (_ctx, typeEffectiveness) =>
@@ -97,7 +100,12 @@ const itemHooks: Record<ItemId, ItemHooks> = {
         },
         ungrounded: true,
     },
-}
+} satisfies Partial<Record<ItemId, ItemHooks>>
+
+const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
+    isItemId(itemId)
+        ? (itemHooks as Partial<Record<ItemId, ItemHooks>>)[itemId]
+        : undefined
 
 interface Item {
     name: { ja: string; en: string }
@@ -117,7 +125,7 @@ const callModifier = (
     ctx: ItemContext,
 ): number => {
     if (itemId === undefined) return 1.0
-    const hooks = itemHooks[itemId]
+    const hooks = getItemHooks(itemId)
     if (hooks === undefined) return 1.0
     return pick(hooks)?.(ctx) ?? 1.0
 }
@@ -142,7 +150,7 @@ export const getAttackerItemDamageModifier = (
 ) =>
     itemId === undefined
         ? 1.0
-        : (itemHooks[itemId]?.attacker?.damageModifier?.(
+        : (getItemHooks(itemId)?.attacker?.damageModifier?.(
               ctx,
               typeEffectiveness,
           ) ?? 1.0)
@@ -161,7 +169,7 @@ export const getDefenderItemDamageModifier = (
 ) =>
     itemId === undefined
         ? 1.0
-        : (itemHooks[itemId]?.defender?.damageModifier?.(
+        : (getItemHooks(itemId)?.defender?.damageModifier?.(
               ctx,
               typeEffectiveness,
           ) ?? 1.0)
@@ -172,7 +180,7 @@ export const getAttackerItemCriticalStage = (
     ctx: ItemContext,
 ): number => {
     if (itemId === undefined) return 0
-    return itemHooks[itemId]?.attacker?.criticalStage?.(ctx) ?? 0
+    return getItemHooks(itemId)?.attacker?.criticalStage?.(ctx) ?? 0
 }
 
 export const isImmuneByItem = (
@@ -180,10 +188,10 @@ export const isImmuneByItem = (
     ctx: ItemContext,
 ): boolean => {
     if (itemId === undefined) return false
-    return itemHooks[itemId]?.defender?.immune?.(ctx) ?? false
+    return getItemHooks(itemId)?.defender?.immune?.(ctx) ?? false
 }
 
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
     if (itemId === undefined) return false
-    return itemHooks[itemId]?.ungrounded === true
+    return getItemHooks(itemId)?.ungrounded === true
 }

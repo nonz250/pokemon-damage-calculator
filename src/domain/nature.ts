@@ -1,5 +1,7 @@
 import naturesJson from "@/data/natures.json"
-export type NatureId = string
+export type NatureId = keyof typeof naturesJson
+export const isNatureId = (value: string): value is NatureId =>
+    Object.hasOwn(naturesJson, value)
 export type NatureModifier = 0.9 | 1.0 | 1.1
 
 export interface Nature {
