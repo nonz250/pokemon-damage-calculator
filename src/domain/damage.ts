@@ -15,6 +15,7 @@ import {
     piercesProtectByAbility,
 } from "@/domain/ability"
 import type {
+    BattlePokemon,
     CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
@@ -26,7 +27,9 @@ import {
 } from "@/domain/combat-context"
 
 export {
+    type BattlePokemon,
     type Ranks,
+    type ResolvedBattlePokemon,
     rankMultiplier,
     resolveCombatContext,
     resolveCurrentHp,
@@ -130,8 +133,8 @@ export interface DefenderTransientState {
 
 export interface CalculateDamageInput {
     moveId: MoveId
-    attacker: PokemonReal
-    defender: PokemonReal
+    attacker: BattlePokemon
+    defender: BattlePokemon
     weatherId?: WeatherId
     terrainId?: TerrainId
     battleFormat?: BattleFormat
@@ -143,13 +146,17 @@ export interface CalculateDamageInput {
     isHelpingHand?: boolean
     isCritical?: boolean
     criticalStage?: number
+    /** @deprecated `attacker.status` を使用する。 */
     attackerStatus?: StatusCondition
+    /** @deprecated `defender.status` を使用する。 */
     defenderStatus?: StatusCondition
+    /** @deprecated `attacker.ranks` を使用する。 */
     attackerRanks?: Ranks
+    /** @deprecated `defender.ranks` を使用する。 */
     defenderRanks?: Ranks
-    /** 攻撃側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
+    /** @deprecated `attacker.currentHp` を使用する。 */
     attackerCurrentHp?: number
-    /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
+    /** @deprecated `defender.currentHp` を使用する。 */
     defenderCurrentHp?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
     isDefenderSwitchedIn?: boolean
@@ -191,8 +198,8 @@ export const resolveCombatStats = (
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
     const attackRankRaw =
         move.category === "physical"
-            ? (ctx.attackerRanks?.a ?? 0)
-            : (ctx.attackerRanks?.c ?? 0)
+            ? (attacker.ranks?.a ?? 0)
+            : (attacker.ranks?.c ?? 0)
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -208,8 +215,8 @@ export const resolveCombatStats = (
     // 能力ランク補正: ぼうぎょ、とくぼう（急所時は有利ランクを無視）
     const defenseRankRaw =
         move.category === "physical"
-            ? (ctx.defenderRanks?.b ?? 0)
-            : (ctx.defenderRanks?.d ?? 0)
+            ? (defender.ranks?.b ?? 0)
+            : (defender.ranks?.d ?? 0)
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
@@ -388,7 +395,7 @@ export const resolveDamageModifiers = (
     const spread = spreadHit ? SPREAD_MODIFIER : 1.0
     const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     const burn =
-        ctx.attackerStatus === "burn" &&
+        ctx.attacker.status === "burn" &&
         move.category === "physical" &&
         move.ignoresBurn !== true
             ? BURN_MODIFIER
@@ -419,8 +426,8 @@ export const resolveDamageModifiers = (
             helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
             statusPower: getStatusPowerModifier(
                 move,
-                ctx.attackerStatus,
-                ctx.defenderStatus,
+                ctx.attacker.status,
+                ctx.defender.status,
             ),
             conditionalPower: getConditionalPowerModifier(move, ctx),
         },
@@ -566,8 +573,8 @@ export const calculateDamage = ({
     defenderStatus,
     attackerRanks,
     defenderRanks,
-    attackerCurrentHp: inputAttackerCurrentHp,
-    defenderCurrentHp: inputDefenderCurrentHp,
+    attackerCurrentHp,
+    defenderCurrentHp,
     isDefenderSwitchedIn,
     defenderState,
     isAttackerMovingAfterDefender,
@@ -579,14 +586,18 @@ export const calculateDamage = ({
 
     const combatCtx = resolveCombatContext({
         move,
-        attacker,
-        defender,
-        attackerCurrentHp: inputAttackerCurrentHp,
-        defenderCurrentHp: inputDefenderCurrentHp,
-        attackerStatus,
-        defenderStatus,
-        attackerRanks,
-        defenderRanks,
+        attacker: {
+            ...attacker,
+            currentHp: attackerCurrentHp ?? attacker.currentHp,
+            status: attackerStatus ?? attacker.status,
+            ranks: attackerRanks ?? attacker.ranks,
+        },
+        defender: {
+            ...defender,
+            currentHp: defenderCurrentHp ?? defender.currentHp,
+            status: defenderStatus ?? defender.status,
+            ranks: defenderRanks ?? defender.ranks,
+        },
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
@@ -609,7 +620,7 @@ export const calculateDamage = ({
                 ? 0
                 : calculateFixedDamageForHits(
                       move.fixedDamage,
-                      combatCtx.defenderCurrentHp,
+                      combatCtx.defender.currentHp,
                       isParentalBond(attacker.abilityId) ? 2 : 1,
                   ),
         )
@@ -735,8 +746,8 @@ const SPEED_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] = [
 ]
 const MINIMUM_SPEED_RATIO_POWER = 40
 
-const attackerSpeedOf = (ctx: ResolvedCombatContext) => ctx.attackerSpeed
-const defenderSpeedOf = (ctx: ResolvedCombatContext) => ctx.defenderSpeed
+const attackerSpeedOf = (ctx: ResolvedCombatContext) => ctx.attacker.speed
+const defenderSpeedOf = (ctx: ResolvedCombatContext) => ctx.defender.speed
 
 const WEIGHT_POWER_TIERS: readonly { minWeight: number; power: Power }[] = [
     { minWeight: 200, power: 120 },
@@ -762,10 +773,10 @@ type PowerFormulaRule = (power: Power, ctx: ResolvedCombatContext) => Power
 
 /** 基礎威力の式 ID と計算規則の対応表。 */
 const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
-    "remaining-hp-ratio": (power, { attacker, attackerCurrentHp }) => {
+    "remaining-hp-ratio": (power, { attacker }) => {
         const maxHp = attacker.realStats.h
         return Math.max(
-            Math.floor((power * attackerCurrentHp) / maxHp),
+            Math.floor((power * attacker.currentHp) / maxHp),
             MINIMUM_POWER,
         )
     },
@@ -794,8 +805,8 @@ const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
                 ?.power ?? MINIMUM_WEIGHT_RATIO_POWER
         )
     },
-    "raised-rank-total": (power, { attackerRaisedRankTotal }) =>
-        power + POWER_PER_RAISED_RANK * attackerRaisedRankTotal,
+    "raised-rank-total": (power, { attacker }) =>
+        power + POWER_PER_RAISED_RANK * attacker.raisedRankTotal,
 }
 
 /** 指定された基礎威力の式を適用する。 */
