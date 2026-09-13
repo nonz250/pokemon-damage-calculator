@@ -1,5 +1,6 @@
 import pokemonsJson from "@/data/pokemons.json"
 import type { AbilityId } from "@/domain/ability"
+import { deepFreeze } from "@/domain/deep-freeze"
 import type { ItemId } from "@/domain/item"
 import {
     getNatureModifiers,
@@ -66,6 +67,7 @@ interface PokemonBase extends Pokemon {
     baseStats: BaseStats
 }
 type BasePokemons = Record<string, PokemonBase>
+const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
 
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId
@@ -87,7 +89,6 @@ export const toWeightHg = (kilograms: number): WeightHg =>
  * en: Returns the actual Pokémon (real stats, types, ability) from the build.
  */
 export const pokemon = (build: Build): PokemonReal | undefined => {
-    const pokemons = pokemonsJson as unknown as BasePokemons
     const pokemon = pokemons[build.pokemonId]
     if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)

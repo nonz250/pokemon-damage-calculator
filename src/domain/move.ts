@@ -1,4 +1,5 @@
 import movesJson from "@/data/moves.json"
+import { deepFreeze } from "@/domain/deep-freeze"
 import type { StatusCondition } from "@/domain/status-condition"
 import { getTypeMatchup, type TypeId } from "@/domain/type"
 
@@ -78,7 +79,7 @@ export interface Move {
 }
 
 export type Moves = Record<MoveId, Move>
-const moves = movesJson as unknown as Moves
+const moves = deepFreeze(movesJson) as unknown as Moves
 
 export const isMoveId = (value: string): value is MoveId =>
     Object.hasOwn(movesJson, value)
