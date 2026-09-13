@@ -10,8 +10,6 @@ export type WeatherId = keyof typeof weathersJson
 export const isWeatherId = (value: string): value is WeatherId =>
     Object.hasOwn(weathersJson, value)
 
-export const SANDSTORM_ID: WeatherId = "Sandstorm"
-
 type Weather = {
     name: { ja: string; en: string }
     moveDamage: Partial<Record<TypeId, number>>
