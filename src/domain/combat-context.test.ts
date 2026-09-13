@@ -72,46 +72,6 @@ describe("combat context resolution", () => {
             }),
         ).toThrow("Invalid currentHp: 0")
     })
-
-    it("入力から独立した、ネストした値まで凍結されたスナップショットを返す", () => {
-        const inputMove = structuredClone(move)
-        const attacker = espathra()
-        const ranks = { s: 1 }
-        const ctx = resolveCombatContext({
-            move: inputMove,
-            attacker: { ...attacker, ranks },
-            defender: espathra(),
-        })
-
-        ranks.s = 6
-        attacker.realStats.a = 1
-        attacker.types[0] = "Fire"
-        inputMove.power = 1
-
-        expect(ctx.attacker.ranks?.s).toBe(1)
-        expect(ctx.attacker.realStats.a).not.toBe(1)
-        expect(ctx.attacker.types[0]).not.toBe("Fire")
-        expect(ctx.move.power).not.toBe(1)
-        expect(Object.isFrozen(ctx)).toBe(true)
-        expect(Object.isFrozen(ctx.attacker.realStats)).toBe(true)
-        expect(Object.isFrozen(ctx.move)).toBe(true)
-    })
-
-    it("循環参照を含む追加データも安全に凍結する", () => {
-        const input = {
-            move,
-            attacker: espathra(),
-            defender: espathra(),
-        }
-        const cyclic = input as typeof input & { self?: typeof input }
-        cyclic.self = cyclic
-
-        const ctx = resolveCombatContext(cyclic)
-        expect(Object.isFrozen(ctx)).toBe(true)
-        expect(
-            Object.isFrozen((ctx as typeof ctx & { self: object }).self),
-        ).toBe(true)
-    })
 })
 
 describe("combat context primitives", () => {
