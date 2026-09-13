@@ -5,7 +5,7 @@ import type {
 } from "@/domain/combat-context"
 import type { MoveFlag, Power } from "@/domain/move"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
-import { SANDSTORM_ID, type WeatherId } from "@/domain/weather"
+import type { WeatherId } from "@/domain/weather"
 
 export type AbilityId = keyof typeof abilitiesJson
 
@@ -13,13 +13,20 @@ export const isAbilityId = (value: string): value is AbilityId =>
     Object.hasOwn(abilitiesJson, value)
 
 /** 特性ルールが受け取る、検証と既定値の補完を済ませた戦闘状態。 */
-export type AbilityContext = ResolvedCombatContext & {
-    /** その回の解決後の技威力。省略時は技データ上の威力。 */
-    readonly movePower?: Power
-    readonly weatherId?: WeatherId
+export type AbilityContext = ResolvedCombatContext
+
+/** 発ごとの技威力と場の状態を表す、技威力補正フック専用の入力。 */
+export interface PowerModifierInput {
+    /** その回の条件を反映した、補正適用前の技威力。 */
+    readonly power: Power
+    readonly weatherId?: WeatherId | undefined
 }
 
 type ModifierHook = (ctx: AbilityContext) => number
+type PowerModifierHook = (
+    ctx: AbilityContext,
+    input: PowerModifierInput,
+) => number
 type DamageModifierHook = (
     ctx: AbilityContext,
     typeEffectiveness: number,
@@ -34,7 +41,7 @@ type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
 
 interface AttackerHooks {
-    powerModifier?: ModifierHook
+    powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
     stabValue?: ValueHook
     damageModifier?: DamageModifierHook
@@ -46,7 +53,7 @@ interface AttackerHooks {
 }
 
 interface DefenderHooks {
-    powerModifier?: ModifierHook
+    powerModifier?: PowerModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: DamageModifierHook
     immune?: ImmunityHook
@@ -78,7 +85,6 @@ const PINCH_MODIFIER = 1.5
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
-/** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 // pokewiki【1】威力補正の表の値。5325/4096 と 4915/4096 は 1.3 と 1.2 に一致しない
 const POWER_MODIFIER_1_5X = 6144 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
@@ -238,10 +244,8 @@ const abilityHooks = {
     "Punk-Rock": flagPowerAbilityHooks("sound", POWER_MODIFIER_1_3X),
     Technician: {
         attacker: {
-            powerModifier: ({ move, movePower }) =>
-                (movePower ?? move.power) <= TECHNICIAN_MAX_POWER
-                    ? POWER_MODIFIER_1_5X
-                    : 1.0,
+            powerModifier: (_ctx, { power }) =>
+                power <= TECHNICIAN_MAX_POWER ? POWER_MODIFIER_1_5X : 1.0,
         },
     },
     "Sheer-Force": {
@@ -252,8 +256,8 @@ const abilityHooks = {
     },
     "Sand-Force": {
         attacker: {
-            powerModifier: ({ move, weatherId }) =>
-                weatherId === SANDSTORM_ID &&
+            powerModifier: ({ move }, { weatherId }) =>
+                weatherId === "Sandstorm" &&
                 SAND_FORCE_MOVE_TYPES.includes(move.type)
                     ? POWER_MODIFIER_1_3X
                     : 1.0,
@@ -289,11 +293,25 @@ const callModifier = (
     return pick(hooks)?.(ctx) ?? 1.0
 }
 
+/** 指定した技威力補正フックを呼び、該当しなければ等倍を返す。 */
+const callPowerModifier = (
+    abilityId: AbilityId | undefined,
+    pick: (hooks: AbilityHooks) => PowerModifierHook | undefined,
+    ctx: AbilityContext,
+    input: PowerModifierInput,
+): number => {
+    if (abilityId === undefined) return 1.0
+    const hooks = getAbilityHooks(abilityId)
+    if (hooks === undefined) return 1.0
+    return pick(hooks)?.(ctx, input) ?? 1.0
+}
+
 /** 攻撃側特性による技威力の補正値を取得する。 */
 export const getAttackerPowerModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callModifier(abilityId, (h) => h.attacker?.powerModifier, ctx)
+    input: PowerModifierInput,
+) => callPowerModifier(abilityId, (h) => h.attacker?.powerModifier, ctx, input)
 
 /** 攻撃側特性による攻撃・特攻の補正値を取得する。 */
 export const getAttackerAttackModifier = (
@@ -318,7 +336,8 @@ export const getAttackerDamageModifier = (
 export const getDefenderPowerModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
-) => callModifier(abilityId, (h) => h.defender?.powerModifier, ctx)
+    input: PowerModifierInput,
+) => callPowerModifier(abilityId, (h) => h.defender?.powerModifier, ctx, input)
 
 /** 防御側特性による防御・特防の補正値を取得する。 */
 export const getDefenderDefenseModifier = (

@@ -296,6 +296,7 @@ describe("resolveDamageModifiers", () => {
             defender: hdCorviknight(),
         })
         return resolveDamageModifiers(ctx, {
+            power: ctx.move.power,
             terrainId: "Electric-Terrain",
             isCriticalHit: false,
             typeEffectiveness: 2,
@@ -342,6 +343,7 @@ describe("resolveDamageModifiers", () => {
 
         expect(
             resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
                 battleFormat: "doubles",
                 isCriticalHit: false,
                 typeEffectiveness: 1,
@@ -353,6 +355,24 @@ describe("resolveDamageModifiers", () => {
         })
     })
 
+    it("第2引数の天候をすなのちからの威力補正へ渡すこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Earthquake",
+            attacker: myTyranitar({ abilityId: "Sand-Force" }),
+            defender: hdHippowdon(),
+        })
+
+        expect(
+            resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
+                weatherId: "Sandstorm",
+                isCriticalHit: false,
+                typeEffectiveness: 1,
+                defenderEffects,
+            }).modifiers.power.attackerAbility,
+        ).toBe(5325 / 4096)
+    })
+
     it("最終ダメージ補正を由来ごとに保持すること", () => {
         const ctx = resolveCombatContext({
             moveId: "Energy-Ball",
@@ -362,6 +382,7 @@ describe("resolveDamageModifiers", () => {
 
         expect(
             resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
                 isCriticalHit: true,
                 typeEffectiveness: 4,
                 defenderEffects,
@@ -387,6 +408,7 @@ describe("resolveDamageModifiers", () => {
 
         expect(
             resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
                 isCriticalHit: false,
                 typeEffectiveness: 1,
                 defenderEffects: {
