@@ -42,7 +42,7 @@ export const getWeatherStrengthen = (
 
 export const getWeatherDefenseBoost = (
     weatherId: WeatherId,
-    defenderTypeIds: TypeId[],
+    defenderTypeIds: readonly TypeId[],
     moveCategory: string,
     defense: number,
 ) => {

@@ -57,7 +57,8 @@ export type WeightHg = number
 const HECTOGRAMS_PER_KILOGRAM = 10
 
 interface Pokemon {
-    types: TypeId[]
+    /** 種族マスターデータと共有する、変更できないタイプ一覧。 */
+    readonly types: readonly TypeId[]
 }
 
 interface PokemonBase extends Pokemon {
