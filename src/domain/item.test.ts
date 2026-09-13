@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { resolveCombatContext } from "@/domain/combat-context"
 import {
     getAttackerItemAttackModifier,
     getAttackerItemCriticalStage,
@@ -8,15 +9,8 @@ import {
     isImmuneByItem,
     isUngroundedByItem,
 } from "@/domain/item"
-import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
-
-const move = getMoves("Lumina-Crash") as Move
-const physicalMove = getMoves("Psycho-Cut") as Move
-const waterMove = getMoves("Wave-Crash") as Move
-const freezeDry = getMoves("Freeze-Dry") as Move
-const flyingPress = getMoves("Flying-Press") as Move
-const groundMove = getMoves("Earthquake") as Move
+import { uncheckedId } from "@/domain/test-helper"
 
 const pikachu = pokemon({
     pokemonId: "Pikachu",
@@ -97,7 +91,7 @@ describe("getItem", () => {
     })
 
     it("存在しないもちものはundefinedを返すこと", () => {
-        expect(getItem("Unknown")).toBe(undefined)
+        expect(getItem(uncheckedId("Unknown"))).toBe(undefined)
     })
 
     it("ふうせんが取得できること", () => {
@@ -112,11 +106,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 "Expert-Belt",
-                {
-                    move: waterMove,
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
                     attacker: main,
                     defender: targetHippowdon,
-                },
+                }),
                 2,
             ),
         ).toBe(4915 / 4096)
@@ -126,11 +120,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 "Expert-Belt",
-                {
-                    move,
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
-                },
+                }),
                 0.5,
             ),
         ).toBe(1.0)
@@ -140,11 +134,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 "Life-Orb",
-                {
-                    move,
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
-                },
+                }),
                 0.5,
             ),
         ).toBe(5324 / 4096)
@@ -154,11 +148,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 undefined,
-                {
-                    move,
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
-                },
+                }),
                 0.5,
             ),
         ).toBe(1.0)
@@ -168,11 +162,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 "Expert-Belt",
-                {
-                    move: freezeDry,
+                resolveCombatContext({
+                    moveId: "Freeze-Dry",
                     attacker: main,
                     defender: targetBasculegion,
-                },
+                }),
                 2,
             ),
         ).toBe(4915 / 4096)
@@ -182,11 +176,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 "Expert-Belt",
-                {
-                    move: flyingPress,
+                resolveCombatContext({
+                    moveId: "Flying-Press",
                     attacker: main,
                     defender: targetTyranitar,
-                },
+                }),
                 2,
             ),
         ).toBe(4915 / 4096)
@@ -196,11 +190,11 @@ describe("getAttackerItemDamageModifier", () => {
         expect(
             getAttackerItemDamageModifier(
                 "Expert-Belt",
-                {
-                    move: groundMove,
+                resolveCombatContext({
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: targetLevitateRhyperior,
-                },
+                }),
                 0,
             ),
         ).toBe(1.0)
@@ -210,21 +204,27 @@ describe("getAttackerItemDamageModifier", () => {
 describe("getAttackerItemAttackModifier", () => {
     it("でんきだまはピカチュウのとき2.0倍", () => {
         expect(
-            getAttackerItemAttackModifier("Light-Ball", {
-                move,
-                attacker: pikachu,
-                defender: targetEspathra,
-            }),
+            getAttackerItemAttackModifier(
+                "Light-Ball",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: pikachu,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(2.0)
     })
 
     it("でんきだまはピカチュウ以外のとき1.0倍", () => {
         expect(
-            getAttackerItemAttackModifier("Light-Ball", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemAttackModifier(
+                "Light-Ball",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(1.0)
     })
 })
@@ -232,21 +232,27 @@ describe("getAttackerItemAttackModifier", () => {
 describe("getAttackerItemPowerModifier", () => {
     it("ちからのハチマキは物理技で1.1倍", () => {
         expect(
-            getAttackerItemPowerModifier("Muscle-Band", {
-                move: physicalMove,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemPowerModifier(
+                "Muscle-Band",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(1.1)
     })
 
     it("ちからのハチマキは特殊技で1.0倍", () => {
         expect(
-            getAttackerItemPowerModifier("Muscle-Band", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemPowerModifier(
+                "Muscle-Band",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(1.0)
     })
 })
@@ -254,71 +260,92 @@ describe("getAttackerItemPowerModifier", () => {
 describe("getAttackerItemCriticalStage", () => {
     it("ピントレンズは急所ランクを1上げること", () => {
         expect(
-            getAttackerItemCriticalStage("Scope-Lens", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                "Scope-Lens",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(1)
     })
 
     it("ながねぎはネギガナイトが持つと急所ランクを2上げること", () => {
         expect(
-            getAttackerItemCriticalStage("Leek", {
-                move,
-                attacker: sirfetchd,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                "Leek",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: sirfetchd,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(2)
     })
 
     it("ながねぎはカモネギが持つと急所ランクを2上げること", () => {
         expect(
-            getAttackerItemCriticalStage("Leek", {
-                move,
-                attacker: farfetchd,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                "Leek",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: farfetchd,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(2)
     })
 
     it("ながねぎは持ち主以外では急所ランクを上げないこと", () => {
         expect(
-            getAttackerItemCriticalStage("Leek", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                "Leek",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(0)
     })
 
     it("急所ランクのフックを持たないもちものは0を返すこと", () => {
         expect(
-            getAttackerItemCriticalStage("Life-Orb", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                "Life-Orb",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(0)
     })
 
     it("itemIdがundefinedのときは0を返すこと", () => {
         expect(
-            getAttackerItemCriticalStage(undefined, {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                undefined,
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(0)
     })
 
     it("未登録のitemIdは0を返すこと", () => {
         expect(
-            getAttackerItemCriticalStage("Unknown", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemCriticalStage(
+                uncheckedId("Unknown"),
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(0)
     })
 })
@@ -326,51 +353,66 @@ describe("getAttackerItemCriticalStage", () => {
 describe("isImmuneByItem", () => {
     it("ふうせんはじめん技に対して true を返すこと", () => {
         expect(
-            isImmuneByItem("Air-Balloon", {
-                move: groundMove,
-                attacker: main,
-                defender: targetBalloonRhyperior,
-            }),
+            isImmuneByItem(
+                "Air-Balloon",
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: targetBalloonRhyperior,
+                }),
+            ),
         ).toBe(true)
     })
 
     it("ふうせんはじめん以外の技に対して false を返すこと", () => {
         expect(
-            isImmuneByItem("Air-Balloon", {
-                move,
-                attacker: main,
-                defender: targetBalloonRhyperior,
-            }),
+            isImmuneByItem(
+                "Air-Balloon",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetBalloonRhyperior,
+                }),
+            ),
         ).toBe(false)
     })
 
     it("無効化フックを持たないもちものは false を返すこと", () => {
         expect(
-            isImmuneByItem("Life-Orb", {
-                move: groundMove,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            isImmuneByItem(
+                "Life-Orb",
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(false)
     })
 
     it("itemIdがundefinedのときは false を返すこと", () => {
         expect(
-            isImmuneByItem(undefined, {
-                move: groundMove,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            isImmuneByItem(
+                undefined,
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(false)
     })
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(
-            isImmuneByItem("Unknown", {
-                move: groundMove,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            isImmuneByItem(
+                uncheckedId("Unknown"),
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(false)
     })
 })
@@ -389,6 +431,6 @@ describe("isUngroundedByItem", () => {
     })
 
     it("未登録のitemIdは false を返すこと", () => {
-        expect(isUngroundedByItem("Unknown")).toBe(false)
+        expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
     })
 })

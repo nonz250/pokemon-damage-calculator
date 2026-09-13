@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
+import { resolveCombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
@@ -21,11 +22,13 @@ const build = (
 const attacker = build("Espathra", "Speed-Boost")
 
 const effectivenessOf = (moveId: MoveId, defender: PokemonReal) =>
-    getFinalTypeEffectiveness({
-        move: getMoves(moveId) as Move,
-        attacker,
-        defender,
-    })
+    getFinalTypeEffectiveness(
+        resolveCombatContext({
+            moveId,
+            attacker,
+            defender,
+        }),
+    )
 
 describe("getFinalTypeEffectiveness", () => {
     it("ふうせんによる無効を特性・技固有相性と同じ入口で解決すること", () => {

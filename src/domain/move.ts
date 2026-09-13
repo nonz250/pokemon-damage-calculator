@@ -1,41 +1,43 @@
 import movesJson from "@/data/moves.json"
+import { deepFreeze } from "@/domain/deep-freeze"
+import type { StatusCondition } from "@/domain/status-condition"
 import { getTypeMatchup, type TypeId } from "@/domain/type"
 
-export type MoveId = string
+export type MoveId = keyof typeof movesJson
 export type Power = number
-export type FixedDamageId = string /* "level" | "half-remaining-hp" */
-export type MoveFlag = string /* "sound" | "bullet" | "contact" */
-export type MoveRange = string /* "all-foes" | "all-adjacent" */
-export type StatusPowerSide = string /* "attacker" | "defender" */
-export type PowerFormulaId = string /* "remaining-hp-ratio" */
-/* "attacker-has-no-item" | "defender-has-item" | "attacker-moves-after-defender" | "attacker-damaged-this-turn" */
-export type PowerConditionId = string
-
+export const FIXED_DAMAGE_IDS = ["level", "half-remaining-hp"] as const
+export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
+export const MOVE_FLAGS = ["sound", "bullet", "contact"] as const
+export type MoveFlag = (typeof MOVE_FLAGS)[number]
+export const MOVE_RANGES = ["all-foes", "all-adjacent"] as const
+export type MoveRange = (typeof MOVE_RANGES)[number]
+export const STATUS_POWER_SIDES = ["attacker", "defender"] as const
+export type StatusPowerSide = (typeof STATUS_POWER_SIDES)[number]
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
-export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
-/** 技の状態依存威力で参照するポケモンの側（攻撃側または防御側）。 */
-export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
-    "attacker",
-    "defender",
-]
-/** 技の追加効果を表す既知のフラグ。 */
-export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
+export const SPREAD_RANGES = MOVE_RANGES
 /** 基礎威力を計算する既知の式。 */
-export const POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
+export const POWER_FORMULA_IDS = [
     "remaining-hp-ratio",
-]
+    "inverse-speed-ratio",
+    "speed-ratio-tiers",
+    "target-weight-tiers",
+    "weight-ratio-tiers",
+    "raised-rank-total",
+] as const
+export type PowerFormulaId = (typeof POWER_FORMULA_IDS)[number]
 /** 条件付きの威力変化を判定する既知の条件。 */
-export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [
+export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
     "defender-has-item",
     "attacker-moves-after-defender",
     "attacker-damaged-this-turn",
-]
+] as const
+export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
 export interface StatusPower {
-    side: StatusPowerSide
-    conditions: string[] /* StatusCondition[] */
-    modifier: number
+    readonly side: StatusPowerSide
+    readonly conditions: readonly StatusCondition[]
+    readonly modifier: number
 }
 
 /**
@@ -43,47 +45,69 @@ export interface StatusPower {
  * どちらに置いても最終威力は変わらない。置き場所は ダメージ計算式の分類に合わせる
  */
 export interface ConditionalPower {
-    condition: PowerConditionId
-    modifier: number
+    readonly condition: PowerConditionId
+    readonly modifier: number
 }
 
 export interface Move {
-    name: { ja: string; en: string }
-    type: TypeId
-    category: string /* "physical" | "special" | "status" */
-    power: Power
-    fixedDamage?: FixedDamageId
-    flags?: MoveFlag[]
+    readonly name: { readonly ja: string; readonly en: string }
+    readonly type: TypeId
+    readonly category: string /* "physical" | "special" | "status" */
+    readonly power: Power
+    readonly fixedDamage?: FixedDamageId
+    readonly flags?: readonly MoveFlag[]
     /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
-    range?: MoveRange
+    readonly range?: MoveRange
     /** 急所ランクの加算段階。3 以上で確定急所になる */
-    criticalStage?: number
+    readonly criticalStage?: number
     /** 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う */
-    hits?: { min: number; max: number }
+    readonly hits?: { readonly min: number; readonly max: number }
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
-    powerIncrement?: Power
-    statusPower?: StatusPower
-    powerFormula?: PowerFormulaId
+    readonly powerIncrement?: Power
+    readonly statusPower?: StatusPower
+    /** 基礎威力を計算する式。技データの威力を使うかは式ごとに決まり、使わない式の技は power を 0 にする */
+    readonly powerFormula?: PowerFormulaId
     /** 条件を満たすと技威力そのものが変わる */
-    conditionalPower?: ConditionalPower
+    readonly conditionalPower?: ConditionalPower
     /** 条件を満たすと【1】威力補正が掛かる */
-    conditionalPowerModifier?: ConditionalPower
-    ignoresBurn?: boolean
+    readonly conditionalPowerModifier?: ConditionalPower
+    readonly ignoresBurn?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
-    hitsMinimized?: boolean
+    readonly hitsMinimized?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
-    extraMatchupTypes?: TypeId[]
-    matchupOverrides?: Record<TypeId, number>
+    readonly extraMatchupTypes?: readonly TypeId[]
+    readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>
 }
 
-export type Moves = Record<string, Move>
+export type Moves = Readonly<Record<MoveId, Move>>
+const moves = deepFreeze(movesJson) as unknown as Moves
+
+export const isMoveId = (value: string): value is MoveId =>
+    Object.hasOwn(movesJson, value)
+
+export const isPowerFormulaId = (value: string): value is PowerFormulaId =>
+    (POWER_FORMULA_IDS as readonly string[]).includes(value)
+
+export const isFixedDamageId = (value: string): value is FixedDamageId =>
+    (FIXED_DAMAGE_IDS as readonly string[]).includes(value)
+
+export const isMoveFlag = (value: string): value is MoveFlag =>
+    (MOVE_FLAGS as readonly string[]).includes(value)
+
+export const isMoveRange = (value: string): value is MoveRange =>
+    (MOVE_RANGES as readonly string[]).includes(value)
+
+export const isStatusPowerSide = (value: string): value is StatusPowerSide =>
+    (STATUS_POWER_SIDES as readonly string[]).includes(value)
+
+export const isPowerConditionId = (value: string): value is PowerConditionId =>
+    (POWER_CONDITION_IDS as readonly string[]).includes(value)
 
 /**
  * 技 ID に対応する技データを取得する。
  * @returns 技データ。ID が未定義の場合は undefined。
  */
-export const getMoves = (id: MoveId) => {
-    const moves: Moves = movesJson
+export const getMoves = (id: MoveId): Move | undefined => {
     return moves[id]
 }
 

@@ -1,0 +1,121 @@
+import { describe, expect, it } from "vitest"
+import {
+    rankMultiplier,
+    resolveCombatContext,
+    resolveCurrentHp,
+} from "@/domain/combat-context"
+import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
+
+const espathra = (): PokemonReal =>
+    pokemon({
+        pokemonId: "Espathra",
+        sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+        natureId: "Timid",
+        abilityId: "Speed-Boost",
+    }) as PokemonReal
+
+describe("combat context resolution", () => {
+    it("指定された状態を保ち、省略された現在 HP と能力ランクを既定値で補う", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: {
+                ...espathra(),
+                currentHp: 50,
+                status: "paralysis",
+                ranks: { a: 2, c: -1 },
+            },
+            defender: espathra(),
+        })
+
+        expect(ctx.moveId).toBe("Lumina-Crash")
+        expect(ctx.move.name.en).toBe("Lumina Crash")
+        expect(ctx.attacker.currentHp).toBe(50)
+        expect(ctx.attacker.status).toBe("paralysis")
+        expect(ctx.attacker.ranks).toStrictEqual({
+            a: 2,
+            b: 0,
+            c: -1,
+            d: 0,
+            s: 0,
+        })
+        expect(ctx.defender.currentHp).toBe(espathra().realStats.h)
+        expect(ctx.defender.ranks).toStrictEqual({
+            a: 0,
+            b: 0,
+            c: 0,
+            d: 0,
+            s: 0,
+        })
+    })
+
+    it("技 ID に対応する技が存在しなければ拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: uncheckedId("Unknown"),
+                attacker: espathra(),
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid moveId: Unknown")
+    })
+
+    it.each([
+        ["範囲を下回る", { a: -7 }],
+        ["範囲を上回る", { b: 7 }],
+        ["整数でない", { c: 0.5 }],
+        ["有限数でない", { s: Number.NaN }],
+    ])("%s能力ランクを拒否する", (_case, ranks) => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: { ...espathra(), ranks },
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid attackerRanks")
+    })
+
+    it("未知の状態異常と不正な現在 HP を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: { ...espathra(), status: uncheckedId("unknown") },
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid attackerStatus: unknown")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: { ...espathra(), currentHp: 0 },
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid currentHp: 0")
+    })
+})
+
+describe("combat context primitives", () => {
+    it("正負の能力ランクから補正値を解決する", () => {
+        expect(rankMultiplier(-6)).toBe(0.25)
+        expect(rankMultiplier(-2)).toBe(0.5)
+        expect(rankMultiplier(-1)).toBeCloseTo(2 / 3)
+        expect(rankMultiplier(0)).toBe(1)
+        expect(rankMultiplier(1)).toBe(1.5)
+        expect(rankMultiplier(2)).toBe(2)
+        expect(rankMultiplier(6)).toBe(4)
+    })
+
+    it("現在 HP を検証して解決する", () => {
+        expect(resolveCurrentHp(202)).toBe(202)
+        expect(resolveCurrentHp(202, 202)).toBe(202)
+        expect(resolveCurrentHp(202, 1)).toBe(1)
+        expect(() => resolveCurrentHp(202, 0)).toThrow("Invalid currentHp: 0")
+        expect(() => resolveCurrentHp(202, 203)).toThrow(
+            "Invalid currentHp: 203",
+        )
+        expect(() => resolveCurrentHp(202, 1.5)).toThrow(
+            "Invalid currentHp: 1.5",
+        )
+        expect(() => resolveCurrentHp(202, Number.NaN)).toThrow(
+            "Invalid currentHp: NaN",
+        )
+    })
+})
