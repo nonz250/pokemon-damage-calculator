@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
+    type AbilityContext,
     type AbilityId,
     blocksCriticalByAbility,
     forcesMaxHitsByAbility,
     getAbility,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
-    getAttackerPowerModifier,
     getAttackerStabValue,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -15,7 +15,9 @@ import {
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    type PowerModifierInput,
     piercesProtectByAbility,
+    getAttackerPowerModifier as resolveAttackerPowerModifier,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
@@ -34,6 +36,12 @@ const ctx = resolveCombatContext({
     attacker: main,
     defender: main,
 })
+
+const getAttackerPowerModifier = (
+    abilityId: AbilityId | undefined,
+    context: AbilityContext,
+    input: PowerModifierInput = { power: context.move.power },
+) => resolveAttackerPowerModifier(abilityId, context, input)
 
 const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal =>
     pokemon({
@@ -74,14 +82,18 @@ describe("ability modifiers", () => {
     it("abilityIdがundefinedのときは1.0を返すこと", () => {
         expect(getAttackerPowerModifier(undefined, ctx)).toBe(1.0)
         expect(getAttackerAttackModifier(undefined, ctx)).toBe(1.0)
-        expect(getDefenderPowerModifier(undefined, ctx)).toBe(1.0)
+        expect(getDefenderPowerModifier(undefined, ctx, { power: 80 })).toBe(
+            1.0,
+        )
         expect(getDefenderDefenseModifier(undefined, ctx)).toBe(1.0)
     })
 
     it("該当ステップのフックを持たないとくせいは1.0を返すこと", () => {
         expect(getAttackerPowerModifier("Speed-Boost", ctx)).toBe(1.0)
         expect(getAttackerAttackModifier("Speed-Boost", ctx)).toBe(1.0)
-        expect(getDefenderPowerModifier("Speed-Boost", ctx)).toBe(1.0)
+        expect(
+            getDefenderPowerModifier("Speed-Boost", ctx, { power: 80 }),
+        ).toBe(1.0)
         expect(getDefenderDefenseModifier("Speed-Boost", ctx)).toBe(1.0)
     })
 
@@ -114,6 +126,7 @@ describe("getDefenderPowerModifier", () => {
                     attacker: main,
                     defender: build("Corviknight", "Dry-Skin"),
                 }),
+                { power: 90 },
             ),
         ).toBe(1.25)
     })
@@ -127,6 +140,7 @@ describe("getDefenderPowerModifier", () => {
                     attacker: main,
                     defender: build("Corviknight", "Dry-Skin"),
                 }),
+                { power: 120 },
             ),
         ).toBe(1.0)
     })
@@ -917,25 +931,25 @@ describe("getAttackerPowerModifier: テクニシャン", () => {
 
     it("その回の威力が60なら1.5倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Technician", {
-                ...moveCtx("Triple-Axel"),
-                movePower: 60,
+            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel"), {
+                power: 60,
             }),
         ).toBe(6144 / 4096)
     })
 
     it("その回の威力が61なら1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Technician", {
-                ...moveCtx("Triple-Axel"),
-                movePower: 61,
+            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel"), {
+                power: 61,
             }),
         ).toBe(1.0)
     })
 
-    it("その回の威力の省略時は技の威力で判定すること", () => {
+    it("その回の威力を明示して判定すること", () => {
         expect(
-            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel")),
+            getAttackerPowerModifier("Technician", moveCtx("Triple-Axel"), {
+                power: 20,
+            }),
         ).toBe(6144 / 4096)
     })
 })
@@ -957,8 +971,8 @@ describe("getAttackerPowerModifier: ちからずく", () => {
 describe("getAttackerPowerModifier: すなのちから", () => {
     it("すなあらしのじめん技を1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Earthquake"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
+                power: 100,
                 weatherId: "Sandstorm",
             }),
         ).toBe(5325 / 4096)
@@ -966,18 +980,24 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("すなあらしのいわ技も1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...ctx,
-                move: { ...(getMoves("Earthquake") as Move), type: "Rock" },
-                weatherId: "Sandstorm",
-            }),
+            getAttackerPowerModifier(
+                "Sand-Force",
+                {
+                    ...ctx,
+                    move: { ...(getMoves("Earthquake") as Move), type: "Rock" },
+                },
+                {
+                    power: 100,
+                    weatherId: "Sandstorm",
+                },
+            ),
         ).toBe(5325 / 4096)
     })
 
     it("すなあらしのはがね技も1.3倍にすること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Heavy-Slam"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Heavy-Slam"), {
+                power: 120,
                 weatherId: "Sandstorm",
             }),
         ).toBe(5325 / 4096)
@@ -985,8 +1005,8 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("すなあらしでも対象外のタイプの技は1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Flamethrower"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Flamethrower"), {
+                power: 90,
                 weatherId: "Sandstorm",
             }),
         ).toBe(1.0)
@@ -1000,8 +1020,8 @@ describe("getAttackerPowerModifier: すなのちから", () => {
 
     it("すなあらし以外の天候では1.0倍であること", () => {
         expect(
-            getAttackerPowerModifier("Sand-Force", {
-                ...moveCtx("Earthquake"),
+            getAttackerPowerModifier("Sand-Force", moveCtx("Earthquake"), {
+                power: 100,
                 weatherId: "Snow",
             }),
         ).toBe(1.0)

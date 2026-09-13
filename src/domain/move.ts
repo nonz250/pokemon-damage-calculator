@@ -81,7 +81,7 @@ export interface Move {
     /** 条件を満たすと【1】威力補正が掛かる */
     readonly conditionalPowerModifier?: ConditionalPower
     readonly ignoresBurn?: boolean
-    /** 相手に対する追加効果を持つ。反動と自分の能力変化は含めない */
+    /** ちからずくの対象になる追加効果を持つ。反動や能力低下などの確定効果は含めない */
     readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     readonly hitsMinimized?: boolean
