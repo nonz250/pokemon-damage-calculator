@@ -5,6 +5,7 @@ import type {
     PowerConditionId,
     PowerFormulaId,
 } from "@/domain/move"
+import { toWeightHg, type WeightHg } from "@/domain/pokemon"
 
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
@@ -30,26 +31,28 @@ const SPEED_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] = [
 const MINIMUM_SPEED_RATIO_POWER = 40
 
 /** けたぐり・くさむすびなど、相手の体重の段階で威力が決まる技の対応表。重い順に並べる。 */
-const WEIGHT_POWER_TIERS: readonly { minWeight: number; power: Power }[] = [
-    { minWeight: 200, power: 120 },
-    { minWeight: 100, power: 100 },
-    { minWeight: 50, power: 80 },
-    { minWeight: 25, power: 60 },
-    { minWeight: 10, power: 40 },
+const WEIGHT_POWER_TIERS: readonly { minWeightHg: WeightHg; power: Power }[] = [
+    { minWeightHg: toWeightHg(200), power: 120 },
+    { minWeightHg: toWeightHg(100), power: 100 },
+    { minWeightHg: toWeightHg(50), power: 80 },
+    { minWeightHg: toWeightHg(25), power: 60 },
+    { minWeightHg: toWeightHg(10), power: 40 },
 ]
 /** 相手の体重がどの段階の最小値にも満たないときの威力。 */
 const MINIMUM_WEIGHT_POWER = 20
 
-/** ヘビーボンバーなど、自分と相手の体重比の段階で威力が決まる技の対応表。 */
-// 上の 2 つと不等号の向きが逆。find は最初に一致した段階を採るので比の小さい順に並べる
-const WEIGHT_RATIO_POWER_TIERS: readonly { maxRatio: number; power: Power }[] =
+/**
+ * ヘビーボンバーなど、自分の体重が相手の何倍あるかの段階で威力が決まる技の対応表。倍率の大きい順に並べる。
+ * 比を割り算で求めると丸めが入るので、相手の体重に倍率を掛けて整数のまま比べる。
+ */
+const WEIGHT_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] =
     [
-        { maxRatio: 1 / 5, power: 120 },
-        { maxRatio: 1 / 4, power: 100 },
-        { maxRatio: 1 / 3, power: 80 },
-        { maxRatio: 1 / 2, power: 60 },
+        { minRatio: 5, power: 120 },
+        { minRatio: 4, power: 100 },
+        { minRatio: 3, power: 80 },
+        { minRatio: 2, power: 60 },
     ]
-/** 体重比がどの段階の最大値も超えるときの威力。 */
+/** 自分の体重が相手のどの倍率にも届かないときの威力。 */
 const MINIMUM_WEIGHT_RATIO_POWER = 40
 
 /** 技の基礎威力を戦闘状態から計算する規則。 */
@@ -78,15 +81,13 @@ const powerFormulaRules = {
         )
     },
     "target-weight-tiers": (_power, { defender }) =>
-        WEIGHT_POWER_TIERS.find(({ minWeight }) => defender.weight >= minWeight)
-            ?.power ?? MINIMUM_WEIGHT_POWER,
-    "weight-ratio-tiers": (_power, { attacker, defender }) => {
-        const ratio = defender.weight / attacker.weight
-        return (
-            WEIGHT_RATIO_POWER_TIERS.find(({ maxRatio }) => ratio <= maxRatio)
-                ?.power ?? MINIMUM_WEIGHT_RATIO_POWER
-        )
-    },
+        WEIGHT_POWER_TIERS.find(
+            ({ minWeightHg }) => defender.weightHg >= minWeightHg,
+        )?.power ?? MINIMUM_WEIGHT_POWER,
+    "weight-ratio-tiers": (_power, { attacker, defender }) =>
+        WEIGHT_RATIO_POWER_TIERS.find(
+            ({ minRatio }) => attacker.weightHg >= defender.weightHg * minRatio,
+        )?.power ?? MINIMUM_WEIGHT_RATIO_POWER,
     "raised-rank-total": (power, { attacker }) =>
         power + POWER_PER_RAISED_RANK * attacker.raisedRankTotal,
 } satisfies Record<PowerFormulaId, PowerFormulaRule>

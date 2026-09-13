@@ -9,7 +9,12 @@ import {
     type MoveId,
     type PowerFormulaId,
 } from "@/domain/move"
-import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
+import {
+    type PokemonReal,
+    pokemon,
+    type StatsValues,
+    toWeightHg,
+} from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 import {
     calculateAD,
@@ -4379,9 +4384,9 @@ describe("resolvePower: 素早さ依存", () => {
     })
 })
 
-const withWeight = (weight: number): PokemonReal => ({
+const withWeight = (kilograms: number): PokemonReal => ({
     ...hdHippowdon(),
-    weight,
+    weightHg: toWeightHg(kilograms),
 })
 
 describe("resolvePower: 体重依存", () => {

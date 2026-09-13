@@ -49,24 +49,38 @@ export interface StatPoints extends StatsValues {}
 // 実数値
 interface RealStats extends StatsValues {}
 
+/** 体重（0.1kg 単位の整数）。282.8kg なら 2828。 */
+export type WeightHg = number
+
+/** 1kg あたりの、0.1kg 単位の体重の数。 */
+const HECTOGRAMS_PER_KILOGRAM = 10
+
 interface Pokemon {
     types: TypeId[]
-    /** 体重(kg) */
-    weight: number
 }
 
 interface PokemonBase extends Pokemon {
     name: { ja: string; en: string }
+    /** 体重(kg)。0.1kg 刻みで、計算には weightHg に変換して使う */
+    weight: number
     baseStats: BaseStats
 }
 type BasePokemons = Record<string, PokemonBase>
 
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId
+    weightHg: WeightHg
     realStats: RealStats
     abilityId: AbilityId
     itemId?: ItemId
 }
+
+/**
+ * kg の体重を 0.1kg 単位の整数にする。
+ * kg の小数のまま割ると、比がちょうど境界でも誤差で外れるため、体重は整数で比べる。
+ */
+export const toWeightHg = (kilograms: number): WeightHg =>
+    Math.round(kilograms * HECTOGRAMS_PER_KILOGRAM)
 
 /**
  * ja: 育成内容から実際のポケモン（実数値・タイプ・とくせい）を返します。
@@ -81,7 +95,7 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
     return {
         pokemonId: build.pokemonId,
         types: pokemon.types,
-        weight: pokemon.weight,
+        weightHg: toWeightHg(pokemon.weight),
         realStats: {
             h: calculateRealHP(pokemon.baseStats.h, build.sp.h),
             a: calculateRealABCDS(pokemon.baseStats.a, build.sp.a, natures.a),
