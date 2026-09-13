@@ -13,6 +13,7 @@ import {
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
+import { usesMovePower } from "@/domain/power"
 
 describe("getMoves", () => {
     it("ルミナコリジョンのわざ情報が取得できること", () => {
@@ -430,18 +431,24 @@ describe("moves.json のデータ整合性", () => {
         ).toBe(true)
     })
 
-    it("段階で威力が決まる技はデータ上の威力が0であること", () => {
-        const tierFormulaIds = [
-            "inverse-speed-ratio",
-            "speed-ratio-tiers",
-            "target-weight-tiers",
-            "weight-ratio-tiers",
-        ]
+    it("技データの威力を使う式の技は威力が1以上であること", () => {
         const invalid = Object.entries(moves)
             .filter(
                 ([, move]) =>
                     move.powerFormula !== undefined &&
-                    tierFormulaIds.includes(move.powerFormula) &&
+                    usesMovePower(move.powerFormula) &&
+                    move.power < 1,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("技データの威力を使わない式の技は威力が0であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerFormula !== undefined &&
+                    !usesMovePower(move.powerFormula) &&
                     move.power !== 0,
             )
             .map(([id]) => id)
