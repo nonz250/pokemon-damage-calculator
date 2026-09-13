@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest"
 import expeteds from "@/data/moves.json"
-import { STATUS_CONDITIONS } from "@/domain/damage"
+import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
+    FIXED_DAMAGE_IDS,
     getMoveMatchup,
     getMoves,
     MOVE_FLAGS,
     type Move,
+    type MoveFlag,
     type Moves,
     POWER_CONDITION_IDS,
     POWER_FORMULA_IDS,
+    type PowerFormulaId,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
@@ -242,6 +245,62 @@ describe("getMoves", () => {
             getMoves("Lumina-Crash")?.conditionalPowerModifier,
         ).toBeUndefined()
     })
+
+    it("ジャイロボールは接触・弾の技であること", () => {
+        expect(getMoves("Gyro-Ball")?.flags).toStrictEqual([
+            "contact",
+            "bullet",
+        ])
+    })
+
+    it("ジャイロボールは素早さの逆比で威力が決まること", () => {
+        expect(getMoves("Gyro-Ball")?.powerFormula).toBe("inverse-speed-ratio")
+    })
+
+    it("エレキボールは弾の技で素早さ比の段階で威力が決まること", () => {
+        expect(getMoves("Electro-Ball")?.flags).toStrictEqual(["bullet"])
+        expect(getMoves("Electro-Ball")?.powerFormula).toBe("speed-ratio-tiers")
+    })
+
+    it("けたぐりは相手の体重の段階で威力が決まること", () => {
+        expect(getMoves("Low-Kick")?.powerFormula).toBe("target-weight-tiers")
+        expect(getMoves("Low-Kick")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("くさむすびも相手の体重の段階で威力が決まること", () => {
+        expect(getMoves("Grass-Knot")?.powerFormula).toBe("target-weight-tiers")
+        expect(getMoves("Grass-Knot")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ヘビーボンバーは体重比の段階で威力が決まること", () => {
+        expect(getMoves("Heavy-Slam")?.powerFormula).toBe("weight-ratio-tiers")
+        expect(getMoves("Heavy-Slam")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ヘビーボンバーはちいさくなる状態の相手に2倍になること", () => {
+        expect(getMoves("Heavy-Slam")?.hitsMinimized).toBe(true)
+    })
+
+    it("アシストパワーは素の威力20から能力ランクの合計で上がること", () => {
+        expect(getMoves("Stored-Power")?.power).toBe(20)
+        expect(getMoves("Stored-Power")?.powerFormula).toBe("raised-rank-total")
+    })
+
+    it("技データは読み込み時に凍結され、ネストした値まで書き換えられないこと", () => {
+        const gyroBall = getMoves("Gyro-Ball") as Move
+        const mutableGyroBall = gyroBall as unknown as {
+            power: number
+            flags?: MoveFlag[]
+        }
+        expect(() => {
+            mutableGyroBall.power = 1
+        }).toThrow(TypeError)
+        expect(() => mutableGyroBall.flags?.push("sound")).toThrow(TypeError)
+        expect(getMoves("Gyro-Ball")).toMatchObject({
+            power: 0,
+            flags: ["contact", "bullet"],
+        })
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -277,7 +336,16 @@ describe("getMoveMatchup", () => {
 })
 
 describe("moves.json のデータ整合性", () => {
-    const moves: Moves = expeteds
+    const moves = expeteds as unknown as Moves
+    /** 基礎威力の式が技データの威力を入力に使うか。使う式の技は威力を 1 以上、使わない式の技は 0 にする */
+    const usesMovePower = {
+        "remaining-hp-ratio": true,
+        "inverse-speed-ratio": false,
+        "speed-ratio-tiers": false,
+        "target-weight-tiers": false,
+        "weight-ratio-tiers": false,
+        "raised-rank-total": true,
+    } satisfies Record<PowerFormulaId, boolean>
 
     it("対象範囲を持つ技は回数を持たないこと", () => {
         const invalid = Object.entries(moves)
@@ -351,6 +419,51 @@ describe("moves.json のデータ整合性", () => {
                 ([, move]) =>
                     move.powerFormula !== undefined &&
                     !POWER_FORMULA_IDS.includes(move.powerFormula),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("固定ダメージの種別は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.fixedDamage !== undefined &&
+                    !FIXED_DAMAGE_IDS.includes(move.fixedDamage),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it.each(
+        POWER_FORMULA_IDS,
+    )("威力式 %s を使う技が登録されていること", (formulaId) => {
+        expect(
+            Object.values(moves).some(
+                (move) => move.powerFormula === formulaId,
+            ),
+        ).toBe(true)
+    })
+
+    it("技データの威力を使う式の技は威力が1以上であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerFormula !== undefined &&
+                    usesMovePower[move.powerFormula] &&
+                    move.power < 1,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("技データの威力を使わない式の技は威力が0であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerFormula !== undefined &&
+                    !usesMovePower[move.powerFormula] &&
+                    move.power !== 0,
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])

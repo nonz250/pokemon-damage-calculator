@@ -14,7 +14,11 @@ import {
     isParentalBond,
     piercesProtectByAbility,
 } from "@/domain/ability"
-import type { CombatContext } from "@/domain/combat-context"
+import type {
+    BattlePokemon,
+    ResolvedCombatContext,
+} from "@/domain/combat-context"
+import { rankMultiplier, resolveCombatContext } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
@@ -27,17 +31,16 @@ import {
 } from "@/domain/item"
 import {
     type FixedDamageId,
-    getMoves,
     type Move,
     type MoveId,
     type Power,
-    type PowerConditionId,
-    type PowerFormulaId,
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
+import { getConditionalPowerModifier, resolvePower } from "@/domain/power"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
+import type { StatusCondition } from "@/domain/status-condition"
 import {
     getTerrainAttackerPowerModifier,
     getTerrainDefenderPowerModifier,
@@ -51,24 +54,6 @@ import {
     getWeatherWeaken,
     type WeatherId,
 } from "@/domain/weather"
-
-export type StatusCondition =
-    | "burn"
-    | "poison"
-    | "badly-poisoned"
-    | "paralysis"
-    | "sleep"
-    | "freeze"
-
-/** 状態依存の威力補正で判定できる状態異常。 */
-export const STATUS_CONDITIONS: readonly StatusCondition[] = [
-    "burn",
-    "poison",
-    "badly-poisoned",
-    "paralysis",
-    "sleep",
-    "freeze",
-]
 
 /** 通常のタイプ一致技に掛けるダメージ補正。 */
 const SAME_ATTACK_BONUS = 1.5
@@ -117,20 +102,6 @@ const sumRolls = (acc: number[], rolls: number[]) =>
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
     Object.hasOwn(rules, id) ? rules[id] : undefined
 
-/** 能力ランクから補正値を取得する。正は (2+rank)/2、負は 2/(2+|rank|)。 */
-export const rankMultiplier = (rank: number): number => {
-    if (rank >= 0) return (2 + rank) / 2
-    return 2 / (2 + Math.abs(rank))
-}
-
-export interface Ranks {
-    a?: number
-    b?: number
-    c?: number
-    d?: number
-    s?: number
-}
-
 /** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
 export interface DefenderTransientState {
     minimized?: boolean
@@ -141,8 +112,8 @@ export interface DefenderTransientState {
 
 export interface CalculateDamageInput {
     moveId: MoveId
-    attacker: PokemonReal
-    defender: PokemonReal
+    attacker: BattlePokemon
+    defender: BattlePokemon
     weatherId?: WeatherId
     terrainId?: TerrainId
     battleFormat?: BattleFormat
@@ -154,14 +125,6 @@ export interface CalculateDamageInput {
     isHelpingHand?: boolean
     isCritical?: boolean
     criticalStage?: number
-    attackerStatus?: StatusCondition
-    defenderStatus?: StatusCondition
-    attackerRanks?: Ranks
-    defenderRanks?: Ranks
-    /** 攻撃側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
-    attackerCurrentHp?: number
-    /** 防御側の現在 HP。省略時は最大 HP。1 以上 最大 HP 以下の整数 */
-    defenderCurrentHp?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
     isDefenderSwitchedIn?: boolean
     defenderState?: DefenderTransientState
@@ -183,8 +146,6 @@ export interface SingleHitDamageInput {
 
 export interface ResolveCombatStatsInput {
     weatherId?: WeatherId | undefined
-    attackerRanks?: Ranks | undefined
-    defenderRanks?: Ranks | undefined
     isCriticalHit: boolean
 }
 
@@ -195,22 +156,15 @@ export interface ResolvedCombatStats {
 
 /** 技に使用する最終攻撃・最終防御を解決する。 */
 export const resolveCombatStats = (
-    ctx: CombatContext,
-    {
-        weatherId,
-        attackerRanks,
-        defenderRanks,
-        isCriticalHit,
-    }: ResolveCombatStatsInput,
+    ctx: ResolvedCombatContext,
+    { weatherId, isCriticalHit }: ResolveCombatStatsInput,
 ): ResolvedCombatStats => {
     const { move, attacker, defender } = ctx
     const ad = calculateAD(move, attacker, defender)
 
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
     const attackRankRaw =
-        move.category === "physical"
-            ? (attackerRanks?.a ?? 0)
-            : (attackerRanks?.c ?? 0)
+        move.category === "physical" ? attacker.ranks.a : attacker.ranks.c
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -225,9 +179,7 @@ export const resolveCombatStats = (
 
     // 能力ランク補正: ぼうぎょ、とくぼう（急所時は有利ランクを無視）
     const defenseRankRaw =
-        move.category === "physical"
-            ? (defenderRanks?.b ?? 0)
-            : (defenderRanks?.d ?? 0)
+        move.category === "physical" ? defender.ranks.b : defender.ranks.d
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
@@ -252,7 +204,6 @@ export const resolveCombatStats = (
 }
 
 export interface ResolveDamageModifiersInput {
-    moveId: MoveId
     weatherId?: WeatherId | undefined
     terrainId?: TerrainId | undefined
     battleFormat?: BattleFormat | undefined
@@ -260,8 +211,6 @@ export interface ResolveDamageModifiersInput {
     screens?: ScreenState | undefined
     isFriendGuarded?: boolean | undefined
     isHelpingHand?: boolean | undefined
-    attackerStatus?: StatusCondition | undefined
-    defenderStatus?: StatusCondition | undefined
     isCriticalHit: boolean
     typeEffectiveness: number
     defenderEffects: DamageApplicableDefenderEffects
@@ -282,7 +231,7 @@ export type ResolvedDefenderEffects =
 
 /** 防御側状態を 1 回だけ解決する。 */
 export const resolveDefenderEffects = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     defenderState: DefenderTransientState | undefined,
 ): ResolvedDefenderEffects => {
     const { attacker, move } = ctx
@@ -382,9 +331,8 @@ const combineFinalDamageModifiers = (
  * @returns 補正値と、複数対象補正を適用するかどうか。
  */
 export const resolveDamageModifiers = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     {
-        moveId,
         weatherId,
         terrainId,
         battleFormat,
@@ -392,14 +340,12 @@ export const resolveDamageModifiers = (
         screens,
         isFriendGuarded,
         isHelpingHand,
-        attackerStatus,
-        defenderStatus,
         isCriticalHit,
         typeEffectiveness,
         defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
-    const { move, attacker, defender } = ctx
+    const { moveId, move, attacker, defender } = ctx
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
         : 1.0
@@ -410,7 +356,7 @@ export const resolveDamageModifiers = (
     const spread = spreadHit ? SPREAD_MODIFIER : 1.0
     const critical = isCriticalHit ? CRITICAL_MODIFIER : 1.0
     const burn =
-        attackerStatus === "burn" &&
+        ctx.attacker.status === "burn" &&
         move.category === "physical" &&
         move.ignoresBurn !== true
             ? BURN_MODIFIER
@@ -441,10 +387,10 @@ export const resolveDamageModifiers = (
             helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
             statusPower: getStatusPowerModifier(
                 move,
-                attackerStatus,
-                defenderStatus,
+                ctx.attacker.status,
+                ctx.defender.status,
             ),
-            conditionalPower: getConditionalPowerModifier(move, ctx),
+            conditionalPower: getConditionalPowerModifier(ctx),
         },
         spread,
         weather: {
@@ -584,39 +530,21 @@ export const calculateDamage = ({
     isHelpingHand,
     isCritical,
     criticalStage,
-    attackerStatus,
-    defenderStatus,
-    attackerRanks,
-    defenderRanks,
-    attackerCurrentHp: inputAttackerCurrentHp,
-    defenderCurrentHp: inputDefenderCurrentHp,
     isDefenderSwitchedIn,
     defenderState,
     isAttackerMovingAfterDefender,
     isAttackerDamagedThisTurn,
     hits,
 }: CalculateDamageInput) => {
-    const move = getMoves(moveId)
-    if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
-
-    const attackerCurrentHp = resolveCurrentHp(
-        attacker.realStats.h,
-        inputAttackerCurrentHp,
-    )
-    const defenderCurrentHp = resolveCurrentHp(
-        defender.realStats.h,
-        inputDefenderCurrentHp,
-    )
-    const combatCtx: CombatContext = {
-        move,
+    const combatCtx = resolveCombatContext({
+        moveId,
         attacker,
         defender,
-        attackerCurrentHp,
-        defenderCurrentHp,
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
-    }
+    })
+    const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
@@ -635,7 +563,7 @@ export const calculateDamage = ({
                 ? 0
                 : calculateFixedDamageForHits(
                       move.fixedDamage,
-                      defenderCurrentHp,
+                      combatCtx.defender.currentHp,
                       isParentalBond(attacker.abilityId) ? 2 : 1,
                   ),
         )
@@ -646,14 +574,11 @@ export const calculateDamage = ({
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
     const { attack, defense } = resolveCombatStats(combatCtx, {
         weatherId,
-        attackerRanks,
-        defenderRanks,
         isCriticalHit,
     })
     const { modifiers, isSpreadHit: spreadHit } = resolveDamageModifiers(
         combatCtx,
         {
-            moveId,
             weatherId,
             terrainId,
             battleFormat,
@@ -661,8 +586,6 @@ export const calculateDamage = ({
             screens,
             isFriendGuarded,
             isHelpingHand,
-            attackerStatus,
-            defenderStatus,
             isCriticalHit,
             typeEffectiveness,
             defenderEffects,
@@ -674,7 +597,7 @@ export const calculateDamage = ({
         modifiers,
     }
 
-    const basePower = resolvePower(move, combatCtx)
+    const basePower = resolvePower(combatCtx)
 
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
@@ -713,7 +636,10 @@ export const calculateAD = (
 }
 
 /** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */
-export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
+export const resolveHitCount = (
+    ctx: ResolvedCombatContext,
+    hits?: number,
+): number => {
     const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
     if (
         hits !== undefined &&
@@ -723,24 +649,6 @@ export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
     // スキルリンクは入力の hits より優先する。確定急所が isCritical を無視するのと同じ扱い
     if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
     return hits ?? min
-}
-
-/** 現在 HP として受け付ける最小値。 */
-const MINIMUM_CURRENT_HP = 1
-
-/**
- * 最大 HP と任意の現在 HP から、検証済みの現在 HP を取得する。
- * @throws 現在 HP が整数でない、または 1 から最大 HP の範囲外の場合。
- */
-export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
-    if (currentHp === undefined) return maxHp
-    if (
-        !Number.isInteger(currentHp) ||
-        currentHp < MINIMUM_CURRENT_HP ||
-        currentHp > maxHp
-    )
-        throw new Error(`Invalid currentHp: ${currentHp}`)
-    return currentHp
 }
 
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
@@ -769,85 +677,6 @@ export const getStatusPowerModifier = (
     return rule.conditions.includes(status) ? rule.modifier : 1.0
 }
 
-/** 威力の計算式で保証する最小威力。 */
-const MINIMUM_POWER = 1
-
-/** 技の基礎威力を戦闘状態から計算する規則。 */
-type PowerFormulaRule = (power: Power, ctx: CombatContext) => Power
-
-/** 基礎威力の式 ID と計算規則の対応表。 */
-const powerFormulaRules: Record<PowerFormulaId, PowerFormulaRule> = {
-    "remaining-hp-ratio": (power, { attacker, attackerCurrentHp }) => {
-        const maxHp = attacker.realStats.h
-        return Math.max(
-            Math.floor((power * (attackerCurrentHp ?? maxHp)) / maxHp),
-            MINIMUM_POWER,
-        )
-    },
-}
-
-/** 指定された基礎威力の式を適用する。 */
-const applyPowerFormula = (
-    formulaId: PowerFormulaId,
-    power: Power,
-    ctx: CombatContext,
-): Power => {
-    const rule = lookupRule(powerFormulaRules, formulaId)
-    if (rule === undefined)
-        throw new Error(`Invalid powerFormula: ${formulaId}`)
-    return rule(power, ctx)
-}
-
-/** 条件付き威力変化を有効にするか判定する規則。 */
-type PowerConditionRule = (ctx: CombatContext) => boolean
-
-/** 威力条件 ID と判定規則の対応表。 */
-const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
-    "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
-    "defender-has-item": ({ defender }) => defender.itemId !== undefined,
-    "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
-        attackerMovingAfterDefender === true,
-    "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
-        attackerDamagedThisTurn === true,
-}
-
-/** 指定された威力条件が戦闘状態で満たされるか判定する。 */
-const isPowerConditionMet = (
-    conditionId: PowerConditionId,
-    ctx: CombatContext,
-): boolean => {
-    const rule = lookupRule(powerConditionRules, conditionId)
-    if (rule === undefined)
-        throw new Error(`Invalid powerCondition: ${conditionId}`)
-    return rule(ctx)
-}
-
-/**
- * 基礎威力の式と条件付き変化を反映した、技の基礎威力を取得する。
- * @throws 未定義の威力式または威力条件が指定された場合。
- */
-export const resolvePower = (move: Move, ctx: CombatContext): Power => {
-    const base =
-        move.powerFormula === undefined
-            ? move.power
-            : applyPowerFormula(move.powerFormula, move.power, ctx)
-    const rule = move.conditionalPower
-    if (rule === undefined) return base
-    return isPowerConditionMet(rule.condition, ctx)
-        ? base * rule.modifier
-        : base
-}
-
-/** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
-export const getConditionalPowerModifier = (
-    move: Move,
-    ctx: CombatContext,
-): number => {
-    const rule = move.conditionalPowerModifier
-    if (rule === undefined) return 1.0
-    return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0
-}
-
 /** 残り HP を半分にする固定ダメージ技の除数。 */
 const HALF_REMAINING_HP_DIVISOR = 2
 /** 残り HP の半分を固定ダメージとするときの下限。 */
@@ -859,14 +688,14 @@ type FixedDamageRule = (remainingHp: number) => number
 /**
  * 固定ダメージの種別ごとにダメージ計算規則を対応付ける。
  */
-const fixedDamageRules: Record<FixedDamageId, FixedDamageRule> = {
+const fixedDamageRules = {
     level: () => POKEMON_CHAMPIONS_LEVEL,
     "half-remaining-hp": (remainingHp) =>
         Math.max(
             Math.floor(remainingHp / HALF_REMAINING_HP_DIVISOR),
             HALF_REMAINING_HP_MINIMUM,
         ),
-}
+} satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
  * 固定ダメージの種別と対象の残り HP からダメージを計算する。
@@ -902,7 +731,7 @@ const calculateFixedDamageForHits = (
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     abilityId?: AbilityId,
 ) => {
     if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0

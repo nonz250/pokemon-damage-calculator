@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
+import { resolveCombatContext } from "@/domain/combat-context"
 import {
     criticalRate,
     getCriticalRate,
     resolveCriticalHit,
 } from "@/domain/critical"
 import type { ItemId } from "@/domain/item"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 
 const build = (
@@ -29,7 +30,11 @@ const rateOf = (
     criticalStage?: number,
 ) =>
     getCriticalRate(
-        { move: getMoves(moveId) as Move, attacker, defender },
+        resolveCombatContext({
+            moveId,
+            attacker,
+            defender,
+        }),
         criticalStage,
     )
 

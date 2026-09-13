@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { uncheckedId } from "@/domain/test-helper"
 import {
     getWeather,
     getWeatherDefenseBoost,
@@ -16,7 +17,7 @@ describe("getWeather", () => {
     })
 
     it("存在しない天候はundefinedを返すこと", () => {
-        expect(getWeather("Unknown")).toBe(undefined)
+        expect(getWeather(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 

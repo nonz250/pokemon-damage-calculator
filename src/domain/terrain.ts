@@ -2,13 +2,16 @@ import terrainsJson from "@/data/terrains.json"
 import type { MoveId } from "@/domain/move"
 import type { TypeId } from "@/domain/type"
 
-export type TerrainId = string
+export type TerrainId = keyof typeof terrainsJson
+
+export const isTerrainId = (value: string): value is TerrainId =>
+    Object.hasOwn(terrainsJson, value)
 
 type Terrain = {
     name: { ja: string; en: string }
-    attackerPower: Record<TypeId, number>
-    defenderPower: Record<TypeId, number>
-    defenderPowerByMove: Record<MoveId, number>
+    attackerPower: Partial<Record<TypeId, number>>
+    defenderPower: Partial<Record<TypeId, number>>
+    defenderPowerByMove: Partial<Record<MoveId, number>>
 }
 
 type Terrains = Record<string, Terrain>

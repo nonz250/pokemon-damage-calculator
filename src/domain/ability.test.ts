@@ -17,18 +17,23 @@ import {
     isUngroundedByAbility,
     piercesProtectByAbility,
 } from "@/domain/ability"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import { resolveCombatContext } from "@/domain/combat-context"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
-const move = getMoves("Lumina-Crash") as Move
 const main = pokemon({
     pokemonId: "Espathra",
     sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
     natureId: "Timid",
     abilityId: "Speed-Boost",
 }) as PokemonReal
-const ctx = { move, attacker: main, defender: main }
+const ctx = resolveCombatContext({
+    moveId: "Lumina-Crash",
+    attacker: main,
+    defender: main,
+})
 
 const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal =>
     pokemon({
@@ -45,11 +50,13 @@ const effectivenessOf = (
     attacker: PokemonReal,
     defender: PokemonReal,
 ) =>
-    getFinalTypeEffectiveness({
-        move: getMoves(moveId) as Move,
-        attacker,
-        defender,
-    })
+    getFinalTypeEffectiveness(
+        resolveCombatContext({
+            moveId,
+            attacker,
+            defender,
+        }),
+    )
 
 describe("getAbility", () => {
     it("登録されているとくせいが取得できること", () => {
@@ -59,7 +66,7 @@ describe("getAbility", () => {
     })
 
     it("存在しないとくせいはundefinedを返すこと", () => {
-        expect(getAbility("Unknown")).toBe(undefined)
+        expect(getAbility(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 
@@ -79,7 +86,7 @@ describe("ability modifiers", () => {
     })
 
     it("未登録のabilityIdは1.0を返すこと", () => {
-        expect(getAttackerPowerModifier("Unknown", ctx)).toBe(1.0)
+        expect(getAttackerPowerModifier(uncheckedId("Unknown"), ctx)).toBe(1.0)
     })
 })
 
@@ -100,21 +107,27 @@ describe("getAttackerStabValue", () => {
 describe("getDefenderPowerModifier", () => {
     it("かんそうはだはほのお技の威力を1.25倍にすること", () => {
         expect(
-            getDefenderPowerModifier("Dry-Skin", {
-                move: getMoves("Flamethrower") as Move,
-                attacker: main,
-                defender: build("Corviknight", "Dry-Skin"),
-            }),
+            getDefenderPowerModifier(
+                "Dry-Skin",
+                resolveCombatContext({
+                    moveId: "Flamethrower",
+                    attacker: main,
+                    defender: build("Corviknight", "Dry-Skin"),
+                }),
+            ),
         ).toBe(1.25)
     })
 
     it("かんそうはだはほのお以外の技の威力を変えないこと", () => {
         expect(
-            getDefenderPowerModifier("Dry-Skin", {
-                move: getMoves("Wave-Crash") as Move,
-                attacker: main,
-                defender: build("Corviknight", "Dry-Skin"),
-            }),
+            getDefenderPowerModifier(
+                "Dry-Skin",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: main,
+                    defender: build("Corviknight", "Dry-Skin"),
+                }),
+            ),
         ).toBe(1.0)
     })
 })
@@ -122,21 +135,27 @@ describe("getDefenderPowerModifier", () => {
 describe("isImmuneByAbility", () => {
     it("ふゆうはじめん技に対して true を返すこと", () => {
         expect(
-            isImmuneByAbility("Levitate", {
-                move: getMoves("Earthquake") as Move,
-                attacker: main,
-                defender: build("Rhyperior", "Levitate"),
-            }),
+            isImmuneByAbility(
+                "Levitate",
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: build("Rhyperior", "Levitate"),
+                }),
+            ),
         ).toBe(true)
     })
 
     it("ふゆうはじめん以外の技に対して false を返すこと", () => {
         expect(
-            isImmuneByAbility("Levitate", {
-                move,
-                attacker: main,
-                defender: build("Rhyperior", "Levitate"),
-            }),
+            isImmuneByAbility(
+                "Levitate",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: build("Rhyperior", "Levitate"),
+                }),
+            ),
         ).toBe(false)
     })
 
@@ -149,7 +168,7 @@ describe("isImmuneByAbility", () => {
     })
 
     it("未登録のabilityIdは false を返すこと", () => {
-        expect(isImmuneByAbility("Unknown", ctx)).toBe(false)
+        expect(isImmuneByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 
     it("defenderフックはあるが無効化フックを持たないとくせいは false を返すこと", () => {
@@ -460,11 +479,11 @@ describe("getDefenderDamageModifier", () => {
         expect(
             getDefenderDamageModifier(
                 "Solid-Rock",
-                {
-                    move: getMoves("Flying-Press") as Move,
+                resolveCombatContext({
+                    moveId: "Flying-Press",
                     attacker: main,
                     defender: tyranitar,
-                },
+                }),
                 2,
             ),
         ).toBe(0.75)
@@ -475,11 +494,11 @@ describe("getDefenderDamageModifier", () => {
         expect(
             getDefenderDamageModifier(
                 "Solid-Rock",
-                {
-                    move: getMoves("Freeze-Dry") as Move,
+                resolveCombatContext({
+                    moveId: "Freeze-Dry",
                     attacker: main,
                     defender: basculegion,
-                },
+                }),
                 2,
             ),
         ).toBe(0.75)
@@ -490,11 +509,11 @@ describe("getDefenderDamageModifier", () => {
         expect(
             getDefenderDamageModifier(
                 "Solid-Rock",
-                {
-                    move,
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: rhyperior,
-                },
+                }),
                 1,
             ),
         ).toBe(1.0)
@@ -515,7 +534,7 @@ describe("getAttackerCriticalStage", () => {
     })
 
     it("未登録のabilityIdは0を返すこと", () => {
-        expect(getAttackerCriticalStage("Unknown", ctx)).toBe(0)
+        expect(getAttackerCriticalStage(uncheckedId("Unknown"), ctx)).toBe(0)
     })
 })
 
@@ -541,7 +560,7 @@ describe("blocksCriticalByAbility", () => {
     })
 
     it("未登録のabilityIdはfalseを返すこと", () => {
-        expect(blocksCriticalByAbility("Unknown", ctx)).toBe(false)
+        expect(blocksCriticalByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
 
@@ -563,7 +582,9 @@ describe("getSniperCriticalDamageModifier", () => {
     })
 
     it("未登録のabilityIdは1.0倍であること", () => {
-        expect(getSniperCriticalDamageModifier("Unknown", true)).toBe(1.0)
+        expect(
+            getSniperCriticalDamageModifier(uncheckedId("Unknown"), true),
+        ).toBe(1.0)
     })
 })
 
@@ -585,7 +606,7 @@ describe("forcesMaxHitsByAbility", () => {
     })
 
     it("未登録のabilityIdはfalseになること", () => {
-        expect(forcesMaxHitsByAbility("Unknown", ctx)).toBe(false)
+        expect(forcesMaxHitsByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
 
@@ -603,7 +624,7 @@ describe("isUngroundedByAbility", () => {
     })
 
     it("未登録のabilityIdは false を返すこと", () => {
-        expect(isUngroundedByAbility("Unknown")).toBe(false)
+        expect(isUngroundedByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
@@ -625,7 +646,7 @@ describe("ignoresScreensByAbility", () => {
     })
 
     it("存在しないとくせいは無視しないこと", () => {
-        expect(ignoresScreensByAbility("Unknown", ctx)).toBe(false)
+        expect(ignoresScreensByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
 
@@ -638,10 +659,11 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
         expect(
             getDefenderDamageModifier(
                 "Multiscale",
-                {
-                    ...ctx,
-                    defenderCurrentHp: 202,
-                },
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: { ...main, currentHp: 202 },
+                }),
                 1,
             ),
         ).toBe(0.5)
@@ -651,10 +673,11 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
         expect(
             getDefenderDamageModifier(
                 "Multiscale",
-                {
-                    ...ctx,
-                    defenderCurrentHp: 201,
-                },
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: { ...main, currentHp: 201 },
+                }),
                 1,
             ),
         ).toBe(1.0)
@@ -662,12 +685,12 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
 })
 
 describe("getAttackerAttackModifier: ピンチ特性", () => {
-    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) => ({
-        move: getMoves(moveId) as Move,
-        attacker: main,
-        defender: main,
-        ...(attackerCurrentHp !== undefined && { attackerCurrentHp }),
-    })
+    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) =>
+        resolveCombatContext({
+            moveId,
+            attacker: { ...main, currentHp: attackerCurrentHp },
+            defender: main,
+        })
 
     it("もうかはHPが最大の1/3以下のほのお技を1.5倍にすること", () => {
         expect(
@@ -747,7 +770,11 @@ describe("getAttackerAttackModifier: ピンチ特性", () => {
 })
 
 describe("piercesProtectByAbility", () => {
-    const contactCtx = { ...ctx, move: getMoves("Dragon-Claw") as Move }
+    const contactCtx = resolveCombatContext({
+        moveId: "Dragon-Claw",
+        attacker: main,
+        defender: main,
+    })
 
     it("ふかしのこぶしは接触技でまもりを貫通すること", () => {
         expect(piercesProtectByAbility("Unseen-Fist", contactCtx)).toBe(true)
@@ -778,6 +805,8 @@ describe("piercesProtectByAbility", () => {
     })
 
     it("存在しないとくせいは貫通しないこと", () => {
-        expect(piercesProtectByAbility("Unknown", contactCtx)).toBe(false)
+        expect(
+            piercesProtectByAbility(uncheckedId("Unknown"), contactCtx),
+        ).toBe(false)
     })
 })

@@ -1,10 +1,13 @@
 import typesJson from "@/data/types.json"
 
-export type TypeId = string
+export type TypeId = keyof typeof typesJson
+
+export const isTypeId = (value: string): value is TypeId =>
+    Object.hasOwn(typesJson, value)
 
 export interface Type {
     name: { ja: string; en: string }
-    matchups: Record<TypeId, number>
+    matchups: Partial<Record<TypeId, number>>
 }
 export type Types = Record<string, Type>
 
