@@ -1269,18 +1269,22 @@ describe("getSameTypeAttackBonus", () => {
             types: ["Normal"] as PokemonReal["types"],
         }
         expect(
-            getSameTypeAttackBonus({
-                move,
-                attacker: normalPokemon,
-                defender: psychicPokemon,
-            }),
+            getSameTypeAttackBonus(
+                resolveCombatContext({
+                    move,
+                    attacker: normalPokemon,
+                    defender: psychicPokemon,
+                }),
+            ),
         ).toBe(1)
         expect(
-            getSameTypeAttackBonus({
-                move,
-                attacker: psychicPokemon,
-                defender: psychicPokemon,
-            }),
+            getSameTypeAttackBonus(
+                resolveCombatContext({
+                    move,
+                    attacker: psychicPokemon,
+                    defender: psychicPokemon,
+                }),
+            ),
         ).toBe(1.5)
     })
 
@@ -1292,25 +1296,27 @@ describe("getSameTypeAttackBonus", () => {
             types: ["Normal", "Psychic"] as PokemonReal["types"],
         }
         expect(
-            getSameTypeAttackBonus({
-                move,
-                attacker: dualType,
-                defender: base,
-            }),
+            getSameTypeAttackBonus(
+                resolveCombatContext({
+                    move,
+                    attacker: dualType,
+                    defender: base,
+                }),
+            ),
         ).toBe(1.5)
     })
 
     it("てきおうりょくならタイプ一致は2.0倍", () => {
         const move = getMoves("Wave-Crash") as Move
         const attacker = asBasculegion()
-        const ctx = { move, attacker: attacker, defender: attacker }
+        const ctx = resolveCombatContext({ move, attacker, defender: attacker })
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(2.0)
     })
 
     it("てきおうりょくでもタイプ一致しない技は1.0倍", () => {
         const move = getMoves("Giga-Impact") as Move
         const attacker = asBasculegion()
-        const ctx = { move, attacker: attacker, defender: attacker }
+        const ctx = resolveCombatContext({ move, attacker, defender: attacker })
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(1.0)
     })
 })

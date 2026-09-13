@@ -16,7 +16,6 @@ import {
 } from "@/domain/ability"
 import type {
     BattlePokemon,
-    CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import { rankMultiplier, resolveCombatContext } from "@/domain/combat-context"
@@ -738,7 +737,7 @@ const calculateFixedDamageForHits = (
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     abilityId?: AbilityId,
 ) => {
     if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0
