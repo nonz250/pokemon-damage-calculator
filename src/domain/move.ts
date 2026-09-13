@@ -65,6 +65,7 @@ export interface Move {
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
     powerIncrement?: Power
     statusPower?: StatusPower
+    /** 基礎威力を計算する式。技データの威力を使うかは式ごとに決まり、使わない式の技は power を 0 にする */
     powerFormula?: PowerFormulaId
     /** 条件を満たすと技威力そのものが変わる */
     conditionalPower?: ConditionalPower
