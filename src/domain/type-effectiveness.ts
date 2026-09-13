@@ -2,13 +2,15 @@ import {
     applyAttackerTypeMatchupByAbility,
     isImmuneByAbility,
 } from "@/domain/ability"
-import type { CombatContext } from "@/domain/combat-context"
+import type { ResolvedCombatContext } from "@/domain/combat-context"
 import { isImmuneByItem } from "@/domain/item"
 import { getMoveMatchup } from "@/domain/move"
 import { NO_EFFECT } from "@/domain/type"
 
 /** 技・両者の特性・防御側の持ち物を反映した最終タイプ相性を取得する。 */
-export const getFinalTypeEffectiveness = (ctx: CombatContext): number => {
+export const getFinalTypeEffectiveness = (
+    ctx: ResolvedCombatContext,
+): number => {
     const { move, attacker, defender } = ctx
     if (isImmuneByItem(defender.itemId, ctx)) return NO_EFFECT
     if (isImmuneByAbility(defender.abilityId, ctx)) return NO_EFFECT

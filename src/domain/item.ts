@@ -1,5 +1,5 @@
 import itemsJson from "@/data/items.json"
-import type { CombatContext } from "@/domain/combat-context"
+import type { ResolvedCombatContext } from "@/domain/combat-context"
 import type { PokemonId } from "@/domain/pokemon"
 
 export type ItemId = keyof typeof itemsJson
@@ -7,8 +7,8 @@ export type ItemId = keyof typeof itemsJson
 export const isItemId = (value: string): value is ItemId =>
     Object.hasOwn(itemsJson, value)
 
-/** 持ち物ルールを単体でも評価できる戦闘状態。 */
-export type ItemContext = CombatContext
+/** 持ち物ルールが受け取る、検証と既定値の補完を済ませた戦闘状態。 */
+export type ItemContext = ResolvedCombatContext
 
 type ModifierHook = (ctx: ItemContext) => number
 type DamageModifierHook = (
