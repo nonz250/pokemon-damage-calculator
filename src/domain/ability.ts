@@ -1,5 +1,8 @@
 import abilitiesJson from "@/data/abilities.json"
-import type { CombatContext, TypeMatchupContext } from "@/domain/combat-context"
+import type {
+    ResolvedCombatContext,
+    TypeMatchupContext,
+} from "@/domain/combat-context"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 
 export type AbilityId = keyof typeof abilitiesJson
@@ -7,8 +10,8 @@ export type AbilityId = keyof typeof abilitiesJson
 export const isAbilityId = (value: string): value is AbilityId =>
     Object.hasOwn(abilitiesJson, value)
 
-/** 特性ルールを単体でも評価できる戦闘状態。 */
-export type AbilityContext = CombatContext
+/** 特性ルールが受け取る、検証と既定値の補完を済ませた戦闘状態。 */
+export type AbilityContext = ResolvedCombatContext
 
 type ModifierHook = (ctx: AbilityContext) => number
 type DamageModifierHook = (
@@ -76,7 +79,7 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
         attackModifier: ({ move, attacker }) => {
             if (move.type !== moveType) return 1.0
             const maxHp = attacker.realStats.h
-            return (attacker.currentHp ?? maxHp) * PINCH_HP_DENOMINATOR <= maxHp
+            return attacker.currentHp * PINCH_HP_DENOMINATOR <= maxHp
                 ? PINCH_MODIFIER
                 : 1.0
         },
@@ -184,9 +187,7 @@ const abilityHooks = {
         defender: {
             damageModifier: ({ defender }) => {
                 const maxHp = defender.realStats.h
-                return (defender.currentHp ?? maxHp) === maxHp
-                    ? MULTISCALE_MODIFIER
-                    : 1.0
+                return defender.currentHp === maxHp ? MULTISCALE_MODIFIER : 1.0
             },
         },
     },
