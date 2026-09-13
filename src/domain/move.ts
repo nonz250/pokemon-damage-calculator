@@ -1,4 +1,5 @@
 import movesJson from "@/data/moves.json"
+import { deepFreeze } from "@/domain/deep-freeze"
 import type { StatusCondition } from "@/domain/status-condition"
 import { getTypeMatchup, type TypeId } from "@/domain/type"
 
@@ -34,9 +35,9 @@ export const POWER_CONDITION_IDS = [
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
 export interface StatusPower {
-    side: StatusPowerSide
-    conditions: StatusCondition[]
-    modifier: number
+    readonly side: StatusPowerSide
+    readonly conditions: readonly StatusCondition[]
+    readonly modifier: number
 }
 
 /**
@@ -44,41 +45,42 @@ export interface StatusPower {
  * どちらに置いても最終威力は変わらない。置き場所は pokewiki の分類に合わせる
  */
 export interface ConditionalPower {
-    condition: PowerConditionId
-    modifier: number
+    readonly condition: PowerConditionId
+    readonly modifier: number
 }
 
 export interface Move {
-    name: { ja: string; en: string }
-    type: TypeId
-    category: string /* "physical" | "special" | "status" */
-    power: Power
-    fixedDamage?: FixedDamageId
-    flags?: MoveFlag[]
+    readonly name: { readonly ja: string; readonly en: string }
+    readonly type: TypeId
+    readonly category: string /* "physical" | "special" | "status" */
+    readonly power: Power
+    readonly fixedDamage?: FixedDamageId
+    readonly flags?: readonly MoveFlag[]
     /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
-    range?: MoveRange
+    readonly range?: MoveRange
     /** 急所ランクの加算段階。3 以上で確定急所になる */
-    criticalStage?: number
+    readonly criticalStage?: number
     /** 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う */
-    hits?: { min: number; max: number }
+    readonly hits?: { readonly min: number; readonly max: number }
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
-    powerIncrement?: Power
-    statusPower?: StatusPower
-    powerFormula?: PowerFormulaId
+    readonly powerIncrement?: Power
+    readonly statusPower?: StatusPower
+    /** 基礎威力を計算する式。技データの威力を使うかは式ごとに決まり、使わない式の技は power を 0 にする */
+    readonly powerFormula?: PowerFormulaId
     /** 条件を満たすと技威力そのものが変わる */
-    conditionalPower?: ConditionalPower
+    readonly conditionalPower?: ConditionalPower
     /** 条件を満たすと【1】威力補正が掛かる */
-    conditionalPowerModifier?: ConditionalPower
-    ignoresBurn?: boolean
+    readonly conditionalPowerModifier?: ConditionalPower
+    readonly ignoresBurn?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
-    hitsMinimized?: boolean
+    readonly hitsMinimized?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
-    extraMatchupTypes?: TypeId[]
-    matchupOverrides?: Partial<Record<TypeId, number>>
+    readonly extraMatchupTypes?: readonly TypeId[]
+    readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>
 }
 
-export type Moves = Record<MoveId, Move>
-const moves = movesJson as unknown as Moves
+export type Moves = Readonly<Record<MoveId, Move>>
+const moves = deepFreeze(movesJson) as unknown as Moves
 
 export const isMoveId = (value: string): value is MoveId =>
     Object.hasOwn(movesJson, value)

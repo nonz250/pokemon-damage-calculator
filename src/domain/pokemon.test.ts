@@ -6,6 +6,7 @@ import {
     pokemon,
     toWeightHg,
 } from "@/domain/pokemon"
+import type { TypeId } from "@/domain/type"
 
 describe("calculateRealHP", () => {
     it("HP 実数値が計算できること（クエスパトラ）", () => {
@@ -59,6 +60,18 @@ describe("pokemon", () => {
                 abilityId: "Lightning-Rod",
             })?.weightHg,
         ).toBe(2828)
+    })
+
+    it("種族データと共有するタイプの配列は書き換えられないこと", () => {
+        const build = {
+            pokemonId: "Espathra",
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Serious",
+            abilityId: "Speed-Boost",
+        } as const
+        const types = pokemon(build)?.types as TypeId[]
+        expect(() => types.push("Fire")).toThrow(TypeError)
+        expect(pokemon(build)?.types).toStrictEqual(["Psychic"])
     })
 })
 
