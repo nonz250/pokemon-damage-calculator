@@ -17,6 +17,7 @@ import {
     isUngroundedByAbility,
     piercesProtectByAbility,
 } from "@/domain/ability"
+import { resolveCombatContext } from "@/domain/combat-context"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
@@ -29,7 +30,7 @@ const main = pokemon({
     natureId: "Timid",
     abilityId: "Speed-Boost",
 }) as PokemonReal
-const ctx = { move, attacker: main, defender: main }
+const ctx = resolveCombatContext({ move, attacker: main, defender: main })
 
 const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal =>
     pokemon({
@@ -46,11 +47,13 @@ const effectivenessOf = (
     attacker: PokemonReal,
     defender: PokemonReal,
 ) =>
-    getFinalTypeEffectiveness({
-        move: getMoves(moveId) as Move,
-        attacker,
-        defender,
-    })
+    getFinalTypeEffectiveness(
+        resolveCombatContext({
+            move: getMoves(moveId) as Move,
+            attacker,
+            defender,
+        }),
+    )
 
 describe("getAbility", () => {
     it("登録されているとくせいが取得できること", () => {
@@ -101,21 +104,27 @@ describe("getAttackerStabValue", () => {
 describe("getDefenderPowerModifier", () => {
     it("かんそうはだはほのお技の威力を1.25倍にすること", () => {
         expect(
-            getDefenderPowerModifier("Dry-Skin", {
-                move: getMoves("Flamethrower") as Move,
-                attacker: main,
-                defender: build("Corviknight", "Dry-Skin"),
-            }),
+            getDefenderPowerModifier(
+                "Dry-Skin",
+                resolveCombatContext({
+                    move: getMoves("Flamethrower") as Move,
+                    attacker: main,
+                    defender: build("Corviknight", "Dry-Skin"),
+                }),
+            ),
         ).toBe(1.25)
     })
 
     it("かんそうはだはほのお以外の技の威力を変えないこと", () => {
         expect(
-            getDefenderPowerModifier("Dry-Skin", {
-                move: getMoves("Wave-Crash") as Move,
-                attacker: main,
-                defender: build("Corviknight", "Dry-Skin"),
-            }),
+            getDefenderPowerModifier(
+                "Dry-Skin",
+                resolveCombatContext({
+                    move: getMoves("Wave-Crash") as Move,
+                    attacker: main,
+                    defender: build("Corviknight", "Dry-Skin"),
+                }),
+            ),
         ).toBe(1.0)
     })
 })
@@ -123,21 +132,27 @@ describe("getDefenderPowerModifier", () => {
 describe("isImmuneByAbility", () => {
     it("ふゆうはじめん技に対して true を返すこと", () => {
         expect(
-            isImmuneByAbility("Levitate", {
-                move: getMoves("Earthquake") as Move,
-                attacker: main,
-                defender: build("Rhyperior", "Levitate"),
-            }),
+            isImmuneByAbility(
+                "Levitate",
+                resolveCombatContext({
+                    move: getMoves("Earthquake") as Move,
+                    attacker: main,
+                    defender: build("Rhyperior", "Levitate"),
+                }),
+            ),
         ).toBe(true)
     })
 
     it("ふゆうはじめん以外の技に対して false を返すこと", () => {
         expect(
-            isImmuneByAbility("Levitate", {
-                move,
-                attacker: main,
-                defender: build("Rhyperior", "Levitate"),
-            }),
+            isImmuneByAbility(
+                "Levitate",
+                resolveCombatContext({
+                    move,
+                    attacker: main,
+                    defender: build("Rhyperior", "Levitate"),
+                }),
+            ),
         ).toBe(false)
     })
 
@@ -461,11 +476,11 @@ describe("getDefenderDamageModifier", () => {
         expect(
             getDefenderDamageModifier(
                 "Solid-Rock",
-                {
+                resolveCombatContext({
                     move: getMoves("Flying-Press") as Move,
                     attacker: main,
                     defender: tyranitar,
-                },
+                }),
                 2,
             ),
         ).toBe(0.75)
@@ -476,11 +491,11 @@ describe("getDefenderDamageModifier", () => {
         expect(
             getDefenderDamageModifier(
                 "Solid-Rock",
-                {
+                resolveCombatContext({
                     move: getMoves("Freeze-Dry") as Move,
                     attacker: main,
                     defender: basculegion,
-                },
+                }),
                 2,
             ),
         ).toBe(0.75)
@@ -491,11 +506,11 @@ describe("getDefenderDamageModifier", () => {
         expect(
             getDefenderDamageModifier(
                 "Solid-Rock",
-                {
+                resolveCombatContext({
                     move,
                     attacker: main,
                     defender: rhyperior,
-                },
+                }),
                 1,
             ),
         ).toBe(1.0)
@@ -641,10 +656,11 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
         expect(
             getDefenderDamageModifier(
                 "Multiscale",
-                {
-                    ...ctx,
-                    defender: { ...ctx.defender, currentHp: 202 },
-                },
+                resolveCombatContext({
+                    move,
+                    attacker: main,
+                    defender: { ...main, currentHp: 202 },
+                }),
                 1,
             ),
         ).toBe(0.5)
@@ -654,10 +670,11 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
         expect(
             getDefenderDamageModifier(
                 "Multiscale",
-                {
-                    ...ctx,
-                    defender: { ...ctx.defender, currentHp: 201 },
-                },
+                resolveCombatContext({
+                    move,
+                    attacker: main,
+                    defender: { ...main, currentHp: 201 },
+                }),
                 1,
             ),
         ).toBe(1.0)
@@ -665,16 +682,12 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
 })
 
 describe("getAttackerAttackModifier: ピンチ特性", () => {
-    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) => ({
-        move: getMoves(moveId) as Move,
-        attacker: {
-            ...main,
-            ...(attackerCurrentHp !== undefined && {
-                currentHp: attackerCurrentHp,
-            }),
-        },
-        defender: main,
-    })
+    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) =>
+        resolveCombatContext({
+            move: getMoves(moveId) as Move,
+            attacker: { ...main, currentHp: attackerCurrentHp },
+            defender: main,
+        })
 
     it("もうかはHPが最大の1/3以下のほのお技を1.5倍にすること", () => {
         expect(
@@ -754,7 +767,11 @@ describe("getAttackerAttackModifier: ピンチ特性", () => {
 })
 
 describe("piercesProtectByAbility", () => {
-    const contactCtx = { ...ctx, move: getMoves("Dragon-Claw") as Move }
+    const contactCtx = resolveCombatContext({
+        move: getMoves("Dragon-Claw") as Move,
+        attacker: main,
+        defender: main,
+    })
 
     it("ふかしのこぶしは接触技でまもりを貫通すること", () => {
         expect(piercesProtectByAbility("Unseen-Fist", contactCtx)).toBe(true)
