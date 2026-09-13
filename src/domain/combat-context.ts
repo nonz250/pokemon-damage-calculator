@@ -74,24 +74,6 @@ const PARALYSIS_SPEED_DIVISOR = 2
 /** ランクとして保持・集計する能力値のキー。 */
 const RANK_KEYS: readonly (keyof Ranks)[] = ["a", "b", "c", "d", "s"]
 
-/** JSON 由来の戦闘データを、ネストした値まで再帰的に凍結する。 */
-const deepFreeze = <T extends object>(
-    value: T,
-    visited = new WeakSet<object>(),
-): T => {
-    if (visited.has(value)) return value
-    visited.add(value)
-    for (const nested of Object.values(value)) {
-        if (
-            nested !== null &&
-            typeof nested === "object" &&
-            !Object.isFrozen(nested)
-        )
-            deepFreeze(nested, visited)
-    }
-    return Object.freeze(value)
-}
-
 /**
  * 能力ランクから補正値を取得する。
  * 正のランクは `(2 + rank) / 2`、負のランクは `2 / (2 + |rank|)` を返す。
@@ -153,10 +135,13 @@ const resolveStatus = (
 }
 
 /**
- * 指定側の能力ランクを検証し、入力と独立した凍結済みコピーを返す。
+ * 指定側の能力ランクが整数で有効範囲にあることを検証する。
  * @throws 能力ランクが整数でない、または -6 から 6 の範囲外である場合。
  */
-const resolveRanks = (side: "attacker" | "defender", ranks?: Ranks) => {
+const resolveRanks = (
+    side: "attacker" | "defender",
+    ranks?: Ranks,
+): Ranks | undefined => {
     if (ranks === undefined) return undefined
     for (const key of RANK_KEYS) {
         const rank = ranks[key]
@@ -168,20 +153,17 @@ const resolveRanks = (side: "attacker" | "defender", ranks?: Ranks) => {
         )
             throw new Error(`Invalid ${side}Ranks.${key}: ${rank}`)
     }
-    return Object.freeze({ ...ranks })
+    return ranks
 }
 
-/**
- * ポケモン単体の現在状態を検証・正規化し、ダメージ計算向けの派生値を加える。
- * 返却値とそのランクは凍結され、入力オブジェクトの後続変更の影響を受けない。
- */
+/** ポケモン単体の現在状態を検証・正規化し、ダメージ計算向けの派生値を加える。 */
 const resolveBattlePokemon = (
     side: "attacker" | "defender",
     pokemon: BattlePokemon,
 ): ResolvedBattlePokemon => {
     const status = resolveStatus(side, pokemon.status)
     const ranks = resolveRanks(side, pokemon.ranks)
-    return deepFreeze({
+    return {
         ...pokemon,
         status,
         ranks,
@@ -189,24 +171,21 @@ const resolveBattlePokemon = (
         speed: resolveSpeed(pokemon.realStats.s, ranks?.s, status),
         raisedRankTotal: sumRaisedRanks(ranks),
         [resolvedBattlePokemonBrand]: true,
-    }) as ResolvedBattlePokemon
+    }
 }
 
 /**
- * 戦闘コンテキストと各ポケモンの現在状態を検証・コピーし、派生値を解決する。
- * 返却するコンテキストと各ポケモンは凍結され、計算中の状態不整合を防ぐ。
+ * 戦闘コンテキストと各ポケモンの現在状態を検証し、派生値を解決する。
+ * 入力は複製も凍結もしない。計算中に共有するマスターデータ（技・種族）は読み込み時に凍結している。
  */
 export const resolveCombatContext = (
     ctx: CombatContext,
-): ResolvedCombatContext => {
-    const copied = structuredClone(ctx)
-    return deepFreeze({
-        ...copied,
-        attacker: resolveBattlePokemon("attacker", copied.attacker),
-        defender: resolveBattlePokemon("defender", copied.defender),
-        [resolvedCombatContextBrand]: true,
-    }) as ResolvedCombatContext
-}
+): ResolvedCombatContext => ({
+    ...ctx,
+    attacker: resolveBattlePokemon("attacker", ctx.attacker),
+    defender: resolveBattlePokemon("defender", ctx.defender),
+    [resolvedCombatContextBrand]: true,
+})
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
 export interface TypeMatchupContext {
