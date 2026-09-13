@@ -31,7 +31,6 @@ import {
 } from "@/domain/item"
 import {
     type FixedDamageId,
-    getMoves,
     type Move,
     type MoveId,
     type Power,
@@ -205,7 +204,6 @@ export const resolveCombatStats = (
 }
 
 export interface ResolveDamageModifiersInput {
-    moveId: MoveId
     weatherId?: WeatherId | undefined
     terrainId?: TerrainId | undefined
     battleFormat?: BattleFormat | undefined
@@ -335,7 +333,6 @@ const combineFinalDamageModifiers = (
 export const resolveDamageModifiers = (
     ctx: ResolvedCombatContext,
     {
-        moveId,
         weatherId,
         terrainId,
         battleFormat,
@@ -348,7 +345,7 @@ export const resolveDamageModifiers = (
         defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
-    const { move, attacker, defender } = ctx
+    const { moveId, move, attacker, defender } = ctx
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
         : 1.0
@@ -393,7 +390,7 @@ export const resolveDamageModifiers = (
                 ctx.attacker.status,
                 ctx.defender.status,
             ),
-            conditionalPower: getConditionalPowerModifier(move, ctx),
+            conditionalPower: getConditionalPowerModifier(ctx),
         },
         spread,
         weather: {
@@ -539,17 +536,15 @@ export const calculateDamage = ({
     isAttackerDamagedThisTurn,
     hits,
 }: CalculateDamageInput) => {
-    const move = getMoves(moveId)
-    if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
-
     const combatCtx = resolveCombatContext({
-        move,
+        moveId,
         attacker,
         defender,
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
     })
+    const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
@@ -584,7 +579,6 @@ export const calculateDamage = ({
     const { modifiers, isSpreadHit: spreadHit } = resolveDamageModifiers(
         combatCtx,
         {
-            moveId,
             weatherId,
             terrainId,
             battleFormat,
@@ -603,7 +597,7 @@ export const calculateDamage = ({
         modifiers,
     }
 
-    const basePower = resolvePower(move, combatCtx)
+    const basePower = resolvePower(combatCtx)
 
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({

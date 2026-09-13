@@ -7,7 +7,7 @@ import {
     resolveCriticalHit,
 } from "@/domain/critical"
 import type { ItemId } from "@/domain/item"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 
 const build = (
@@ -31,7 +31,7 @@ const rateOf = (
 ) =>
     getCriticalRate(
         resolveCombatContext({
-            move: getMoves(moveId) as Move,
+            moveId,
             attacker,
             defender,
         }),

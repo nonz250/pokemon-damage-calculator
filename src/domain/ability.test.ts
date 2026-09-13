@@ -18,19 +18,22 @@ import {
     piercesProtectByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
-const move = getMoves("Lumina-Crash") as Move
 const main = pokemon({
     pokemonId: "Espathra",
     sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
     natureId: "Timid",
     abilityId: "Speed-Boost",
 }) as PokemonReal
-const ctx = resolveCombatContext({ move, attacker: main, defender: main })
+const ctx = resolveCombatContext({
+    moveId: "Lumina-Crash",
+    attacker: main,
+    defender: main,
+})
 
 const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal =>
     pokemon({
@@ -49,7 +52,7 @@ const effectivenessOf = (
 ) =>
     getFinalTypeEffectiveness(
         resolveCombatContext({
-            move: getMoves(moveId) as Move,
+            moveId,
             attacker,
             defender,
         }),
@@ -107,7 +110,7 @@ describe("getDefenderPowerModifier", () => {
             getDefenderPowerModifier(
                 "Dry-Skin",
                 resolveCombatContext({
-                    move: getMoves("Flamethrower") as Move,
+                    moveId: "Flamethrower",
                     attacker: main,
                     defender: build("Corviknight", "Dry-Skin"),
                 }),
@@ -120,7 +123,7 @@ describe("getDefenderPowerModifier", () => {
             getDefenderPowerModifier(
                 "Dry-Skin",
                 resolveCombatContext({
-                    move: getMoves("Wave-Crash") as Move,
+                    moveId: "Wave-Crash",
                     attacker: main,
                     defender: build("Corviknight", "Dry-Skin"),
                 }),
@@ -135,7 +138,7 @@ describe("isImmuneByAbility", () => {
             isImmuneByAbility(
                 "Levitate",
                 resolveCombatContext({
-                    move: getMoves("Earthquake") as Move,
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: build("Rhyperior", "Levitate"),
                 }),
@@ -148,7 +151,7 @@ describe("isImmuneByAbility", () => {
             isImmuneByAbility(
                 "Levitate",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: build("Rhyperior", "Levitate"),
                 }),
@@ -477,7 +480,7 @@ describe("getDefenderDamageModifier", () => {
             getDefenderDamageModifier(
                 "Solid-Rock",
                 resolveCombatContext({
-                    move: getMoves("Flying-Press") as Move,
+                    moveId: "Flying-Press",
                     attacker: main,
                     defender: tyranitar,
                 }),
@@ -492,7 +495,7 @@ describe("getDefenderDamageModifier", () => {
             getDefenderDamageModifier(
                 "Solid-Rock",
                 resolveCombatContext({
-                    move: getMoves("Freeze-Dry") as Move,
+                    moveId: "Freeze-Dry",
                     attacker: main,
                     defender: basculegion,
                 }),
@@ -507,7 +510,7 @@ describe("getDefenderDamageModifier", () => {
             getDefenderDamageModifier(
                 "Solid-Rock",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: rhyperior,
                 }),
@@ -657,7 +660,7 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
             getDefenderDamageModifier(
                 "Multiscale",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: { ...main, currentHp: 202 },
                 }),
@@ -671,7 +674,7 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
             getDefenderDamageModifier(
                 "Multiscale",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: { ...main, currentHp: 201 },
                 }),
@@ -684,7 +687,7 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
 describe("getAttackerAttackModifier: ピンチ特性", () => {
     const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) =>
         resolveCombatContext({
-            move: getMoves(moveId) as Move,
+            moveId,
             attacker: { ...main, currentHp: attackerCurrentHp },
             defender: main,
         })
@@ -768,7 +771,7 @@ describe("getAttackerAttackModifier: ピンチ特性", () => {
 
 describe("piercesProtectByAbility", () => {
     const contactCtx = resolveCombatContext({
-        move: getMoves("Dragon-Claw") as Move,
+        moveId: "Dragon-Claw",
         attacker: main,
         defender: main,
     })

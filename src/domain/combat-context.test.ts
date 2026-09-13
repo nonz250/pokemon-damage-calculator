@@ -4,7 +4,6 @@ import {
     resolveCombatContext,
     resolveCurrentHp,
 } from "@/domain/combat-context"
-import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 
@@ -16,12 +15,10 @@ const espathra = (): PokemonReal =>
         abilityId: "Speed-Boost",
     }) as PokemonReal
 
-const move = getMoves("Electro-Ball") as Move
-
 describe("combat context resolution", () => {
     it("指定された状態を保ち、省略された現在 HP と能力ランクを既定値で補う", () => {
         const ctx = resolveCombatContext({
-            move,
+            moveId: "Lumina-Crash",
             attacker: {
                 ...espathra(),
                 currentHp: 50,
@@ -31,6 +28,8 @@ describe("combat context resolution", () => {
             defender: espathra(),
         })
 
+        expect(ctx.moveId).toBe("Lumina-Crash")
+        expect(ctx.move.name.en).toBe("Lumina Crash")
         expect(ctx.attacker.currentHp).toBe(50)
         expect(ctx.attacker.status).toBe("paralysis")
         expect(ctx.attacker.ranks).toStrictEqual({
@@ -50,6 +49,16 @@ describe("combat context resolution", () => {
         })
     })
 
+    it("技 ID に対応する技が存在しなければ拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: uncheckedId("Unknown"),
+                attacker: espathra(),
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid moveId: Unknown")
+    })
+
     it.each([
         ["範囲を下回る", { a: -7 }],
         ["範囲を上回る", { b: 7 }],
@@ -58,7 +67,7 @@ describe("combat context resolution", () => {
     ])("%s能力ランクを拒否する", (_case, ranks) => {
         expect(() =>
             resolveCombatContext({
-                move,
+                moveId: "Lumina-Crash",
                 attacker: { ...espathra(), ranks },
                 defender: espathra(),
             }),
@@ -68,14 +77,14 @@ describe("combat context resolution", () => {
     it("未知の状態異常と不正な現在 HP を拒否する", () => {
         expect(() =>
             resolveCombatContext({
-                move,
+                moveId: "Lumina-Crash",
                 attacker: { ...espathra(), status: uncheckedId("unknown") },
                 defender: espathra(),
             }),
         ).toThrow("Invalid attackerStatus: unknown")
         expect(() =>
             resolveCombatContext({
-                move,
+                moveId: "Lumina-Crash",
                 attacker: { ...espathra(), currentHp: 0 },
                 defender: espathra(),
             }),
