@@ -20,7 +20,6 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
-    type Ranks,
     rankMultiplier,
     resolveCombatContext,
     type StatusCondition,
@@ -133,18 +132,6 @@ export interface CalculateDamageInput {
     isHelpingHand?: boolean
     isCritical?: boolean
     criticalStage?: number
-    /** @deprecated `attacker.status` を使用する。 */
-    attackerStatus?: StatusCondition
-    /** @deprecated `defender.status` を使用する。 */
-    defenderStatus?: StatusCondition
-    /** @deprecated `attacker.ranks` を使用する。 */
-    attackerRanks?: Ranks
-    /** @deprecated `defender.ranks` を使用する。 */
-    defenderRanks?: Ranks
-    /** @deprecated `attacker.currentHp` を使用する。 */
-    attackerCurrentHp?: number
-    /** @deprecated `defender.currentHp` を使用する。 */
-    defenderCurrentHp?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
     isDefenderSwitchedIn?: boolean
     defenderState?: DefenderTransientState
@@ -556,12 +543,6 @@ export const calculateDamage = ({
     isHelpingHand,
     isCritical,
     criticalStage,
-    attackerStatus,
-    defenderStatus,
-    attackerRanks,
-    defenderRanks,
-    attackerCurrentHp,
-    defenderCurrentHp,
     isDefenderSwitchedIn,
     defenderState,
     isAttackerMovingAfterDefender,
@@ -573,18 +554,8 @@ export const calculateDamage = ({
 
     const combatCtx = resolveCombatContext({
         move,
-        attacker: {
-            ...attacker,
-            currentHp: attackerCurrentHp ?? attacker.currentHp,
-            status: attackerStatus ?? attacker.status,
-            ranks: attackerRanks ?? attacker.ranks,
-        },
-        defender: {
-            ...defender,
-            currentHp: defenderCurrentHp ?? defender.currentHp,
-            status: defenderStatus ?? defender.status,
-            ranks: defenderRanks ?? defender.ranks,
-        },
+        attacker,
+        defender,
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
