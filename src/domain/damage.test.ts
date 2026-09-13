@@ -243,10 +243,8 @@ describe("resolveCombatStats", () => {
     it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
         const ctx = resolveCombatContext({
             move: getMoves("Lumina-Crash") as Move,
-            attacker: myEspathra(),
-            defender: myEspathra(),
-            attackerRanks: { c: -2 },
-            defenderRanks: { d: 2 },
+            attacker: { ...myEspathra(), ranks: { c: -2 } },
+            defender: { ...myEspathra(), ranks: { d: 2 } },
         })
 
         expect(
@@ -640,9 +638,8 @@ describe("calculateDamage", () => {
     it("やけどイダイトウがドサイドンにたいしてウェーブタックルは半減すること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
-            attacker: asBasculegion(),
+            attacker: { ...asBasculegion(), status: "burn" },
             defender: adRhyperior(),
-            attackerStatus: "burn",
         })
         const expected = [
             150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170,
@@ -4384,7 +4381,10 @@ describe("resolvePower", () => {
     it("残り HP が半分のふんかは威力も半分になること", () => {
         const ctx = {
             ...contextOf("Eruption", myEspathra()),
-            attackerCurrentHp: 101,
+            attacker: {
+                ...contextOf("Eruption", myEspathra()).attacker,
+                currentHp: 101,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(75)
     })
@@ -4392,7 +4392,10 @@ describe("resolvePower", () => {
     it("残り HP が1でもふんかの威力は1になること", () => {
         const ctx = {
             ...contextOf("Eruption", myEspathra()),
-            attackerCurrentHp: 1,
+            attacker: {
+                ...contextOf("Eruption", myEspathra()).attacker,
+                currentHp: 1,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(1)
     })
@@ -4475,19 +4478,25 @@ describe("resolveCombatContext", () => {
     it("現在HP・素早さ・上昇ランクを一貫して解決すること", () => {
         const ctx = resolveCombatContext({
             move: getMoves("Electro-Ball") as Move,
-            attacker: csPikachu(),
+            attacker: {
+                ...csPikachu(),
+                currentHp: 50,
+                status: "paralysis",
+                ranks: { a: 2, c: -1, s: 1 },
+            },
             defender: myEspathra(),
-            attackerCurrentHp: 50,
-            attackerStatus: "paralysis",
-            attackerRanks: { a: 2, c: -1, s: 1 },
         })
 
         expect(ctx).toMatchObject({
-            attackerCurrentHp: 50,
-            defenderCurrentHp: myEspathra().realStats.h,
-            attackerSpeed: 117,
-            defenderSpeed: myEspathra().realStats.s,
-            attackerRaisedRankTotal: 3,
+            attacker: {
+                currentHp: 50,
+                speed: 117,
+                raisedRankTotal: 3,
+            },
+            defender: {
+                currentHp: myEspathra().realStats.h,
+                speed: myEspathra().realStats.s,
+            },
         })
     })
 
@@ -4500,9 +4509,8 @@ describe("resolveCombatContext", () => {
         expect(() =>
             resolveCombatContext({
                 move: getMoves("Electro-Ball") as Move,
-                attacker: csPikachu(),
+                attacker: { ...csPikachu(), ranks: attackerRanks },
                 defender: myEspathra(),
-                attackerRanks,
             }),
         ).toThrow("Invalid attackerRanks")
     })
@@ -4511,9 +4519,11 @@ describe("resolveCombatContext", () => {
         expect(() =>
             resolveCombatContext({
                 move: getMoves("Electro-Ball") as Move,
-                attacker: csPikachu(),
+                attacker: {
+                    ...csPikachu(),
+                    status: "unknown" as never,
+                },
                 defender: myEspathra(),
-                attackerStatus: "unknown" as never,
             }),
         ).toThrow("Invalid attackerStatus: unknown")
     })
@@ -4522,17 +4532,17 @@ describe("resolveCombatContext", () => {
         const attackerRanks: { s: number } = { s: 1 }
         const ctx = resolveCombatContext({
             move: getMoves("Electro-Ball") as Move,
-            attacker: csPikachu(),
+            attacker: { ...csPikachu(), ranks: attackerRanks },
             defender: myEspathra(),
-            attackerRanks,
         })
 
         attackerRanks.s = 6
 
-        expect(ctx.attackerRanks?.s).toBe(1)
-        expect(ctx.attackerSpeed).toBe(234)
+        expect(ctx.attacker.ranks?.s).toBe(1)
+        expect(ctx.attacker.speed).toBe(234)
         expect(Object.isFrozen(ctx)).toBe(true)
-        expect(Object.isFrozen(ctx.attackerRanks)).toBe(true)
+        expect(Object.isFrozen(ctx.attacker)).toBe(true)
+        expect(Object.isFrozen(ctx.attacker.ranks)).toBe(true)
     })
 })
 
@@ -4545,8 +4555,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("相手が速いほどジャイロボールの威力が上がること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 40,
-            defenderSpeed: 160,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 40,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()).defender,
+                speed: 160,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(101)
     })
@@ -4554,8 +4570,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("同速のジャイロボールは威力26であること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 100,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 100,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(26)
     })
@@ -4563,8 +4585,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("自分のほうが速いジャイロボールは下限の威力1になること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 200,
-            defenderSpeed: 1,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 200,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior()).defender,
+                speed: 1,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(1)
     })
@@ -4572,8 +4600,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("ジャイロボールの威力は150で頭打ちになること", () => {
         const ctx = {
             ...contextOf("Gyro-Ball", adRhyperior(), myEspathra()),
-            attackerSpeed: 100,
-            defenderSpeed: 600,
+            attacker: {
+                ...contextOf("Gyro-Ball", adRhyperior()).attacker,
+                speed: 100,
+            },
+            defender: {
+                ...contextOf("Gyro-Ball", adRhyperior()).defender,
+                speed: 600,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(150)
     })
@@ -4581,8 +4615,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが4倍のエレキボールは威力150であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 400,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 400,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(150)
     })
@@ -4590,8 +4630,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが4倍未満のエレキボールは威力120であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 399,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 399,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
@@ -4599,8 +4645,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが3倍のエレキボールは威力120であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 300,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 300,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })
@@ -4608,8 +4660,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("素早さが2倍のエレキボールは威力80であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 200,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 200,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(80)
     })
@@ -4617,8 +4675,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("同速のエレキボールは威力60であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 100,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 100,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(60)
     })
@@ -4626,8 +4690,14 @@ describe("resolvePower: 素早さ依存", () => {
     it("相手のほうが速いエレキボールは威力40であること", () => {
         const ctx = {
             ...contextOf("Electro-Ball", csPikachu()),
-            attackerSpeed: 99,
-            defenderSpeed: 100,
+            attacker: {
+                ...contextOf("Electro-Ball", csPikachu()).attacker,
+                speed: 99,
+            },
+            defender: {
+                ...contextOf("Electro-Ball", csPikachu()).defender,
+                speed: 100,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(40)
     })
@@ -4746,7 +4816,10 @@ describe("resolvePower: 能力ランク依存", () => {
     it("能力ランクが上がっていなければ素の威力であること", () => {
         const ctx = {
             ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attackerRaisedRankTotal: 0,
+            attacker: {
+                ...contextOf("Stored-Power", myEspathra()).attacker,
+                raisedRankTotal: 0,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(20)
     })
@@ -4754,7 +4827,10 @@ describe("resolvePower: 能力ランク依存", () => {
     it("1段階ごとに威力が20上がること", () => {
         const ctx = {
             ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attackerRaisedRankTotal: 1,
+            attacker: {
+                ...contextOf("Stored-Power", myEspathra()).attacker,
+                raisedRankTotal: 1,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(40)
     })
@@ -4762,7 +4838,10 @@ describe("resolvePower: 能力ランク依存", () => {
     it("複数の能力の上昇を合計すること", () => {
         const ctx = {
             ...contextOf("Stored-Power", myEspathra(), hdHippowdon()),
-            attackerRaisedRankTotal: 5,
+            attacker: {
+                ...contextOf("Stored-Power", myEspathra()).attacker,
+                raisedRankTotal: 5,
+            },
         }
         expect(resolvePower(ctx.move, ctx)).toBe(120)
     })

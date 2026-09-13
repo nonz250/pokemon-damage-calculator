@@ -28,19 +28,26 @@ export interface Ranks {
     readonly s?: number
 }
 
+/** 育成結果に、ダメージ計算時点のポケモン単体の状態を加えたもの。 */
+export interface BattlePokemon extends PokemonReal {
+    /** 省略時は最大 HP。 */
+    readonly currentHp?: number | undefined
+    readonly status?: StatusCondition | undefined
+    readonly ranks?: Ranks | undefined
+}
+
+/** 検証と派生値の解決を済ませた、計算時点のポケモン。 */
+export interface ResolvedBattlePokemon extends BattlePokemon {
+    readonly currentHp: number
+    readonly speed: number
+    readonly raisedRankTotal: number
+}
+
 /** 技と攻撃側・防御側を共有する戦闘ルールの入力。 */
 export interface CombatContext {
     readonly move: Move
-    readonly attacker: PokemonReal
-    readonly defender: PokemonReal
-    /** 攻撃側の現在 HP。省略時は最大 HP。 */
-    readonly attackerCurrentHp?: number | undefined
-    /** 防御側の現在 HP。省略時は最大 HP。 */
-    readonly defenderCurrentHp?: number | undefined
-    readonly attackerStatus?: StatusCondition | undefined
-    readonly defenderStatus?: StatusCondition | undefined
-    readonly attackerRanks?: Ranks | undefined
-    readonly defenderRanks?: Ranks | undefined
+    readonly attacker: BattlePokemon
+    readonly defender: BattlePokemon
     /** 防御側がこのターン交代で場に出てきた状態。 */
     readonly defenderSwitchedIn?: boolean
     /** 攻撃側が防御側より後に行動する状態。 */
@@ -51,11 +58,8 @@ export interface CombatContext {
 
 /** 入力の検証と派生値の解決を済ませた戦闘状態。 */
 export interface ResolvedCombatContext extends CombatContext {
-    readonly attackerCurrentHp: number
-    readonly defenderCurrentHp: number
-    readonly attackerSpeed: number
-    readonly defenderSpeed: number
-    readonly attackerRaisedRankTotal: number
+    readonly attacker: ResolvedBattlePokemon
+    readonly defender: ResolvedBattlePokemon
 }
 
 const MINIMUM_CURRENT_HP = 1
@@ -123,42 +127,31 @@ const resolveRanks = (side: "attacker" | "defender", ranks?: Ranks) => {
     return Object.freeze({ ...ranks })
 }
 
+const resolveBattlePokemon = (
+    side: "attacker" | "defender",
+    pokemon: BattlePokemon,
+): ResolvedBattlePokemon => {
+    const status = resolveStatus(side, pokemon.status)
+    const ranks = resolveRanks(side, pokemon.ranks)
+    return Object.freeze({
+        ...pokemon,
+        status,
+        ranks,
+        currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
+        speed: resolveSpeed(pokemon.realStats.s, ranks?.s, status),
+        raisedRankTotal: sumRaisedRanks(ranks),
+    })
+}
+
 /** 入力を検証・コピーし、ダメージ計算で必要な派生値を解決する。 */
 export const resolveCombatContext = (
     ctx: CombatContext,
-): ResolvedCombatContext => {
-    const attackerStatus = resolveStatus("attacker", ctx.attackerStatus)
-    const defenderStatus = resolveStatus("defender", ctx.defenderStatus)
-    const attackerRanks = resolveRanks("attacker", ctx.attackerRanks)
-    const defenderRanks = resolveRanks("defender", ctx.defenderRanks)
-
-    return Object.freeze({
+): ResolvedCombatContext =>
+    Object.freeze({
         ...ctx,
-        attackerStatus,
-        defenderStatus,
-        attackerRanks,
-        defenderRanks,
-        attackerCurrentHp: resolveCurrentHp(
-            ctx.attacker.realStats.h,
-            ctx.attackerCurrentHp,
-        ),
-        defenderCurrentHp: resolveCurrentHp(
-            ctx.defender.realStats.h,
-            ctx.defenderCurrentHp,
-        ),
-        attackerSpeed: resolveSpeed(
-            ctx.attacker.realStats.s,
-            attackerRanks?.s,
-            attackerStatus,
-        ),
-        defenderSpeed: resolveSpeed(
-            ctx.defender.realStats.s,
-            defenderRanks?.s,
-            defenderStatus,
-        ),
-        attackerRaisedRankTotal: sumRaisedRanks(attackerRanks),
+        attacker: resolveBattlePokemon("attacker", ctx.attacker),
+        defender: resolveBattlePokemon("defender", ctx.defender),
     })
-}
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
 export interface TypeMatchupContext {
