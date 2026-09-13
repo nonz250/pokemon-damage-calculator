@@ -243,7 +243,7 @@ export type ResolvedDefenderEffects =
 
 /** 防御側状態を 1 回だけ解決する。 */
 export const resolveDefenderEffects = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     defenderState: DefenderTransientState | undefined,
 ): ResolvedDefenderEffects => {
     const { attacker, move } = ctx
@@ -343,7 +343,7 @@ const combineFinalDamageModifiers = (
  * @returns 補正値と、複数対象補正を適用するかどうか。
  */
 export const resolveDamageModifiers = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     {
         moveId,
         weatherId,
@@ -651,7 +651,10 @@ export const calculateAD = (
 }
 
 /** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */
-export const resolveHitCount = (ctx: CombatContext, hits?: number): number => {
+export const resolveHitCount = (
+    ctx: ResolvedCombatContext,
+    hits?: number,
+): number => {
     const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
     if (
         hits !== undefined &&
@@ -779,7 +782,7 @@ const applyPowerFormula = (
 }
 
 /** 条件付き威力変化を有効にするか判定する規則。 */
-type PowerConditionRule = (ctx: CombatContext) => boolean
+type PowerConditionRule = (ctx: ResolvedCombatContext) => boolean
 
 /** 威力条件 ID と判定規則の対応表。 */
 const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
@@ -794,7 +797,7 @@ const powerConditionRules: Record<PowerConditionId, PowerConditionRule> = {
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */
 const isPowerConditionMet = (
     conditionId: PowerConditionId,
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
 ): boolean => {
     const rule = lookupRule(powerConditionRules, conditionId)
     if (rule === undefined)
@@ -821,7 +824,7 @@ export const resolvePower = (move: Move, ctx: ResolvedCombatContext): Power => {
 /** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
 export const getConditionalPowerModifier = (
     move: Move,
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
 ): number => {
     const rule = move.conditionalPowerModifier
     if (rule === undefined) return 1.0

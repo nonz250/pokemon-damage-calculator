@@ -41,6 +41,7 @@ export interface ResolvedBattlePokemon extends BattlePokemon {
     readonly currentHp: number
     readonly speed: number
     readonly raisedRankTotal: number
+    readonly [resolvedBattlePokemonBrand]: true
 }
 
 /** 技と攻撃側・防御側を共有する戦闘ルールの入力。 */
@@ -60,7 +61,16 @@ export interface CombatContext {
 export interface ResolvedCombatContext extends CombatContext {
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
+    readonly [resolvedCombatContextBrand]: true
 }
+
+/** 解決関数だけが生成できることを示す、公開しない型ブランド。 */
+const resolvedBattlePokemonBrand: unique symbol = Symbol(
+    "resolvedBattlePokemon",
+)
+const resolvedCombatContextBrand: unique symbol = Symbol(
+    "resolvedCombatContext",
+)
 
 /** 戦闘中の現在 HP として有効な最小値。 */
 const MINIMUM_CURRENT_HP = 1
@@ -74,14 +84,19 @@ const PARALYSIS_SPEED_DIVISOR = 2
 const RANK_KEYS: readonly (keyof Ranks)[] = ["a", "b", "c", "d", "s"]
 
 /** JSON 由来の戦闘データを、ネストした値まで再帰的に凍結する。 */
-const deepFreeze = <T extends object>(value: T): T => {
+const deepFreeze = <T extends object>(
+    value: T,
+    visited = new WeakSet<object>(),
+): T => {
+    if (visited.has(value)) return value
+    visited.add(value)
     for (const nested of Object.values(value)) {
         if (
             nested !== null &&
             typeof nested === "object" &&
             !Object.isFrozen(nested)
         )
-            deepFreeze(nested)
+            deepFreeze(nested, visited)
     }
     return Object.freeze(value)
 }
@@ -182,7 +197,8 @@ const resolveBattlePokemon = (
         currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
         speed: resolveSpeed(pokemon.realStats.s, ranks?.s, status),
         raisedRankTotal: sumRaisedRanks(ranks),
-    })
+        [resolvedBattlePokemonBrand]: true,
+    }) as ResolvedBattlePokemon
 }
 
 /**
@@ -197,7 +213,8 @@ export const resolveCombatContext = (
         ...copied,
         attacker: resolveBattlePokemon("attacker", copied.attacker),
         defender: resolveBattlePokemon("defender", copied.defender),
-    })
+        [resolvedCombatContextBrand]: true,
+    }) as ResolvedCombatContext
 }
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */

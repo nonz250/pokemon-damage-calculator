@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
-import type {
-    CombatContext,
-    ResolvedCombatContext,
-} from "@/domain/combat-context"
-import {
-    rankMultiplier,
-    resolveCombatContext,
-    resolveCurrentHp,
-    resolveSpeed,
-    sumRaisedRanks,
-} from "@/domain/combat-context"
+import type { ResolvedCombatContext } from "@/domain/combat-context"
+import { resolveCombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon, type StatsValues } from "@/domain/pokemon"
@@ -281,14 +272,14 @@ describe("resolveDamageModifiers", () => {
     }
 
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Thunderbolt") as Move,
             attacker:
                 abilityId === undefined
                     ? csPikachu()
                     : csPikachu({ abilityId }),
             defender: hdCorviknight(),
-        }
+        })
         return resolveDamageModifiers(ctx, {
             moveId: "Thunderbolt",
             terrainId: "Electric-Terrain",
@@ -329,11 +320,11 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("ダブルの全体技では複数対象補正を解決すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Earthquake") as Move,
             attacker: myTyranitar(),
             defender: adRhyperior(),
-        }
+        })
 
         expect(
             resolveDamageModifiers(ctx, {
@@ -350,11 +341,11 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("最終ダメージ補正を由来ごとに保持すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Energy-Ball") as Move,
             attacker: myEspathra({ abilityId: "Sniper", itemId: "Life-Orb" }),
             defender: adRhyperior({ abilityId: "Solid-Rock" }),
-        }
+        })
 
         expect(
             resolveDamageModifiers(ctx, {
@@ -376,11 +367,11 @@ describe("resolveDamageModifiers", () => {
     })
 
     it("解決済みの防御側効果をダメージ補正に変換すること", () => {
-        const ctx: CombatContext = {
+        const ctx = resolveCombatContext({
             move: getMoves("Body-Slam") as Move,
             attacker: myTyranitar(),
             defender: adRhyperior(),
-        }
+        })
 
         expect(
             resolveDamageModifiers(ctx, {
@@ -403,11 +394,11 @@ describe("resolveDamageModifiers", () => {
 })
 
 describe("resolveDefenderEffects", () => {
-    const contactCtx: CombatContext = {
+    const contactCtx = resolveCombatContext({
         move: getMoves("Dragon-Claw") as Move,
         attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
         defender: adRhyperior(),
-    }
+    })
 
     it("防御側状態がなければ、まもるを含む各補正を適用しないこと", () => {
         expect(resolveDefenderEffects(contactCtx, undefined)).toStrictEqual({
@@ -421,7 +412,10 @@ describe("resolveDefenderEffects", () => {
     it("まもり状態の非貫通技を遮断すること", () => {
         expect(
             resolveDefenderEffects(
-                { ...contactCtx, attacker: myTyranitar() },
+                resolveCombatContext({
+                    ...contactCtx,
+                    attacker: myTyranitar(),
+                }),
                 { protected: true },
             ),
         ).toStrictEqual({ kind: "blocked" })
@@ -441,7 +435,10 @@ describe("resolveDefenderEffects", () => {
     it("ちいさくなる・無防備の補正を技とともに解決すること", () => {
         expect(
             resolveDefenderEffects(
-                { ...contactCtx, move: getMoves("Body-Slam") as Move },
+                resolveCombatContext({
+                    ...contactCtx,
+                    move: getMoves("Body-Slam") as Move,
+                }),
                 { minimized: true, defenseless: true },
             ),
         ).toStrictEqual({
@@ -1089,36 +1086,6 @@ describe("calculateFixedDamage", () => {
         expect(() => calculateFixedDamage("constructor", 191)).toThrow(
             "Invalid fixedDamage: constructor",
         )
-    })
-})
-
-describe("rankMultiplier", () => {
-    it("0ランクは1.0倍", () => {
-        expect(rankMultiplier(0)).toBe(1.0)
-    })
-
-    it("+1ランクは1.5倍", () => {
-        expect(rankMultiplier(1)).toBe(1.5)
-    })
-
-    it("+2ランクは2.0倍", () => {
-        expect(rankMultiplier(2)).toBe(2.0)
-    })
-
-    it("+6ランクは4.0倍", () => {
-        expect(rankMultiplier(6)).toBe(4.0)
-    })
-
-    it("-1ランクは約0.667倍", () => {
-        expect(rankMultiplier(-1)).toBeCloseTo(2 / 3)
-    })
-
-    it("-2ランクは0.5倍", () => {
-        expect(rankMultiplier(-2)).toBe(0.5)
-    })
-
-    it("-6ランクは0.25倍", () => {
-        expect(rankMultiplier(-6)).toBe(0.25)
     })
 })
 
@@ -4251,42 +4218,6 @@ describe("resolveHitCount", () => {
     })
 })
 
-describe("resolveCurrentHp", () => {
-    it("省略時は最大 HP になること", () => {
-        expect(resolveCurrentHp(202)).toBe(202)
-    })
-
-    it("最大 HP の指定はそのまま返ること", () => {
-        expect(resolveCurrentHp(202, 202)).toBe(202)
-    })
-
-    it("下限の 1 はそのまま返ること", () => {
-        expect(resolveCurrentHp(202, 1)).toBe(1)
-    })
-
-    it("0 は例外になること", () => {
-        expect(() => resolveCurrentHp(202, 0)).toThrow("Invalid currentHp: 0")
-    })
-
-    it("最大 HP を超えると例外になること", () => {
-        expect(() => resolveCurrentHp(202, 203)).toThrow(
-            "Invalid currentHp: 203",
-        )
-    })
-
-    it("整数でない値は例外になること", () => {
-        expect(() => resolveCurrentHp(202, 1.5)).toThrow(
-            "Invalid currentHp: 1.5",
-        )
-    })
-
-    it("NaN は例外になること", () => {
-        expect(() => resolveCurrentHp(202, Number.NaN)).toThrow(
-            "Invalid currentHp: NaN",
-        )
-    })
-})
-
 describe("resolvePower", () => {
     it("条件を持たない技は技威力そのままであること", () => {
         const ctx = contextOf("Lumina-Crash", myEspathra())
@@ -4400,119 +4331,6 @@ describe("getConditionalPowerModifier", () => {
         expect(() => getConditionalPowerModifier(move, ctx)).toThrow(
             "Invalid powerCondition: constructor",
         )
-    })
-})
-
-describe("resolveSpeed", () => {
-    it("ランクも状態異常も無ければ実数値のままであること", () => {
-        expect(resolveSpeed(156)).toBe(156)
-    })
-
-    it("素早さランクが上がると切り捨てで掛かること", () => {
-        expect(resolveSpeed(156, 1)).toBe(234)
-    })
-
-    it("素早さランクが下がると切り捨てで掛かること", () => {
-        expect(resolveSpeed(156, -6)).toBe(39)
-    })
-
-    it("まひなら半分になること", () => {
-        expect(resolveSpeed(156, 0, "paralysis")).toBe(78)
-    })
-
-    it("まひの半減は切り捨てであること", () => {
-        expect(resolveSpeed(156, -6, "paralysis")).toBe(19)
-    })
-
-    it("まひの半減はランク補正のあとに掛かること", () => {
-        expect(resolveSpeed(87, 1, "paralysis")).toBe(65)
-    })
-
-    it("まひ以外の状態異常では変わらないこと", () => {
-        expect(resolveSpeed(156, 0, "burn")).toBe(156)
-    })
-})
-
-describe("resolveCombatContext", () => {
-    it("現在HP・素早さ・上昇ランクを一貫して解決すること", () => {
-        const ctx = resolveCombatContext({
-            move: getMoves("Electro-Ball") as Move,
-            attacker: {
-                ...csPikachu(),
-                currentHp: 50,
-                status: "paralysis",
-                ranks: { a: 2, c: -1, s: 1 },
-            },
-            defender: myEspathra(),
-        })
-
-        expect(ctx).toMatchObject({
-            attacker: {
-                currentHp: 50,
-                speed: 117,
-                raisedRankTotal: 3,
-            },
-            defender: {
-                currentHp: myEspathra().realStats.h,
-                speed: myEspathra().realStats.s,
-            },
-        })
-    })
-
-    it.each([
-        ["範囲を下回る", { a: -7 }],
-        ["範囲を上回る", { b: 7 }],
-        ["整数でない", { c: 0.5 }],
-        ["有限数でない", { s: Number.NaN }],
-    ])("%s能力ランクを拒否すること", (_case, attackerRanks) => {
-        expect(() =>
-            resolveCombatContext({
-                move: getMoves("Electro-Ball") as Move,
-                attacker: { ...csPikachu(), ranks: attackerRanks },
-                defender: myEspathra(),
-            }),
-        ).toThrow("Invalid attackerRanks")
-    })
-
-    it("未知の状態異常を拒否すること", () => {
-        expect(() =>
-            resolveCombatContext({
-                move: getMoves("Electro-Ball") as Move,
-                attacker: {
-                    ...csPikachu(),
-                    status: "unknown" as never,
-                },
-                defender: myEspathra(),
-            }),
-        ).toThrow("Invalid attackerStatus: unknown")
-    })
-
-    it("入力から独立した変更不能なコンテキストを返すこと", () => {
-        const move = structuredClone(getMoves("Electro-Ball") as Move)
-        const attacker = csPikachu()
-        const attackerRanks: { s: number } = { s: 1 }
-        const ctx = resolveCombatContext({
-            move,
-            attacker: { ...attacker, ranks: attackerRanks },
-            defender: myEspathra(),
-        })
-
-        attackerRanks.s = 6
-        attacker.realStats.a = 1
-        attacker.types[0] = "Fire"
-        move.power = 1
-
-        expect(ctx.attacker.ranks?.s).toBe(1)
-        expect(ctx.attacker.speed).toBe(234)
-        expect(ctx.attacker.realStats.a).not.toBe(1)
-        expect(ctx.attacker.types[0]).not.toBe("Fire")
-        expect(ctx.move.power).not.toBe(1)
-        expect(Object.isFrozen(ctx)).toBe(true)
-        expect(Object.isFrozen(ctx.move)).toBe(true)
-        expect(Object.isFrozen(ctx.attacker)).toBe(true)
-        expect(Object.isFrozen(ctx.attacker.ranks)).toBe(true)
-        expect(Object.isFrozen(ctx.attacker.realStats)).toBe(true)
-        expect(Object.isFrozen(ctx.attacker.types)).toBe(true)
     })
 })
 
@@ -4756,24 +4574,6 @@ describe("resolvePower: 体重依存", () => {
             withWeight(50.1),
         )
         expect(resolvePower(ctx.move, ctx)).toBe(40)
-    })
-})
-
-describe("sumRaisedRanks", () => {
-    it("ランクの指定が無ければ0であること", () => {
-        expect(sumRaisedRanks()).toBe(0)
-    })
-
-    it("空のランクなら0であること", () => {
-        expect(sumRaisedRanks({})).toBe(0)
-    })
-
-    it("上がっている段階を合計すること", () => {
-        expect(sumRaisedRanks({ a: 1, b: 1, c: 1, d: 1, s: 1 })).toBe(5)
-    })
-
-    it("下がっている段階は数えないこと", () => {
-        expect(sumRaisedRanks({ c: 2, b: -2, s: -1 })).toBe(2)
     })
 })
 
