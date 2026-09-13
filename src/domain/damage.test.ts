@@ -4488,20 +4488,31 @@ describe("resolveCombatContext", () => {
     })
 
     it("入力から独立した変更不能なコンテキストを返すこと", () => {
+        const move = structuredClone(getMoves("Electro-Ball") as Move)
+        const attacker = csPikachu()
         const attackerRanks: { s: number } = { s: 1 }
         const ctx = resolveCombatContext({
-            move: getMoves("Electro-Ball") as Move,
-            attacker: { ...csPikachu(), ranks: attackerRanks },
+            move,
+            attacker: { ...attacker, ranks: attackerRanks },
             defender: myEspathra(),
         })
 
         attackerRanks.s = 6
+        attacker.realStats.a = 1
+        attacker.types[0] = "Fire"
+        move.power = 1
 
         expect(ctx.attacker.ranks?.s).toBe(1)
         expect(ctx.attacker.speed).toBe(234)
+        expect(ctx.attacker.realStats.a).not.toBe(1)
+        expect(ctx.attacker.types[0]).not.toBe("Fire")
+        expect(ctx.move.power).not.toBe(1)
         expect(Object.isFrozen(ctx)).toBe(true)
+        expect(Object.isFrozen(ctx.move)).toBe(true)
         expect(Object.isFrozen(ctx.attacker)).toBe(true)
         expect(Object.isFrozen(ctx.attacker.ranks)).toBe(true)
+        expect(Object.isFrozen(ctx.attacker.realStats)).toBe(true)
+        expect(Object.isFrozen(ctx.attacker.types)).toBe(true)
     })
 })
 
