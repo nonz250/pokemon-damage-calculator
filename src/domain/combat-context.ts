@@ -19,19 +19,22 @@ export interface Ranks {
     readonly s?: number
 }
 
+/** 省略された能力を 0 で補った能力ランク。 */
+export type ResolvedRanks = Required<Ranks>
+
 /** 育成結果に、ダメージ計算時点のポケモン単体の状態を加えたもの。 */
 export interface BattlePokemon extends PokemonReal {
     /** 省略時は最大 HP。 */
     readonly currentHp?: number | undefined
     readonly status?: StatusCondition | undefined
+    /** 省略した能力は 0。 */
     readonly ranks?: Ranks | undefined
 }
 
-/** 検証と派生値の解決を済ませた、計算時点のポケモン。 */
+/** 状態を検証し、省略された値を既定値で補った計算時点のポケモン。 */
 export interface ResolvedBattlePokemon extends BattlePokemon {
     readonly currentHp: number
-    readonly speed: number
-    readonly raisedRankTotal: number
+    readonly ranks: ResolvedRanks
     readonly [resolvedBattlePokemonBrand]: true
 }
 
@@ -48,14 +51,20 @@ export interface CombatContext {
     readonly attackerDamagedThisTurn?: boolean
 }
 
-/** 入力の検証と派生値の解決を済ませた戦闘状態。 */
+/**
+ * 入力を検証し、省略された値を既定値で補った戦闘状態。戦闘ルールはこの型を受け取る。
+ * 素早さのように入力から求まる値は持たせず、使うルールの側で計算する。
+ */
 export interface ResolvedCombatContext extends CombatContext {
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
 }
 
-/** 解決関数だけが生成できることを示す、公開しない型ブランド。 */
+/**
+ * 未解決の入力を戦闘ルールへ渡す誤りを型で防ぐ、公開しないブランド。
+ * スプレッドで写すとブランドも写るため、上書きした値までは保証しない。状態を変えるときは解決関数に入力し直す。
+ */
 const resolvedBattlePokemonBrand: unique symbol = Symbol(
     "resolvedBattlePokemon",
 )
@@ -69,28 +78,8 @@ const MINIMUM_CURRENT_HP = 1
 const MINIMUM_RANK = -6
 /** 能力ランクとして有効な最大段階。 */
 const MAXIMUM_RANK = 6
-/** まひ状態で素早さに適用する除数。 */
-const PARALYSIS_SPEED_DIVISOR = 2
-/** ランクとして保持・集計する能力値のキー。 */
-const RANK_KEYS: readonly (keyof Ranks)[] = ["a", "b", "c", "d", "s"]
-
-/** JSON 由来の戦闘データを、ネストした値まで再帰的に凍結する。 */
-const deepFreeze = <T extends object>(
-    value: T,
-    visited = new WeakSet<object>(),
-): T => {
-    if (visited.has(value)) return value
-    visited.add(value)
-    for (const nested of Object.values(value)) {
-        if (
-            nested !== null &&
-            typeof nested === "object" &&
-            !Object.isFrozen(nested)
-        )
-            deepFreeze(nested, visited)
-    }
-    return Object.freeze(value)
-}
+/** 能力ランクを省略したときの段階。 */
+const DEFAULT_RANK = 0
 
 /**
  * 能力ランクから補正値を取得する。
@@ -117,29 +106,6 @@ export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
 }
 
 /**
- * ランク補正と状態異常を反映した素早さを解決する。
- * まひ時はランク補正後に半減し、それぞれの段階で切り捨てる。
- */
-export const resolveSpeed = (
-    speed: number,
-    rank?: number,
-    status?: StatusCondition,
-): number => {
-    const ranked = Math.floor(speed * rankMultiplier(rank ?? 0))
-    // まひの半減はランク補正を切り捨てたあとに掛ける。切り捨てが 2 回入るので順序で 1 ずれる
-    return status === "paralysis"
-        ? Math.floor(ranked / PARALYSIS_SPEED_DIVISOR)
-        : ranked
-}
-
-/**
- * 上昇している能力ランクだけを合計する。
- * 下降ランクと未指定の能力ランクは 0 として扱う。
- */
-export const sumRaisedRanks = (ranks?: Ranks): number =>
-    RANK_KEYS.reduce((total, key) => total + Math.max(ranks?.[key] ?? 0, 0), 0)
-
-/**
  * 指定側の状態異常が既知の値であることを検証する。
  * @throws 未知の状態異常が指定された場合。
  */
@@ -153,60 +119,55 @@ const resolveStatus = (
 }
 
 /**
- * 指定側の能力ランクを検証し、入力と独立した凍結済みコピーを返す。
+ * 指定側の能力ランクを 1 つ検証し、省略時は 0 で補う。
  * @throws 能力ランクが整数でない、または -6 から 6 の範囲外である場合。
  */
-const resolveRanks = (side: "attacker" | "defender", ranks?: Ranks) => {
-    if (ranks === undefined) return undefined
-    for (const key of RANK_KEYS) {
-        const rank = ranks[key]
-        if (
-            rank !== undefined &&
-            (!Number.isInteger(rank) ||
-                rank < MINIMUM_RANK ||
-                rank > MAXIMUM_RANK)
-        )
-            throw new Error(`Invalid ${side}Ranks.${key}: ${rank}`)
-    }
-    return Object.freeze({ ...ranks })
+const resolveRank = (
+    side: "attacker" | "defender",
+    key: keyof Ranks,
+    rank = DEFAULT_RANK,
+): number => {
+    if (!Number.isInteger(rank) || rank < MINIMUM_RANK || rank > MAXIMUM_RANK)
+        throw new Error(`Invalid ${side}Ranks.${key}: ${rank}`)
+    return rank
 }
 
-/**
- * ポケモン単体の現在状態を検証・正規化し、ダメージ計算向けの派生値を加える。
- * 返却値とそのランクは凍結され、入力オブジェクトの後続変更の影響を受けない。
- */
+/** 指定側の能力ランクをすべて検証し、省略された能力を 0 で補う。 */
+const resolveRanks = (
+    side: "attacker" | "defender",
+    ranks?: Ranks,
+): ResolvedRanks => ({
+    a: resolveRank(side, "a", ranks?.a),
+    b: resolveRank(side, "b", ranks?.b),
+    c: resolveRank(side, "c", ranks?.c),
+    d: resolveRank(side, "d", ranks?.d),
+    s: resolveRank(side, "s", ranks?.s),
+})
+
+/** ポケモン単体の現在状態を検証し、省略された値を既定値で補う。 */
 const resolveBattlePokemon = (
     side: "attacker" | "defender",
     pokemon: BattlePokemon,
-): ResolvedBattlePokemon => {
-    const status = resolveStatus(side, pokemon.status)
-    const ranks = resolveRanks(side, pokemon.ranks)
-    return deepFreeze({
-        ...pokemon,
-        status,
-        ranks,
-        currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
-        speed: resolveSpeed(pokemon.realStats.s, ranks?.s, status),
-        raisedRankTotal: sumRaisedRanks(ranks),
-        [resolvedBattlePokemonBrand]: true,
-    }) as ResolvedBattlePokemon
-}
+): ResolvedBattlePokemon => ({
+    ...pokemon,
+    status: resolveStatus(side, pokemon.status),
+    ranks: resolveRanks(side, pokemon.ranks),
+    currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
+    [resolvedBattlePokemonBrand]: true,
+})
 
 /**
- * 戦闘コンテキストと各ポケモンの現在状態を検証・コピーし、派生値を解決する。
- * 返却するコンテキストと各ポケモンは凍結され、計算中の状態不整合を防ぐ。
+ * 戦闘コンテキストと各ポケモンの現在状態を検証し、省略された値を既定値で補う。
+ * 入力は複製も凍結もしない。計算中に共有するマスターデータ（技・種族）は読み込み時に凍結している。
  */
 export const resolveCombatContext = (
     ctx: CombatContext,
-): ResolvedCombatContext => {
-    const copied = structuredClone(ctx)
-    return deepFreeze({
-        ...copied,
-        attacker: resolveBattlePokemon("attacker", copied.attacker),
-        defender: resolveBattlePokemon("defender", copied.defender),
-        [resolvedCombatContextBrand]: true,
-    }) as ResolvedCombatContext
-}
+): ResolvedCombatContext => ({
+    ...ctx,
+    attacker: resolveBattlePokemon("attacker", ctx.attacker),
+    defender: resolveBattlePokemon("defender", ctx.defender),
+    [resolvedCombatContextBrand]: true,
+})
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
 export interface TypeMatchupContext {

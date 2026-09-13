@@ -16,7 +16,6 @@ import {
 } from "@/domain/ability"
 import type {
     BattlePokemon,
-    CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import { rankMultiplier, resolveCombatContext } from "@/domain/combat-context"
@@ -166,9 +165,7 @@ export const resolveCombatStats = (
 
     // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
     const attackRankRaw =
-        move.category === "physical"
-            ? (attacker.ranks?.a ?? 0)
-            : (attacker.ranks?.c ?? 0)
+        move.category === "physical" ? attacker.ranks.a : attacker.ranks.c
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -183,9 +180,7 @@ export const resolveCombatStats = (
 
     // 能力ランク補正: ぼうぎょ、とくぼう（急所時は有利ランクを無視）
     const defenseRankRaw =
-        move.category === "physical"
-            ? (defender.ranks?.b ?? 0)
-            : (defender.ranks?.d ?? 0)
+        move.category === "physical" ? defender.ranks.b : defender.ranks.d
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
@@ -741,7 +736,7 @@ const calculateFixedDamageForHits = (
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
-    ctx: CombatContext,
+    ctx: ResolvedCombatContext,
     abilityId?: AbilityId,
 ) => {
     if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0
