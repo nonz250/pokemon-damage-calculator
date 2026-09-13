@@ -8,7 +8,10 @@ import {
 } from "@/domain/nature"
 import type { TypeId } from "@/domain/type"
 
-export type PokemonId = string
+export type PokemonId = keyof typeof pokemonsJson
+
+export const isPokemonId = (value: string): value is PokemonId =>
+    Object.hasOwn(pokemonsJson, value)
 
 export interface Build {
     pokemonId: PokemonId
@@ -70,7 +73,7 @@ export interface PokemonReal extends Pokemon {
  * en: Returns the actual Pokémon (real stats, types, ability) from the build.
  */
 export const pokemon = (build: Build): PokemonReal | undefined => {
-    const pokemons: BasePokemons = pokemonsJson
+    const pokemons = pokemonsJson as unknown as BasePokemons
     const pokemon = pokemons[build.pokemonId]
     if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)

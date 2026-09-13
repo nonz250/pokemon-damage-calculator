@@ -1,45 +1,41 @@
 import movesJson from "@/data/moves.json"
+import type { StatusCondition } from "@/domain/status-condition"
 import { getTypeMatchup, type TypeId } from "@/domain/type"
 
-export type MoveId = string
+export type MoveId = keyof typeof movesJson
 export type Power = number
-export type FixedDamageId = string /* "level" | "half-remaining-hp" */
-export type MoveFlag = string /* "sound" | "bullet" | "contact" */
-export type MoveRange = string /* "all-foes" | "all-adjacent" */
-export type StatusPowerSide = string /* "attacker" | "defender" */
-export type PowerFormulaId = string
-/* "attacker-has-no-item" | "defender-has-item" | "attacker-moves-after-defender" | "attacker-damaged-this-turn" */
-export type PowerConditionId = string
-
+export const FIXED_DAMAGE_IDS = ["level", "half-remaining-hp"] as const
+export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
+export const MOVE_FLAGS = ["sound", "bullet", "contact"] as const
+export type MoveFlag = (typeof MOVE_FLAGS)[number]
+export const MOVE_RANGES = ["all-foes", "all-adjacent"] as const
+export type MoveRange = (typeof MOVE_RANGES)[number]
+export const STATUS_POWER_SIDES = ["attacker", "defender"] as const
+export type StatusPowerSide = (typeof STATUS_POWER_SIDES)[number]
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
-export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
-/** 技の状態依存威力で参照するポケモンの側（攻撃側または防御側）。 */
-export const STATUS_POWER_SIDES: readonly StatusPowerSide[] = [
-    "attacker",
-    "defender",
-]
-/** 技の追加効果を表す既知のフラグ。 */
-export const MOVE_FLAGS: readonly MoveFlag[] = ["sound", "bullet", "contact"]
+export const SPREAD_RANGES = MOVE_RANGES
 /** 基礎威力を計算する既知の式。 */
-export const POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
+export const POWER_FORMULA_IDS = [
     "remaining-hp-ratio",
     "inverse-speed-ratio",
     "speed-ratio-tiers",
     "target-weight-tiers",
     "weight-ratio-tiers",
     "raised-rank-total",
-]
+] as const
+export type PowerFormulaId = (typeof POWER_FORMULA_IDS)[number]
 /** 条件付きの威力変化を判定する既知の条件。 */
-export const POWER_CONDITION_IDS: readonly PowerConditionId[] = [
+export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
     "defender-has-item",
     "attacker-moves-after-defender",
     "attacker-damaged-this-turn",
-]
+] as const
+export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
 export interface StatusPower {
     side: StatusPowerSide
-    conditions: string[] /* StatusCondition[] */
+    conditions: StatusCondition[]
     modifier: number
 }
 
@@ -78,17 +74,38 @@ export interface Move {
     hitsMinimized?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     extraMatchupTypes?: TypeId[]
-    matchupOverrides?: Record<TypeId, number>
+    matchupOverrides?: Partial<Record<TypeId, number>>
 }
 
-export type Moves = Record<string, Move>
+export type Moves = Record<MoveId, Move>
+const moves = movesJson as unknown as Moves
+
+export const isMoveId = (value: string): value is MoveId =>
+    Object.hasOwn(movesJson, value)
+
+export const isPowerFormulaId = (value: string): value is PowerFormulaId =>
+    (POWER_FORMULA_IDS as readonly string[]).includes(value)
+
+export const isFixedDamageId = (value: string): value is FixedDamageId =>
+    (FIXED_DAMAGE_IDS as readonly string[]).includes(value)
+
+export const isMoveFlag = (value: string): value is MoveFlag =>
+    (MOVE_FLAGS as readonly string[]).includes(value)
+
+export const isMoveRange = (value: string): value is MoveRange =>
+    (MOVE_RANGES as readonly string[]).includes(value)
+
+export const isStatusPowerSide = (value: string): value is StatusPowerSide =>
+    (STATUS_POWER_SIDES as readonly string[]).includes(value)
+
+export const isPowerConditionId = (value: string): value is PowerConditionId =>
+    (POWER_CONDITION_IDS as readonly string[]).includes(value)
 
 /**
  * 技 ID に対応する技データを取得する。
  * @returns 技データ。ID が未定義の場合は undefined。
  */
-export const getMoves = (id: MoveId) => {
-    const moves: Moves = movesJson
+export const getMoves = (id: MoveId): Move | undefined => {
     return moves[id]
 }
 

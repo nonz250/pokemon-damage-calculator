@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { getNatureModifier, getNatureModifiers } from "@/domain/nature"
+import { uncheckedId } from "@/domain/test-helper"
 
 describe("getNatureModifier", () => {
     it("おくびょうは S↑ A↓", () => {
@@ -28,8 +29,8 @@ describe("getNatureModifier", () => {
 
 describe("getNatureModifiers", () => {
     it("存在しない性格を入れると undefined になること", () => {
-        expect(getNatureModifiers("")).toBe(undefined)
-        expect(getNatureModifiers("unknown")).toBe(undefined)
+        expect(getNatureModifiers(uncheckedId(""))).toBe(undefined)
+        expect(getNatureModifiers(uncheckedId("unknown"))).toBe(undefined)
     })
 
     it("おくびょうは S↑ A↓", () => {
