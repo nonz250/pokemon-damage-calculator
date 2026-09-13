@@ -72,6 +72,7 @@ describe("JSON 間参照", () => {
 
     it("天候表が既知のタイプだけを参照すること", () => {
         const references = Object.values(weathersJson).flatMap((weather) => [
+            weather.typeId,
             ...Object.keys(weather.moveDamage),
             ...Object.keys(weather.statBoost),
         ])

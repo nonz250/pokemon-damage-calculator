@@ -351,5 +351,17 @@
     "category": "physical",
     "power": 75,
     "flags": ["contact", "punch"]
+  },
+  "Weather-Ball": {
+    "name": { "ja": "ウェザーボール", "en": "Weather Ball" },
+    "type": "Normal",
+    "category": "special",
+    "power": 50,
+    "flags": ["bullet"],
+    "conditionalPower": {
+      "condition": "weather-changes-move-type",
+      "modifier": 2
+    },
+    "changesTypeByWeather": true
   }
 }

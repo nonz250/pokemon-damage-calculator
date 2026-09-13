@@ -350,6 +350,21 @@ describe("getMoves", () => {
     it("ドラゴンクローは追加効果を持たないこと", () => {
         expect(getMoves("Dragon-Claw")?.hasSecondaryEffect).toBeUndefined()
     })
+
+    it("ウェザーボールは弾の技であること", () => {
+        expect(getMoves("Weather-Ball")?.flags).toStrictEqual(["bullet"])
+    })
+
+    it("ウェザーボールは天候でタイプが変わること", () => {
+        expect(getMoves("Weather-Ball")?.changesTypeByWeather).toBe(true)
+    })
+
+    it("ウェザーボールは天候で技威力が2倍になること", () => {
+        expect(getMoves("Weather-Ball")?.conditionalPower).toStrictEqual({
+            condition: "weather-changes-move-type",
+            modifier: 2,
+        })
+    })
 })
 
 describe("getMoveMatchup", () => {

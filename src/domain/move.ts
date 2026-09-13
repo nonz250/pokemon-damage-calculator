@@ -40,6 +40,7 @@ export const POWER_CONDITION_IDS = [
     "defender-has-item",
     "attacker-moves-after-defender",
     "attacker-damaged-this-turn",
+    "weather-changes-move-type",
 ] as const
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
@@ -85,6 +86,8 @@ export interface Move {
     readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     readonly hitsMinimized?: boolean
+    /** 天候でタイプが変わる。 */
+    readonly changesTypeByWeather?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     readonly extraMatchupTypes?: readonly TypeId[]
     readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>
