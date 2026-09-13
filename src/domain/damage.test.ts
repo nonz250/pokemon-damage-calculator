@@ -16,7 +16,6 @@ import {
     calculateDamage,
     calculateFixedDamage,
     calculateSingleHitRolls,
-    getConditionalPowerModifier,
     getSameTypeAttackBonus,
     getStatusPowerModifier,
     isSpreadHit,
@@ -24,8 +23,8 @@ import {
     resolveDamageModifiers,
     resolveDefenderEffects,
     resolveHitCount,
-    resolvePower,
 } from "./damage"
+import { getConditionalPowerModifier, resolvePower } from "./power"
 
 interface buildOptions {
     sp?: StatsValues
