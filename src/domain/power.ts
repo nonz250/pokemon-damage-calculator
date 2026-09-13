@@ -4,12 +4,7 @@ import {
     type ResolvedRanks,
     rankMultiplier,
 } from "@/domain/combat-context"
-import type {
-    Move,
-    Power,
-    PowerConditionId,
-    PowerFormulaId,
-} from "@/domain/move"
+import type { Power, PowerConditionId, PowerFormulaId } from "@/domain/move"
 import { toWeightHg, type WeightHg } from "@/domain/pokemon"
 
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
@@ -159,7 +154,8 @@ const isPowerConditionMet = (
  * 基礎威力の式と条件付き変化を反映した、技の基礎威力を取得する。
  * @throws 未定義の威力式または威力条件が指定された場合。
  */
-export const resolvePower = (move: Move, ctx: ResolvedCombatContext): Power => {
+export const resolvePower = (ctx: ResolvedCombatContext): Power => {
+    const { move } = ctx
     const base =
         move.powerFormula === undefined
             ? move.power
@@ -173,9 +169,9 @@ export const resolvePower = (move: Move, ctx: ResolvedCombatContext): Power => {
 
 /** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
 export const getConditionalPowerModifier = (
-    move: Move,
     ctx: ResolvedCombatContext,
 ): number => {
+    const { move } = ctx
     const rule = move.conditionalPowerModifier
     if (rule === undefined) return 1.0
     return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0

@@ -238,7 +238,7 @@ describe("calculateSingleHitRolls", () => {
 describe("resolveCombatStats", () => {
     it("技分類に対応する攻撃と防御を解決すること", () => {
         const ctx = resolveCombatContext({
-            move: getMoves("Lumina-Crash") as Move,
+            moveId: "Lumina-Crash",
             attacker: myEspathra(),
             defender: myEspathra(),
         })
@@ -250,7 +250,7 @@ describe("resolveCombatStats", () => {
 
     it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
         const ctx = resolveCombatContext({
-            move: getMoves("Lumina-Crash") as Move,
+            moveId: "Lumina-Crash",
             attacker: { ...myEspathra(), ranks: { c: -2 } },
             defender: { ...myEspathra(), ranks: { d: 2 } },
         })
@@ -264,7 +264,7 @@ describe("resolveCombatStats", () => {
 
     it("天候による防御補正を解決すること", () => {
         const ctx = resolveCombatContext({
-            move: getMoves("Lumina-Crash") as Move,
+            moveId: "Lumina-Crash",
             attacker: myEspathra(),
             defender: adRhyperior(),
         })
@@ -288,7 +288,7 @@ describe("resolveDamageModifiers", () => {
 
     const resolveThunderboltModifiers = (abilityId?: AbilityId) => {
         const ctx = resolveCombatContext({
-            move: getMoves("Thunderbolt") as Move,
+            moveId: "Thunderbolt",
             attacker:
                 abilityId === undefined
                     ? csPikachu()
@@ -296,7 +296,6 @@ describe("resolveDamageModifiers", () => {
             defender: hdCorviknight(),
         })
         return resolveDamageModifiers(ctx, {
-            moveId: "Thunderbolt",
             terrainId: "Electric-Terrain",
             isCriticalHit: false,
             typeEffectiveness: 2,
@@ -336,14 +335,13 @@ describe("resolveDamageModifiers", () => {
 
     it("ダブルの全体技では複数対象補正を解決すること", () => {
         const ctx = resolveCombatContext({
-            move: getMoves("Earthquake") as Move,
+            moveId: "Earthquake",
             attacker: myTyranitar(),
             defender: adRhyperior(),
         })
 
         expect(
             resolveDamageModifiers(ctx, {
-                moveId: "Earthquake",
                 battleFormat: "doubles",
                 isCriticalHit: false,
                 typeEffectiveness: 1,
@@ -357,14 +355,13 @@ describe("resolveDamageModifiers", () => {
 
     it("最終ダメージ補正を由来ごとに保持すること", () => {
         const ctx = resolveCombatContext({
-            move: getMoves("Energy-Ball") as Move,
+            moveId: "Energy-Ball",
             attacker: myEspathra({ abilityId: "Sniper", itemId: "Life-Orb" }),
             defender: adRhyperior({ abilityId: "Solid-Rock" }),
         })
 
         expect(
             resolveDamageModifiers(ctx, {
-                moveId: "Energy-Ball",
                 isCriticalHit: true,
                 typeEffectiveness: 4,
                 defenderEffects,
@@ -383,14 +380,13 @@ describe("resolveDamageModifiers", () => {
 
     it("解決済みの防御側効果をダメージ補正に変換すること", () => {
         const ctx = resolveCombatContext({
-            move: getMoves("Body-Slam") as Move,
+            moveId: "Body-Slam",
             attacker: myTyranitar(),
             defender: adRhyperior(),
         })
 
         expect(
             resolveDamageModifiers(ctx, {
-                moveId: "Body-Slam",
                 isCriticalHit: false,
                 typeEffectiveness: 1,
                 defenderEffects: {
@@ -410,7 +406,7 @@ describe("resolveDamageModifiers", () => {
 
 describe("resolveDefenderEffects", () => {
     const contactCtx = resolveCombatContext({
-        move: getMoves("Dragon-Claw") as Move,
+        moveId: "Dragon-Claw",
         attacker: myTyranitar({ abilityId: "Unseen-Fist" }),
         defender: adRhyperior(),
     })
@@ -452,7 +448,7 @@ describe("resolveDefenderEffects", () => {
             resolveDefenderEffects(
                 resolveCombatContext({
                     ...contactCtx,
-                    move: getMoves("Body-Slam") as Move,
+                    moveId: "Body-Slam",
                 }),
                 { minimized: true, defenseless: true },
             ),
@@ -1262,7 +1258,6 @@ describe("calculateDamage: ダメージ下限", () => {
 
 describe("getSameTypeAttackBonus", () => {
     it("タイプ一致が正しく取得できること", () => {
-        const move = getMoves("Lumina-Crash") as Move
         const psychicPokemon = myEspathra()
         const normalPokemon = {
             ...psychicPokemon,
@@ -1271,7 +1266,7 @@ describe("getSameTypeAttackBonus", () => {
         expect(
             getSameTypeAttackBonus(
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: normalPokemon,
                     defender: psychicPokemon,
                 }),
@@ -1280,7 +1275,7 @@ describe("getSameTypeAttackBonus", () => {
         expect(
             getSameTypeAttackBonus(
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: psychicPokemon,
                     defender: psychicPokemon,
                 }),
@@ -1289,7 +1284,6 @@ describe("getSameTypeAttackBonus", () => {
     })
 
     it("複合タイプでいずれかが一致すればタイプ一致", () => {
-        const move = getMoves("Lumina-Crash") as Move
         const base = myEspathra()
         const dualType = {
             ...base,
@@ -1298,7 +1292,7 @@ describe("getSameTypeAttackBonus", () => {
         expect(
             getSameTypeAttackBonus(
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: dualType,
                     defender: base,
                 }),
@@ -1307,16 +1301,22 @@ describe("getSameTypeAttackBonus", () => {
     })
 
     it("てきおうりょくならタイプ一致は2.0倍", () => {
-        const move = getMoves("Wave-Crash") as Move
         const attacker = asBasculegion()
-        const ctx = resolveCombatContext({ move, attacker, defender: attacker })
+        const ctx = resolveCombatContext({
+            moveId: "Wave-Crash",
+            attacker,
+            defender: attacker,
+        })
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(2.0)
     })
 
     it("てきおうりょくでもタイプ一致しない技は1.0倍", () => {
-        const move = getMoves("Giga-Impact") as Move
         const attacker = asBasculegion()
-        const ctx = resolveCombatContext({ move, attacker, defender: attacker })
+        const ctx = resolveCombatContext({
+            moveId: "Giga-Impact",
+            attacker,
+            defender: attacker,
+        })
         expect(getSameTypeAttackBonus(ctx, "Adaptability")).toBe(1.0)
     })
 })
@@ -4201,10 +4201,10 @@ const contextOf = (
     moveId: MoveId,
     attacker: BattlePokemon,
     defender: BattlePokemon = hdCorviknight(),
-    state: Omit<CombatContext, "move" | "attacker" | "defender"> = {},
+    state: Omit<CombatContext, "moveId" | "attacker" | "defender"> = {},
 ): ResolvedCombatContext =>
     resolveCombatContext({
-        move: getMoves(moveId) as Move,
+        moveId,
         attacker,
         defender,
         ...state,
@@ -4247,12 +4247,12 @@ describe("resolveHitCount", () => {
 describe("resolvePower", () => {
     it("条件を持たない技は技威力そのままであること", () => {
         const ctx = contextOf("Lumina-Crash", myEspathra())
-        expect(resolvePower(ctx.move, ctx)).toBe(80)
+        expect(resolvePower(ctx)).toBe(80)
     })
 
     it("持ち物が無いアクロバットは2倍になること", () => {
         const ctx = contextOf("Acrobatics", hdCorviknight())
-        expect(resolvePower(ctx.move, ctx)).toBe(110)
+        expect(resolvePower(ctx)).toBe(110)
     })
 
     it("持ち物があるアクロバットは素の威力であること", () => {
@@ -4260,46 +4260,46 @@ describe("resolvePower", () => {
             "Acrobatics",
             hdCorviknight({ itemId: "Leftovers" }),
         )
-        expect(resolvePower(ctx.move, ctx)).toBe(55)
+        expect(resolvePower(ctx)).toBe(55)
     })
 
     it("相手より先に攻撃するしっぺがえしは素の威力であること", () => {
         const ctx = contextOf("Payback", myTyranitar())
-        expect(resolvePower(ctx.move, ctx)).toBe(50)
+        expect(resolvePower(ctx)).toBe(50)
     })
 
     it("相手より後に攻撃するしっぺがえしは2倍になること", () => {
         const ctx = contextOf("Payback", myTyranitar(), hdCorviknight(), {
             attackerMovingAfterDefender: true,
         })
-        expect(resolvePower(ctx.move, ctx)).toBe(100)
+        expect(resolvePower(ctx)).toBe(100)
     })
 
     it("被弾していないゆきなだれは素の威力であること", () => {
         const ctx = contextOf("Avalanche", myTyranitar())
-        expect(resolvePower(ctx.move, ctx)).toBe(60)
+        expect(resolvePower(ctx)).toBe(60)
     })
 
     it("このターン被弾したゆきなだれは2倍になること", () => {
         const ctx = contextOf("Avalanche", myTyranitar(), hdCorviknight(), {
             attackerDamagedThisTurn: true,
         })
-        expect(resolvePower(ctx.move, ctx)).toBe(120)
+        expect(resolvePower(ctx)).toBe(120)
     })
 
     it("残り HP の指定が無いふんかは最大 HP として扱われること", () => {
         const ctx = contextOf("Eruption", myEspathra())
-        expect(resolvePower(ctx.move, ctx)).toBe(150)
+        expect(resolvePower(ctx)).toBe(150)
     })
 
     it("残り HP が半分のふんかは威力も半分になること", () => {
         const ctx = contextOf("Eruption", { ...myEspathra(), currentHp: 101 })
-        expect(resolvePower(ctx.move, ctx)).toBe(75)
+        expect(resolvePower(ctx)).toBe(75)
     })
 
     it("残り HP が1でもふんかの威力は1になること", () => {
         const ctx = contextOf("Eruption", { ...myEspathra(), currentHp: 1 })
-        expect(resolvePower(ctx.move, ctx)).toBe(1)
+        expect(resolvePower(ctx)).toBe(1)
     })
 
     it("未知の威力の式は例外になること", () => {
@@ -4308,7 +4308,7 @@ describe("resolvePower", () => {
             ...ctx.move,
             powerFormula: "unknown" as unknown as PowerFormulaId,
         }
-        expect(() => resolvePower(move, ctx)).toThrow(
+        expect(() => resolvePower({ ...ctx, move })).toThrow(
             "Invalid powerFormula: unknown",
         )
     })
@@ -4317,7 +4317,7 @@ describe("resolvePower", () => {
 describe("getConditionalPowerModifier", () => {
     it("威力補正を持たない技は1.0であること", () => {
         const ctx = contextOf("Lumina-Crash", myEspathra())
-        expect(getConditionalPowerModifier(ctx.move, ctx)).toBe(1.0)
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
     })
 
     it("相手が持ち物を持っているとはたきおとすは1.5になること", () => {
@@ -4326,12 +4326,12 @@ describe("getConditionalPowerModifier", () => {
             myTyranitar(),
             hdHippowdon({ itemId: "Leftovers" }),
         )
-        expect(getConditionalPowerModifier(ctx.move, ctx)).toBe(1.5)
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
     })
 
     it("相手が持ち物を持っていなければ1.0であること", () => {
         const ctx = contextOf("Knock-Off", myTyranitar(), hdHippowdon())
-        expect(getConditionalPowerModifier(ctx.move, ctx)).toBe(1.0)
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
     })
 
     it("Object.prototype 由来のキーは威力条件として扱わないこと", () => {
@@ -4343,7 +4343,7 @@ describe("getConditionalPowerModifier", () => {
                 modifier: 1.5,
             },
         }
-        expect(() => getConditionalPowerModifier(move, ctx)).toThrow(
+        expect(() => getConditionalPowerModifier({ ...ctx, move })).toThrow(
             "Invalid powerCondition: constructor",
         )
     })
@@ -4374,7 +4374,7 @@ describe("resolvePower: 素早さ依存", () => {
             withSpeed(attackerSpeed),
             withSpeed(defenderSpeed),
         )
-        expect(resolvePower(ctx.move, ctx)).toBe(expected)
+        expect(resolvePower(ctx)).toBe(expected)
     })
 
     // エレキボールは素早さの比がちょうど 1 なら威力 60、1 未満なら 40。相手の素早さを 1 ずらして比べる値を特定する
@@ -4393,7 +4393,7 @@ describe("resolvePower: 素早さ依存", () => {
                 withSpeed(speed, state),
                 withSpeed(defenderSpeed),
             )
-            return resolvePower(ctx.move, ctx)
+            return resolvePower(ctx)
         }
         expect(powerAgainst(expected)).toBe(60)
         expect(powerAgainst(expected + 1)).toBe(40)
@@ -4406,7 +4406,7 @@ describe("resolvePower: 素早さ依存", () => {
                 withSpeed(attackerSpeed),
                 withSpeed(87, { ranks: { s: 1 }, status: "paralysis" }),
             )
-            return resolvePower(ctx.move, ctx)
+            return resolvePower(ctx)
         }
         expect(powerFrom(65)).toBe(60)
         expect(powerFrom(64)).toBe(40)
@@ -4432,7 +4432,7 @@ describe("resolvePower: 体重依存", () => {
         [9.9, 20],
     ])("けたぐり: 相手が %f kg なら威力 %i", (weight, expected) => {
         const ctx = contextOf("Low-Kick", myTyranitar(), withWeight(weight))
-        expect(resolvePower(ctx.move, ctx)).toBe(expected)
+        expect(resolvePower(ctx)).toBe(expected)
     })
 
     it.each([
@@ -4451,7 +4451,7 @@ describe("resolvePower: 体重依存", () => {
             withWeight(attackerWeight),
             withWeight(defenderWeight),
         )
-        expect(resolvePower(ctx.move, ctx)).toBe(expected)
+        expect(resolvePower(ctx)).toBe(expected)
     })
 })
 
@@ -4468,6 +4468,6 @@ describe("resolvePower: 能力ランク依存", () => {
             { ...myEspathra(), ranks },
             hdHippowdon(),
         )
-        expect(resolvePower(ctx.move, ctx)).toBe(expected)
+        expect(resolvePower(ctx)).toBe(expected)
     })
 })

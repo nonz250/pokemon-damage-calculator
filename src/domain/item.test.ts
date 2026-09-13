@@ -9,16 +9,8 @@ import {
     isImmuneByItem,
     isUngroundedByItem,
 } from "@/domain/item"
-import { getMoves, type Move } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
-
-const move = getMoves("Lumina-Crash") as Move
-const physicalMove = getMoves("Psycho-Cut") as Move
-const waterMove = getMoves("Wave-Crash") as Move
-const freezeDry = getMoves("Freeze-Dry") as Move
-const flyingPress = getMoves("Flying-Press") as Move
-const groundMove = getMoves("Earthquake") as Move
 
 const pikachu = pokemon({
     pokemonId: "Pikachu",
@@ -115,7 +107,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 "Expert-Belt",
                 resolveCombatContext({
-                    move: waterMove,
+                    moveId: "Wave-Crash",
                     attacker: main,
                     defender: targetHippowdon,
                 }),
@@ -129,7 +121,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 "Expert-Belt",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -143,7 +135,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 "Life-Orb",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -157,7 +149,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 undefined,
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -171,7 +163,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 "Expert-Belt",
                 resolveCombatContext({
-                    move: freezeDry,
+                    moveId: "Freeze-Dry",
                     attacker: main,
                     defender: targetBasculegion,
                 }),
@@ -185,7 +177,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 "Expert-Belt",
                 resolveCombatContext({
-                    move: flyingPress,
+                    moveId: "Flying-Press",
                     attacker: main,
                     defender: targetTyranitar,
                 }),
@@ -199,7 +191,7 @@ describe("getAttackerItemDamageModifier", () => {
             getAttackerItemDamageModifier(
                 "Expert-Belt",
                 resolveCombatContext({
-                    move: groundMove,
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: targetLevitateRhyperior,
                 }),
@@ -215,7 +207,7 @@ describe("getAttackerItemAttackModifier", () => {
             getAttackerItemAttackModifier(
                 "Light-Ball",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: pikachu,
                     defender: targetEspathra,
                 }),
@@ -228,7 +220,7 @@ describe("getAttackerItemAttackModifier", () => {
             getAttackerItemAttackModifier(
                 "Light-Ball",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -243,7 +235,7 @@ describe("getAttackerItemPowerModifier", () => {
             getAttackerItemPowerModifier(
                 "Muscle-Band",
                 resolveCombatContext({
-                    move: physicalMove,
+                    moveId: "Psycho-Cut",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -256,7 +248,7 @@ describe("getAttackerItemPowerModifier", () => {
             getAttackerItemPowerModifier(
                 "Muscle-Band",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -271,7 +263,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 "Scope-Lens",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -284,7 +276,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 "Leek",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: sirfetchd,
                     defender: targetEspathra,
                 }),
@@ -297,7 +289,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 "Leek",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: farfetchd,
                     defender: targetEspathra,
                 }),
@@ -310,7 +302,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 "Leek",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -323,7 +315,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 "Life-Orb",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -336,7 +328,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 undefined,
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -349,7 +341,7 @@ describe("getAttackerItemCriticalStage", () => {
             getAttackerItemCriticalStage(
                 uncheckedId("Unknown"),
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -364,7 +356,7 @@ describe("isImmuneByItem", () => {
             isImmuneByItem(
                 "Air-Balloon",
                 resolveCombatContext({
-                    move: groundMove,
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: targetBalloonRhyperior,
                 }),
@@ -377,7 +369,7 @@ describe("isImmuneByItem", () => {
             isImmuneByItem(
                 "Air-Balloon",
                 resolveCombatContext({
-                    move,
+                    moveId: "Lumina-Crash",
                     attacker: main,
                     defender: targetBalloonRhyperior,
                 }),
@@ -390,7 +382,7 @@ describe("isImmuneByItem", () => {
             isImmuneByItem(
                 "Life-Orb",
                 resolveCombatContext({
-                    move: groundMove,
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -403,7 +395,7 @@ describe("isImmuneByItem", () => {
             isImmuneByItem(
                 undefined,
                 resolveCombatContext({
-                    move: groundMove,
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: targetEspathra,
                 }),
@@ -416,7 +408,7 @@ describe("isImmuneByItem", () => {
             isImmuneByItem(
                 uncheckedId("Unknown"),
                 resolveCombatContext({
-                    move: groundMove,
+                    moveId: "Earthquake",
                     attacker: main,
                     defender: targetEspathra,
                 }),

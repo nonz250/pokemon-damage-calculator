@@ -1,4 +1,4 @@
-import type { Move } from "@/domain/move"
+import { getMoves, type Move, type MoveId } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import {
     isStatusCondition,
@@ -40,7 +40,7 @@ export interface ResolvedBattlePokemon extends BattlePokemon {
 
 /** 技と攻撃側・防御側を共有する戦闘ルールの入力。 */
 export interface CombatContext {
-    readonly move: Move
+    readonly moveId: MoveId
     readonly attacker: BattlePokemon
     readonly defender: BattlePokemon
     /** 防御側がこのターン交代で場に出てきた状態。 */
@@ -56,6 +56,7 @@ export interface CombatContext {
  * 素早さのように入力から求まる値は持たせず、使うルールの側で計算する。
  */
 export interface ResolvedCombatContext extends CombatContext {
+    readonly move: Move
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -162,12 +163,18 @@ const resolveBattlePokemon = (
  */
 export const resolveCombatContext = (
     ctx: CombatContext,
-): ResolvedCombatContext => ({
-    ...ctx,
-    attacker: resolveBattlePokemon("attacker", ctx.attacker),
-    defender: resolveBattlePokemon("defender", ctx.defender),
-    [resolvedCombatContextBrand]: true,
-})
+): ResolvedCombatContext => {
+    const move = getMoves(ctx.moveId)
+    if (move === undefined) throw new Error(`Invalid moveId: ${ctx.moveId}`)
+
+    return {
+        ...ctx,
+        move,
+        attacker: resolveBattlePokemon("attacker", ctx.attacker),
+        defender: resolveBattlePokemon("defender", ctx.defender),
+        [resolvedCombatContextBrand]: true,
+    }
+}
 
 /** 防御側の単一タイプに対する相性を書き換えるための入力。 */
 export interface TypeMatchupContext {
