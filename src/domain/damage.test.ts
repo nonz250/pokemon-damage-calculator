@@ -4824,8 +4824,8 @@ describe("calculateDamage: ものしりメガネ", () => {
     it("ものしりメガネクエスパトラのルミナコリジョンは1.1倍になること", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ itemId: "Wise-Glasses" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ itemId: "Wise-Glasses" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             49, 49, 49, 51, 51, 52, 52, 52, 54, 54, 55, 55, 55, 57, 57, 58,
@@ -4836,8 +4836,8 @@ describe("calculateDamage: ものしりメガネ", () => {
     it("ものしりメガネは物理技の威力を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ itemId: "Wise-Glasses" }),
-            target: hdHippowdon(),
+            attacker: myTyranitar({ itemId: "Wise-Glasses" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
@@ -4850,8 +4850,8 @@ describe("calculateDamage: ノーマルジュエル", () => {
     it("ノーマルジュエルクエスパトラのハイパーボイスは1.3倍になること", () => {
         const actual = calculateDamage({
             moveId: "Hyper-Voice",
-            main: myEspathra({ itemId: "Normal-Gem" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ itemId: "Normal-Gem" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
@@ -4862,8 +4862,8 @@ describe("calculateDamage: ノーマルジュエル", () => {
     it("ノーマルジュエルはノーマル以外の技の威力を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ itemId: "Normal-Gem" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ itemId: "Normal-Gem" }),
+            defender: hdHippowdon(),
         })
         const expected = [
             45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
@@ -4874,11 +4874,11 @@ describe("calculateDamage: ノーマルジュエル", () => {
     it("ノーマルジュエルはスカイスキンでひこうになったハイパーボイスには乗らないこと", () => {
         const actual = calculateDamage({
             moveId: "Hyper-Voice",
-            main: hdCorviknight({
+            attacker: hdCorviknight({
                 abilityId: "Aerilate",
                 itemId: "Normal-Gem",
             }),
-            target: hdHippowdon(),
+            defender: hdHippowdon(),
         })
         const expected = [
             33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
