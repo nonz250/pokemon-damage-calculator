@@ -84,6 +84,18 @@ describe("combat context resolution", () => {
         expect(rainContext.moveTypeChangedByAbility).toBe(false)
     })
 
+    it.each(["Libero", "Protean"] as const)(
+        "%s は攻撃側を使用技の単タイプにする",
+        (abilityId) => {
+            const ctx = resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: { ...espathra(), abilityId },
+                defender: espathra(),
+            })
+            expect(ctx.attacker.types).toStrictEqual(["Psychic"])
+        },
+    )
+
     it("未知の天候 ID を拒否する", () => {
         expect(() =>
             resolveCombatContext({

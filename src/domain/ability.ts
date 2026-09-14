@@ -44,10 +44,12 @@ interface MoveTypeChange {
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 type WeatherHook = () => WeatherId
+type AttackerTypesHook = (move: Move) => TypeId[] | undefined
 
 interface AttackerHooks {
     weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
+    types?: AttackerTypesHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
     stabValue?: ValueHook
@@ -133,6 +135,8 @@ const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
 
 const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
     move.flags?.includes("contact") === true
+
+const becomesMoveType: AttackerTypesHook = (move) => [move.type]
 
 // 情報源の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
 const doubledPhysicalAttack: ModifierHook = ({ move }) =>
@@ -318,6 +322,8 @@ const abilityHooks = {
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
     Dragonize: skinAbilityHooks("Dragon"),
+    Libero: { attacker: { types: becomesMoveType } },
+    Protean: { attacker: { types: becomesMoveType } },
     Guts: {
         attacker: {
             attackModifier: ({ move, attacker }) =>
@@ -444,6 +450,15 @@ export const getAttackerMoveTypeChange = (
     if (abilityId === undefined) return undefined
     return getAbilityHooks(abilityId)?.attacker?.moveType?.(move)
 }
+
+/** 攻撃側のタイプを技タイプへ変える特性による、解決後のタイプを取得する。 */
+export const getAttackerTypes = (
+    abilityId: AbilityId | undefined,
+    move: Move,
+): TypeId[] | undefined =>
+    abilityId === undefined
+        ? undefined
+        : getAbilityHooks(abilityId)?.attacker?.types?.(move)
 
 /** 攻撃側特性が天候を差し替える場合、その実効天候を取得する。 */
 export const getAttackerWeatherOverride = (
