@@ -369,6 +369,11 @@ const abilityHooks = {
                 move.category === "physical" ? DEFENSE_MODIFIER_2X : 1.0,
         },
     },
+    Filter: {
+        defender: {
+            damageModifier: reducedSuperEffectiveDamage,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
