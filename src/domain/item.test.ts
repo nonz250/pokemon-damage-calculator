@@ -245,13 +245,13 @@ describe("getDefenderItemDamageModifier", () => {
 
     it("イトケのみは効果が抜群のみず技で0.5倍", () => {
         expect(
-            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 2),
+            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 2, 0),
         ).toBe(2048 / 4096)
     })
 
     it("イトケのみは効果が抜群でないみず技で1.0倍", () => {
         expect(
-            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 1),
+            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 1, 0),
         ).toBe(1.0)
     })
 
@@ -265,6 +265,7 @@ describe("getDefenderItemDamageModifier", () => {
                     defender: targetHippowdon,
                 }),
                 2,
+                0,
             ),
         ).toBe(1.0)
     })
@@ -279,26 +280,27 @@ describe("getDefenderItemDamageModifier", () => {
                     defender: targetHippowdon,
                 }),
                 1,
+                0,
             ),
         ).toBe(2048 / 4096)
     })
 
     it("ホズのみはノーマル以外の技で1.0倍", () => {
         expect(
-            getDefenderItemDamageModifier("Chilan-Berry", waterMoveCtx, 2),
+            getDefenderItemDamageModifier("Chilan-Berry", waterMoveCtx, 2, 0),
         ).toBe(1.0)
     })
 
     it("ダメージ補正のフックを持たないもちものは1.0倍", () => {
-        expect(getDefenderItemDamageModifier("Life-Orb", waterMoveCtx, 2)).toBe(
-            1.0,
-        )
+        expect(
+            getDefenderItemDamageModifier("Life-Orb", waterMoveCtx, 2, 0),
+        ).toBe(1.0)
     })
 
     it("itemIdがundefinedのときは1.0倍", () => {
-        expect(getDefenderItemDamageModifier(undefined, waterMoveCtx, 2)).toBe(
-            1.0,
-        )
+        expect(
+            getDefenderItemDamageModifier(undefined, waterMoveCtx, 2, 0),
+        ).toBe(1.0)
     })
 
     it("未登録のitemIdは1.0倍", () => {
@@ -307,6 +309,7 @@ describe("getDefenderItemDamageModifier", () => {
                 uncheckedId("Unknown"),
                 waterMoveCtx,
                 2,
+                0,
             ),
         ).toBe(1.0)
     })
@@ -729,6 +732,7 @@ describe("半減きのみのデータ整合性", () => {
                         move: { ...context.move, type: uncheckedId(typeId) },
                     },
                     2,
+                    0,
                 ) !== 1.0
             )
         })
