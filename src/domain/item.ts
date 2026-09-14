@@ -168,6 +168,13 @@ const itemHooks = {
     "Colbur-Berry": resistBerryHooks("Dark"),
     "Babiri-Berry": resistBerryHooks("Steel"),
     "Roseli-Berry": resistBerryHooks("Fairy"),
+    // ホズのみだけ効果抜群の条件が無い。ノーマルは効果抜群にならないため
+    "Chilan-Berry": {
+        defender: {
+            damageModifier: ({ move }) =>
+                move.type === "Normal" ? RESIST_BERRY_MODIFIER : 1.0,
+        },
+    },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
 const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
