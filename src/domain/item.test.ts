@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import typesJson from "@/data/types.json"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
     getAttackerItemAttackModifier,
@@ -6,8 +7,10 @@ import {
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
     getItem,
+    type ItemId,
     isImmuneByItem,
     isUngroundedByItem,
+    TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
@@ -97,6 +100,18 @@ describe("getItem", () => {
     it("ふうせんが取得できること", () => {
         expect(getItem("Air-Balloon")).toStrictEqual({
             name: { ja: "ふうせん", en: "Air Balloon" },
+        })
+    })
+
+    it("ものしりメガネが取得できること", () => {
+        expect(getItem("Wise-Glasses")).toStrictEqual({
+            name: { ja: "ものしりメガネ", en: "Wise Glasses" },
+        })
+    })
+
+    it("ノーマルジュエルが取得できること", () => {
+        expect(getItem("Normal-Gem")).toStrictEqual({
+            name: { ja: "ノーマルジュエル", en: "Normal Gem" },
         })
     })
 })
@@ -240,13 +255,116 @@ describe("getAttackerItemPowerModifier", () => {
                     defender: targetEspathra,
                 }),
             ),
-        ).toBe(1.1)
+        ).toBe(4505 / 4096)
     })
 
     it("ちからのハチマキは特殊技で1.0倍", () => {
         expect(
             getAttackerItemPowerModifier(
                 "Muscle-Band",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("りゅうのキバはドラゴン技で1.2倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Dragon-Fang",
+                resolveCombatContext({
+                    moveId: "Dragon-Claw",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(4915 / 4096)
+    })
+
+    it("りゅうのキバはドラゴン以外の技で1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Dragon-Fang",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("シルクのスカーフはノーマル技で1.2倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Silk-Scarf",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(4915 / 4096)
+    })
+    it("威力補正のフックを持たないもちものは1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Scope-Lens",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ものしりメガネは特殊技で1.1倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Wise-Glasses",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(4505 / 4096)
+    })
+
+    it("ものしりメガネは物理技で1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Wise-Glasses",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ノーマルジュエルはノーマル技で1.3倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Normal-Gem",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(5325 / 4096)
+    })
+
+    it("ノーマルジュエルはノーマル以外の技で1.0倍", () => {
+        expect(
+            getAttackerItemPowerModifier(
+                "Normal-Gem",
                 resolveCombatContext({
                     moveId: "Lumina-Crash",
                     attacker: main,
@@ -432,5 +550,37 @@ describe("isUngroundedByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("タイプ強化のもちもののデータ整合性", () => {
+    const typeIds = Object.keys(typesJson)
+    const boostedTypesOf = (itemId: ItemId) =>
+        typeIds.filter((typeId) => {
+            const context = resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: main,
+                defender: targetEspathra,
+            })
+            return (
+                getAttackerItemPowerModifier(itemId, {
+                    ...context,
+                    move: { ...context.move, type: uncheckedId(typeId) },
+                }) !== 1.0
+            )
+        })
+
+    it("タイプ強化のもちものは1種類のタイプだけを強化すること", () => {
+        expect(
+            TYPE_BOOST_ITEM_IDS.filter(
+                (itemId) => boostedTypesOf(itemId).length !== 1,
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("タイプ強化のもちものは全タイプと1対1で対応すること", () => {
+        expect(
+            TYPE_BOOST_ITEM_IDS.flatMap(boostedTypesOf).sort(),
+        ).toStrictEqual([...typeIds].sort())
     })
 })
