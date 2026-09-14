@@ -1258,3 +1258,65 @@ describe("getAttackerPowerModifier: すいほう", () => {
         expect(getMovePowerModifier("Water-Bubble", ctx)).toBe(1.0)
     })
 })
+
+describe("getDefenderDefenseModifier: ふしぎなうろこ", () => {
+    const ctxOf = (moveId: MoveId, defenderStatus?: StatusCondition) =>
+        resolveCombatContext({
+            moveId,
+            attacker: main,
+            defender: { ...main, status: defenderStatus },
+        })
+
+    it("まひのふしぎなうろこは物理技の防御を1.5倍にすること", () => {
+        expect(
+            getDefenderDefenseModifier(
+                "Marvel-Scale",
+                ctxOf("Dragon-Claw", "paralysis"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("やけどのふしぎなうろこも物理技の防御を1.5倍にすること", () => {
+        expect(
+            getDefenderDefenseModifier(
+                "Marvel-Scale",
+                ctxOf("Dragon-Claw", "burn"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("状態異常でないふしぎなうろこは1.0倍であること", () => {
+        expect(
+            getDefenderDefenseModifier("Marvel-Scale", ctxOf("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("ふしぎなうろこは特殊技の防御を上げないこと", () => {
+        expect(
+            getDefenderDefenseModifier(
+                "Marvel-Scale",
+                ctxOf("Lumina-Crash", "paralysis"),
+            ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getDefenderDefenseModifier: ファーコート", () => {
+    it("ファーコートは物理技の防御を2倍にすること", () => {
+        expect(
+            getDefenderDefenseModifier("Fur-Coat", {
+                ...ctx,
+                move: getMoves("Dragon-Claw") as Move,
+            }),
+        ).toBe(8192 / 4096)
+    })
+
+    it("ファーコートは特殊技の防御を上げないこと", () => {
+        expect(
+            getDefenderDefenseModifier("Fur-Coat", {
+                ...ctx,
+                move: getMoves("Lumina-Crash") as Move,
+            }),
+        ).toBe(1.0)
+    })
+})
