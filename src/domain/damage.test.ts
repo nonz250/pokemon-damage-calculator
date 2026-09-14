@@ -5158,6 +5158,105 @@ describe("calculateDamage: ホズのみ", () => {
     })
 })
 
+describe("calculateDamage: メトロノーム", () => {
+    const baseRolls = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+    const sixthUseRolls = [
+        78, 79, 80, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
+    ]
+    const metronomeDragonClaw = (consecutiveUses?: number) =>
+        calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ itemId: "Metronome" }),
+            defender: hdHippowdon(),
+            ...(consecutiveUses !== undefined && { consecutiveUses }),
+        })
+
+    it("1回目は素の威力であること", () => {
+        expect(metronomeDragonClaw(1)).toStrictEqual(baseRolls)
+    })
+
+    it("回数を省略すると1回目と同じであること", () => {
+        expect(metronomeDragonClaw()).toStrictEqual(baseRolls)
+    })
+
+    it("2回目は4915/4096倍になること", () => {
+        expect(metronomeDragonClaw(2)).toStrictEqual([
+            47, 48, 48, 49, 49, 50, 50, 51, 52, 52, 53, 53, 54, 54, 55, 56,
+        ])
+    })
+
+    it("3回目は5734/4096倍になること", () => {
+        expect(metronomeDragonClaw(3)).toStrictEqual([
+            55, 55, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65,
+        ])
+    })
+
+    it("4回目は6553/4096倍になること", () => {
+        expect(metronomeDragonClaw(4)).toStrictEqual([
+            62, 63, 64, 65, 65, 66, 67, 68, 68, 69, 70, 71, 71, 72, 73, 74,
+        ])
+    })
+
+    it("5回目は7372/4096倍になること", () => {
+        expect(metronomeDragonClaw(5)).toStrictEqual([
+            70, 71, 72, 73, 73, 74, 75, 76, 77, 78, 78, 79, 80, 81, 82, 83,
+        ])
+    })
+
+    it("6回目は2倍になること", () => {
+        expect(metronomeDragonClaw(6)).toStrictEqual(sixthUseRolls)
+    })
+
+    it("7回目は6回目から上がらないこと", () => {
+        expect(metronomeDragonClaw(7)).toStrictEqual(sixthUseRolls)
+    })
+
+    it("メトロノームを持たなければ連続使用回数で威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            consecutiveUses: 6,
+        })
+        expect(actual).toStrictEqual(baseRolls)
+    })
+
+    it("連続使用回数は連続技の回数と別に扱われること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross({ itemId: "Metronome" }),
+            defender: hdCorviknight(),
+            hits: 3,
+            consecutiveUses: 2,
+        })
+        const expected = [
+            51, 54, 54, 54, 54, 54, 57, 57, 57, 57, 57, 60, 60, 60, 60, 63,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it.each([
+        [0, "Invalid consecutiveUses: 0"],
+        [2.5, "Invalid consecutiveUses: 2.5"],
+        [Number.NaN, "Invalid consecutiveUses: NaN"],
+    ])("不正な連続使用回数%sは例外になること", (consecutiveUses, message) => {
+        expect(() => metronomeDragonClaw(consecutiveUses)).toThrow(message)
+    })
+
+    it("変化技でも連続使用回数が検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Protect",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                consecutiveUses: 0,
+            }),
+        ).toThrow("Invalid consecutiveUses: 0")
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move

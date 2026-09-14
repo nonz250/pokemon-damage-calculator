@@ -128,6 +128,12 @@ describe("getItem", () => {
             name: { ja: "ホズのみ", en: "Chilan Berry" },
         })
     })
+
+    it("メトロノームが取得できること", () => {
+        expect(getItem("Metronome")).toStrictEqual({
+            name: { ja: "メトロノーム", en: "Metronome" },
+        })
+    })
 })
 
 describe("getAttackerItemDamageModifier", () => {
@@ -462,6 +468,36 @@ describe("getAttackerItemPowerModifier", () => {
                 }),
             ),
         ).toBe(1.0)
+    })
+})
+
+describe("getAttackerItemPowerModifier: メトロノーム", () => {
+    const metronomeCtx = (attackerConsecutiveUses?: number) =>
+        resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: main,
+            defender: targetEspathra,
+            attackerConsecutiveUses,
+        })
+
+    it.each([
+        [1, 4096 / 4096],
+        [2, 4915 / 4096],
+        [3, 5734 / 4096],
+        [4, 6553 / 4096],
+        [5, 7372 / 4096],
+        [6, 8192 / 4096],
+        [7, 8192 / 4096],
+    ])("メトロノームは%i回目で表の倍率になること", (uses, modifier) => {
+        expect(
+            getAttackerItemPowerModifier("Metronome", metronomeCtx(uses)),
+        ).toBe(modifier)
+    })
+
+    it("メトロノームは回数の指定が無いとき1.0倍", () => {
+        expect(getAttackerItemPowerModifier("Metronome", metronomeCtx())).toBe(
+            1.0,
+        )
     })
 })
 
