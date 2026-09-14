@@ -138,6 +138,8 @@ export interface CalculateDamageInput {
     isAttackerDamagedThisTurn?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
+    /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
+    consecutiveUses?: number
 }
 
 export interface SingleHitDamageInput {
@@ -565,6 +567,7 @@ export const calculateDamage = ({
     isAttackerMovingAfterDefender,
     isAttackerDamagedThisTurn,
     hits,
+    consecutiveUses,
 }: CalculateDamageInput) => {
     const combatCtx = resolveCombatContext({
         moveId,
@@ -574,6 +577,7 @@ export const calculateDamage = ({
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
+        attackerConsecutiveUses: consecutiveUses,
         weatherId,
     })
     const { move } = combatCtx
