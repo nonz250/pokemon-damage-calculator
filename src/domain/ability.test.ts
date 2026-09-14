@@ -1347,3 +1347,23 @@ describe("getDefenderDamageModifier: フィルター", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getDefenderDamageModifier: はどうのぼうご", () => {
+    it("はどうのぼうごは接触技のとき2048/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Aura-Guard", moveCtx("Dragon-Claw"), 1),
+        ).toBe(2048 / 4096)
+    })
+
+    it("はどうのぼうごはフラグを持たない技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Aura-Guard", moveCtx("Earthquake"), 1),
+        ).toBe(1.0)
+    })
+
+    it("はどうのぼうごは接触しないフラグの技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Aura-Guard", moveCtx("Psycho-Cut"), 1),
+        ).toBe(1.0)
+    })
+})
