@@ -87,6 +87,8 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** マルチスケイルが HP 満タン時に掛ける被ダメージ補正値。 */
 const MULTISCALE_MODIFIER = 0.5
+/** パンクロックなどが受ける技に掛ける半減補正値。 */
+const DAMAGE_MODIFIER_HALF = 2048 / 4096
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
@@ -153,6 +155,12 @@ const flagPowerAbilityHooks = (
             move.flags?.includes(flag) === true ? modifier : 1.0,
     },
 })
+
+const flagDamageModifier = (
+    flag: MoveFlag,
+    modifier: number,
+): DamageModifierHook =>
+    ({ move }) => (move.flags?.includes(flag) === true ? modifier : 1.0)
 
 const abilityHooks = {
     "Speed-Boost": {},
