@@ -156,11 +156,10 @@ const flagPowerAbilityHooks = (
     },
 })
 
-const flagDamageModifier = (
-    flag: MoveFlag,
-    modifier: number,
-): DamageModifierHook =>
-    ({ move }) => (move.flags?.includes(flag) === true ? modifier : 1.0)
+const flagDamageModifier =
+    (flag: MoveFlag, modifier: number): DamageModifierHook =>
+    ({ move }) =>
+        move.flags?.includes(flag) === true ? modifier : 1.0
 
 const abilityHooks = {
     "Speed-Boost": {},
