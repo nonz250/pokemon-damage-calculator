@@ -1367,3 +1367,23 @@ describe("getDefenderDamageModifier: はどうのぼうご", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getDefenderDamageModifier: パンクロック", () => {
+    it("パンクロックは音技のとき2048/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Punk-Rock", moveCtx("Hyper-Voice"), 1),
+        ).toBe(2048 / 4096)
+    })
+
+    it("パンクロックは音技でない特殊技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Punk-Rock", moveCtx("Lumina-Crash"), 1),
+        ).toBe(1.0)
+    })
+
+    it("パンクロックは接触技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Punk-Rock", moveCtx("Dragon-Claw"), 1),
+        ).toBe(1.0)
+    })
+})

@@ -4843,6 +4843,80 @@ describe("calculateDamage: はどうのぼうご", () => {
     })
 })
 
+describe("calculateDamage: パンクロックの受け側", () => {
+    const halvedBySound = [
+        17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+    ]
+
+    it("パンクロックは音技で受けるダメージを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        expect(actual).toStrictEqual(halvedBySound)
+    })
+
+    it("パンクロックはむしのさざめきも半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        expect(actual).toStrictEqual(halvedBySound)
+    })
+
+    it("パンクロックは音技でない技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("パンクロックは接触技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("攻撃側と受け側がどちらもパンクロックなら威力1.3倍と半減が両方乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Punk-Rock" }),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        const expected = [
+            22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 26,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("パンクロックとダブルのひかりのかべが両方乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+            battleFormat: "doubles",
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: タイプ強化のもちもの", () => {
     it("りゅうのキバはドラゴンクローを1.2倍にすること", () => {
         expect(
