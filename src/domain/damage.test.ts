@@ -4321,6 +4321,360 @@ describe("calculateDamage: テクニシャン", () => {
     })
 })
 
+describe("calculateDamage: こんじょう", () => {
+    const gutsBoosted = [
+        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+    ]
+    const burnedSpecial = [
+        17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+    ]
+
+    it("やけどのこんじょうはドラゴンクローの攻撃を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: { ...myTyranitar({ abilityId: "Guts" }), status: "burn" },
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(gutsBoosted)
+    })
+
+    it("どくのこんじょうも攻撃を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: {
+                ...myTyranitar({ abilityId: "Guts" }),
+                status: "poison",
+            },
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(gutsBoosted)
+    })
+
+    it("状態異常でないこんじょうは攻撃を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Guts" }),
+            defender: adRhyperior(),
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こんじょうは特殊技の攻撃を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: { ...myTyranitar({ abilityId: "Guts" }), status: "burn" },
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(burnedSpecial)
+    })
+
+    it("やけどは特殊技のダメージを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: { ...myTyranitar(), status: "burn" },
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(burnedSpecial)
+    })
+})
+
+describe("calculateDamage: ちからもち・ヨガパワー", () => {
+    const doubledAttack = [
+        79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
+    ]
+    const specialBase = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+
+    it("ちからもちはドラゴンクローの攻撃を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Huge-Power" }),
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(doubledAttack)
+    })
+
+    it("ヨガパワーも攻撃を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Pure-Power" }),
+            defender: adRhyperior(),
+        })
+        expect(actual).toStrictEqual(doubledAttack)
+    })
+
+    it("ちからもちは特殊技の攻撃を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Huge-Power" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+
+    it("ヨガパワーも特殊技の攻撃を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Pure-Power" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+})
+
+describe("calculateDamage: サンパワー", () => {
+    const specialBase = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+
+    it("にほんばれのサンパワーはルミナコリジョンの特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("天候が無いサンパワーは特攻を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+
+    it("あめのサンパワーは特攻を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+
+    it("にほんばれのサンパワーは物理技の攻撃を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Solar-Power" }),
+            defender: adRhyperior(),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: すいほう", () => {
+    it("すいほうはウェーブタックルの威力を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            attacker: myTyranitar({ abilityId: "Water-Bubble" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            234, 236, 240, 242, 244, 248, 250, 252, 256, 258, 262, 264, 266,
+            270, 272, 276,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうを持たないウェーブタックルは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Wave-Crash",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            118, 120, 120, 122, 124, 126, 126, 128, 130, 130, 132, 134, 134,
+            136, 138, 140,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうはみず以外の技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Water-Bubble" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうは受けるほのお技の攻撃を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Water-Bubble" }),
+        })
+        const expected = [
+            17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20, 20, 20, 20, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいほうはこおり技の攻撃を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Freeze-Dry",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Water-Bubble" }),
+        })
+        const expected = [
+            54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: あついしぼう", () => {
+    it("あついしぼうはかえんほうしゃの攻撃を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20, 20, 20, 20, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうを持たないかえんほうしゃは半減されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうはフリーズドライの攻撃も半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Freeze-Dry",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            26, 26, 26, 28, 28, 28, 28, 28, 28, 30, 30, 30, 30, 30, 30, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうはほのお・こおり以外の技の攻撃を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("サンパワーとあついしぼうは補正値の積で1回だけ丸められること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フリーズスキンで変わったこおり技もあついしぼうで半減されること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Refrigerate" }),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            40, 40, 40, 42, 42, 42, 42, 44, 44, 44, 44, 46, 46, 46, 46, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("あついしぼうは物理のこおり技の攻撃も半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Avalanche",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            30, 30, 30, 30, 32, 32, 32, 32, 32, 32, 34, 34, 34, 34, 34, 36,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: プラス・マイナス", () => {
+    const alliedBoosted = [
+        67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+    ]
+    const specialBase = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+
+    it("味方がいるプラスはルミナコリジョンの特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Plus" }),
+            defender: hdHippowdon(),
+            hasPlusMinusAlly: true,
+        })
+        expect(actual).toStrictEqual(alliedBoosted)
+    })
+
+    it("味方がいるマイナスも特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Minus" }),
+            defender: hdHippowdon(),
+            hasPlusMinusAlly: true,
+        })
+        expect(actual).toStrictEqual(alliedBoosted)
+    })
+
+    it("味方がいないプラスは特攻を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Plus" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+
+    it("味方がいないマイナスは特攻を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ abilityId: "Minus" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(specialBase)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move

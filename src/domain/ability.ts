@@ -37,6 +37,7 @@ type StageHook = (ctx: AbilityContext) => number
 type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
+type IgnoresBurnHook = (ctx: AbilityContext) => boolean
 interface MoveTypeChange {
     typeId: TypeId
 }
@@ -53,10 +54,13 @@ interface AttackerHooks {
     forcesMaxHits?: MaxHitsHook
     ignoresScreens?: IgnoresScreensHook
     piercesProtect?: PiercesProtectHook
+    ignoresBurn?: IgnoresBurnHook
 }
 
 interface DefenderHooks {
     powerModifier?: PowerModifierHook
+    /** 攻撃側の こうげき / とくこう に掛かる。防御側の特性が相手の攻撃を下げる場合に使う */
+    attackModifier?: ModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: DamageModifierHook
     immune?: ImmunityHook
@@ -83,8 +87,6 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** マルチスケイルが HP 満タン時に掛ける被ダメージ補正値。 */
 const MULTISCALE_MODIFIER = 0.5
-/** ピンチ特性（もうか・しんりょく等）が掛ける攻撃・特攻補正値。 */
-const PINCH_MODIFIER = 1.5
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
@@ -94,6 +96,13 @@ const POWER_MODIFIER_1_3X = 5325 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
 const TECHNICIAN_MAX_POWER = 60
 const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
+const POWER_MODIFIER_2X = 8192 / 4096
+
+// ダメージ計算式の【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
+const ATTACK_MODIFIER_1_5X = 6144 / 4096
+const ATTACK_MODIFIER_2X = 8192 / 4096
+const ATTACK_MODIFIER_HALF = 2048 / 4096
+const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
 
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
@@ -103,7 +112,7 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
             if (move.type !== moveType) return 1.0
             const maxHp = attacker.realStats.h
             return attacker.currentHp * PINCH_HP_DENOMINATOR <= maxHp
-                ? PINCH_MODIFIER
+                ? ATTACK_MODIFIER_1_5X
                 : 1.0
         },
     },
@@ -119,6 +128,18 @@ const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
 
 const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
     move.flags?.includes("contact") === true
+
+// 情報源の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
+const doubledPhysicalAttack: ModifierHook = ({ move }) =>
+    move.category === "physical" ? ATTACK_MODIFIER_2X : 1.0
+
+const alliedSpecialAttack: ModifierHook = ({
+    move,
+    attackerHasPlusMinusAlly,
+}) =>
+    move.category === "special" && attackerHasPlusMinusAlly === true
+        ? ATTACK_MODIFIER_1_5X
+        : 1.0
 
 const flagPowerAbilityHooks = (
     flag: MoveFlag,
@@ -278,6 +299,45 @@ const abilityHooks = {
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
     Dragonize: skinAbilityHooks("Dragon"),
+    Guts: {
+        attacker: {
+            attackModifier: ({ move, attacker }) =>
+                move.category === "physical" && attacker.status !== undefined
+                    ? ATTACK_MODIFIER_1_5X
+                    : 1.0,
+            ignoresBurn: () => true,
+        },
+    },
+    "Huge-Power": { attacker: { attackModifier: doubledPhysicalAttack } },
+    "Pure-Power": { attacker: { attackModifier: doubledPhysicalAttack } },
+    "Solar-Power": {
+        attacker: {
+            attackModifier: ({ move, weatherId }) =>
+                weatherId === "Sunny" && move.category === "special"
+                    ? ATTACK_MODIFIER_1_5X
+                    : 1.0,
+        },
+    },
+    "Thick-Fat": {
+        defender: {
+            attackModifier: ({ move }) =>
+                THICK_FAT_MOVE_TYPES.includes(move.type)
+                    ? ATTACK_MODIFIER_HALF
+                    : 1.0,
+        },
+    },
+    "Water-Bubble": {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.type === "Water" ? POWER_MODIFIER_2X : 1.0,
+        },
+        defender: {
+            attackModifier: ({ move }) =>
+                move.type === "Fire" ? ATTACK_MODIFIER_HALF : 1.0,
+        },
+    },
+    Plus: { attacker: { attackModifier: alliedSpecialAttack } },
+    Minus: { attacker: { attackModifier: alliedSpecialAttack } },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -362,6 +422,12 @@ export const getDefenderPowerModifier = (
     input: PowerModifierInput,
 ) => callPowerModifier(abilityId, (h) => h.defender?.powerModifier, ctx, input)
 
+/** 防御側特性が攻撃側の攻撃・特攻に掛ける補正値を取得する。 */
+export const getDefenderAttackModifier = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+) => callModifier(abilityId, (h) => h.defender?.attackModifier, ctx)
+
 /** 防御側特性による防御・特防の補正値を取得する。 */
 export const getDefenderDefenseModifier = (
     abilityId: AbilityId | undefined,
@@ -424,6 +490,15 @@ export const piercesProtectByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.piercesProtect?.(ctx) ?? false
+}
+
+/** 攻撃側特性がやけどによる物理技の半減を無視するか判定する。 */
+export const ignoresBurnByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.attacker?.ignoresBurn?.(ctx) ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
