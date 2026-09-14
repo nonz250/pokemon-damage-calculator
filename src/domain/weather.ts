@@ -10,9 +10,6 @@ export type WeatherId = keyof typeof weathersJson
 export const isWeatherId = (value: string): value is WeatherId =>
     Object.hasOwn(weathersJson, value)
 
-export const SANDSTORM_ID: WeatherId = "Sandstorm"
-export const SUNNY_ID: WeatherId = "Sunny"
-
 type Weather = {
     name: { ja: string; en: string }
     /** 天候に対応するタイプ。ウェザーボールがこのタイプになる。 */
