@@ -374,6 +374,11 @@ const abilityHooks = {
             damageModifier: reducedSuperEffectiveDamage,
         },
     },
+    "Aura-Guard": {
+        defender: {
+            damageModifier: flagDamageModifier("contact", DAMAGE_MODIFIER_HALF),
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
