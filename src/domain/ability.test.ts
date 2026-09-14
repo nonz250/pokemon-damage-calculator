@@ -9,10 +9,12 @@ import {
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getSniperCriticalDamageModifier,
+    ignoresBurnByAbility,
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
@@ -21,6 +23,7 @@ import {
 import { resolveCombatContext } from "@/domain/combat-context"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import type { StatusCondition } from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
@@ -85,6 +88,7 @@ describe("ability modifiers", () => {
         expect(getDefenderPowerModifier(undefined, ctx, { power: 80 })).toBe(
             1.0,
         )
+        expect(getDefenderAttackModifier(undefined, ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier(undefined, ctx)).toBe(1.0)
     })
 
@@ -96,6 +100,7 @@ describe("ability modifiers", () => {
         expect(
             getDefenderPowerModifier("Speed-Boost", ctx, { power: 80 }),
         ).toBe(1.0)
+        expect(getDefenderAttackModifier("Speed-Boost", ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier("Speed-Boost", ctx)).toBe(1.0)
     })
 
@@ -1068,5 +1073,188 @@ describe("getAttackerMoveTypeChange", () => {
                 getMoves("Hyper-Voice") as Move,
             ),
         ).toBeUndefined()
+    })
+})
+
+describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {
+    const statusCtx = (moveId: MoveId, status: StatusCondition) =>
+        resolveCombatContext({
+            moveId,
+            attacker: { ...main, status },
+            defender: main,
+        })
+    const plusMinusAllyCtx = (moveId: MoveId) =>
+        resolveCombatContext({
+            moveId,
+            attacker: main,
+            defender: main,
+            attackerHasPlusMinusAlly: true,
+        })
+
+    it("やけどのこんじょうは物理技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Guts", statusCtx("Dragon-Claw", "burn")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("どくのこんじょうも物理技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Guts",
+                statusCtx("Dragon-Claw", "poison"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("状態異常でないこんじょうは1.0倍であること", () => {
+        expect(getAttackerAttackModifier("Guts", moveCtx("Dragon-Claw"))).toBe(
+            1.0,
+        )
+    })
+
+    it("こんじょうは特殊技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Guts",
+                statusCtx("Lumina-Crash", "burn"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ちからもちは物理技を2倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Huge-Power", moveCtx("Dragon-Claw")),
+        ).toBe(8192 / 4096)
+    })
+
+    it("ちからもちは特殊技を2倍にしないこと", () => {
+        expect(getAttackerAttackModifier("Huge-Power", ctx)).toBe(1.0)
+    })
+
+    it("ヨガパワーも物理技を2倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Pure-Power", moveCtx("Dragon-Claw")),
+        ).toBe(8192 / 4096)
+    })
+
+    it("にほんばれのサンパワーは特殊技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Solar-Power",
+                moveCtx("Lumina-Crash", "Sunny"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("サンパワーは天候が無いと1.0倍であること", () => {
+        expect(getAttackerAttackModifier("Solar-Power", ctx)).toBe(1.0)
+    })
+
+    it("あめのサンパワーは1.0倍であること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Solar-Power",
+                moveCtx("Lumina-Crash", "Rain"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("にほんばれのサンパワーは物理技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Solar-Power",
+                moveCtx("Dragon-Claw", "Sunny"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("味方がいるプラスは特殊技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Plus", plusMinusAllyCtx("Lumina-Crash")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("味方がいるプラスは物理技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier("Plus", plusMinusAllyCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+
+    it("味方がいるマイナスも特殊技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Minus",
+                plusMinusAllyCtx("Lumina-Crash"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("味方がいるマイナスは物理技を1.5倍にしないこと", () => {
+        expect(
+            getAttackerAttackModifier("Minus", plusMinusAllyCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+})
+
+describe("ignoresBurnByAbility", () => {
+    it("こんじょうはやけどの半減を無視すること", () => {
+        expect(ignoresBurnByAbility("Guts", ctx)).toBe(true)
+    })
+
+    it("abilityIdがundefinedのときは無視しないこと", () => {
+        expect(ignoresBurnByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("フックを持たないとくせいは無視しないこと", () => {
+        expect(ignoresBurnByAbility("Speed-Boost", ctx)).toBe(false)
+    })
+
+    it("attackerフックはあるがignoresBurnを持たないとくせいは無視しないこと", () => {
+        expect(ignoresBurnByAbility("Huge-Power", ctx)).toBe(false)
+    })
+
+    it("未登録のabilityIdは無視しないこと", () => {
+        expect(ignoresBurnByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
+    })
+})
+
+describe("getDefenderAttackModifier", () => {
+    const fireCtx = moveCtx("Flamethrower")
+    const iceCtx = moveCtx("Freeze-Dry")
+
+    it("あついしぼうはほのお技の攻撃を半分にすること", () => {
+        expect(getDefenderAttackModifier("Thick-Fat", fireCtx)).toBe(
+            2048 / 4096,
+        )
+    })
+
+    it("あついしぼうはこおり技の攻撃も半分にすること", () => {
+        expect(getDefenderAttackModifier("Thick-Fat", iceCtx)).toBe(2048 / 4096)
+    })
+
+    it("あついしぼうはほのお・こおり以外の技の攻撃を下げないこと", () => {
+        expect(getDefenderAttackModifier("Thick-Fat", ctx)).toBe(1.0)
+    })
+
+    it("すいほうはほのお技の攻撃を半分にすること", () => {
+        expect(getDefenderAttackModifier("Water-Bubble", fireCtx)).toBe(
+            2048 / 4096,
+        )
+    })
+
+    it("すいほうはこおり技の攻撃を下げないこと", () => {
+        expect(getDefenderAttackModifier("Water-Bubble", iceCtx)).toBe(1.0)
+    })
+})
+
+describe("getAttackerPowerModifier: すいほう", () => {
+    it("すいほうはみず技の威力を2倍にすること", () => {
+        expect(
+            getMovePowerModifier("Water-Bubble", moveCtx("Wave-Crash")),
+        ).toBe(8192 / 4096)
+    })
+
+    it("すいほうはみず以外の技の威力を上げないこと", () => {
+        expect(getMovePowerModifier("Water-Bubble", ctx)).toBe(1.0)
     })
 })

@@ -5,11 +5,13 @@ import {
     getAttackerDamageModifier,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
+    ignoresBurnByAbility,
     ignoresScreensByAbility,
     isParentalBond,
     piercesProtectByAbility,
@@ -123,6 +125,8 @@ export interface CalculateDamageInput {
     isFriendGuarded?: boolean
     /** 攻撃側が味方のてだすけを受けている状態。 */
     isHelpingHand?: boolean
+    /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。 */
+    hasPlusMinusAlly?: boolean
     isCritical?: boolean
     criticalStage?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
@@ -170,6 +174,7 @@ export const resolveCombatStats = (
     const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
+        getDefenderAttackModifier(defender.abilityId, ctx) *
         getAttackerItemAttackModifier(attacker.itemId, ctx)
     const attack = Math.max(
         roundHalfDown(rankedAttack * attackModifier),
@@ -399,7 +404,8 @@ export const resolveDamageModifiers = (
     const burn =
         ctx.attacker.status === "burn" &&
         move.category === "physical" &&
-        move.ignoresBurn !== true
+        move.ignoresBurn !== true &&
+        !ignoresBurnByAbility(attacker.abilityId, ctx)
             ? BURN_MODIFIER
             : 1.0
     const stab = getSameTypeAttackBonus(ctx, attacker.abilityId)
@@ -552,6 +558,7 @@ export const calculateDamage = ({
     screens,
     isFriendGuarded,
     isHelpingHand,
+    hasPlusMinusAlly,
     isCritical,
     criticalStage,
     isDefenderSwitchedIn,
@@ -567,6 +574,7 @@ export const calculateDamage = ({
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+        attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
         weatherId,
     })
     const { move } = combatCtx
