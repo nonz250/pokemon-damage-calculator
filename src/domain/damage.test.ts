@@ -4779,6 +4779,114 @@ describe("calculateDamage: ファーコート", () => {
     })
 })
 
+describe("calculateDamage: タイプ強化のもちもの", () => {
+    it("りゅうのキバはドラゴンクローを1.2倍にすること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ itemId: "Dragon-Fang" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            47, 48, 48, 49, 49, 50, 50, 51, 52, 52, 53, 53, 54, 54, 55, 56,
+        ])
+    })
+
+    it("かたいいしはドラゴン技の威力を上げないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ itemId: "Hard-Stone" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ])
+    })
+
+    it("するどいくちばしはスカイスキン後のひこうタイプに乗ること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: hdCorviknight({
+                    abilityId: "Aerilate",
+                    itemId: "Sharp-Beak",
+                }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            39, 39, 39, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45, 45, 45, 46,
+        ])
+    })
+})
+
+describe("calculateDamage: ものしりメガネ", () => {
+    it("ものしりメガネクエスパトラのルミナコリジョンは1.1倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ itemId: "Wise-Glasses" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            49, 49, 49, 51, 51, 52, 52, 52, 54, 54, 55, 55, 55, 57, 57, 58,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ものしりメガネは物理技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ itemId: "Wise-Glasses" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: ノーマルジュエル", () => {
+    it("ノーマルジュエルクエスパトラのハイパーボイスは1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ itemId: "Normal-Gem" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーマルジュエルはノーマル以外の技の威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra({ itemId: "Normal-Gem" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーマルジュエルはスカイスキンでひこうになったハイパーボイスには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: hdCorviknight({
+                abilityId: "Aerilate",
+                itemId: "Normal-Gem",
+            }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move

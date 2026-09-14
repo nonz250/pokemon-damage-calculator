@@ -1,6 +1,8 @@
 import itemsJson from "@/data/items.json"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
+import type { Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
+import type { TypeId } from "@/domain/type"
 
 export type ItemId = keyof typeof itemsJson
 
@@ -48,13 +50,30 @@ const LIFE_ORB_MODIFIER = 5324 / 4096
 /** でんきだまがピカチュウの攻撃・特攻に掛ける補正。 */
 const LIGHT_BALL_MODIFIER = 2.0
 /** ちからのハチマキが物理技に掛ける威力補正。 */
-const MUSCLE_BAND_MODIFIER = 1.1
+const CATEGORY_BOOST_ITEM_MODIFIER = 4505 / 4096
+// ダメージ計算式の【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
+const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
+const NORMAL_GEM_MODIFIER = 5325 / 4096
 /** ピントレンズが急所ランクに加える補正値。 */
 const SCOPE_LENS_CRITICAL_STAGE = 1
 /** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
 const LEEK_CRITICAL_STAGE = 2
 /** ながねぎによる急所ランク補正の対象ポケモン。 */
 const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
+
+const typeBoostItemHooks = (typeId: TypeId): ItemHooks => ({
+    attacker: {
+        powerModifier: ({ move }) =>
+            move.type === typeId ? TYPE_BOOST_ITEM_MODIFIER : 1.0,
+    },
+})
+
+const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
+    attacker: {
+        powerModifier: ({ move }) =>
+            move.category === category ? CATEGORY_BOOST_ITEM_MODIFIER : 1.0,
+    },
+})
 
 /** もちものごとのダメージ計算フック。 */
 const itemHooks = {
@@ -75,12 +94,8 @@ const itemHooks = {
                 attacker.pokemonId === "Pikachu" ? LIGHT_BALL_MODIFIER : 1.0,
         },
     },
-    "Muscle-Band": {
-        attacker: {
-            powerModifier: ({ move }) =>
-                move.category === "physical" ? MUSCLE_BAND_MODIFIER : 1.0,
-        },
-    },
+    "Muscle-Band": categoryBoostItemHooks("physical"),
+    "Wise-Glasses": categoryBoostItemHooks("special"),
     "Scope-Lens": {
         attacker: {
             criticalStage: () => SCOPE_LENS_CRITICAL_STAGE,
@@ -100,12 +115,58 @@ const itemHooks = {
         },
         ungrounded: true,
     },
+    "Silver-Powder": typeBoostItemHooks("Bug"),
+    "Metal-Coat": typeBoostItemHooks("Steel"),
+    "Soft-Sand": typeBoostItemHooks("Ground"),
+    "Hard-Stone": typeBoostItemHooks("Rock"),
+    "Miracle-Seed": typeBoostItemHooks("Grass"),
+    "Black-Glasses": typeBoostItemHooks("Dark"),
+    "Black-Belt": typeBoostItemHooks("Fighting"),
+    Magnet: typeBoostItemHooks("Electric"),
+    "Mystic-Water": typeBoostItemHooks("Water"),
+    "Sharp-Beak": typeBoostItemHooks("Flying"),
+    "Poison-Barb": typeBoostItemHooks("Poison"),
+    "Never-Melt-Ice": typeBoostItemHooks("Ice"),
+    "Spell-Tag": typeBoostItemHooks("Ghost"),
+    "Twisted-Spoon": typeBoostItemHooks("Psychic"),
+    Charcoal: typeBoostItemHooks("Fire"),
+    "Dragon-Fang": typeBoostItemHooks("Dragon"),
+    "Silk-Scarf": typeBoostItemHooks("Normal"),
+    "Fairy-Feather": typeBoostItemHooks("Fairy"),
+    "Normal-Gem": {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.type === "Normal" ? NORMAL_GEM_MODIFIER : 1.0,
+        },
+    },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
 const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
     isItemId(itemId)
         ? (itemHooks as Partial<Record<ItemId, ItemHooks>>)[itemId]
         : undefined
+
+/** itemHooks の 18 件と対で保つ */
+export const TYPE_BOOST_ITEM_IDS: readonly ItemId[] = [
+    "Silver-Powder",
+    "Metal-Coat",
+    "Soft-Sand",
+    "Hard-Stone",
+    "Miracle-Seed",
+    "Black-Glasses",
+    "Black-Belt",
+    "Magnet",
+    "Mystic-Water",
+    "Sharp-Beak",
+    "Poison-Barb",
+    "Never-Melt-Ice",
+    "Spell-Tag",
+    "Twisted-Spoon",
+    "Charcoal",
+    "Dragon-Fang",
+    "Silk-Scarf",
+    "Fairy-Feather",
+]
 
 interface Item {
     name: { ja: string; en: string }
