@@ -5095,6 +5095,32 @@ describe("calculateDamage: 半減きのみ", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("ヤチェのみはつららばりの1発目だけを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ itemId: "Yache-Berry" }),
+            hits: 3,
+        })
+        const expected = [
+            65, 65, 65, 70, 70, 70, 70, 70, 70, 75, 75, 75, 75, 75, 75, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはつららばりを3発とも半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+            hits: 3,
+        })
+        const expected = [
+            78, 78, 78, 84, 84, 84, 84, 84, 84, 90, 90, 90, 90, 90, 90, 96,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("きのみを持たないネギガナイトはフェアリースキンのハイパーボイスを半減しないこと", () => {
         const actual = calculateDamage({
             moveId: "Hyper-Voice",
@@ -5129,6 +5155,30 @@ describe("calculateDamage: ホズのみ", () => {
         })
         const expected = [
             34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ホズのみはおやこあいの2発目のねこだましには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはおやこあいのねこだましを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 36, 37, 37, 37, 37, 40,
         ]
         expect(actual).toStrictEqual(expected)
     })

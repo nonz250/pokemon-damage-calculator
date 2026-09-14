@@ -291,6 +291,27 @@ describe("getDefenderItemDamageModifier", () => {
         ).toBe(1.0)
     })
 
+    it("イトケのみは2発目以降の効果が抜群のみず技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 2, 1),
+        ).toBe(1.0)
+    })
+
+    it("ホズのみは2発目以降のノーマル技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Chilan-Berry",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetHippowdon,
+                }),
+                1,
+                1,
+            ),
+        ).toBe(1.0)
+    })
+
     it("ダメージ補正のフックを持たないもちものは1.0倍", () => {
         expect(
             getDefenderItemDamageModifier("Life-Orb", waterMoveCtx, 2, 0),
