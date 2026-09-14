@@ -122,6 +122,12 @@ describe("getItem", () => {
             name: { ja: "リンドのみ", en: "Rindo Berry" },
         })
     })
+
+    it("ホズのみが取得できること", () => {
+        expect(getItem("Chilan-Berry")).toStrictEqual({
+            name: { ja: "ホズのみ", en: "Chilan Berry" },
+        })
+    })
 })
 
 describe("getAttackerItemDamageModifier", () => {
@@ -254,6 +260,26 @@ describe("getDefenderItemDamageModifier", () => {
                 }),
                 2,
             ),
+        ).toBe(1.0)
+    })
+
+    it("ホズのみは効果が抜群でないノーマル技で0.5倍", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Chilan-Berry",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetHippowdon,
+                }),
+                1,
+            ),
+        ).toBe(2048 / 4096)
+    })
+
+    it("ホズのみはノーマル以外の技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Chilan-Berry", waterMoveCtx, 2),
         ).toBe(1.0)
     })
 

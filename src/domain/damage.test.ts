@@ -5108,6 +5108,56 @@ describe("calculateDamage: 半減きのみ", () => {
     })
 })
 
+describe("calculateDamage: ホズのみ", () => {
+    it("ホズのみは効果バツグンでないノーマル技も半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはハイパーボイスを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ホズのみはノーマル以外の技には乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ホズのみはフェアリースキンで変わったハイパーボイスには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Pixilate" }),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
