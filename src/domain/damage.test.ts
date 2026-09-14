@@ -4817,6 +4817,32 @@ describe("calculateDamage: フィルター", () => {
     })
 })
 
+describe("calculateDamage: はどうのぼうご", () => {
+    it("はどうのぼうごは接触技で受けるダメージを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Aura-Guard" }),
+        })
+        const expected = [
+            19, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("はどうのぼうごは接触しない技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Aura-Guard" }),
+        })
+        const expected = [
+            49, 49, 50, 51, 51, 52, 52, 53, 53, 54, 55, 55, 56, 56, 57, 58,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: タイプ強化のもちもの", () => {
     it("りゅうのキバはドラゴンクローを1.2倍にすること", () => {
         expect(
