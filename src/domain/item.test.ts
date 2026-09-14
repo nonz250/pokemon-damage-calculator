@@ -579,8 +579,8 @@ describe("タイプ強化のもちもののデータ整合性", () => {
     })
 
     it("タイプ強化のもちものは全タイプと1対1で対応すること", () => {
-        expect(TYPE_BOOST_ITEM_IDS.flatMap(boostedTypesOf).sort()).toStrictEqual(
-            [...typeIds].sort(),
-        )
+        expect(
+            TYPE_BOOST_ITEM_IDS.flatMap(boostedTypesOf).sort(),
+        ).toStrictEqual([...typeIds].sort())
     })
 })
