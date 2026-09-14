@@ -77,18 +77,15 @@ interface AbilityHooks {
     ungrounded?: boolean
 }
 
-/** ハードロックが効果抜群の技に掛けるダメージ補正。 */
-const SOLID_ROCK_MODIFIER = 0.75
+// pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
+const DAMAGE_MODIFIER_THREE_QUARTERS = 3072 / 4096
+const DAMAGE_MODIFIER_HALF = 2048 / 4096
 /** かんそうはだがほのお技に掛ける威力補正。 */
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
-/** マルチスケイルが HP 満タン時に掛ける被ダメージ補正値。 */
-const MULTISCALE_MODIFIER = 0.5
-/** パンクロックなどが受ける技に掛ける半減補正値。 */
-const DAMAGE_MODIFIER_HALF = 2048 / 4096
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
@@ -156,6 +153,11 @@ const flagPowerAbilityHooks = (
     },
 })
 
+const reducedSuperEffectiveDamage: DamageModifierHook = (
+    _ctx,
+    typeEffectiveness,
+) => (typeEffectiveness > 1.0 ? DAMAGE_MODIFIER_THREE_QUARTERS : 1.0)
+
 const flagDamageModifier =
     (flag: MoveFlag, modifier: number): DamageModifierHook =>
     ({ move }) =>
@@ -170,8 +172,7 @@ const abilityHooks = {
     },
     "Solid-Rock": {
         defender: {
-            damageModifier: (_ctx, typeEffectiveness) =>
-                typeEffectiveness > 1.0 ? SOLID_ROCK_MODIFIER : 1.0,
+            damageModifier: reducedSuperEffectiveDamage,
         },
     },
     Levitate: {
@@ -259,7 +260,7 @@ const abilityHooks = {
         defender: {
             damageModifier: ({ defender }) => {
                 const maxHp = defender.realStats.h
-                return defender.currentHp === maxHp ? MULTISCALE_MODIFIER : 1.0
+                return defender.currentHp === maxHp ? DAMAGE_MODIFIER_HALF : 1.0
             },
         },
     },
