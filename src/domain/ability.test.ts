@@ -1320,3 +1320,30 @@ describe("getDefenderDefenseModifier: ファーコート", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getDefenderDamageModifier: フィルター", () => {
+    const filterCtx = (moveId: MoveId) =>
+        resolveCombatContext({
+            moveId,
+            attacker: main,
+            defender: build("Hippowdon", "Filter"),
+        })
+
+    it("フィルターは効果抜群のとき3072/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Filter", filterCtx("Energy-Ball"), 2),
+        ).toBe(3072 / 4096)
+    })
+
+    it("フィルターは等倍のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Filter", filterCtx("Lumina-Crash"), 1),
+        ).toBe(1.0)
+    })
+
+    it("フィルターはいまひとつのとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Filter", filterCtx("Venoshock"), 0.5),
+        ).toBe(1.0)
+    })
+})
