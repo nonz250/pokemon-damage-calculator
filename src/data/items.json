@@ -82,5 +82,62 @@
   },
   "Normal-Gem": {
     "name": { "ja": "ノーマルジュエル", "en": "Normal Gem" }
+  },
+  "Occa-Berry": {
+    "name": { "ja": "オッカのみ", "en": "Occa Berry" }
+  },
+  "Passho-Berry": {
+    "name": { "ja": "イトケのみ", "en": "Passho Berry" }
+  },
+  "Wacan-Berry": {
+    "name": { "ja": "ソクノのみ", "en": "Wacan Berry" }
+  },
+  "Rindo-Berry": {
+    "name": { "ja": "リンドのみ", "en": "Rindo Berry" }
+  },
+  "Yache-Berry": {
+    "name": { "ja": "ヤチェのみ", "en": "Yache Berry" }
+  },
+  "Chople-Berry": {
+    "name": { "ja": "ヨプのみ", "en": "Chople Berry" }
+  },
+  "Kebia-Berry": {
+    "name": { "ja": "ビアーのみ", "en": "Kebia Berry" }
+  },
+  "Shuca-Berry": {
+    "name": { "ja": "シュカのみ", "en": "Shuca Berry" }
+  },
+  "Coba-Berry": {
+    "name": { "ja": "バコウのみ", "en": "Coba Berry" }
+  },
+  "Payapa-Berry": {
+    "name": { "ja": "ウタンのみ", "en": "Payapa Berry" }
+  },
+  "Tanga-Berry": {
+    "name": { "ja": "タンガのみ", "en": "Tanga Berry" }
+  },
+  "Charti-Berry": {
+    "name": { "ja": "ヨロギのみ", "en": "Charti Berry" }
+  },
+  "Kasib-Berry": {
+    "name": { "ja": "カシブのみ", "en": "Kasib Berry" }
+  },
+  "Haban-Berry": {
+    "name": { "ja": "ハバンのみ", "en": "Haban Berry" }
+  },
+  "Colbur-Berry": {
+    "name": { "ja": "ナモのみ", "en": "Colbur Berry" }
+  },
+  "Babiri-Berry": {
+    "name": { "ja": "リリバのみ", "en": "Babiri Berry" }
+  },
+  "Roseli-Berry": {
+    "name": { "ja": "ロゼルのみ", "en": "Roseli Berry" }
+  },
+  "Chilan-Berry": {
+    "name": { "ja": "ホズのみ", "en": "Chilan Berry" }
+  },
+  "Metronome": {
+    "name": { "ja": "メトロノーム", "en": "Metronome" }
   }
 }

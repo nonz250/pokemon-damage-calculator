@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     rankMultiplier,
     resolveCombatContext,
+    resolveConsecutiveUses,
     resolveCurrentHp,
 } from "@/domain/combat-context"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -39,6 +40,7 @@ describe("combat context resolution", () => {
             d: 0,
             s: 0,
         })
+        expect(ctx.attackerConsecutiveUses).toBe(1)
         expect(ctx.defender.currentHp).toBe(espathra().realStats.h)
         expect(ctx.defender.ranks).toStrictEqual({
             a: 0,
@@ -108,6 +110,25 @@ describe("combat context resolution", () => {
         ).toThrow("Invalid attackerRanks")
     })
 
+    it("指定された連続使用回数を保ち、不正な回数を拒否する", () => {
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerConsecutiveUses: 3,
+            }).attackerConsecutiveUses,
+        ).toBe(3)
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerConsecutiveUses: 0,
+            }),
+        ).toThrow("Invalid consecutiveUses: 0")
+    })
+
     it("未知の状態異常と不正な現在 HP を拒否する", () => {
         expect(() =>
             resolveCombatContext({
@@ -150,6 +171,22 @@ describe("combat context primitives", () => {
         )
         expect(() => resolveCurrentHp(202, Number.NaN)).toThrow(
             "Invalid currentHp: NaN",
+        )
+    })
+
+    it("同じ技の連続使用回数を検証して解決する", () => {
+        expect(resolveConsecutiveUses()).toBe(1)
+        expect(resolveConsecutiveUses(1)).toBe(1)
+        // 上限は持たない。頭打ちは補正を掛ける側が決める
+        expect(resolveConsecutiveUses(10)).toBe(10)
+        expect(() => resolveConsecutiveUses(0)).toThrow(
+            "Invalid consecutiveUses: 0",
+        )
+        expect(() => resolveConsecutiveUses(1.5)).toThrow(
+            "Invalid consecutiveUses: 1.5",
+        )
+        expect(() => resolveConsecutiveUses(Number.NaN)).toThrow(
+            "Invalid consecutiveUses: NaN",
         )
     })
 })

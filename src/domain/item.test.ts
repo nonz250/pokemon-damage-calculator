@@ -6,10 +6,12 @@ import {
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
+    getDefenderItemDamageModifier,
     getItem,
     type ItemId,
     isImmuneByItem,
     isUngroundedByItem,
+    RESIST_BERRY_ITEM_IDS,
     TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -114,6 +116,24 @@ describe("getItem", () => {
             name: { ja: "ノーマルジュエル", en: "Normal Gem" },
         })
     })
+
+    it("半減きのみが取得できること", () => {
+        expect(getItem("Rindo-Berry")).toStrictEqual({
+            name: { ja: "リンドのみ", en: "Rindo Berry" },
+        })
+    })
+
+    it("ホズのみが取得できること", () => {
+        expect(getItem("Chilan-Berry")).toStrictEqual({
+            name: { ja: "ホズのみ", en: "Chilan Berry" },
+        })
+    })
+
+    it("メトロノームが取得できること", () => {
+        expect(getItem("Metronome")).toStrictEqual({
+            name: { ja: "メトロノーム", en: "Metronome" },
+        })
+    })
 })
 
 describe("getAttackerItemDamageModifier", () => {
@@ -210,6 +230,106 @@ describe("getAttackerItemDamageModifier", () => {
                     attacker: main,
                     defender: targetLevitateRhyperior,
                 }),
+                0,
+            ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getDefenderItemDamageModifier", () => {
+    const waterMoveCtx = resolveCombatContext({
+        moveId: "Wave-Crash",
+        attacker: main,
+        defender: targetHippowdon,
+    })
+
+    it("イトケのみは効果が抜群のみず技で0.5倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 2, 0),
+        ).toBe(2048 / 4096)
+    })
+
+    it("イトケのみは効果が抜群でないみず技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 1, 0),
+        ).toBe(1.0)
+    })
+
+    it("イトケのみはタイプが違う抜群の技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Energy-Ball",
+                    attacker: main,
+                    defender: targetHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ホズのみは効果が抜群でないノーマル技で0.5倍", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Chilan-Berry",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetHippowdon,
+                }),
+                1,
+                0,
+            ),
+        ).toBe(2048 / 4096)
+    })
+
+    it("ホズのみはノーマル以外の技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Chilan-Berry", waterMoveCtx, 2, 0),
+        ).toBe(1.0)
+    })
+
+    it("イトケのみは2発目以降の効果が抜群のみず技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Passho-Berry", waterMoveCtx, 2, 1),
+        ).toBe(1.0)
+    })
+
+    it("ホズのみは2発目以降のノーマル技で1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Chilan-Berry",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetHippowdon,
+                }),
+                1,
+                1,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("ダメージ補正のフックを持たないもちものは1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier("Life-Orb", waterMoveCtx, 2, 0),
+        ).toBe(1.0)
+    })
+
+    it("itemIdがundefinedのときは1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier(undefined, waterMoveCtx, 2, 0),
+        ).toBe(1.0)
+    })
+
+    it("未登録のitemIdは1.0倍", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                uncheckedId("Unknown"),
+                waterMoveCtx,
+                2,
                 0,
             ),
         ).toBe(1.0)
@@ -372,6 +492,36 @@ describe("getAttackerItemPowerModifier", () => {
                 }),
             ),
         ).toBe(1.0)
+    })
+})
+
+describe("getAttackerItemPowerModifier: メトロノーム", () => {
+    const metronomeCtx = (attackerConsecutiveUses?: number) =>
+        resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: main,
+            defender: targetEspathra,
+            attackerConsecutiveUses,
+        })
+
+    it.each([
+        [1, 4096 / 4096],
+        [2, 4915 / 4096],
+        [3, 5734 / 4096],
+        [4, 6553 / 4096],
+        [5, 7372 / 4096],
+        [6, 8192 / 4096],
+        [7, 8192 / 4096],
+    ])("メトロノームは%i回目で表の倍率になること", (uses, modifier) => {
+        expect(
+            getAttackerItemPowerModifier("Metronome", metronomeCtx(uses)),
+        ).toBe(modifier)
+    })
+
+    it("メトロノームは回数の指定が無いとき1.0倍", () => {
+        expect(getAttackerItemPowerModifier("Metronome", metronomeCtx())).toBe(
+            1.0,
+        )
     })
 })
 
@@ -582,5 +732,72 @@ describe("タイプ強化のもちもののデータ整合性", () => {
         expect(
             TYPE_BOOST_ITEM_IDS.flatMap(boostedTypesOf).sort(),
         ).toStrictEqual([...typeIds].sort())
+    })
+})
+
+describe("半減きのみのデータ整合性", () => {
+    const typeIds = Object.keys(typesJson)
+    const resistedTypesOf = (itemId: ItemId) =>
+        typeIds.filter((typeId) => {
+            const context = resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: main,
+                defender: targetEspathra,
+            })
+            // 相性は引数で渡すので、どのタイプでも効果抜群として判定させる
+            return (
+                getDefenderItemDamageModifier(
+                    itemId,
+                    {
+                        ...context,
+                        move: { ...context.move, type: uncheckedId(typeId) },
+                    },
+                    2,
+                    0,
+                ) !== 1.0
+            )
+        })
+
+    it("半減きのみは1種類のタイプだけを半減すること", () => {
+        expect(
+            RESIST_BERRY_ITEM_IDS.filter(
+                (itemId) => resistedTypesOf(itemId).length !== 1,
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("半減きのみはノーマル以外の全タイプと1対1で対応すること", () => {
+        expect(
+            RESIST_BERRY_ITEM_IDS.flatMap(resistedTypesOf).sort(),
+        ).toStrictEqual(typeIds.filter((typeId) => typeId !== "Normal").sort())
+    })
+
+    it("半減きのみが半減するタイプは要件どおりであること", () => {
+        expect(
+            Object.fromEntries(
+                RESIST_BERRY_ITEM_IDS.map((itemId) => [
+                    itemId,
+                    resistedTypesOf(itemId),
+                ]),
+            ),
+        ).toStrictEqual({
+            "Occa-Berry": ["Fire"],
+            "Passho-Berry": ["Water"],
+            "Wacan-Berry": ["Electric"],
+            "Rindo-Berry": ["Grass"],
+            "Yache-Berry": ["Ice"],
+            "Chople-Berry": ["Fighting"],
+            "Kebia-Berry": ["Poison"],
+            "Shuca-Berry": ["Ground"],
+            "Coba-Berry": ["Flying"],
+            "Payapa-Berry": ["Psychic"],
+            "Tanga-Berry": ["Bug"],
+            "Charti-Berry": ["Rock"],
+            "Kasib-Berry": ["Ghost"],
+            "Haban-Berry": ["Dragon"],
+            "Colbur-Berry": ["Dark"],
+            "Babiri-Berry": ["Steel"],
+            "Roseli-Berry": ["Fairy"],
+        })
     })
 })

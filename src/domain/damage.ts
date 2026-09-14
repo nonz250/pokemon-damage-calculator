@@ -25,6 +25,7 @@ import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
+    FIRST_HIT_INDEX,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -138,6 +139,8 @@ export interface CalculateDamageInput {
     isAttackerDamagedThisTurn?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
+    /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
+    consecutiveUses?: number
 }
 
 export interface SingleHitDamageInput {
@@ -452,10 +455,12 @@ export const resolveDamageModifiers = (
                 ctx,
                 typeEffectiveness,
             ),
+            // 発ごとに変わる。ここでは 1 発目を解決し、calculateDamage が 2 発目以降を解決し直す
             defenderItem: getDefenderItemDamageModifier(
                 defender.itemId,
                 ctx,
                 typeEffectiveness,
+                FIRST_HIT_INDEX,
             ),
             sniperCritical: getSniperCriticalDamageModifier(
                 attacker.abilityId,
@@ -566,6 +571,7 @@ export const calculateDamage = ({
     isAttackerMovingAfterDefender,
     isAttackerDamagedThisTurn,
     hits,
+    consecutiveUses,
 }: CalculateDamageInput) => {
     const combatCtx = resolveCombatContext({
         moveId,
@@ -575,6 +581,7 @@ export const calculateDamage = ({
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
+        attackerConsecutiveUses: consecutiveUses,
         weatherId,
     })
     const { move } = combatCtx
@@ -625,7 +632,7 @@ export const calculateDamage = ({
         combatCtx,
         modifierInput,
     )
-    const singleHitInput = (power: Power) => ({
+    const singleHitInput = (power: Power, hitIndex: number) => ({
         power,
         attack,
         defense,
@@ -635,12 +642,21 @@ export const calculateDamage = ({
                 ...modifierInput,
                 power,
             }),
+            finalDamage: {
+                ...modifiers.finalDamage,
+                defenderItem: getDefenderItemDamageModifier(
+                    combatCtx.defender.itemId,
+                    combatCtx,
+                    typeEffectiveness,
+                    hitIndex,
+                ),
+            },
         },
     })
 
     const total = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
-            ...singleHitInput(basePower + (move.powerIncrement ?? 0) * i),
+            ...singleHitInput(basePower + (move.powerIncrement ?? 0) * i, i),
             parentalBondModifier: 1.0,
         }),
     ).reduce(sumRolls, uniformRolls(0))
@@ -650,8 +666,9 @@ export const calculateDamage = ({
     if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
         return total
 
+    // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
     const secondHit = calculateSingleHitRolls({
-        ...singleHitInput(basePower),
+        ...singleHitInput(basePower, hitCount),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),

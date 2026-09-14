@@ -17,6 +17,12 @@ type DamageModifierHook = (
     ctx: ItemContext,
     typeEffectiveness: number,
 ) => number
+/** hitIndex は 1 回の技の中で何発目か。0 が 1 発目で、連続技やおやこあいの 2 発目以降で増える。 */
+type DefenderDamageModifierHook = (
+    ctx: ItemContext,
+    typeEffectiveness: number,
+    hitIndex: number,
+) => number
 type StageHook = (ctx: ItemContext) => number
 type PredicateHook = (ctx: ItemContext) => boolean
 
@@ -29,7 +35,7 @@ interface AttackerItemHooks {
 
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
-    damageModifier?: DamageModifierHook
+    damageModifier?: DefenderDamageModifierHook
     immune?: PredicateHook
 }
 
@@ -43,6 +49,8 @@ interface ItemHooks {
     ungrounded?: boolean
 }
 
+/** 1 回の技の最初の 1 発を表す hitIndex。 */
+export const FIRST_HIT_INDEX = 0
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
 const EXPERT_BELT_MODIFIER = 4915 / 4096
 /** いのちのたまが技に掛けるダメージ補正。 */
@@ -54,6 +62,17 @@ const CATEGORY_BOOST_ITEM_MODIFIER = 4505 / 4096
 // pokewiki【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
 const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
 const NORMAL_GEM_MODIFIER = 5325 / 4096
+/** 半減きのみが受ける技に掛ける【7】ダメージ補正。 */
+const RESIST_BERRY_MODIFIER = 2048 / 4096
+// pokewiki【1】威力補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
+const METRONOME_POWER_MODIFIERS: readonly number[] = [
+    4096 / 4096,
+    4915 / 4096,
+    5734 / 4096,
+    6553 / 4096,
+    7372 / 4096,
+]
+const METRONOME_MAX_POWER_MODIFIER = 8192 / 4096
 /** ピントレンズが急所ランクに加える補正値。 */
 const SCOPE_LENS_CRITICAL_STAGE = 1
 /** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
@@ -72,6 +91,21 @@ const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
     attacker: {
         powerModifier: ({ move }) =>
             move.category === category ? CATEGORY_BOOST_ITEM_MODIFIER : 1.0,
+    },
+})
+
+/**
+ * 指定タイプの技を効果抜群で受けたときに半減するきのみのフックを生成する。
+ * 1 発目で消費されるため、連続技やおやこあいの 2 発目以降には乗らない。
+ */
+const resistBerryHooks = (typeId: TypeId): ItemHooks => ({
+    defender: {
+        damageModifier: ({ move }, typeEffectiveness, hitIndex) =>
+            hitIndex === FIRST_HIT_INDEX &&
+            move.type === typeId &&
+            typeEffectiveness > 1.0
+                ? RESIST_BERRY_MODIFIER
+                : 1.0,
     },
 })
 
@@ -139,6 +173,39 @@ const itemHooks = {
                 move.type === "Normal" ? NORMAL_GEM_MODIFIER : 1.0,
         },
     },
+    "Occa-Berry": resistBerryHooks("Fire"),
+    "Passho-Berry": resistBerryHooks("Water"),
+    "Wacan-Berry": resistBerryHooks("Electric"),
+    "Rindo-Berry": resistBerryHooks("Grass"),
+    "Yache-Berry": resistBerryHooks("Ice"),
+    "Chople-Berry": resistBerryHooks("Fighting"),
+    "Kebia-Berry": resistBerryHooks("Poison"),
+    "Shuca-Berry": resistBerryHooks("Ground"),
+    "Coba-Berry": resistBerryHooks("Flying"),
+    "Payapa-Berry": resistBerryHooks("Psychic"),
+    "Tanga-Berry": resistBerryHooks("Bug"),
+    "Charti-Berry": resistBerryHooks("Rock"),
+    "Kasib-Berry": resistBerryHooks("Ghost"),
+    "Haban-Berry": resistBerryHooks("Dragon"),
+    "Colbur-Berry": resistBerryHooks("Dark"),
+    "Babiri-Berry": resistBerryHooks("Steel"),
+    "Roseli-Berry": resistBerryHooks("Fairy"),
+    // ホズのみだけ効果抜群の条件が無い。ノーマルは効果抜群にならないため
+    "Chilan-Berry": {
+        defender: {
+            damageModifier: ({ move }, _typeEffectiveness, hitIndex) =>
+                hitIndex === FIRST_HIT_INDEX && move.type === "Normal"
+                    ? RESIST_BERRY_MODIFIER
+                    : 1.0,
+        },
+    },
+    Metronome: {
+        attacker: {
+            powerModifier: ({ attackerConsecutiveUses }) =>
+                METRONOME_POWER_MODIFIERS[attackerConsecutiveUses - 1] ??
+                METRONOME_MAX_POWER_MODIFIER,
+        },
+    },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
 const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
@@ -166,6 +233,27 @@ export const TYPE_BOOST_ITEM_IDS: readonly ItemId[] = [
     "Dragon-Fang",
     "Silk-Scarf",
     "Fairy-Feather",
+]
+
+/** itemHooks の半減きのみ 17 件と対で保つ */
+export const RESIST_BERRY_ITEM_IDS: readonly ItemId[] = [
+    "Occa-Berry",
+    "Passho-Berry",
+    "Wacan-Berry",
+    "Rindo-Berry",
+    "Yache-Berry",
+    "Chople-Berry",
+    "Kebia-Berry",
+    "Shuca-Berry",
+    "Coba-Berry",
+    "Payapa-Berry",
+    "Tanga-Berry",
+    "Charti-Berry",
+    "Kasib-Berry",
+    "Haban-Berry",
+    "Colbur-Berry",
+    "Babiri-Berry",
+    "Roseli-Berry",
 ]
 
 interface Item {
@@ -222,17 +310,22 @@ export const getDefenderItemDefenseModifier = (
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.defender?.defenseModifier, ctx)
 
-/** 防御側のもちものによる最終ダメージの補正値を取得する。 */
+/**
+ * 防御側のもちものによる最終ダメージの補正値を取得する。
+ * @param hitIndex 1 回の技の中で何発目か。0 が 1 発目。
+ */
 export const getDefenderItemDamageModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
     typeEffectiveness: number,
+    hitIndex: number,
 ) =>
     itemId === undefined
         ? 1.0
         : (getItemHooks(itemId)?.defender?.damageModifier?.(
               ctx,
               typeEffectiveness,
+              hitIndex,
           ) ?? 1.0)
 
 /** 攻撃側のもちものによる急所ランク補正を取得する。 */
