@@ -350,21 +350,27 @@ describe("getAttackerItemPowerModifier", () => {
 
     it("ノーマルジュエルはノーマル技で1.3倍", () => {
         expect(
-            getAttackerItemPowerModifier("Normal-Gem", {
-                move: normalMove,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemPowerModifier(
+                "Normal-Gem",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(5325 / 4096)
     })
 
     it("ノーマルジュエルはノーマル以外の技で1.0倍", () => {
         expect(
-            getAttackerItemPowerModifier("Normal-Gem", {
-                move,
-                attacker: main,
-                defender: targetEspathra,
-            }),
+            getAttackerItemPowerModifier(
+                "Normal-Gem",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
         ).toBe(1.0)
     })
 })
