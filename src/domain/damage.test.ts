@@ -142,6 +142,15 @@ const csPikachu = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const hdSirfetchd = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Sirfetchd",
+        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: options?.abilityId ?? "Speed-Boost",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -4779,6 +4788,144 @@ describe("calculateDamage: ファーコート", () => {
     })
 })
 
+describe("calculateDamage: フィルター", () => {
+    it("フィルターは効果抜群で受けるダメージを3/4にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Filter" }),
+        })
+        const expected = [
+            51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィルターは等倍のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Filter" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィルターはいまひとつのダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Venoshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Filter" }),
+        })
+        const expected = [
+            12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14, 14, 14, 14,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: はどうのぼうご", () => {
+    it("はどうのぼうごは接触技で受けるダメージを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Aura-Guard" }),
+        })
+        const expected = [
+            19, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("はどうのぼうごは接触しない技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Aura-Guard" }),
+        })
+        const expected = [
+            49, 49, 50, 51, 51, 52, 52, 53, 53, 54, 55, 55, 56, 56, 57, 58,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: パンクロックの受け側", () => {
+    const halvedBySound = [
+        17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+    ]
+
+    it("パンクロックは音技で受けるダメージを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        expect(actual).toStrictEqual(halvedBySound)
+    })
+
+    it("パンクロックはむしのさざめきも半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        expect(actual).toStrictEqual(halvedBySound)
+    })
+
+    it("パンクロックは音技でない技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("パンクロックは接触技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("攻撃側と受け側がどちらもパンクロックなら威力1.3倍と半減が両方乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Punk-Rock" }),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+        })
+        const expected = [
+            22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 26,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("パンクロックとダブルのひかりのかべが両方乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Bug-Buzz",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Punk-Rock" }),
+            battleFormat: "doubles",
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: タイプ強化のもちもの", () => {
     it("りゅうのキバはドラゴンクローを1.2倍にすること", () => {
         expect(
@@ -4884,6 +5031,279 @@ describe("calculateDamage: ノーマルジュエル", () => {
             33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 半減きのみ", () => {
+    it("リンドのみは効果バツグンのエナジーボールを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Rindo-Berry" }),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはエナジーボールを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ウタンのみは効果バツグンでないエスパー技には乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Payapa-Berry" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ヤチェのみは効果バツグンでもタイプが違えば乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Yache-Berry" }),
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ロゼルのみはフェアリースキンで変わったハイパーボイスを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Pixilate" }),
+            defender: hdSirfetchd({ itemId: "Roseli-Berry" }),
+        })
+        const expected = [
+            37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ヤチェのみはつららばりの1発目だけを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ itemId: "Yache-Berry" }),
+            hits: 3,
+        })
+        const expected = [
+            65, 65, 65, 70, 70, 70, 70, 70, 70, 75, 75, 75, 75, 75, 75, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはつららばりを3発とも半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+            hits: 3,
+        })
+        const expected = [
+            78, 78, 78, 84, 84, 84, 84, 84, 84, 90, 90, 90, 90, 90, 90, 96,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないネギガナイトはフェアリースキンのハイパーボイスを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Pixilate" }),
+            defender: hdSirfetchd(),
+        })
+        const expected = [
+            74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: ホズのみ", () => {
+    it("ホズのみは効果バツグンでないノーマル技も半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはハイパーボイスを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ホズのみはおやこあいの2発目のねこだましには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 21, 21, 21, 21, 21, 21, 21, 21, 21, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはおやこあいのねこだましを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Fake-Out",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 36, 37, 37, 37, 37, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ホズのみはノーマル以外の技には乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ホズのみはフェアリースキンで変わったハイパーボイスには乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Pixilate" }),
+            defender: hdHippowdon({ itemId: "Chilan-Berry" }),
+        })
+        const expected = [
+            40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: メトロノーム", () => {
+    const baseRolls = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+    const sixthUseRolls = [
+        78, 79, 80, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
+    ]
+    const metronomeDragonClaw = (consecutiveUses?: number) =>
+        calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ itemId: "Metronome" }),
+            defender: hdHippowdon(),
+            ...(consecutiveUses !== undefined && { consecutiveUses }),
+        })
+
+    it("1回目は素の威力であること", () => {
+        expect(metronomeDragonClaw(1)).toStrictEqual(baseRolls)
+    })
+
+    it("回数を省略すると1回目と同じであること", () => {
+        expect(metronomeDragonClaw()).toStrictEqual(baseRolls)
+    })
+
+    it("2回目は4915/4096倍になること", () => {
+        expect(metronomeDragonClaw(2)).toStrictEqual([
+            47, 48, 48, 49, 49, 50, 50, 51, 52, 52, 53, 53, 54, 54, 55, 56,
+        ])
+    })
+
+    it("3回目は5734/4096倍になること", () => {
+        expect(metronomeDragonClaw(3)).toStrictEqual([
+            55, 55, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65,
+        ])
+    })
+
+    it("4回目は6553/4096倍になること", () => {
+        expect(metronomeDragonClaw(4)).toStrictEqual([
+            62, 63, 64, 65, 65, 66, 67, 68, 68, 69, 70, 71, 71, 72, 73, 74,
+        ])
+    })
+
+    it("5回目は7372/4096倍になること", () => {
+        expect(metronomeDragonClaw(5)).toStrictEqual([
+            70, 71, 72, 73, 73, 74, 75, 76, 77, 78, 78, 79, 80, 81, 82, 83,
+        ])
+    })
+
+    it("6回目は2倍になること", () => {
+        expect(metronomeDragonClaw(6)).toStrictEqual(sixthUseRolls)
+    })
+
+    it("7回目は6回目から上がらないこと", () => {
+        expect(metronomeDragonClaw(7)).toStrictEqual(sixthUseRolls)
+    })
+
+    it("メトロノームを持たなければ連続使用回数で威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            consecutiveUses: 6,
+        })
+        expect(actual).toStrictEqual(baseRolls)
+    })
+
+    it("連続使用回数は連続技の回数と別に扱われること", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Spear",
+            attacker: asMetagross({ itemId: "Metronome" }),
+            defender: hdCorviknight(),
+            hits: 3,
+            consecutiveUses: 2,
+        })
+        const expected = [
+            51, 54, 54, 54, 54, 54, 57, 57, 57, 57, 57, 60, 60, 60, 60, 63,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it.each([
+        [0, "Invalid consecutiveUses: 0"],
+        [2.5, "Invalid consecutiveUses: 2.5"],
+        [Number.NaN, "Invalid consecutiveUses: NaN"],
+    ])("不正な連続使用回数%sは例外になること", (consecutiveUses, message) => {
+        expect(() => metronomeDragonClaw(consecutiveUses)).toThrow(message)
+    })
+
+    it("変化技でも連続使用回数が検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Protect",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                consecutiveUses: 0,
+            }),
+        ).toThrow("Invalid consecutiveUses: 0")
     })
 })
 

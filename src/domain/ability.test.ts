@@ -1320,3 +1320,70 @@ describe("getDefenderDefenseModifier: ファーコート", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getDefenderDamageModifier: フィルター", () => {
+    const filterCtx = (moveId: MoveId) =>
+        resolveCombatContext({
+            moveId,
+            attacker: main,
+            defender: build("Hippowdon", "Filter"),
+        })
+
+    it("フィルターは効果抜群のとき3072/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Filter", filterCtx("Energy-Ball"), 2),
+        ).toBe(3072 / 4096)
+    })
+
+    it("フィルターは等倍のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Filter", filterCtx("Lumina-Crash"), 1),
+        ).toBe(1.0)
+    })
+
+    it("フィルターはいまひとつのとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Filter", filterCtx("Venoshock"), 0.5),
+        ).toBe(1.0)
+    })
+})
+
+describe("getDefenderDamageModifier: はどうのぼうご", () => {
+    it("はどうのぼうごは接触技のとき2048/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Aura-Guard", moveCtx("Dragon-Claw"), 1),
+        ).toBe(2048 / 4096)
+    })
+
+    it("はどうのぼうごはフラグを持たない技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Aura-Guard", moveCtx("Earthquake"), 1),
+        ).toBe(1.0)
+    })
+
+    it("はどうのぼうごは接触しないフラグの技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Aura-Guard", moveCtx("Psycho-Cut"), 1),
+        ).toBe(1.0)
+    })
+})
+
+describe("getDefenderDamageModifier: パンクロック", () => {
+    it("パンクロックは音技のとき2048/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Punk-Rock", moveCtx("Hyper-Voice"), 1),
+        ).toBe(2048 / 4096)
+    })
+
+    it("パンクロックは音技でない特殊技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Punk-Rock", moveCtx("Lumina-Crash"), 1),
+        ).toBe(1.0)
+    })
+
+    it("パンクロックは接触技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Punk-Rock", moveCtx("Dragon-Claw"), 1),
+        ).toBe(1.0)
+    })
+})

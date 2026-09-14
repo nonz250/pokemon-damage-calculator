@@ -53,6 +53,8 @@ export interface CombatContext {
     readonly attackerDamagedThisTurn?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
     readonly attackerHasPlusMinusAlly?: boolean
+    /** 攻撃側が同じ技を連続で使った回数。省略時は 1 回目。 */
+    readonly attackerConsecutiveUses?: number | undefined
     readonly weatherId?: WeatherId | undefined
 }
 
@@ -67,6 +69,7 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly move: Move
     readonly moveTypeChangedByWeather: boolean
     readonly moveTypeChangedByAbility: boolean
+    readonly attackerConsecutiveUses: number
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -85,6 +88,8 @@ const resolvedCombatContextBrand: unique symbol = Symbol(
 
 /** 戦闘中の現在 HP として有効な最小値。 */
 const MINIMUM_CURRENT_HP = 1
+/** 同じ技の連続使用回数として有効な最小値。1 回目が 1。 */
+const MINIMUM_CONSECUTIVE_USES = 1
 /** 能力ランクとして有効な最小段階。 */
 const MINIMUM_RANK = -6
 /** 能力ランクとして有効な最大段階。 */
@@ -114,6 +119,21 @@ export const resolveCurrentHp = (maxHp: number, currentHp?: number): number => {
     )
         throw new Error(`Invalid currentHp: ${currentHp}`)
     return currentHp
+}
+
+/**
+ * 同じ技の連続使用回数の省略値を 1 回目で補い、有効範囲であることを検証する。
+ * 上限は持たない。回数による補正の頭打ちは補正を掛ける側が決める。
+ * @throws 整数でない、または 1 未満である場合。
+ */
+export const resolveConsecutiveUses = (consecutiveUses?: number): number => {
+    if (consecutiveUses === undefined) return MINIMUM_CONSECUTIVE_USES
+    if (
+        !Number.isInteger(consecutiveUses) ||
+        consecutiveUses < MINIMUM_CONSECUTIVE_USES
+    )
+        throw new Error(`Invalid consecutiveUses: ${consecutiveUses}`)
+    return consecutiveUses
 }
 
 /**
@@ -210,6 +230,9 @@ export const resolveCombatContext = (
         move,
         moveTypeChangedByWeather,
         moveTypeChangedByAbility,
+        attackerConsecutiveUses: resolveConsecutiveUses(
+            ctx.attackerConsecutiveUses,
+        ),
         attacker: resolveBattlePokemon("attacker", ctx.attacker),
         defender: resolveBattlePokemon("defender", ctx.defender),
         [resolvedCombatContextBrand]: true,
