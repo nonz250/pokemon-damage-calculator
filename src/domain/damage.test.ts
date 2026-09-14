@@ -142,6 +142,15 @@ const csPikachu = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const hdSirfetchd = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Sirfetchd",
+        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: options?.abilityId ?? "Speed-Boost",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -5020,6 +5029,80 @@ describe("calculateDamage: ノーマルジュエル", () => {
         })
         const expected = [
             33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 半減きのみ", () => {
+    it("リンドのみは効果バツグンのエナジーボールを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Rindo-Berry" }),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないカバルドンはエナジーボールを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ウタンのみは効果バツグンでないエスパー技には乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Payapa-Berry" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ヤチェのみは効果バツグンでもタイプが違えば乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ itemId: "Yache-Berry" }),
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ロゼルのみはフェアリースキンで変わったハイパーボイスを半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Pixilate" }),
+            defender: hdSirfetchd({ itemId: "Roseli-Berry" }),
+        })
+        const expected = [
+            37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きのみを持たないネギガナイトはフェアリースキンのハイパーボイスを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra({ abilityId: "Pixilate" }),
+            defender: hdSirfetchd(),
+        })
+        const expected = [
+            74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
         ]
         expect(actual).toStrictEqual(expected)
     })
