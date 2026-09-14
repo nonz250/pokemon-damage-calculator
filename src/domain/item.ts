@@ -17,6 +17,12 @@ type DamageModifierHook = (
     ctx: ItemContext,
     typeEffectiveness: number,
 ) => number
+/** hitIndex は 1 回の技の中で何発目か。0 が 1 発目で、連続技やおやこあいの 2 発目以降で増える。 */
+type DefenderDamageModifierHook = (
+    ctx: ItemContext,
+    typeEffectiveness: number,
+    hitIndex: number,
+) => number
 type StageHook = (ctx: ItemContext) => number
 type PredicateHook = (ctx: ItemContext) => boolean
 
@@ -29,7 +35,7 @@ interface AttackerItemHooks {
 
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
-    damageModifier?: DamageModifierHook
+    damageModifier?: DefenderDamageModifierHook
     immune?: PredicateHook
 }
 
@@ -43,6 +49,8 @@ interface ItemHooks {
     ungrounded?: boolean
 }
 
+/** 1 回の技の最初の 1 発を表す hitIndex。 */
+export const FIRST_HIT_INDEX = 0
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
 const EXPERT_BELT_MODIFIER = 4915 / 4096
 /** いのちのたまが技に掛けるダメージ補正。 */
@@ -86,11 +94,16 @@ const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
     },
 })
 
-/** 指定タイプの技を効果抜群で受けたときに半減するきのみのフックを生成する。 */
+/**
+ * 指定タイプの技を効果抜群で受けたときに半減するきのみのフックを生成する。
+ * 1 発目で消費されるため、連続技やおやこあいの 2 発目以降には乗らない。
+ */
 const resistBerryHooks = (typeId: TypeId): ItemHooks => ({
     defender: {
-        damageModifier: ({ move }, typeEffectiveness) =>
-            move.type === typeId && typeEffectiveness > 1.0
+        damageModifier: ({ move }, typeEffectiveness, hitIndex) =>
+            hitIndex === FIRST_HIT_INDEX &&
+            move.type === typeId &&
+            typeEffectiveness > 1.0
                 ? RESIST_BERRY_MODIFIER
                 : 1.0,
     },
@@ -180,8 +193,10 @@ const itemHooks = {
     // ホズのみだけ効果抜群の条件が無い。ノーマルは効果抜群にならないため
     "Chilan-Berry": {
         defender: {
-            damageModifier: ({ move }) =>
-                move.type === "Normal" ? RESIST_BERRY_MODIFIER : 1.0,
+            damageModifier: ({ move }, _typeEffectiveness, hitIndex) =>
+                hitIndex === FIRST_HIT_INDEX && move.type === "Normal"
+                    ? RESIST_BERRY_MODIFIER
+                    : 1.0,
         },
     },
     Metronome: {
@@ -295,17 +310,22 @@ export const getDefenderItemDefenseModifier = (
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.defender?.defenseModifier, ctx)
 
-/** 防御側のもちものによる最終ダメージの補正値を取得する。 */
+/**
+ * 防御側のもちものによる最終ダメージの補正値を取得する。
+ * @param hitIndex 1 回の技の中で何発目か。0 が 1 発目。
+ */
 export const getDefenderItemDamageModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
     typeEffectiveness: number,
+    hitIndex: number,
 ) =>
     itemId === undefined
         ? 1.0
         : (getItemHooks(itemId)?.defender?.damageModifier?.(
               ctx,
               typeEffectiveness,
+              hitIndex,
           ) ?? 1.0)
 
 /** 攻撃側のもちものによる急所ランク補正を取得する。 */
