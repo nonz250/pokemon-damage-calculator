@@ -56,6 +56,15 @@ const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
 const NORMAL_GEM_MODIFIER = 5325 / 4096
 /** 半減きのみが受ける技に掛ける【7】ダメージ補正。 */
 const RESIST_BERRY_MODIFIER = 2048 / 4096
+// pokewiki【1】威力補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
+const METRONOME_POWER_MODIFIERS: readonly number[] = [
+    4096 / 4096,
+    4915 / 4096,
+    5734 / 4096,
+    6553 / 4096,
+    7372 / 4096,
+]
+const METRONOME_MAX_POWER_MODIFIER = 8192 / 4096
 /** ピントレンズが急所ランクに加える補正値。 */
 const SCOPE_LENS_CRITICAL_STAGE = 1
 /** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
@@ -173,6 +182,13 @@ const itemHooks = {
         defender: {
             damageModifier: ({ move }) =>
                 move.type === "Normal" ? RESIST_BERRY_MODIFIER : 1.0,
+        },
+    },
+    Metronome: {
+        attacker: {
+            powerModifier: ({ attackerConsecutiveUses }) =>
+                METRONOME_POWER_MODIFIERS[attackerConsecutiveUses - 1] ??
+                METRONOME_MAX_POWER_MODIFIER,
         },
     },
 } satisfies Partial<Record<ItemId, ItemHooks>>
