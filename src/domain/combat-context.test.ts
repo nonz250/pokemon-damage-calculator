@@ -84,17 +84,52 @@ describe("combat context resolution", () => {
         expect(rainContext.moveTypeChangedByAbility).toBe(false)
     })
 
-    it.each(["Libero", "Protean"] as const)(
-        "%s は攻撃側を使用技の単タイプにする",
-        (abilityId) => {
-            const ctx = resolveCombatContext({
-                moveId: "Lumina-Crash",
-                attacker: { ...espathra(), abilityId },
-                defender: espathra(),
-            })
-            expect(ctx.attacker.types).toStrictEqual(["Psychic"])
-        },
-    )
+    it.each([
+        "Libero",
+        "Protean",
+    ] as const)("%s は攻撃側を使用技の単タイプにする", (abilityId) => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId },
+            defender: espathra(),
+        })
+        expect(ctx.attacker.types).toStrictEqual(["Psychic"])
+    })
+
+    it("複合タイプの攻撃側も使用技の単タイプにする", () => {
+        const corviknight = pokemon({
+            pokemonId: "Corviknight",
+            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+            natureId: "Impish",
+            abilityId: "Libero",
+        }) as PokemonReal
+        const ctx = resolveCombatContext({
+            moveId: "Grass-Knot",
+            attacker: corviknight,
+            defender: espathra(),
+        })
+        expect(ctx.attacker.types).toStrictEqual(["Grass"])
+    })
+
+    it("技タイプを解決してから攻撃側のタイプを差し替える", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Weather-Ball",
+            attacker: { ...espathra(), abilityId: "Protean" },
+            defender: espathra(),
+            weatherId: "Sunny",
+        })
+        expect(ctx.attacker.types).toStrictEqual(["Fire"])
+    })
+
+    it("タイプを変える特性でなければ攻撃側と防御側のタイプを変えない", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: espathra(),
+            defender: { ...espathra(), abilityId: "Libero" },
+        })
+        expect(ctx.attacker.types).toStrictEqual(espathra().types)
+        expect(ctx.defender.types).toStrictEqual(espathra().types)
+    })
 
     it("未知の天候 ID を拒否する", () => {
         expect(() =>
