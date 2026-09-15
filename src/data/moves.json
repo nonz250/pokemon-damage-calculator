@@ -260,17 +260,6 @@
       "modifier": 1.5
     }
   },
-  "Knock-Off": {
-    "name": { "ja": "はたきおとす", "en": "Knock Off" },
-    "type": "Dark",
-    "category": "physical",
-    "power": 65,
-    "flags": ["contact"],
-    "conditionalPowerModifier": {
-      "condition": "target-has-item",
-      "modifier": 1.5
-    }
-  },
   "Payback": {
     "name": { "ja": "しっぺがえし", "en": "Payback" },
     "type": "Dark",
