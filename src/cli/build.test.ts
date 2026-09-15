@@ -106,6 +106,7 @@ describe("parseBuild", () => {
         natureId: "Timid",
         sp: "32,0,28,0,0,6",
         abilityId: "Speed-Boost",
+        itemId: undefined,
     }
 
     it("文字列の育成内容からBuildを作ること", () => {

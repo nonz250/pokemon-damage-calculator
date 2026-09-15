@@ -3,6 +3,7 @@ import {
     type Build,
     createBuild,
     isAbilityId,
+    isItemId,
     isNatureId,
     isPokemonId,
     type StatPoints,
@@ -13,6 +14,7 @@ export interface BuildOptions {
     natureId: string
     sp: string
     abilityId: string | undefined
+    itemId: string | undefined
 }
 
 export const DEFAULT_NATURE_ID = "Hardy"
@@ -56,11 +58,13 @@ export const parseStatPoints = (raw: string): StatPoints => {
  * en: Turns command line strings into a build. Checks the IDs are registered.
  */
 export const parseBuild = (options: BuildOptions): Build => {
-    const { pokemonId, natureId, abilityId } = options
+    const { pokemonId, natureId, abilityId, itemId } = options
     const sp = parseStatPoints(options.sp)
     if (!isNatureId(natureId)) throw new Error(`Unknown nature: ${natureId}`)
     if (abilityId !== undefined && !isAbilityId(abilityId))
         throw new Error(`Unknown ability: ${abilityId}`)
+    if (itemId !== undefined && !isItemId(itemId))
+        throw new Error(`Unknown item: ${itemId}`)
     if (!isPokemonId(pokemonId))
         throw new Error(`Unknown pokemon: ${pokemonId}`)
     return createBuild({
@@ -68,5 +72,6 @@ export const parseBuild = (options: BuildOptions): Build => {
         sp,
         natureId,
         abilityId: abilityId ?? NO_ABILITY_ID,
+        ...(itemId !== undefined && { itemId }),
     })
 }

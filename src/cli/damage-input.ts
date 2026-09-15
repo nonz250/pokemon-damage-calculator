@@ -1,0 +1,262 @@
+import { type BuildOptions, parseBuild } from "@/cli/build"
+import {
+    type BattleFormat,
+    type BattlePokemon,
+    type CalculateDamageInput,
+    type DefenderTransientState,
+    isMoveId,
+    isTerrainId,
+    isWeatherId,
+    type MoveId,
+    megaPokemon,
+    type PokemonReal,
+    pokemon,
+    type Ranks,
+    type ScreenState,
+    STATUS_CONDITIONS,
+    type StatusCondition,
+    type TerrainId,
+    type WeatherId,
+} from "@/index"
+
+export interface CalcOptions {
+    attacker: string
+    attackerNature: string
+    attackerSp: string
+    attackerAbility?: string
+    attackerItem?: string
+    attackerStatus?: string
+    attackerRanks?: string
+    attackerCurrentHp?: string
+    defender: string
+    defenderNature: string
+    defenderSp: string
+    defenderAbility?: string
+    defenderItem?: string
+    defenderStatus?: string
+    defenderRanks?: string
+    defenderCurrentHp?: string
+    weather?: string
+    terrain?: string
+    battleFormat?: string
+    loneTarget?: boolean
+    reflect?: boolean
+    lightScreen?: boolean
+    auroraVeil?: boolean
+    friendGuarded?: boolean
+    helpingHand?: boolean
+    plusMinusAlly?: boolean
+    steelySpiritAlly?: boolean
+    critical?: boolean
+    criticalStage?: string
+    defenderSwitchedIn?: boolean
+    defenderMinimized?: boolean
+    defenderProtected?: boolean
+    defenderDefenseless?: boolean
+    attackerMovingAfterDefender?: boolean
+    attackerDamagedThisTurn?: boolean
+    hits?: string
+    consecutiveUses?: string
+}
+
+/** 攻撃側・防御側のそれぞれに付く、計算時点の状態のオプション。 */
+interface BattleStateOptions {
+    status: string | undefined
+    ranks: string | undefined
+    currentHp: string | undefined
+}
+
+const RANK_COUNT = 5
+// 急所ランクの範囲はドメインが弾かず、負の値は 0 に丸められて誤りに気づけない。
+// 能力ランクの範囲と現在 HP はドメインが検証するので、ここでは整数に直すだけにする
+const MINIMUM_CRITICAL_STAGE = 0
+const INTEGER_PATTERN = /^-?\d+$/
+const BATTLE_FORMATS: readonly BattleFormat[] = ["singles", "doubles"]
+
+const parseInteger = (field: string, raw: string): number => {
+    const text = raw.trim()
+    if (!INTEGER_PATTERN.test(text))
+        throw new Error(`Invalid ${field}: ${text}`)
+    return Number(text)
+}
+
+/**
+ * ja: カンマ区切りの 5 個の整数を能力ランクにします。値の範囲は見ません。
+ * en: Parses five comma separated integers into ranks. Ignores ranges.
+ */
+export const parseRanks = (raw: string): Ranks => {
+    const parts = raw.split(",")
+    if (parts.length !== RANK_COUNT) throw new Error(`Invalid ranks: ${raw}`)
+    return {
+        a: parseInteger("ranks.a", parts[0] ?? ""),
+        b: parseInteger("ranks.b", parts[1] ?? ""),
+        c: parseInteger("ranks.c", parts[2] ?? ""),
+        d: parseInteger("ranks.d", parts[3] ?? ""),
+        s: parseInteger("ranks.s", parts[4] ?? ""),
+    }
+}
+
+const parseCriticalStage = (raw: string): number => {
+    const stage = parseInteger("criticalStage", raw)
+    if (stage < MINIMUM_CRITICAL_STAGE)
+        throw new Error(`Invalid criticalStage: ${stage}`)
+    return stage
+}
+
+const parseStatus = (raw: string): StatusCondition => {
+    const status = STATUS_CONDITIONS.find((id) => id === raw)
+    if (status === undefined) throw new Error(`Unknown status: ${raw}`)
+    return status
+}
+
+const parseBattleFormat = (raw: string): BattleFormat => {
+    const format = BATTLE_FORMATS.find((id) => id === raw)
+    if (format === undefined) throw new Error(`Unknown battle format: ${raw}`)
+    return format
+}
+
+const parseMoveId = (raw: string): MoveId => {
+    if (!isMoveId(raw)) throw new Error(`Unknown move: ${raw}`)
+    return raw
+}
+
+const parseWeatherId = (raw: string): WeatherId => {
+    if (!isWeatherId(raw)) throw new Error(`Unknown weather: ${raw}`)
+    return raw
+}
+
+const parseTerrainId = (raw: string): TerrainId => {
+    if (!isTerrainId(raw)) throw new Error(`Unknown terrain: ${raw}`)
+    return raw
+}
+
+const toScreens = (options: CalcOptions): ScreenState | undefined => {
+    const screens: ScreenState = {
+        ...(options.reflect === true && { isReflect: true }),
+        ...(options.lightScreen === true && { isLightScreen: true }),
+        ...(options.auroraVeil === true && { isAuroraVeil: true }),
+    }
+    return Object.keys(screens).length === 0 ? undefined : screens
+}
+
+const toDefenderState = (
+    options: CalcOptions,
+): DefenderTransientState | undefined => {
+    const state: DefenderTransientState = {
+        ...(options.defenderMinimized === true && { minimized: true }),
+        ...(options.defenderProtected === true && { protected: true }),
+        ...(options.defenderDefenseless === true && { defenseless: true }),
+    }
+    return Object.keys(state).length === 0 ? undefined : state
+}
+
+/**
+ * ja: 育成内容からポケモンを作ります。メガストーン持ちはメガシンカ後を返します。
+ * en: Builds the Pokémon. Returns the mega form when holding its Mega Stone.
+ */
+export const parsePokemonReal = (options: BuildOptions): PokemonReal => {
+    const build = parseBuild(options)
+    // megaPokemon は もちもの無し・メガストーンでない・種が合わない のどれでも
+    // undefined を返す。いずれもメガシンカしないので素の pokemon に倒す
+    const real = megaPokemon(build) ?? pokemon(build)
+    // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
+    // 届かない。pokemon の戻り値の型に合わせて残す
+    if (real === undefined)
+        throw new Error(`Unknown pokemon: ${options.pokemonId}`)
+    return real
+}
+
+const parseBattlePokemon = (
+    build: BuildOptions,
+    state: BattleStateOptions,
+): BattlePokemon => ({
+    ...parsePokemonReal(build),
+    ...(state.status !== undefined && { status: parseStatus(state.status) }),
+    ...(state.ranks !== undefined && { ranks: parseRanks(state.ranks) }),
+    ...(state.currentHp !== undefined && {
+        currentHp: parseInteger("currentHp", state.currentHp),
+    }),
+})
+
+/**
+ * ja: コマンドラインの文字列をダメージ計算の入力にします。未指定はキーごと省きます。
+ * en: Turns command line strings into the damage input. Omits unset keys.
+ */
+export const toCalculateDamageInput = (
+    moveId: string,
+    options: CalcOptions,
+): CalculateDamageInput => {
+    const screens = toScreens(options)
+    const defenderState = toDefenderState(options)
+    return {
+        moveId: parseMoveId(moveId),
+        attacker: parseBattlePokemon(
+            {
+                pokemonId: options.attacker,
+                natureId: options.attackerNature,
+                sp: options.attackerSp,
+                abilityId: options.attackerAbility,
+                itemId: options.attackerItem,
+            },
+            {
+                status: options.attackerStatus,
+                ranks: options.attackerRanks,
+                currentHp: options.attackerCurrentHp,
+            },
+        ),
+        defender: parseBattlePokemon(
+            {
+                pokemonId: options.defender,
+                natureId: options.defenderNature,
+                sp: options.defenderSp,
+                abilityId: options.defenderAbility,
+                itemId: options.defenderItem,
+            },
+            {
+                status: options.defenderStatus,
+                ranks: options.defenderRanks,
+                currentHp: options.defenderCurrentHp,
+            },
+        ),
+        ...(options.weather !== undefined && {
+            weatherId: parseWeatherId(options.weather),
+        }),
+        ...(options.terrain !== undefined && {
+            terrainId: parseTerrainId(options.terrain),
+        }),
+        ...(options.battleFormat !== undefined && {
+            battleFormat: parseBattleFormat(options.battleFormat),
+        }),
+        ...(options.loneTarget === true && { isLoneTarget: true }),
+        ...(screens !== undefined && { screens }),
+        ...(options.friendGuarded === true && { isFriendGuarded: true }),
+        ...(options.helpingHand === true && { isHelpingHand: true }),
+        ...(options.plusMinusAlly === true && { hasPlusMinusAlly: true }),
+        ...(options.steelySpiritAlly === true && {
+            hasSteelySpiritAlly: true,
+        }),
+        ...(options.critical === true && { isCritical: true }),
+        ...(options.criticalStage !== undefined && {
+            criticalStage: parseCriticalStage(options.criticalStage),
+        }),
+        ...(options.defenderSwitchedIn === true && {
+            isDefenderSwitchedIn: true,
+        }),
+        ...(defenderState !== undefined && { defenderState }),
+        ...(options.attackerMovingAfterDefender === true && {
+            isAttackerMovingAfterDefender: true,
+        }),
+        ...(options.attackerDamagedThisTurn === true && {
+            isAttackerDamagedThisTurn: true,
+        }),
+        ...(options.hits !== undefined && {
+            hits: parseInteger("hits", options.hits),
+        }),
+        ...(options.consecutiveUses !== undefined && {
+            consecutiveUses: parseInteger(
+                "consecutiveUses",
+                options.consecutiveUses,
+            ),
+        }),
+    }
+}
