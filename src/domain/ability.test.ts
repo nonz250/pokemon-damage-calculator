@@ -81,6 +81,10 @@ describe("getAbility", () => {
     it("存在しないとくせいはundefinedを返すこと", () => {
         expect(getAbility(uncheckedId("Unknown"))).toBe(undefined)
     })
+
+    it("プロトタイプ由来のとくせいはundefinedを返すこと", () => {
+        expect(getAbility(uncheckedId("constructor"))).toBe(undefined)
+    })
 })
 
 describe("ability modifiers", () => {
@@ -95,6 +99,14 @@ describe("ability modifiers", () => {
         )
         expect(getDefenderAttackModifier(undefined, ctx)).toBe(1.0)
         expect(getDefenderDefenseModifier(undefined, ctx)).toBe(1.0)
+    })
+
+    it("プロトタイプ由来のabilityIdも1.0を返すこと", () => {
+        expect(
+            getAttackerPowerModifier(uncheckedId("constructor"), ctx, {
+                power: 80,
+            }),
+        ).toBe(1.0)
     })
 
     it("該当ステップのフックを持たないとくせいは1.0を返すこと", () => {

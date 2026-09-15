@@ -1,4 +1,4 @@
-export { type AbilityId, getAbility } from "@/domain/ability"
+export { type AbilityId, getAbility, isAbilityId } from "@/domain/ability"
 export type { BattlePokemon, Ranks } from "@/domain/combat-context"
 export {
     type CalculateDamageInput,
@@ -12,10 +12,15 @@ export {
 export { getItem, type ItemId } from "@/domain/item"
 export { getMega, type Mega, megaPokemon } from "@/domain/mega"
 export { getMoves, type Move, type MoveId } from "@/domain/move"
-export { getNatureModifiers, type NatureId } from "@/domain/nature"
+export {
+    getNatureModifiers,
+    isNatureId,
+    type NatureId,
+} from "@/domain/nature"
 export {
     type Build,
     createBuild,
+    isPokemonId,
     type PokemonId,
     type PokemonReal,
     pokemon,

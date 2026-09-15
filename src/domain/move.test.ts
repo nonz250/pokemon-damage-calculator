@@ -15,6 +15,7 @@ import {
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
+import { uncheckedId } from "@/domain/test-helper"
 
 describe("getMoves", () => {
     it("ルミナコリジョンのわざ情報が取得できること", () => {
@@ -364,6 +365,10 @@ describe("getMoves", () => {
             condition: "weather-changes-move-type",
             modifier: 2,
         })
+    })
+
+    it("プロトタイプ由来の技はundefinedを返すこと", () => {
+        expect(getMoves(uncheckedId("constructor"))).toBe(undefined)
     })
 })
 

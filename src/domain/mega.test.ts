@@ -43,6 +43,10 @@ describe("getMega", () => {
         expect(getMega(uncheckedId("Unknown"))).toBe(undefined)
     })
 
+    it("プロトタイプ由来のもちものは undefined を返すこと", () => {
+        expect(getMega(uncheckedId("constructor"))).toBe(undefined)
+    })
+
     it("メガシンカ情報は読み込み時に凍結され、書き換えられないこと", () => {
         const mutableMega = getMega("Kangaskhanite") as unknown as {
             pokemonId: string

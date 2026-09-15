@@ -19,6 +19,10 @@ describe("getTerrain", () => {
     it("存在しないフィールドはundefinedを返すこと", () => {
         expect(getTerrain(uncheckedId("Unknown"))).toBe(undefined)
     })
+
+    it("プロトタイプ由来のフィールドはundefinedを返すこと", () => {
+        expect(getTerrain(uncheckedId("constructor"))).toBe(undefined)
+    })
 })
 
 describe("getTerrainAttackerPowerModifier", () => {

@@ -17,7 +17,8 @@ export const NO_EFFECT = 0
 /** タイプ ID に対応するタイプデータを取得する。 */
 export const getType = (typeId: TypeId): Type | undefined => {
     const types: Types = typesJson
-    return types[typeId]
+    // Object.prototype 由来のキー("constructor" など)をタイプとして拾わないため
+    return isTypeId(typeId) ? types[typeId] : undefined
 }
 
 /** 攻撃・防御の単一タイプ間におけるタイプ表上の倍率を取得する。 */

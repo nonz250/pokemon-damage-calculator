@@ -22,7 +22,9 @@ export interface Mega {
 export type Megas = Readonly<Record<string, Mega>>
 const megas = deepFreeze(megasJson) as unknown as Megas
 
-export const getMega = (itemId: ItemId): Mega | undefined => megas[itemId]
+export const getMega = (itemId: ItemId): Mega | undefined =>
+    // Object.prototype 由来のキー("constructor" など)をメガシンカとして拾わないため
+    Object.hasOwn(megas, itemId) ? megas[itemId] : undefined
 
 /**
  * ja: メガストーンを持たせた育成内容から、メガシンカ後のポケモンを返します。

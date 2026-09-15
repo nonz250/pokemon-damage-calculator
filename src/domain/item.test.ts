@@ -99,6 +99,10 @@ describe("getItem", () => {
         expect(getItem(uncheckedId("Unknown"))).toBe(undefined)
     })
 
+    it("プロトタイプ由来のもちものはundefinedを返すこと", () => {
+        expect(getItem(uncheckedId("constructor"))).toBe(undefined)
+    })
+
     it("ふうせんが取得できること", () => {
         expect(getItem("Air-Balloon")).toStrictEqual({
             name: { ja: "ふうせん", en: "Air Balloon" },
@@ -696,6 +700,10 @@ describe("isUngroundedByItem", () => {
 
     it("itemIdがundefinedのときは false を返すこと", () => {
         expect(isUngroundedByItem(undefined)).toBe(false)
+    })
+
+    it("プロトタイプ由来のitemIdは false を返すこと", () => {
+        expect(isUngroundedByItem(uncheckedId("constructor"))).toBe(false)
     })
 
     it("未登録のitemIdは false を返すこと", () => {

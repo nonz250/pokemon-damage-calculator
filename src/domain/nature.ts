@@ -14,7 +14,8 @@ export type Natures = Record<string, Nature>
 
 export const getNatureModifiers = (id: NatureId) => {
     const natures: Natures = naturesJson
-    const nature = natures[id]
+    // Object.prototype 由来のキー("constructor" など)をせいかくとして拾わないため
+    const nature = isNatureId(id) ? natures[id] : undefined
     if (nature === undefined) return undefined
     return {
         h: getNatureModifier(nature, "h"),

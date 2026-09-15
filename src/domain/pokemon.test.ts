@@ -148,6 +148,17 @@ describe("能力ポイントの検証", () => {
             }),
         ).toBeUndefined()
     })
+
+    it("プロトタイプ由来のポケモンIDはundefinedを返すこと", () => {
+        expect(
+            pokemon({
+                pokemonId: "constructor" as never,
+                sp: zeroSp,
+                natureId: "Timid",
+                abilityId: "Speed-Boost",
+            }),
+        ).toBeUndefined()
+    })
 })
 
 describe("createBuild", () => {
