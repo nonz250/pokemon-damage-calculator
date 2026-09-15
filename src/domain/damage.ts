@@ -270,7 +270,7 @@ export const resolveDefenderEffects = (
 
 export interface PowerModifiers {
     attackerAbility: number
-    allyAbility?: number
+    allyAbility: number
     defenderAbility: number
     attackerItem: number
     attackerTerrain: number
@@ -315,7 +315,7 @@ export interface ResolvedDamageState {
 /** 威力補正を既存の順序どおりに掛け合わせる。 */
 const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
-    (power.allyAbility ?? 1.0) *
+    power.allyAbility *
     power.defenderAbility *
     power.attackerItem *
     power.attackerTerrain *
