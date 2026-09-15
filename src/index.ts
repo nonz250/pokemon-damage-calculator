@@ -9,9 +9,9 @@ export {
     type BattleFormat,
     POKEMON_CHAMPIONS_LEVEL,
 } from "@/domain/foundation"
-export { getItem, type ItemId } from "@/domain/item"
+export { getItem, type ItemId, isItemId } from "@/domain/item"
 export { getMega, type Mega, megaPokemon } from "@/domain/mega"
-export { getMoves, type Move, type MoveId } from "@/domain/move"
+export { getMoves, isMoveId, type Move, type MoveId } from "@/domain/move"
 export {
     getNatureModifiers,
     isNatureId,
@@ -40,6 +40,6 @@ export {
     STATUS_CONDITIONS,
     type StatusCondition,
 } from "@/domain/status-condition"
-export { getTerrain, type TerrainId } from "@/domain/terrain"
+export { getTerrain, isTerrainId, type TerrainId } from "@/domain/terrain"
 export { getType, type TypeId } from "@/domain/type"
-export { getWeather, type WeatherId } from "@/domain/weather"
+export { getWeather, isWeatherId, type WeatherId } from "@/domain/weather"
