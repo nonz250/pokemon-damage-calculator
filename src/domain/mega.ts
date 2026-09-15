@@ -21,7 +21,7 @@ export interface Mega {
 export type Megas = Record<string, Mega>
 
 export const getMega = (itemId: ItemId): Mega | undefined => {
-    const megas: Megas = megasJson
+    const megas = megasJson as unknown as Megas
     return megas[itemId]
 }
 
