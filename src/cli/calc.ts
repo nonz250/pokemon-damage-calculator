@@ -1,0 +1,124 @@
+import { Command } from "commander"
+import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
+import { type CalcOptions, toCalculateDamageInput } from "@/cli/damage-input"
+import { formatDamage } from "@/cli/format"
+import { type CommandResult, EXIT_FAILURE, EXIT_SUCCESS } from "@/cli/result"
+import {
+    calculateDamage,
+    calculateDamageSummary,
+    calculateKnockOut,
+    STATUS_CONDITIONS,
+} from "@/index"
+
+const STATUS_IDS_HELP = STATUS_CONDITIONS.join(", ")
+
+/**
+ * ja: calc の処理です。例外は投げず、出力と終了コードにして返します。
+ * en: Runs calc. Never throws; returns the output and the exit code.
+ */
+export const runCalc = (
+    moveId: string,
+    options: CalcOptions,
+): CommandResult => {
+    try {
+        const input = toCalculateDamageInput(moveId, options)
+        const rolls = calculateDamage(input)
+        const maxHp = input.defender.realStats.h
+        // 割合は最大 HP に対して、確定数は残っている HP に対して出す
+        const remainingHp = input.defender.currentHp ?? maxHp
+        return {
+            stdout: formatDamage(
+                rolls,
+                calculateDamageSummary(rolls, maxHp),
+                calculateKnockOut(rolls, remainingHp),
+            ),
+            stderr: "",
+            exitCode: EXIT_SUCCESS,
+        }
+    } catch (error) {
+        return {
+            stdout: "",
+            stderr: error instanceof Error ? error.message : String(error),
+            exitCode: EXIT_FAILURE,
+        }
+    }
+}
+
+export const createCalcCommand = (): Command =>
+    new Command("calc")
+        .description("Calculate the damage of one move.")
+        .argument("<moveId>", "Move ID.")
+        .requiredOption("--attacker <pokemonId>", "Attacker Pokemon ID.")
+        .option(
+            "--attacker-nature <natureId>",
+            "Attacker nature ID.",
+            DEFAULT_NATURE_ID,
+        )
+        .option(
+            "--attacker-sp <h,a,b,c,d,s>",
+            "Attacker stat points.",
+            DEFAULT_STAT_POINTS,
+        )
+        .option("--attacker-ability <abilityId>", "Attacker ability ID.")
+        .option("--attacker-item <itemId>", "Attacker item ID.")
+        .requiredOption("--defender <pokemonId>", "Defender Pokemon ID.")
+        .option(
+            "--defender-nature <natureId>",
+            "Defender nature ID.",
+            DEFAULT_NATURE_ID,
+        )
+        .option(
+            "--defender-sp <h,a,b,c,d,s>",
+            "Defender stat points.",
+            DEFAULT_STAT_POINTS,
+        )
+        .option("--defender-ability <abilityId>", "Defender ability ID.")
+        .option("--defender-item <itemId>", "Defender item ID.")
+        .option("--weather <weatherId>", "Weather ID.")
+        .option("--terrain <terrainId>", "Terrain ID.")
+        .option("--battle-format <format>", "singles or doubles.")
+        .option("--lone-target", "The defender is the only Pokemon in range.")
+        .option("--reflect", "Reflect is up on the defender side.")
+        .option("--light-screen", "Light Screen is up on the defender side.")
+        .option("--aurora-veil", "Aurora Veil is up on the defender side.")
+        .option("--friend-guarded", "The defender has a Friend Guard ally.")
+        .option("--helping-hand", "The attacker received Helping Hand.")
+        .option("--plus-minus-ally", "The attacker has a Plus or Minus ally.")
+        .option(
+            "--steely-spirit-ally",
+            "The attacker has a Steely Spirit ally.",
+        )
+        .option("--critical", "The move lands a critical hit.")
+        .option("--critical-stage <n>", "Extra critical hit stage.")
+        .option(
+            "--attacker-status <statusId>",
+            `Attacker status ID (${STATUS_IDS_HELP}).`,
+        )
+        .option(
+            "--defender-status <statusId>",
+            `Defender status ID (${STATUS_IDS_HELP}).`,
+        )
+        .option("--attacker-ranks <a,b,c,d,s>", "Attacker stat ranks.")
+        .option("--defender-ranks <a,b,c,d,s>", "Defender stat ranks.")
+        .option("--attacker-current-hp <n>", "Attacker current HP.")
+        .option("--defender-current-hp <n>", "Defender current HP.")
+        .option("--defender-switched-in", "The defender switched in this turn.")
+        .option("--defender-minimized", "The defender has used Minimize.")
+        .option("--defender-protected", "The defender is protecting itself.")
+        .option("--defender-defenseless", "The defender just used Glaive Rush.")
+        .option(
+            "--attacker-moving-after-defender",
+            "The attacker moves after the defender.",
+        )
+        .option(
+            "--attacker-damaged-this-turn",
+            "The attacker took move damage this turn.",
+        )
+        .option("--hits <n>", "Hit count of a multi hit move.")
+        .option("--consecutive-uses <n>", "Times the move was used in a row.")
+        .action((moveId: string, options: CalcOptions) => {
+            const result = runCalc(moveId, options)
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            process.exitCode = result.exitCode
+        })
