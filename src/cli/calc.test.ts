@@ -1,0 +1,279 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createCalcCommand, runCalc } from "@/cli/calc"
+import type { CalcOptions } from "@/cli/damage-input"
+
+describe("runCalc", () => {
+    const baseOptions: CalcOptions = {
+        attacker: "Espathra",
+        attackerNature: "Timid",
+        attackerSp: "32,0,28,0,0,6",
+        attackerAbility: "Speed-Boost",
+        defender: "Hippowdon",
+        defenderNature: "Impish",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+    }
+    const espathraDefender = {
+        defender: "Espathra",
+        defenderNature: "Timid",
+        defenderSp: "32,0,28,0,0,6",
+        defenderAbility: "Speed-Boost",
+    }
+    const luminaCrashRolls = "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54"
+    const luminaCrashRange = "45 - 54 (20.9% - 25.1%)"
+
+    it("育成内容と技からダメージを標準出力に返すこと", () => {
+        expect(runCalc("Lumina-Crash", baseOptions)).toStrictEqual({
+            stdout: [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 5 発 / 乱数 4 発 (0.0%)",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("急所を指定すると確定数だけになること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                ...espathraDefender,
+                critical: true,
+            }),
+        ).toStrictEqual({
+            stdout: [
+                "51 52 53 54 54 54 55 56 57 57 57 58 59 60 60 61",
+                "51 - 61 (25.2% - 30.2%)",
+                "確定 4 発",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("残りHPを指定するとそのHPに対する確定数になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderCurrentHp: "100",
+            }),
+        ).toStrictEqual({
+            stdout: [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 3 発 / 乱数 2 発 (36.7%)",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("相性で無効な技は倒せないと出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defender: "Tyranitar",
+                defenderNature: "Adamant",
+                defenderSp: "32,27,0,0,0,7",
+                defenderAbility: "Sand-Stream",
+            }),
+        ).toStrictEqual({
+            stdout: [
+                "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
+                "0 - 0 (0.0% - 0.0%)",
+                "倒せない",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("未登録のポケモンは標準エラーと終了コード1になること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown pokemon: Unknown",
+            exitCode: 1,
+        })
+    })
+
+    it("未登録の技は標準エラーと終了コード1になること", () => {
+        expect(runCalc("Unknown", baseOptions)).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown move: Unknown",
+            exitCode: 1,
+        })
+    })
+
+    it("範囲外の回数は標準エラーと終了コード1になること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid hits: 2",
+            exitCode: 1,
+        })
+    })
+
+    it("範囲外の残りHPは標準エラーと終了コード1になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderCurrentHp: "0",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid currentHp: 0",
+            exitCode: 1,
+        })
+    })
+
+    it("範囲外の能力ランクは標準エラーと終了コード1になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                attackerRanks: "7,0,0,0,0",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid attackerRanks.a: 7",
+            exitCode: 1,
+        })
+    })
+
+    it("0回の連続使用は標準エラーと終了コード1になること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, consecutiveUses: "0" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid consecutiveUses: 0",
+            exitCode: 1,
+        })
+    })
+
+    it("未登録の状態異常は標準エラーと終了コード1になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                attackerStatus: "burnt",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown status: burnt",
+            exitCode: 1,
+        })
+    })
+})
+
+describe("createCalcCommand", () => {
+    const attackerArgv = [
+        "--attacker",
+        "Espathra",
+        "--attacker-nature",
+        "Timid",
+        "--attacker-sp",
+        "32,0,28,0,0,6",
+        "--attacker-ability",
+        "Speed-Boost",
+    ]
+    const hippowdonArgv = [
+        "--defender",
+        "Hippowdon",
+        "--defender-nature",
+        "Impish",
+        "--defender-sp",
+        "32,0,2,0,32,0",
+        "--defender-ability",
+        "Sand-Stream",
+    ]
+    const espathraDefenderArgv = [
+        "--defender",
+        "Espathra",
+        "--defender-nature",
+        "Timid",
+        "--defender-sp",
+        "32,0,28,0,0,6",
+        "--defender-ability",
+        "Speed-Boost",
+    ]
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // 立てたままだと vitest 自身が非ゼロで終了する
+        process.exitCode = undefined
+    })
+
+    it("コマンドラインからダメージを標準出力に出すこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(["Lumina-Crash", ...attackerArgv, ...hippowdonArgv], {
+                from: "user",
+            })
+
+        expect(log).toHaveBeenCalledWith(
+            [
+                "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54",
+                "45 - 54 (20.9% - 25.1%)",
+                "確定 5 発 / 乱数 4 発 (0.0%)",
+            ].join("\n"),
+        )
+        expect(process.exitCode).toBe(0)
+    })
+
+    it("入力の誤りを標準エラーに書き終了コードが1になること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                ["Lumina-Crash", ...attackerArgv, "--defender", "Unknown"],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(1)
+    })
+
+    it("攻撃側を省くと使用方法の誤りになること", async () => {
+        await expect(
+            createCalcCommand()
+                .exitOverride()
+                .configureOutput({ writeErr: () => {} })
+                .parseAsync(["Lumina-Crash", ...hippowdonArgv], {
+                    from: "user",
+                }),
+        ).rejects.toThrow(
+            "required option '--attacker <pokemonId>' not specified",
+        )
+    })
+
+    it("負の能力ランクを値として受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...espathraDefenderArgv,
+                    "--attacker-ranks",
+                    "-1,0,-1,0,0",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            expect.stringContaining(
+                "23 23 24 24 24 24 24 25 25 25 26 26 26 27 27 27",
+            ),
+        )
+        expect(process.exitCode).toBe(0)
+    })
+})

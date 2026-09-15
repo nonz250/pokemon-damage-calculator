@@ -1,0 +1,370 @@
+import { describe, expect, it } from "vitest"
+import type { BuildOptions } from "@/cli/build"
+import {
+    type CalcOptions,
+    parsePokemonReal,
+    parseRanks,
+    toCalculateDamageInput,
+} from "@/cli/damage-input"
+
+describe("parseRanks", () => {
+    it("5個の整数を能力ランクにすること", () => {
+        expect(parseRanks("1,0,-1,0,2")).toStrictEqual({
+            a: 1,
+            b: 0,
+            c: -1,
+            d: 0,
+            s: 2,
+        })
+    })
+
+    it("値の前後の空白を無視すること", () => {
+        expect(parseRanks(" 1 ,0, -1,0,2 ")).toStrictEqual({
+            a: 1,
+            b: 0,
+            c: -1,
+            d: 0,
+            s: 2,
+        })
+    })
+
+    it("値の範囲は見ないこと", () => {
+        expect(parseRanks("7,-7,0,0,0")).toStrictEqual({
+            a: 7,
+            b: -7,
+            c: 0,
+            d: 0,
+            s: 0,
+        })
+    })
+
+    it("4個しかなければ例外になること", () => {
+        expect(() => parseRanks("0,0,0,0")).toThrow("Invalid ranks: 0,0,0,0")
+    })
+
+    it("6個あれば例外になること", () => {
+        expect(() => parseRanks("0,0,0,0,0,0")).toThrow(
+            "Invalid ranks: 0,0,0,0,0,0",
+        )
+    })
+
+    it("空文字は例外になること", () => {
+        expect(() => parseRanks("")).toThrow("Invalid ranks: ")
+    })
+
+    it("小数は例外になること", () => {
+        expect(() => parseRanks("0,1.5,0,0,0")).toThrow("Invalid ranks.b: 1.5")
+    })
+})
+
+describe("parsePokemonReal", () => {
+    const espathra: BuildOptions = {
+        pokemonId: "Espathra",
+        natureId: "Timid",
+        sp: "32,0,28,0,0,6",
+        abilityId: "Speed-Boost",
+        itemId: undefined,
+    }
+    const kangaskhan: BuildOptions = {
+        pokemonId: "Kangaskhan",
+        natureId: "Jolly",
+        sp: "2,32,0,0,0,32",
+        abilityId: undefined,
+        itemId: "Kangaskhanite",
+    }
+
+    it("育成内容から実数値のポケモンを作ること", () => {
+        expect(parsePokemonReal(espathra).realStats).toStrictEqual({
+            h: 202,
+            a: 72,
+            b: 108,
+            c: 121,
+            d: 80,
+            s: 144,
+        })
+    })
+
+    it("メガストーンを持たせるとメガシンカ後になること", () => {
+        const real = parsePokemonReal(kangaskhan)
+        expect(real.pokemonId).toBe("Mega-Kangaskhan")
+        expect(real.abilityId).toBe("Parental-Bond")
+    })
+
+    it("種が合わないメガストーンではメガシンカしないこと", () => {
+        const real = parsePokemonReal({
+            ...espathra,
+            itemId: "Kangaskhanite",
+        })
+        expect(real.pokemonId).toBe("Espathra")
+        expect(real.itemId).toBe("Kangaskhanite")
+    })
+
+    it("メガストーンでないもちものではメガシンカしないこと", () => {
+        expect(
+            parsePokemonReal({ ...espathra, itemId: "Life-Orb" }).pokemonId,
+        ).toBe("Espathra")
+    })
+
+    it("未登録のポケモンは例外になること", () => {
+        expect(() =>
+            parsePokemonReal({ ...espathra, pokemonId: "Unknown" }),
+        ).toThrow("Unknown pokemon: Unknown")
+    })
+})
+
+describe("toCalculateDamageInput", () => {
+    const baseOptions: CalcOptions = {
+        attacker: "Espathra",
+        attackerNature: "Timid",
+        attackerSp: "32,0,28,0,0,6",
+        attackerAbility: "Speed-Boost",
+        defender: "Hippowdon",
+        defenderNature: "Impish",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+    }
+    const allTrueOptions: CalcOptions = {
+        ...baseOptions,
+        loneTarget: true,
+        reflect: true,
+        lightScreen: true,
+        auroraVeil: true,
+        friendGuarded: true,
+        helpingHand: true,
+        plusMinusAlly: true,
+        steelySpiritAlly: true,
+        critical: true,
+        defenderSwitchedIn: true,
+        defenderMinimized: true,
+        defenderProtected: true,
+        defenderDefenseless: true,
+        attackerMovingAfterDefender: true,
+        attackerDamagedThisTurn: true,
+    }
+
+    it("未指定の項目をキーごと省くこと", () => {
+        expect(
+            Object.keys(toCalculateDamageInput("Lumina-Crash", baseOptions)),
+        ).toStrictEqual(["moveId", "attacker", "defender"])
+    })
+
+    it("未指定の状態をポケモンのキーごと省くこと", () => {
+        const { attacker, defender } = toCalculateDamageInput(
+            "Lumina-Crash",
+            baseOptions,
+        )
+        for (const key of ["status", "ranks", "currentHp"]) {
+            expect(Object.hasOwn(attacker, key)).toBe(false)
+            expect(Object.hasOwn(defender, key)).toBe(false)
+        }
+    })
+
+    it("技IDと両方のポケモンを載せること", () => {
+        const input = toCalculateDamageInput("Lumina-Crash", baseOptions)
+        expect(input.moveId).toBe("Lumina-Crash")
+        expect(input.attacker.pokemonId).toBe("Espathra")
+        expect(input.defender.pokemonId).toBe("Hippowdon")
+    })
+
+    it("真偽のオプションをtrueで載せること", () => {
+        const input = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            critical: true,
+            loneTarget: true,
+        })
+        expect(input.isCritical).toBe(true)
+        expect(input.isLoneTarget).toBe(true)
+    })
+
+    it("真偽のオプションをすべてtrueで載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", allTrueOptions),
+        ).toStrictEqual({
+            ...toCalculateDamageInput("Lumina-Crash", baseOptions),
+            isLoneTarget: true,
+            screens: {
+                isReflect: true,
+                isLightScreen: true,
+                isAuroraVeil: true,
+            },
+            isFriendGuarded: true,
+            isHelpingHand: true,
+            hasPlusMinusAlly: true,
+            hasSteelySpiritAlly: true,
+            isCritical: true,
+            isDefenderSwitchedIn: true,
+            defenderState: {
+                minimized: true,
+                protected: true,
+                defenseless: true,
+            },
+            isAttackerMovingAfterDefender: true,
+            isAttackerDamagedThisTurn: true,
+        })
+    })
+
+    it("壁のオプションをscreensにまとめること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                reflect: true,
+                lightScreen: true,
+            }).screens,
+        ).toStrictEqual({ isReflect: true, isLightScreen: true })
+    })
+
+    it("壁を1つも指定しなければscreensを持たないこと", () => {
+        expect(
+            Object.hasOwn(
+                toCalculateDamageInput("Lumina-Crash", baseOptions),
+                "screens",
+            ),
+        ).toBe(false)
+    })
+
+    it("防御側の一時状態をdefenderStateにまとめること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderMinimized: true,
+                defenderProtected: true,
+            }).defenderState,
+        ).toStrictEqual({ minimized: true, protected: true })
+    })
+
+    it("防御側の一時状態を1つも指定しなければdefenderStateを持たないこと", () => {
+        expect(
+            Object.hasOwn(
+                toCalculateDamageInput("Lumina-Crash", baseOptions),
+                "defenderState",
+            ),
+        ).toBe(false)
+    })
+
+    it("能力ランクを5個に分けてポケモンに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                attackerRanks: "0,0,1,0,0",
+            }).attacker.ranks,
+        ).toStrictEqual({ a: 0, b: 0, c: 1, d: 0, s: 0 })
+    })
+
+    it("状態異常をポケモンに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderStatus: "burn",
+            }).defender.status,
+        ).toBe("burn")
+    })
+
+    it("登録済みの天候を載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                weather: "Sandstorm",
+            }).weatherId,
+        ).toBe("Sandstorm")
+    })
+
+    it("登録済みのフィールドを載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                terrain: "Grassy-Terrain",
+            }).terrainId,
+        ).toBe("Grassy-Terrain")
+    })
+
+    it("対戦形式を載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                battleFormat: "doubles",
+            }).battleFormat,
+        ).toBe("doubles")
+    })
+
+    it("数値のオプションを整数にすること", () => {
+        const input = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            hits: "3",
+            criticalStage: "1",
+            attackerCurrentHp: "50",
+            defenderCurrentHp: "100",
+            consecutiveUses: "2",
+        })
+        expect(input.hits).toBe(3)
+        expect(input.criticalStage).toBe(1)
+        expect(input.attacker.currentHp).toBe(50)
+        expect(input.defender.currentHp).toBe(100)
+        expect(input.consecutiveUses).toBe(2)
+    })
+
+    it("未登録の技は例外になること", () => {
+        expect(() => toCalculateDamageInput("Unknown", baseOptions)).toThrow(
+            "Unknown move: Unknown",
+        )
+    })
+
+    it("プロトタイプ由来の技は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("constructor", baseOptions),
+        ).toThrow("Unknown move: constructor")
+    })
+
+    it("未登録の状態異常は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderStatus: "burnt",
+            }),
+        ).toThrow("Unknown status: burnt")
+    })
+
+    it("未登録の天候は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                weather: "Unknown",
+            }),
+        ).toThrow("Unknown weather: Unknown")
+    })
+
+    it("未登録のフィールドは例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                terrain: "Unknown",
+            }),
+        ).toThrow("Unknown terrain: Unknown")
+    })
+
+    it("singlesとdoubles以外の対戦形式は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                battleFormat: "triples",
+            }),
+        ).toThrow("Unknown battle format: triples")
+    })
+
+    it("整数でない回数は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                hits: "1.5",
+            }),
+        ).toThrow("Invalid hits: 1.5")
+    })
+
+    it("負の急所ランクは例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                criticalStage: "-1",
+            }),
+        ).toThrow("Invalid criticalStage: -1")
+    })
+})

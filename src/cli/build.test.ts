@@ -129,6 +129,16 @@ describe("parseBuild", () => {
         )
     })
 
+    it("もちものを指定するとBuildに載ること", () => {
+        expect(parseBuild({ ...espathra, itemId: "Life-Orb" })).toStrictEqual({
+            pokemonId: "Espathra",
+            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+            natureId: "Timid",
+            abilityId: "Speed-Boost",
+            itemId: "Life-Orb",
+        })
+    })
+
     it("未登録のポケモンは例外になること", () => {
         expect(() => parseBuild({ ...espathra, pokemonId: "Unknown" })).toThrow(
             "Unknown pokemon: Unknown",
@@ -168,6 +178,12 @@ describe("parseBuild", () => {
     it("とくせいに空文字を明示すると例外になること", () => {
         expect(() => parseBuild({ ...espathra, abilityId: "" })).toThrow(
             "Unknown ability: ",
+        )
+    })
+
+    it("未登録のもちものは例外になること", () => {
+        expect(() => parseBuild({ ...espathra, itemId: "Unknown" })).toThrow(
+            "Unknown item: Unknown",
         )
     })
 
