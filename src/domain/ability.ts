@@ -421,6 +421,13 @@ const abilityHooks = {
                     : 1.0,
         },
     },
+    Stakeout: {
+        attacker: {
+            // GameWith の表記は「威力 2 倍」だが、計算式では【3】攻撃補正に乗る
+            attackModifier: ({ defenderSwitchedIn }) =>
+                defenderSwitchedIn ? ATTACK_MODIFIER_2X : 1.0,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>

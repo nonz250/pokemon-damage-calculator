@@ -190,5 +190,8 @@
   },
   "Grass-Pelt": {
     "name": { "ja": "くさのけがわ", "en": "Grass Pelt" }
+  },
+  "Stakeout": {
+    "name": { "ja": "はりこみ", "en": "Stakeout" }
   }
 }

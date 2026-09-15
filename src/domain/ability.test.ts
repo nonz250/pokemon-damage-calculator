@@ -1537,3 +1537,23 @@ describe("getDefenderDefenseModifier: くさのけがわ", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getAttackerAttackModifier: はりこみ", () => {
+    it("交代で出てきた相手には攻撃を2倍にすること", () => {
+        const stakeoutCtx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: main,
+            defender: main,
+            defenderSwitchedIn: true,
+        })
+        expect(getAttackerAttackModifier("Stakeout", stakeoutCtx)).toBe(
+            8192 / 4096,
+        )
+    })
+
+    it("交代で出てきていない相手には適用しないこと", () => {
+        expect(
+            getAttackerAttackModifier("Stakeout", moveCtx("Dragon-Claw")),
+        ).toBe(1.0)
+    })
+})
