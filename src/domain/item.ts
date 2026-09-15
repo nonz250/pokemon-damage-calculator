@@ -264,7 +264,8 @@ type Items = Record<string, Item>
 /** もちもの ID に対応するもちものデータを取得する。 */
 export const getItem = (itemId: ItemId): Item | undefined => {
     const items: Items = itemsJson
-    return items[itemId]
+    // Object.prototype 由来のキー("constructor" など)をもちものとして拾わないため
+    return isItemId(itemId) ? items[itemId] : undefined
 }
 
 /** 指定したもちものフックの補正値を取得し、該当しなければ等倍を返す。 */
