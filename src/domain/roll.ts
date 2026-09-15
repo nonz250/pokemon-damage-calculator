@@ -1,12 +1,28 @@
+/** ダメージ乱数配列に必要な最小要素数 */
 const MINIMUM_ROLL_COUNT = 1
-// 256 ** 100（発数の上限）までなら場合の数の Number 変換が Infinity にならない
+
+/**
+ * ダメージ乱数配列に許容する最大要素数。
+ * 256 ** 100（発数の上限）までなら場合の数を Number に変換しても Infinity にならない。
+ */
 const MAXIMUM_ROLL_COUNT = 256
+
+/** 1 回の攻撃で発生するダメージの最小値 */
 const MINIMUM_ROLL_DAMAGE = 0
+
+/** 撃破判定に使用できる HP の最小値 */
 const MINIMUM_HP = 1
+
+/** 撃破判定に使用できる HP の最大値 */
 const MAXIMUM_HP = 999
+
+/** 撃破確率を計算できる最小発数 */
 const MINIMUM_HIT_COUNT = 1
+
+/** 撃破確率を計算できる最大発数 */
 const MAXIMUM_HIT_COUNT = 100
 
+/** ダメージ乱数配列の要素数と各ダメージ値を検証する。 */
 const validateRolls = (rolls: readonly number[]) => {
     if (rolls.length < MINIMUM_ROLL_COUNT || rolls.length > MAXIMUM_ROLL_COUNT)
         throw new Error(`Invalid rolls length: ${rolls.length}`)
@@ -16,6 +32,7 @@ const validateRolls = (rolls: readonly number[]) => {
     }
 }
 
+/** HP が撃破判定で扱える整数の範囲内か検証する。 */
 const validateHp = (hp: number) => {
     if (!Number.isInteger(hp) || hp < MINIMUM_HP || hp > MAXIMUM_HP)
         throw new Error(`Invalid hp: ${hp}`)
@@ -31,6 +48,9 @@ export interface DamageSummary {
     maxRemainingHp: number
 }
 
+/**
+ * ダメージ乱数配列からダメージ、最大 HP に対する割合、攻撃後の残り HP の範囲を求める。
+ */
 export const calculateDamageSummary = (
     rolls: readonly number[],
     maxHp: number,
@@ -59,13 +79,19 @@ export interface KnockOut {
     possibleHitsProbability: number
 }
 
-// ダメージ 0 は hp / 0 = Infinity になり上限で頭打ちになる。hp は 1 以上なので
-// 0 / 0 の NaN は起きない
+/**
+ * 指定ダメージを繰り返して HP を削り切るために必要な発数を求める。
+ * ダメージが 0 の場合は hp / 0 が Infinity となり、最大発数で頭打ちになる。
+ */
 const requiredHitCount = (damage: number, hp: number): number =>
     Math.min(Math.ceil(hp / damage), MAXIMUM_HIT_COUNT)
 
-// 合計が hp に届いた時点で残りの乱数に依らず倒せているため、hp を吸収状態にして
-// 状態数を hp + 1 に抑える。全列挙 16^n と違い発数に対して線形で済む
+/**
+ * 各乱数が等確率で発生するとして、指定発数以内に HP を削り切る確率を求める。
+ *
+ * 合計ダメージが HP に届いた状態を吸収状態にすることで、状態数を HP + 1 に抑える。
+ * 場合の数は bigint で数え、最後の割り算でのみ number に変換する。
+ */
 const knockOutProbabilityOf = (
     rolls: readonly number[],
     hp: number,
@@ -85,14 +111,15 @@ const knockOutProbabilityOf = (
         }
         combinations = next
     }
-    // 場合の数は 16^100 = 2^400 まで増えて double の整数精度を超える。bigint で
-    // 数えて最後に 1 回だけ割ることで、確定の発数がちょうど 1 になる
     return (
         Number(combinations[hp] ?? 0n) /
         Number(BigInt(rolls.length) ** BigInt(hits))
     )
 }
 
+/**
+ * ダメージ乱数配列と現在 HP から、確定数、乱数 n 発、その撃破確率を求める。
+ */
 export const calculateKnockOut = (
     rolls: readonly number[],
     hp: number,
