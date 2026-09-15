@@ -135,7 +135,10 @@ export const toWeightHg = (kilograms: number): WeightHg =>
  */
 export const pokemon = (build: Build): PokemonReal | undefined => {
     validateStatPoints(build.sp)
-    const pokemon = pokemons[build.pokemonId]
+    // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
+    const pokemon = isPokemonId(build.pokemonId)
+        ? pokemons[build.pokemonId]
+        : undefined
     if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)
     if (natures === undefined) return undefined

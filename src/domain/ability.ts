@@ -443,7 +443,8 @@ type Abilities = Record<string, Ability>
 /** 特性 ID に対応する特性データを取得する。 */
 export const getAbility = (abilityId: AbilityId): Ability | undefined => {
     const abilities: Abilities = abilitiesJson
-    return abilities[abilityId]
+    // Object.prototype 由来のキー("constructor" など)をとくせいとして拾わないため
+    return isAbilityId(abilityId) ? abilities[abilityId] : undefined
 }
 
 /** 指定した特性フックの補正値を取得し、該当しなければ等倍を返す。 */

@@ -1,0 +1,59 @@
+import { Command } from "commander"
+import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS, parseBuild } from "@/cli/build"
+import { formatRealStats } from "@/cli/format"
+import { type CommandResult, EXIT_FAILURE, EXIT_SUCCESS } from "@/cli/result"
+import { pokemon } from "@/index"
+
+export interface StatsOptions {
+    nature: string
+    sp: string
+    ability?: string
+}
+
+/**
+ * ja: stats の処理です。例外は投げず、出力と終了コードにして返します。
+ * en: Runs stats. Never throws; returns the output and the exit code.
+ */
+export const runStats = (
+    pokemonId: string,
+    options: StatsOptions,
+): CommandResult => {
+    try {
+        const build = parseBuild({
+            pokemonId,
+            natureId: options.nature,
+            sp: options.sp,
+            abilityId: options.ability,
+        })
+        const real = pokemon(build)
+        // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
+        // 届かない。pokemon の戻り値の型に合わせて残す
+        if (real === undefined) throw new Error(`Unknown pokemon: ${pokemonId}`)
+        return {
+            stdout: formatRealStats(real.realStats),
+            stderr: "",
+            exitCode: EXIT_SUCCESS,
+        }
+    } catch (error) {
+        return {
+            stdout: "",
+            stderr: error instanceof Error ? error.message : String(error),
+            exitCode: EXIT_FAILURE,
+        }
+    }
+}
+
+export const createStatsCommand = (): Command =>
+    new Command("stats")
+        .description("Print the real stats of a build.")
+        .argument("<pokemonId>", "Pokemon ID.")
+        .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
+        .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
+        .option("--ability <abilityId>", "Ability ID.")
+        .action((pokemonId: string, options: StatsOptions) => {
+            const result = runStats(pokemonId, options)
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            // process.exit は書き込みの途中でも終了するため、コードだけ立てる
+            process.exitCode = result.exitCode
+        })

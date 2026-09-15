@@ -21,6 +21,10 @@ describe("getWeather", () => {
     it("存在しない天候はundefinedを返すこと", () => {
         expect(getWeather(uncheckedId("Unknown"))).toBe(undefined)
     })
+
+    it("プロトタイプ由来の天候はundefinedを返すこと", () => {
+        expect(getWeather(uncheckedId("constructor"))).toBe(undefined)
+    })
 })
 
 describe("getWeatherTypeId", () => {

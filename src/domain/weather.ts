@@ -22,7 +22,8 @@ type Weathers = Record<string, Weather>
 
 export const getWeather = (weatherId: WeatherId) => {
     const weathers = weathersJson as unknown as Weathers
-    return weathers[weatherId]
+    // Object.prototype 由来のキー("constructor" など)を天候として拾わないため
+    return isWeatherId(weatherId) ? weathers[weatherId] : undefined
 }
 
 export const getWeatherTypeId = (weatherId: WeatherId): TypeId | undefined =>

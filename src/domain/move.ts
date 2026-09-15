@@ -122,7 +122,8 @@ export const isPowerConditionId = (value: string): value is PowerConditionId =>
  * @returns 技データ。ID が未定義の場合は undefined。
  */
 export const getMoves = (id: MoveId): Move | undefined => {
-    return moves[id]
+    // Object.prototype 由来のキー("constructor" など)を技として拾わないため
+    return isMoveId(id) ? moves[id] : undefined
 }
 
 /**
