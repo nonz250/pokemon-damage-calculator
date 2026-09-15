@@ -42,6 +42,18 @@ describe("getMega", () => {
     it("存在しないもちものは undefined を返すこと", () => {
         expect(getMega(uncheckedId("Unknown"))).toBe(undefined)
     })
+
+    it("メガシンカ情報は読み込み時に凍結され、書き換えられないこと", () => {
+        const mutableMega = getMega("Kangaskhanite") as unknown as {
+            pokemonId: string
+        }
+        expect(() => {
+            mutableMega.pokemonId = "Espathra"
+        }).toThrow(TypeError)
+        expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))?.pokemonId).toBe(
+            "Mega-Kangaskhan",
+        )
+    })
 })
 
 describe("megaPokemon", () => {
