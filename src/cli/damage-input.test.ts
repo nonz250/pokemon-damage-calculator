@@ -302,6 +302,15 @@ describe("toCalculateDamageInput", () => {
         expect(input.consecutiveUses).toBe(2)
     })
 
+    it("急所ランクの下限ちょうどを受け付けること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                criticalStage: "0",
+            }).criticalStage,
+        ).toBe(0)
+    })
+
     it("未登録の技は例外になること", () => {
         expect(() => toCalculateDamageInput("Unknown", baseOptions)).toThrow(
             "Unknown move: Unknown",
