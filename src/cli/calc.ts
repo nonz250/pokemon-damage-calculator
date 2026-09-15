@@ -26,6 +26,9 @@ export const runCalc = (
         const maxHp = input.defender.realStats.h
         // 割合は最大 HP に対して、確定数は残っている HP に対して出す
         const remainingHp = input.defender.currentHp ?? maxHp
+        // 確定数はこの状態のまま撃ち続けたときの発数（5-2）。ダメージ計算は
+        // 攻撃 1 回分で、ターンを進めるのは呼び出し側の責務。2 ターン目は
+        // 残り HP などを指定して計算し直す
         return {
             stdout: formatDamage(
                 rolls,

@@ -67,7 +67,8 @@ interface BattleStateOptions {
 }
 
 const RANK_COUNT = 5
-// 急所ランクの範囲はドメインが弾かず、負の値は 0 に丸められて誤りに気づけない。
+// ドメインは技・とくせい・もちもの・入力の急所ランクを合計してから 0 未満を 0 に
+// 丸める。負の値はサイコカッターの +1 を打ち消すだけで、誤りに気づけない。
 // 能力ランクの範囲と現在 HP はドメインが検証するので、ここでは整数に直すだけにする
 const MINIMUM_CRITICAL_STAGE = 0
 const INTEGER_PATTERN = /^-?\d+$/
