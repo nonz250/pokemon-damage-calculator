@@ -28,3 +28,4 @@ jobs:
       - run: npm run lint:ci
       - run: npm run typecheck
       - run: npm test -- --run
+      - run: npm run build
