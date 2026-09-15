@@ -175,5 +175,11 @@
   },
   "Mega-Sol": {
     "name": { "ja": "メガソーラー", "en": "Mega Sol" }
+  },
+  "Libero": {
+    "name": { "ja": "リベロ", "en": "Libero" }
+  },
+  "Protean": {
+    "name": { "ja": "へんげんじざい", "en": "Protean" }
   }
 }

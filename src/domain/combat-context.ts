@@ -1,5 +1,6 @@
 import {
     getAttackerMoveTypeChange,
+    getAttackerTypes,
     getAttackerWeatherOverride,
 } from "@/domain/ability"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
@@ -230,6 +231,8 @@ export const resolveCombatContext = (
 
     const { move, moveTypeChangedByWeather, moveTypeChangedByAbility } =
         resolveEffectiveMove(weatherContext, baseMove)
+    const attacker = resolveBattlePokemon("attacker", ctx.attacker)
+    const attackerTypes = getAttackerTypes(attacker.abilityId, move)
 
     return {
         ...weatherContext,
@@ -240,7 +243,10 @@ export const resolveCombatContext = (
         attackerConsecutiveUses: resolveConsecutiveUses(
             ctx.attackerConsecutiveUses,
         ),
-        attacker: resolveBattlePokemon("attacker", ctx.attacker),
+        attacker:
+            attackerTypes === undefined
+                ? attacker
+                : { ...attacker, types: attackerTypes },
         defender: resolveBattlePokemon("defender", ctx.defender),
         [resolvedCombatContextBrand]: true,
     }

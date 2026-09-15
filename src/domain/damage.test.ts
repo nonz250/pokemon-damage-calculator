@@ -5761,3 +5761,133 @@ describe("calculateDamage: メガソーラー", () => {
         ])
     })
 })
+
+describe("calculateDamage: リベロ・へんげんじざい", () => {
+    const dragonClawStab = [
+        58, 60, 60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70,
+    ]
+    const dragonClawBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+    const knockOffBase = [
+        48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57,
+    ]
+
+    it("へんげんじざいのバンギラスのドラゴンクローはタイプ一致1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Protean" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(dragonClawStab)
+    })
+
+    it("リベロのバンギラスのドラゴンクローも同じ値になること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(dragonClawStab)
+    })
+
+    it("とくせいを持たないバンギラスのドラゴンクローはタイプ一致しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("へんげんじざいは元から一致する技のタイプ一致を二重にしないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar({ abilityId: "Protean" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(knockOffBase)
+    })
+
+    it("とくせいを持たないバンギラスのはたきおとすも同じ値であること", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(knockOffBase)
+    })
+
+    it("リベロは特殊技でもタイプ一致1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: myEspathra({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("防御側のリベロは何も起きないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Libero" }),
+        })
+        expect(actual).toStrictEqual(dragonClawBase)
+    })
+
+    it("にほんばれのウェザーボールはへんげんじざいでほのおのタイプ一致になること", () => {
+        const actual = calculateDamage({
+            moveId: "Weather-Ball",
+            attacker: myEspathra({ abilityId: "Protean" }),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            84, 84, 85, 87, 87, 88, 90, 90, 91, 93, 93, 94, 96, 96, 97, 99,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("リベロでくさタイプになったアーマーガアはグラスフィールドの1.3倍を受けること", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            92, 92, 96, 96, 96, 98, 98, 102, 102, 102, 104, 104, 104, 108, 108,
+            110,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドが無ければリベロのくさむすびに1.3倍は乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            72, 72, 74, 74, 74, 78, 78, 78, 78, 80, 80, 80, 84, 84, 84, 86,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とくせいを持たないアーマーガアはひこうのままグラスフィールドの影響を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            48, 48, 50, 50, 50, 52, 52, 52, 52, 54, 54, 54, 56, 56, 56, 58,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})

@@ -9,6 +9,7 @@ import {
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getAttackerTypes,
     getAttackerWeatherOverride,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
@@ -1226,6 +1227,35 @@ describe("getAttackerWeatherOverride", () => {
 
     it("天候を差し替えないとくせいはundefinedを返すこと", () => {
         expect(getAttackerWeatherOverride("Speed-Boost")).toBe(undefined)
+    })
+})
+
+describe("getAttackerTypes", () => {
+    const psychicMove = getMoves("Lumina-Crash") as Move
+    const dragonMove = getMoves("Dragon-Claw") as Move
+
+    it("へんげんじざいは技のタイプだけを返すこと", () => {
+        expect(getAttackerTypes("Protean", psychicMove)).toStrictEqual([
+            "Psychic",
+        ])
+    })
+
+    it("リベロも技のタイプだけを返すこと", () => {
+        expect(getAttackerTypes("Libero", dragonMove)).toStrictEqual(["Dragon"])
+    })
+
+    it("タイプを変えるフックを持たないとくせいはundefinedを返すこと", () => {
+        expect(getAttackerTypes("Speed-Boost", psychicMove)).toBe(undefined)
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getAttackerTypes(undefined, psychicMove)).toBe(undefined)
+    })
+
+    it("未登録のabilityIdはundefinedを返すこと", () => {
+        expect(getAttackerTypes(uncheckedId("Unknown"), psychicMove)).toBe(
+            undefined,
+        )
     })
 })
 
