@@ -48,7 +48,7 @@ describe("megaPokemon", () => {
         expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))).toStrictEqual({
             pokemonId: "Mega-Kangaskhan",
             types: ["Normal"],
-            weight: 100,
+            weightHg: 1000,
             realStats: {
                 h: 182,
                 a: 177,
