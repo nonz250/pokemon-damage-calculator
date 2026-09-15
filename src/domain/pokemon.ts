@@ -78,6 +78,50 @@ export interface PokemonReal extends Pokemon {
     itemId?: ItemId
 }
 
+const MINIMUM_STAT_POINT = 0
+const MAXIMUM_STAT_POINT = 32
+const MAXIMUM_TOTAL_STAT_POINTS = 66
+
+const STAT_KEYS: readonly StatKey[] = ["h", "a", "b", "c", "d", "s"]
+
+/**
+ * ja: 能力ポイントの配分が規則どおりかを検証します。違反は例外にします。
+ * en: Validates the stat point spread. Throws on violation.
+ * @see https://gamewith.jp/pokemon-champions/546461
+ */
+export const validateStatPoints = (sp: StatPoints): void => {
+    for (const key of STAT_KEYS) {
+        const value = sp[key]
+        if (
+            !Number.isInteger(value) ||
+            value < MINIMUM_STAT_POINT ||
+            value > MAXIMUM_STAT_POINT
+        )
+            throw new Error(`Invalid sp.${key}: ${value}`)
+    }
+    // 合計は各能力を検証したあとに見る。NaN を先に弾かないと合計も NaN になり、
+    // どの能力が不正かが分からなくなる
+    const total = STAT_KEYS.reduce((sum, key) => sum + sp[key], 0)
+    if (total > MAXIMUM_TOTAL_STAT_POINTS)
+        throw new Error(`Invalid sp total: ${total}`)
+}
+
+/**
+ * ja: 検証済みの育成内容を作ります。
+ * en: Creates a validated build.
+ */
+export const createBuild = (input: Build): Build => {
+    validateStatPoints(input.sp)
+    // 入力の sp を共有すると、呼び出し側の書き換えで検証済みの値が崩れる
+    return {
+        pokemonId: input.pokemonId,
+        sp: { ...input.sp },
+        natureId: input.natureId,
+        abilityId: input.abilityId,
+        ...(input.itemId !== undefined && { itemId: input.itemId }),
+    }
+}
+
 /**
  * kg の体重を 0.1kg 単位の整数にする。
  * kg の小数のまま割ると、比がちょうど境界でも誤差で外れるため、体重は整数で比べる。
@@ -90,6 +134,7 @@ export const toWeightHg = (kilograms: number): WeightHg =>
  * en: Returns the actual Pokémon (real stats, types, ability) from the build.
  */
 export const pokemon = (build: Build): PokemonReal | undefined => {
+    validateStatPoints(build.sp)
     const pokemon = pokemons[build.pokemonId]
     if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)
