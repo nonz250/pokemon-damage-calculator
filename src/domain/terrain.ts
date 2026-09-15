@@ -20,7 +20,8 @@ type Terrains = Record<string, Terrain>
 
 export const getTerrain = (terrainId: TerrainId) => {
     const terrains: Terrains = terrainsJson
-    return terrains[terrainId]
+    // Object.prototype 由来のキー("constructor" など)をフィールドとして拾わないため
+    return isTerrainId(terrainId) ? terrains[terrainId] : undefined
 }
 
 export const getTerrainAttackerPowerModifier = (
