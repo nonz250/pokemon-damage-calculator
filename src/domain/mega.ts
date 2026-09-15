@@ -1,5 +1,6 @@
 import megasJson from "@/data/megas.json"
 import type { AbilityId } from "@/domain/ability"
+import { deepFreeze } from "@/domain/deep-freeze"
 import type { ItemId } from "@/domain/item"
 import {
     type Build,
@@ -13,17 +14,15 @@ import {
  * （メガリザードン X / Y）ため、種を鍵にすると 1 種 1 行で表せない
  */
 export interface Mega {
-    pokemonId: PokemonId
-    megaPokemonId: PokemonId
-    abilityId: AbilityId
+    readonly pokemonId: PokemonId
+    readonly megaPokemonId: PokemonId
+    readonly abilityId: AbilityId
 }
 
-export type Megas = Record<string, Mega>
+export type Megas = Readonly<Record<string, Mega>>
+const megas = deepFreeze(megasJson) as unknown as Megas
 
-export const getMega = (itemId: ItemId): Mega | undefined => {
-    const megas = megasJson as unknown as Megas
-    return megas[itemId]
-}
+export const getMega = (itemId: ItemId): Mega | undefined => megas[itemId]
 
 /**
  * ja: メガストーンを持たせた育成内容から、メガシンカ後のポケモンを返します。
