@@ -596,6 +596,7 @@ export const calculateDamage = ({
         attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
         attackerConsecutiveUses: consecutiveUses,
         weatherId,
+        terrainId,
     })
     const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)

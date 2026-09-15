@@ -1503,3 +1503,37 @@ describe("getDefenderDamageModifier: パンクロック", () => {
         ).toBe(1.0)
     })
 })
+
+describe("getDefenderDefenseModifier: くさのけがわ", () => {
+    const grassPeltContext = (moveId: MoveId, terrainId?: "Grassy-Terrain") =>
+        resolveCombatContext({
+            moveId,
+            attacker: main,
+            defender: main,
+            ...(terrainId !== undefined && { terrainId }),
+        })
+
+    it("グラスフィールドでは物理技への防御を1.5倍にすること", () => {
+        expect(
+            getDefenderDefenseModifier(
+                "Grass-Pelt",
+                grassPeltContext("Dragon-Claw", "Grassy-Terrain"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("フィールドがない場合と特殊技には適用しないこと", () => {
+        expect(
+            getDefenderDefenseModifier(
+                "Grass-Pelt",
+                grassPeltContext("Dragon-Claw"),
+            ),
+        ).toBe(1.0)
+        expect(
+            getDefenderDefenseModifier(
+                "Grass-Pelt",
+                grassPeltContext("Lumina-Crash", "Grassy-Terrain"),
+            ),
+        ).toBe(1.0)
+    })
+})
