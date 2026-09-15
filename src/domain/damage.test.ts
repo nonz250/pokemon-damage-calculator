@@ -5318,9 +5318,8 @@ describe("calculateDamage: こんじょう", () => {
     it("やけどのこんじょうはドラゴンクローの攻撃を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Guts" }),
-            target: adRhyperior(),
-            mainStatus: "burn",
+            attacker: { ...myTyranitar({ abilityId: "Guts" }), status: "burn" },
+            defender: adRhyperior(),
         })
         expect(actual).toStrictEqual(gutsBoosted)
     })
@@ -5328,9 +5327,11 @@ describe("calculateDamage: こんじょう", () => {
     it("どくのこんじょうも攻撃を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Guts" }),
-            target: adRhyperior(),
-            mainStatus: "poison",
+            attacker: {
+                ...myTyranitar({ abilityId: "Guts" }),
+                status: "poison",
+            },
+            defender: adRhyperior(),
         })
         expect(actual).toStrictEqual(gutsBoosted)
     })
@@ -5338,8 +5339,8 @@ describe("calculateDamage: こんじょう", () => {
     it("状態異常でないこんじょうは攻撃を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Guts" }),
-            target: adRhyperior(),
+            attacker: myTyranitar({ abilityId: "Guts" }),
+            defender: adRhyperior(),
         })
         const expected = [
             40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
@@ -5350,9 +5351,8 @@ describe("calculateDamage: こんじょう", () => {
     it("こんじょうは特殊技の攻撃を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
-            main: myTyranitar({ abilityId: "Guts" }),
-            target: adRhyperior(),
-            mainStatus: "burn",
+            attacker: { ...myTyranitar({ abilityId: "Guts" }), status: "burn" },
+            defender: adRhyperior(),
         })
         expect(actual).toStrictEqual(burnedSpecial)
     })
@@ -5360,9 +5360,8 @@ describe("calculateDamage: こんじょう", () => {
     it("やけどは特殊技のダメージを半減しないこと", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
-            main: myTyranitar(),
-            target: adRhyperior(),
-            mainStatus: "burn",
+            attacker: { ...myTyranitar(), status: "burn" },
+            defender: adRhyperior(),
         })
         expect(actual).toStrictEqual(burnedSpecial)
     })
@@ -5379,8 +5378,8 @@ describe("calculateDamage: ちからもち・ヨガパワー", () => {
     it("ちからもちはドラゴンクローの攻撃を2倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Huge-Power" }),
-            target: adRhyperior(),
+            attacker: myTyranitar({ abilityId: "Huge-Power" }),
+            defender: adRhyperior(),
         })
         expect(actual).toStrictEqual(doubledAttack)
     })
@@ -5388,8 +5387,8 @@ describe("calculateDamage: ちからもち・ヨガパワー", () => {
     it("ヨガパワーも攻撃を2倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Pure-Power" }),
-            target: adRhyperior(),
+            attacker: myTyranitar({ abilityId: "Pure-Power" }),
+            defender: adRhyperior(),
         })
         expect(actual).toStrictEqual(doubledAttack)
     })
@@ -5397,8 +5396,8 @@ describe("calculateDamage: ちからもち・ヨガパワー", () => {
     it("ちからもちは特殊技の攻撃を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ abilityId: "Huge-Power" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Huge-Power" }),
+            defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(specialBase)
     })
@@ -5406,8 +5405,8 @@ describe("calculateDamage: ちからもち・ヨガパワー", () => {
     it("ヨガパワーも特殊技の攻撃を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ abilityId: "Pure-Power" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Pure-Power" }),
+            defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(specialBase)
     })
@@ -5421,8 +5420,8 @@ describe("calculateDamage: サンパワー", () => {
     it("にほんばれのサンパワーはルミナコリジョンの特攻を1.5倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ abilityId: "Solar-Power" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon(),
             weatherId: "Sunny",
         })
         const expected = [
@@ -5434,8 +5433,8 @@ describe("calculateDamage: サンパワー", () => {
     it("天候が無いサンパワーは特攻を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ abilityId: "Solar-Power" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(specialBase)
     })
@@ -5443,8 +5442,8 @@ describe("calculateDamage: サンパワー", () => {
     it("あめのサンパワーは特攻を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
-            main: myEspathra({ abilityId: "Solar-Power" }),
-            target: hdHippowdon(),
+            attacker: myEspathra({ abilityId: "Solar-Power" }),
+            defender: hdHippowdon(),
             weatherId: "Rain",
         })
         expect(actual).toStrictEqual(specialBase)
@@ -5453,8 +5452,8 @@ describe("calculateDamage: サンパワー", () => {
     it("にほんばれのサンパワーは物理技の攻撃を上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
-            main: myTyranitar({ abilityId: "Solar-Power" }),
-            target: adRhyperior(),
+            attacker: myTyranitar({ abilityId: "Solar-Power" }),
+            defender: adRhyperior(),
             weatherId: "Sunny",
         })
         const expected = [
@@ -6158,15 +6157,14 @@ describe("calculateDamage: はりきり", () => {
         expect(
             calculateDamage({
                 moveId: "Dragon-Claw",
-                attacker: myTyranitar({
-                    abilityId: "Hustle",
+                attacker: {
+                    ...myTyranitar({ abilityId: "Hustle" }),
                     ranks: { a: 1 },
-                }),
+                },
                 defender: hdHippowdon(),
             }),
         ).toStrictEqual([
-            88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102,
-            104,
+            88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 104,
         ])
     })
 

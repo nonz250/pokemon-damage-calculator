@@ -1511,7 +1511,7 @@ describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {
         expect(
             getAttackerAttackModifier("Guts", {
                 ...physicalCtx,
-                attackerStatus: "burn",
+                attacker: { ...physicalCtx.attacker, status: "burn" },
             }),
         ).toBe(6144 / 4096)
     })
@@ -1520,7 +1520,7 @@ describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {
         expect(
             getAttackerAttackModifier("Guts", {
                 ...physicalCtx,
-                attackerStatus: "poison",
+                attacker: { ...physicalCtx.attacker, status: "poison" },
             }),
         ).toBe(6144 / 4096)
     })
@@ -1533,7 +1533,7 @@ describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {
         expect(
             getAttackerAttackModifier("Guts", {
                 ...ctx,
-                attackerStatus: "burn",
+                attacker: { ...ctx.attacker, status: "burn" },
             }),
         ).toBe(1.0)
     })
@@ -1604,6 +1604,6 @@ describe("ignoresBurnByAbility", () => {
     })
 
     it("未登録のabilityIdは無視しないこと", () => {
-        expect(ignoresBurnByAbility("Unknown", ctx)).toBe(false)
+        expect(ignoresBurnByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
     })
 })
