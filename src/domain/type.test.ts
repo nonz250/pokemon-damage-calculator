@@ -13,6 +13,14 @@ describe("getType", () => {
             },
         })
     })
+
+    it("未登録のタイプはundefinedを返すこと", () => {
+        expect(getType(uncheckedId("Unknown"))).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のタイプはundefinedを返すこと", () => {
+        expect(getType(uncheckedId("constructor"))).toBe(undefined)
+    })
 })
 
 describe("getTypeMatchup", () => {

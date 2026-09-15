@@ -33,6 +33,10 @@ describe("getNatureModifiers", () => {
         expect(getNatureModifiers(uncheckedId("unknown"))).toBe(undefined)
     })
 
+    it("プロトタイプ由来の性格を入れると undefined になること", () => {
+        expect(getNatureModifiers(uncheckedId("constructor"))).toBe(undefined)
+    })
+
     it("おくびょうは S↑ A↓", () => {
         expect(getNatureModifiers("Timid")).toStrictEqual({
             h: 1.0,
