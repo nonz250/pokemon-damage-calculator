@@ -4791,6 +4791,33 @@ describe("calculateDamage: ファーコート", () => {
     })
 })
 
+describe("calculateDamage: くさのけがわ", () => {
+    it("グラスフィールドのくさのけがわはドラゴンクローの防御を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Grass-Pelt" }),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドがないくさのけがわは防御を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: hdHippowdon({ abilityId: "Grass-Pelt" }),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: フィルター", () => {
     it("フィルターは効果抜群で受けるダメージを3/4にすること", () => {
         const actual = calculateDamage({
