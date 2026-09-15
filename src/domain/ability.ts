@@ -44,7 +44,7 @@ interface MoveTypeChange {
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 type WeatherHook = () => WeatherId
-type AttackerTypesHook = (move: Move) => TypeId[] | undefined
+type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
 
 interface AttackerHooks {
     weatherOverride?: WeatherHook
@@ -451,11 +451,16 @@ export const getAttackerMoveTypeChange = (
     return getAbilityHooks(abilityId)?.attacker?.moveType?.(move)
 }
 
-/** 攻撃側のタイプを技タイプへ変える特性による、解決後のタイプを取得する。 */
+/**
+ * 攻撃側のタイプを技タイプへ変える特性による、解決後のタイプを取得する。
+ *
+ * 「場に出てから一度だけ」の発動履歴は追跡せず、特性を持つ限り常に発動する。
+ * 未発動の状態は特性を外した入力で、発動済みの状態は変更後のタイプを持つ入力で表す。
+ */
 export const getAttackerTypes = (
     abilityId: AbilityId | undefined,
     move: Move,
-): TypeId[] | undefined =>
+): readonly TypeId[] | undefined =>
     abilityId === undefined
         ? undefined
         : getAbilityHooks(abilityId)?.attacker?.types?.(move)
