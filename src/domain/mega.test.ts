@@ -6,6 +6,7 @@ import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
 import { getMega, type Megas, megaPokemon } from "@/domain/mega"
 import { type Build, pokemon, type StatPoints } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 
 const sp: StatPoints = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
 
@@ -39,7 +40,7 @@ describe("getMega", () => {
     })
 
     it("存在しないもちものは undefined を返すこと", () => {
-        expect(getMega("Unknown")).toBe(undefined)
+        expect(getMega(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 
@@ -87,7 +88,7 @@ describe("megaPokemon", () => {
 })
 
 describe("megas.json のデータ整合性", () => {
-    const megas: Megas = megasJson
+    const megas = megasJson as unknown as Megas
     const pokemons: Record<string, unknown> = pokemonsJson
 
     it("メガシンカ前の pokemonId が pokemons.json に存在すること", () => {
@@ -106,7 +107,7 @@ describe("megas.json のデータ整合性", () => {
 
     it("メガストーンが items.json に存在すること", () => {
         const invalid = Object.keys(megas).filter(
-            (id) => getItem(id) === undefined,
+            (id) => getItem(uncheckedId(id)) === undefined,
         )
         expect(invalid).toStrictEqual([])
     })
