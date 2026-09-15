@@ -1,0 +1,43 @@
+import megasJson from "@/data/megas.json"
+import type { AbilityId } from "@/domain/ability"
+import { deepFreeze } from "@/domain/deep-freeze"
+import type { ItemId } from "@/domain/item"
+import {
+    type Build,
+    type PokemonId,
+    type PokemonReal,
+    pokemon,
+} from "@/domain/pokemon"
+
+/**
+ * メガシンカの対応。メガストーンを鍵にする。1 つの種が複数のメガを持つ
+ * （メガリザードン X / Y）ため、種を鍵にすると 1 種 1 行で表せない
+ */
+export interface Mega {
+    readonly pokemonId: PokemonId
+    readonly megaPokemonId: PokemonId
+    readonly abilityId: AbilityId
+}
+
+export type Megas = Readonly<Record<string, Mega>>
+const megas = deepFreeze(megasJson) as unknown as Megas
+
+export const getMega = (itemId: ItemId): Mega | undefined => megas[itemId]
+
+/**
+ * ja: メガストーンを持たせた育成内容から、メガシンカ後のポケモンを返します。
+ * en: Returns the Pokémon after Mega Evolution from a build holding its Mega Stone.
+ */
+export const megaPokemon = (build: Build): PokemonReal | undefined => {
+    if (build.itemId === undefined) return undefined
+    const mega = getMega(build.itemId)
+    if (mega === undefined) return undefined
+    if (mega.pokemonId !== build.pokemonId) return undefined
+    // メガシンカ後もメガストーンは持ったまま。アクロバット等の
+    // 「持ち物なし」の判定に効くので落とさない
+    return pokemon({
+        ...build,
+        pokemonId: mega.megaPokemonId,
+        abilityId: mega.abilityId,
+    })
+}
