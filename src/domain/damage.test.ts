@@ -160,6 +160,7 @@ describe("calculateSingleHitRolls", () => {
         modifiers: {
             power: {
                 attackerAbility: 1,
+                allyAbility: 1,
                 defenderAbility: 1,
                 attackerItem: 1,
                 attackerTerrain: 1,
@@ -319,6 +320,7 @@ describe("resolveDamageModifiers", () => {
             modifiers: {
                 power: {
                     attackerAbility: 1,
+                    allyAbility: 1,
                     defenderAbility: 1,
                     attackerItem: 1,
                     attackerTerrain: 1.3,
@@ -334,6 +336,7 @@ describe("resolveDamageModifiers", () => {
             modifiers: {
                 power: {
                     attackerAbility: 1,
+                    allyAbility: 1,
                     defenderAbility: 1,
                     attackerItem: 1,
                     attackerTerrain: 1,
@@ -5889,5 +5892,162 @@ describe("calculateDamage: リベロ・へんげんじざい", () => {
             48, 48, 50, 50, 50, 52, 52, 52, 52, 54, 54, 54, 56, 56, 56, 58,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: はがねのせいしん", () => {
+    const heavySlamBase = [
+        20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+    ]
+    const heavySlamBoosted = [
+        30, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36,
+    ]
+    const heavySlamStacked = [
+        45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+    ]
+    const dragonClawBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+
+    it("はがねのせいしんバンギラスのヘビーボンバーは1.5倍になること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar({ abilityId: "Steely-Spirit" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(heavySlamBoosted)
+    })
+
+    it("味方のはがねのせいしんは特性を持たないバンギラスのヘビーボンバーにも乗ること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+                hasSteelySpiritAlly: true,
+            }),
+        ).toStrictEqual(heavySlamBoosted)
+    })
+
+    it("自分と味方の両方のはがねのせいしんは重複すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar({ abilityId: "Steely-Spirit" }),
+                defender: hdHippowdon(),
+                hasSteelySpiritAlly: true,
+            }),
+        ).toStrictEqual(heavySlamStacked)
+    })
+
+    it("はがねのせいしんを持たないヘビーボンバーは素の威力であること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Heavy-Slam",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(heavySlamBase)
+    })
+
+    it("はがねのせいしんははがね以外の技には乗らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ abilityId: "Steely-Spirit" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(dragonClawBase)
+    })
+
+    it("味方のはがねのせいしんもはがね以外の技には乗らないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+                hasSteelySpiritAlly: true,
+            }),
+        ).toStrictEqual(dragonClawBase)
+    })
+})
+
+describe("calculateDamage: はりきり", () => {
+    const dragonClawBase = [
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+    ]
+
+    it("はりきりバンギラスのドラゴンクローは攻撃が1.5倍になること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ abilityId: "Hustle" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            59, 60, 60, 61, 62, 63, 63, 64, 65, 65, 66, 67, 67, 68, 69, 70,
+        ])
+    })
+
+    it("はりきりを持たないドラゴンクローは素の攻撃であること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual(dragonClawBase)
+    })
+
+    it("はりきりはランク補正後の攻撃に掛かること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Dragon-Claw",
+                attacker: {
+                    ...myTyranitar({ abilityId: "Hustle" }),
+                    ranks: { a: 1 },
+                },
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 104,
+        ])
+    })
+
+    it("はりきりは特殊技の攻撃を上げないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra({ abilityId: "Hustle" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual([
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ])
+    })
+
+    it("はりきりとあついしぼうは丸めの位置が違うので独立に掛かること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                attacker: asMetagross({ abilityId: "Hustle" }),
+                defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+            }),
+        ).toStrictEqual([
+            40, 40, 40, 40, 40, 40, 40, 44, 44, 44, 44, 44, 44, 44, 44, 48,
+        ])
+    })
+
+    it("はりきりを持たないつららばりはあついしぼうだけを受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Icicle-Spear",
+                attacker: asMetagross(),
+                defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+            }),
+        ).toStrictEqual([
+            28, 28, 28, 28, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 36,
+        ])
     })
 })

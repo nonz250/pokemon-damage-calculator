@@ -1,6 +1,8 @@
 import {
     type AbilityId,
     forcesMaxHitsByAbility,
+    getAllyPowerModifier,
+    getAttackerAttackFloorModifier,
     getAttackerAttackModifier,
     getAttackerDamageModifier,
     getAttackerPowerModifier,
@@ -128,6 +130,8 @@ export interface CalculateDamageInput {
     isHelpingHand?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。 */
     hasPlusMinusAlly?: boolean
+    /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。 */
+    hasSteelySpiritAlly?: boolean
     isCritical?: boolean
     criticalStage?: number
     /** 防御側がこのターン交代で場に出てきた状態。 */
@@ -175,12 +179,16 @@ export const resolveCombatStats = (
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
     const rankedAttack = Math.floor(ad.a * rankMultiplier(attackRank))
+    // はりきりは【3】攻撃補正と別の【4】最終攻撃のステップで丸める。
+    const flooredAttack = Math.floor(
+        rankedAttack * getAttackerAttackFloorModifier(attacker.abilityId, ctx),
+    )
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
         getDefenderAttackModifier(defender.abilityId, ctx) *
         getAttackerItemAttackModifier(attacker.itemId, ctx)
     const attack = Math.max(
-        roundHalfDown(rankedAttack * attackModifier),
+        roundHalfDown(flooredAttack * attackModifier),
         LOWER_LIMIT,
     )
 
@@ -262,6 +270,7 @@ export const resolveDefenderEffects = (
 
 export interface PowerModifiers {
     attackerAbility: number
+    allyAbility: number
     defenderAbility: number
     attackerItem: number
     attackerTerrain: number
@@ -306,6 +315,7 @@ export interface ResolvedDamageState {
 /** 威力補正を既存の順序どおりに掛け合わせる。 */
 const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
+    power.allyAbility *
     power.defenderAbility *
     power.attackerItem *
     power.attackerTerrain *
@@ -327,6 +337,7 @@ export const resolvePowerModifiers = (
             ctx,
             abilityInput,
         ),
+        allyAbility: getAllyPowerModifier(ctx),
         defenderAbility: getDefenderPowerModifier(
             defender.abilityId,
             ctx,
@@ -564,6 +575,7 @@ export const calculateDamage = ({
     isFriendGuarded,
     isHelpingHand,
     hasPlusMinusAlly,
+    hasSteelySpiritAlly,
     isCritical,
     criticalStage,
     isDefenderSwitchedIn,
@@ -581,6 +593,7 @@ export const calculateDamage = ({
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
+        attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
         attackerConsecutiveUses: consecutiveUses,
         weatherId,
     })
