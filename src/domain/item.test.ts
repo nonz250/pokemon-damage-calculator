@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import itemsJson from "@/data/items.json"
 import typesJson from "@/data/types.json"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
@@ -807,5 +808,49 @@ describe("半減きのみのデータ整合性", () => {
             "Babiri-Berry": ["Steel"],
             "Roseli-Berry": ["Fairy"],
         })
+    })
+})
+
+// どうぐ 57 + きのみ 28 + メガストーン 81。M-C 時点で解禁済みのものだけで、
+// こだわりハチマキのような未解禁の持ち物は入れていない
+const REGISTERED_ITEM_COUNT = 166
+
+const MEGA_STONE_IDS = [
+    "Kangaskhanite",
+    "Charizardite-X",
+    "Charizardite-Y",
+    "Raichunite-X",
+    "Raichunite-Y",
+    "Lucarionite-Z",
+    "Absolite-Z",
+    "Garchompite-Z",
+    "Meowsticite",
+]
+
+describe("items.json のデータ整合性", () => {
+    it("登録件数がM-Cで使えるもちものの全件であること", () => {
+        expect(Object.keys(itemsJson)).toHaveLength(REGISTERED_ITEM_COUNT)
+    })
+
+    it("日本語名と英語名が空でないこと", () => {
+        const invalid = Object.entries(itemsJson)
+            .filter(([, { name }]) => name.ja === "" || name.en === "")
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("日本語名が重複しないこと", () => {
+        const names = Object.values(itemsJson).map(({ name }) => name.ja)
+        const duplicated = names.filter(
+            (name, index) => names.indexOf(name) !== index,
+        )
+        expect(duplicated).toStrictEqual([])
+    })
+
+    it("規則から自明でないメガストーンのIDが規則どおりに作られていること", () => {
+        const missing = MEGA_STONE_IDS.filter(
+            (id) => !Object.hasOwn(itemsJson, id),
+        )
+        expect(missing).toStrictEqual([])
     })
 })
