@@ -1145,6 +1145,27 @@ describe("calculateFixedDamage", () => {
             calculateFixedDamage(uncheckedId("constructor"), currentHp),
         ).toThrow("Invalid fixedDamage: constructor")
     })
+
+    it("target-remaining-hp は相手の残り HP と同値であること", () => {
+        expect(calculateFixedDamage("target-remaining-hp", currentHp)).toBe(191)
+    })
+
+    it("main-remaining-hp は自分の残り HP と同値であること", () => {
+        expect(calculateFixedDamage("main-remaining-hp", currentHp)).toBe(120)
+    })
+
+    it("hp-difference は相手と自分の残り HP の差であること", () => {
+        expect(calculateFixedDamage("hp-difference", currentHp)).toBe(71)
+    })
+
+    it("hp-difference は相手の残り HP が自分以下なら 0 になること", () => {
+        expect(
+            calculateFixedDamage("hp-difference", {
+                attackerCurrentHp: 191,
+                defenderCurrentHp: 120,
+            }),
+        ).toBe(0)
+    })
 })
 
 describe("calculateDamage: 能力ランク補正", () => {
