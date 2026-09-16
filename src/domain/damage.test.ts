@@ -5662,6 +5662,19 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(1)
     })
 
+    it("満タンの相手へのハードプレスは威力が上限の100になること", () => {
+        const ctx = contextOf("Hard-Press", myTyranitar(), adRhyperior())
+        expect(resolvePower(ctx)).toBe(100)
+    })
+
+    it("相手の残り HP が1でもハードプレスの威力は1になること", () => {
+        const ctx = contextOf("Hard-Press", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 1,
+        })
+        expect(resolvePower(ctx)).toBe(1)
+    })
+
     it("未知の威力の式は例外になること", () => {
         const ctx = contextOf("Eruption", myEspathra())
         const move = {
