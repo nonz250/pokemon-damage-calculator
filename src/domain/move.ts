@@ -5,6 +5,8 @@ import { getTypeMatchup, type TypeId } from "@/domain/type"
 
 export type MoveId = keyof typeof movesJson
 export type Power = number
+export const MOVE_CATEGORIES = ["physical", "special", "status"] as const
+export type MoveCategory = (typeof MOVE_CATEGORIES)[number]
 export const FIXED_DAMAGE_IDS = ["level", "half-remaining-hp"] as const
 export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
 export const MOVE_FLAGS = [
@@ -64,6 +66,10 @@ export interface Move {
     readonly type: TypeId
     readonly category: string /* "physical" | "special" | "status" */
     readonly power: Power
+    /** 命中率。省略時は命中判定をしない技。ダメージ計算では参照しない */
+    readonly accuracy?: number
+    /** 優先度。省略時は 0 */
+    readonly priority?: number
     readonly fixedDamage?: FixedDamageId
     readonly flags?: readonly MoveFlag[]
     /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
@@ -101,6 +107,9 @@ export const isMoveId = (value: string): value is MoveId =>
 
 export const isPowerFormulaId = (value: string): value is PowerFormulaId =>
     (POWER_FORMULA_IDS as readonly string[]).includes(value)
+
+export const isMoveCategory = (value: string): value is MoveCategory =>
+    (MOVE_CATEGORIES as readonly string[]).includes(value)
 
 export const isFixedDamageId = (value: string): value is FixedDamageId =>
     (FIXED_DAMAGE_IDS as readonly string[]).includes(value)
