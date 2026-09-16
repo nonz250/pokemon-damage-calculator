@@ -1,7 +1,9 @@
 {
-  "Kangaskhanite": {
-    "pokemonId": "Kangaskhan",
-    "megaPokemonId": "Mega-Kangaskhan",
-    "abilityId": "Parental-Bond"
-  }
+  "Kangaskhanite": [
+    {
+      "pokemonId": "Kangaskhan",
+      "megaPokemonId": "Mega-Kangaskhan",
+      "abilityId": "Parental-Bond"
+    }
+  ]
 }
