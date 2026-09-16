@@ -89,6 +89,21 @@ describe("toWeightHg", () => {
     })
 })
 
+// 通常種 270 + メガガルーラ 1 + ネイティオ 1。
+// ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている
+const REGISTERED_POKEMON_COUNT = 272
+const MIN_TYPE_COUNT = 1
+const MAX_TYPE_COUNT = 2
+const PRESERVED_POKEMON_IDS = ["Xatu", "Mega-Kangaskhan"]
+const FORM_POKEMON_IDS = [
+    "Alolan-Raichu",
+    "Female-Basculegion",
+    "Pyroar-Male",
+    "Pyroar-Female",
+    "Aegislash-Shield-Forme",
+    "Paldean-Tauros-Combat-Breed",
+]
+
 describe("pokemons.json のデータ整合性", () => {
     it("体重は 0.1kg 刻みの正の値であること", () => {
         const invalid = Object.entries(pokemonsJson)
@@ -98,6 +113,68 @@ describe("pokemons.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("登録件数が通常種とメガシンカと据え置き分の合計であること", () => {
+        expect(Object.keys(pokemonsJson)).toHaveLength(REGISTERED_POKEMON_COUNT)
+    })
+
+    it("使用可能リストに無い据え置きのポケモンが残っていること", () => {
+        const missing = PRESERVED_POKEMON_IDS.filter(
+            (id) => !Object.hasOwn(pokemonsJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("フォルム違いのIDが規則どおりに作られていること", () => {
+        const missing = FORM_POKEMON_IDS.filter(
+            (id) => !Object.hasOwn(pokemonsJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("タイプが1つか2つであること", () => {
+        const invalid = Object.entries(pokemonsJson)
+            .filter(
+                ([, { types }]) =>
+                    types.length < MIN_TYPE_COUNT ||
+                    types.length > MAX_TYPE_COUNT,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("同じタイプを2つ持たないこと", () => {
+        const invalid = Object.entries(pokemonsJson)
+            .filter(([, { types }]) => new Set(types).size !== types.length)
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("種族値がすべて正の整数であること", () => {
+        const invalid = Object.entries(pokemonsJson)
+            .filter(([, { baseStats }]) =>
+                Object.values(baseStats).some(
+                    (value) => !Number.isInteger(value) || value <= 0,
+                ),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("日本語名と英語名が空でないこと", () => {
+        const invalid = Object.entries(pokemonsJson)
+            .filter(([, { name }]) => name.ja === "" || name.en === "")
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("日本語名が重複しないこと", () => {
+        const names = Object.values(pokemonsJson).map(({ name }) => name.ja)
+        const duplicated = names.filter(
+            (name, index) => names.indexOf(name) !== index,
+        )
+        expect(duplicated).toStrictEqual([])
     })
 })
 

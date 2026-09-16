@@ -1,132 +1,80 @@
 {
-  "Espathra": {
-    "name": { "ja": "クエスパトラ", "en": "Espathra" },
-    "types": ["Psychic"],
-    "weight": 90.0,
-    "baseStats": {
-      "h": 95,
-      "a": 60,
-      "b": 60,
-      "c": 101,
-      "d": 60,
-      "s": 105
-    }
-  },
-  "Hippowdon": {
-    "name": { "ja": "カバルドン", "en": "Hippowdon" },
-    "types": ["Ground"],
-    "weight": 300.0,
-    "baseStats": {
-      "h": 108,
-      "a": 112,
-      "b": 118,
-      "c": 68,
-      "d": 72,
-      "s": 47
-    }
-  },
-  "Corviknight": {
-    "name": { "ja": "アーマーガア", "en": "Corviknight" },
-    "types": ["Flying", "Steel"],
-    "weight": 75.0,
-    "baseStats": {
-      "h": 98,
-      "a": 87,
-      "b": 105,
-      "c": 53,
-      "d": 85,
-      "s": 67
-    }
-  },
-  "Xatu": {
-    "name": { "ja": "ネイティオ", "en": "Xatu" },
-    "types": ["Flying", "Psychic"],
-    "weight": 15.0,
-    "baseStats": {
-      "h": 65,
-      "a": 75,
-      "b": 70,
-      "c": 95,
-      "d": 70,
-      "s": 95
-    }
-  },
-  "Scizor": {
-    "name": { "ja": "ハッサム", "en": "Scizor" },
-    "types": ["Steel", "Bug"],
-    "weight": 118.0,
-    "baseStats": {
-      "h": 70,
-      "a": 130,
-      "b": 100,
-      "c": 55,
-      "d": 80,
-      "s": 65
-    }
-  },
-  "Metagross": {
-    "name": { "ja": "メタグロス", "en": "Metagross" },
-    "types": ["Steel", "Psychic"],
-    "weight": 550.0,
+  "Venusaur": {
+    "name": { "ja": "フシギバナ", "en": "Venusaur" },
+    "types": ["Grass", "Poison"],
+    "weight": 100.0,
     "baseStats": {
       "h": 80,
-      "a": 135,
-      "b": 130,
-      "c": 95,
-      "d": 90,
-      "s": 70
-    }
-  },
-  "Tyranitar": {
-    "name": { "ja": "バンギラス", "en": "Tyranitar" },
-    "types": ["Rock", "Dark"],
-    "weight": 202.0,
-    "baseStats": {
-      "h": 100,
-      "a": 134,
-      "b": 110,
-      "c": 95,
+      "a": 82,
+      "b": 83,
+      "c": 100,
       "d": 100,
-      "s": 61
+      "s": 80
     }
   },
-  "Rhyperior": {
-    "name": { "ja": "ドサイドン", "en": "Rhyperior" },
-    "types": ["Ground", "Rock"],
-    "weight": 282.8,
+  "Charizard": {
+    "name": { "ja": "リザードン", "en": "Charizard" },
+    "types": ["Fire", "Flying"],
+    "weight": 90.5,
     "baseStats": {
-      "h": 115,
-      "a": 140,
-      "b": 130,
-      "c": 55,
-      "d": 55,
-      "s": 40
+      "h": 78,
+      "a": 84,
+      "b": 78,
+      "c": 109,
+      "d": 85,
+      "s": 100
     }
   },
-  "Basculegion": {
-    "name": { "ja": "イダイトウ", "en": "Basculegion" },
-    "types": ["Water", "Ghost"],
-    "weight": 110.0,
+  "Blastoise": {
+    "name": { "ja": "カメックス", "en": "Blastoise" },
+    "types": ["Water"],
+    "weight": 85.5,
     "baseStats": {
-      "h": 120,
-      "a": 112,
-      "b": 65,
-      "c": 80,
-      "d": 75,
+      "h": 79,
+      "a": 83,
+      "b": 100,
+      "c": 85,
+      "d": 105,
       "s": 78
     }
   },
-  "Mega-Kangaskhan": {
-    "name": { "ja": "メガガルーラ", "en": "Mega Kangaskhan" },
-    "types": ["Normal"],
-    "weight": 100.0,
+  "Beedrill": {
+    "name": { "ja": "スピアー", "en": "Beedrill" },
+    "types": ["Bug", "Poison"],
+    "weight": 29.5,
     "baseStats": {
-      "h": 105,
-      "a": 125,
-      "b": 100,
-      "c": 60,
-      "d": 100,
-      "s": 100
+      "h": 65,
+      "a": 90,
+      "b": 40,
+      "c": 45,
+      "d": 80,
+      "s": 75
+    }
+  },
+  "Pidgeot": {
+    "name": { "ja": "ピジョット", "en": "Pidgeot" },
+    "types": ["Normal", "Flying"],
+    "weight": 39.5,
+    "baseStats": {
+      "h": 83,
+      "a": 80,
+      "b": 75,
+      "c": 70,
+      "d": 70,
+      "s": 101
+    }
+  },
+  "Arbok": {
+    "name": { "ja": "アーボック", "en": "Arbok" },
+    "types": ["Poison"],
+    "weight": 65.0,
+    "baseStats": {
+      "h": 60,
+      "a": 95,
+      "b": 69,
+      "c": 65,
+      "d": 79,
+      "s": 80
     }
   },
   "Pikachu": {
@@ -142,21 +90,216 @@
       "s": 90
     }
   },
-  "Sirfetchd": {
-    "name": { "ja": "ネギガナイト", "en": "Sirfetch'd" },
-    "types": ["Fighting"],
-    "weight": 117.0,
+  "Raichu": {
+    "name": { "ja": "ライチュウ", "en": "Raichu" },
+    "types": ["Electric"],
+    "weight": 30.0,
     "baseStats": {
-      "h": 62,
-      "a": 135,
+      "h": 60,
+      "a": 90,
+      "b": 55,
+      "c": 90,
+      "d": 80,
+      "s": 110
+    }
+  },
+  "Alolan-Raichu": {
+    "name": { "ja": "アローラライチュウ", "en": "Alolan Raichu" },
+    "types": ["Electric", "Psychic"],
+    "weight": 21.0,
+    "baseStats": {
+      "h": 60,
+      "a": 85,
+      "b": 50,
+      "c": 95,
+      "d": 85,
+      "s": 110
+    }
+  },
+  "Clefable": {
+    "name": { "ja": "ピクシー", "en": "Clefable" },
+    "types": ["Fairy"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 95,
+      "a": 70,
+      "b": 73,
+      "c": 95,
+      "d": 90,
+      "s": 60
+    }
+  },
+  "Ninetales": {
+    "name": { "ja": "キュウコン", "en": "Ninetales" },
+    "types": ["Fire"],
+    "weight": 19.9,
+    "baseStats": {
+      "h": 73,
+      "a": 76,
+      "b": 75,
+      "c": 81,
+      "d": 100,
+      "s": 100
+    }
+  },
+  "Alolan-Ninetales": {
+    "name": { "ja": "アローラキュウコン", "en": "Alolan Ninetales" },
+    "types": ["Ice", "Fairy"],
+    "weight": 19.9,
+    "baseStats": {
+      "h": 73,
+      "a": 67,
+      "b": 75,
+      "c": 81,
+      "d": 100,
+      "s": 109
+    }
+  },
+  "Wigglytuff": {
+    "name": { "ja": "プクリン", "en": "Wigglytuff" },
+    "types": ["Normal", "Fairy"],
+    "weight": 12.0,
+    "baseStats": {
+      "h": 140,
+      "a": 70,
+      "b": 45,
+      "c": 85,
+      "d": 50,
+      "s": 45
+    }
+  },
+  "Vileplume": {
+    "name": { "ja": "ラフレシア", "en": "Vileplume" },
+    "types": ["Grass", "Poison"],
+    "weight": 18.6,
+    "baseStats": {
+      "h": 75,
+      "a": 80,
+      "b": 85,
+      "c": 110,
+      "d": 90,
+      "s": 50
+    }
+  },
+  "Persian": {
+    "name": { "ja": "ペルシアン", "en": "Persian" },
+    "types": ["Normal"],
+    "weight": 32.0,
+    "baseStats": {
+      "h": 65,
+      "a": 70,
+      "b": 60,
+      "c": 65,
+      "d": 65,
+      "s": 115
+    }
+  },
+  "Alolan-Persian": {
+    "name": { "ja": "アローラペルシアン", "en": "Alolan Persian" },
+    "types": ["Dark"],
+    "weight": 33.0,
+    "baseStats": {
+      "h": 65,
+      "a": 60,
+      "b": 60,
+      "c": 75,
+      "d": 65,
+      "s": 115
+    }
+  },
+  "Arcanine": {
+    "name": { "ja": "ウインディ", "en": "Arcanine" },
+    "types": ["Fire"],
+    "weight": 155.0,
+    "baseStats": {
+      "h": 90,
+      "a": 110,
+      "b": 80,
+      "c": 100,
+      "d": 80,
+      "s": 95
+    }
+  },
+  "Hisuian-Arcanine": {
+    "name": { "ja": "ヒスイウインディ", "en": "Hisuian Arcanine" },
+    "types": ["Fire", "Rock"],
+    "weight": 168.0,
+    "baseStats": {
+      "h": 95,
+      "a": 115,
+      "b": 80,
+      "c": 95,
+      "d": 80,
+      "s": 90
+    }
+  },
+  "Alakazam": {
+    "name": { "ja": "フーディン", "en": "Alakazam" },
+    "types": ["Psychic"],
+    "weight": 48.0,
+    "baseStats": {
+      "h": 55,
+      "a": 50,
+      "b": 45,
+      "c": 135,
+      "d": 95,
+      "s": 120
+    }
+  },
+  "Machamp": {
+    "name": { "ja": "カイリキー", "en": "Machamp" },
+    "types": ["Fighting"],
+    "weight": 130.0,
+    "baseStats": {
+      "h": 90,
+      "a": 130,
+      "b": 80,
+      "c": 65,
+      "d": 85,
+      "s": 55
+    }
+  },
+  "Victreebel": {
+    "name": { "ja": "ウツボット", "en": "Victreebel" },
+    "types": ["Grass", "Poison"],
+    "weight": 15.5,
+    "baseStats": {
+      "h": 80,
+      "a": 105,
+      "b": 65,
+      "c": 100,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Slowbro": {
+    "name": { "ja": "ヤドラン", "en": "Slowbro" },
+    "types": ["Water", "Psychic"],
+    "weight": 78.5,
+    "baseStats": {
+      "h": 95,
+      "a": 75,
+      "b": 110,
+      "c": 100,
+      "d": 80,
+      "s": 30
+    }
+  },
+  "Galarian-Slowbro": {
+    "name": { "ja": "ガラルヤドラン", "en": "Galarian Slowbro" },
+    "types": ["Poison", "Psychic"],
+    "weight": 70.5,
+    "baseStats": {
+      "h": 95,
+      "a": 100,
       "b": 95,
-      "c": 68,
-      "d": 82,
-      "s": 65
+      "c": 100,
+      "d": 70,
+      "s": 30
     }
   },
   "Farfetchd": {
-    "name": { "ja": "カモネギ", "en": "Farfetch'd" },
+    "name": { "ja": "カモネギ", "en": "Farfetch’d" },
     "types": ["Normal", "Flying"],
     "weight": 15.0,
     "baseStats": {
@@ -166,6 +309,19 @@
       "c": 58,
       "d": 62,
       "s": 60
+    }
+  },
+  "Gengar": {
+    "name": { "ja": "ゲンガー", "en": "Gengar" },
+    "types": ["Ghost", "Poison"],
+    "weight": 40.5,
+    "baseStats": {
+      "h": 60,
+      "a": 65,
+      "b": 60,
+      "c": 130,
+      "d": 75,
+      "s": 110
     }
   },
   "Kangaskhan": {
@@ -179,6 +335,3237 @@
       "c": 40,
       "d": 80,
       "s": 90
+    }
+  },
+  "Starmie": {
+    "name": { "ja": "スターミー", "en": "Starmie" },
+    "types": ["Water", "Psychic"],
+    "weight": 80.0,
+    "baseStats": {
+      "h": 60,
+      "a": 75,
+      "b": 85,
+      "c": 100,
+      "d": 85,
+      "s": 115
+    }
+  },
+  "Mr-Mime": {
+    "name": { "ja": "バリヤード", "en": "Mr. Mime" },
+    "types": ["Psychic", "Fairy"],
+    "weight": 54.5,
+    "baseStats": {
+      "h": 40,
+      "a": 45,
+      "b": 65,
+      "c": 100,
+      "d": 120,
+      "s": 90
+    }
+  },
+  "Pinsir": {
+    "name": { "ja": "カイロス", "en": "Pinsir" },
+    "types": ["Bug"],
+    "weight": 55.0,
+    "baseStats": {
+      "h": 65,
+      "a": 125,
+      "b": 100,
+      "c": 55,
+      "d": 70,
+      "s": 85
+    }
+  },
+  "Tauros": {
+    "name": { "ja": "ケンタロス", "en": "Tauros" },
+    "types": ["Normal"],
+    "weight": 88.4,
+    "baseStats": {
+      "h": 75,
+      "a": 100,
+      "b": 95,
+      "c": 40,
+      "d": 70,
+      "s": 110
+    }
+  },
+  "Paldean-Tauros-Combat-Breed": {
+    "name": {
+      "ja": "パルデアケンタロス(かくとう)",
+      "en": "Paldean Tauros (Combat Breed)"
+    },
+    "types": ["Fighting"],
+    "weight": 115.0,
+    "baseStats": {
+      "h": 75,
+      "a": 110,
+      "b": 105,
+      "c": 30,
+      "d": 70,
+      "s": 100
+    }
+  },
+  "Paldean-Tauros-Blaze-Breed": {
+    "name": {
+      "ja": "パルデアケンタロス(ほのお)",
+      "en": "Paldean Tauros (Blaze Breed)"
+    },
+    "types": ["Fighting", "Fire"],
+    "weight": 85.0,
+    "baseStats": {
+      "h": 75,
+      "a": 110,
+      "b": 105,
+      "c": 30,
+      "d": 70,
+      "s": 100
+    }
+  },
+  "Paldean-Tauros-Aqua-Breed": {
+    "name": {
+      "ja": "パルデアケンタロス(みず)",
+      "en": "Paldean Tauros (Aqua Breed)"
+    },
+    "types": ["Fighting", "Water"],
+    "weight": 110.0,
+    "baseStats": {
+      "h": 75,
+      "a": 110,
+      "b": 105,
+      "c": 30,
+      "d": 70,
+      "s": 100
+    }
+  },
+  "Gyarados": {
+    "name": { "ja": "ギャラドス", "en": "Gyarados" },
+    "types": ["Water", "Flying"],
+    "weight": 235.0,
+    "baseStats": {
+      "h": 95,
+      "a": 125,
+      "b": 79,
+      "c": 60,
+      "d": 100,
+      "s": 81
+    }
+  },
+  "Ditto": {
+    "name": { "ja": "メタモン", "en": "Ditto" },
+    "types": ["Normal"],
+    "weight": 4.0,
+    "baseStats": {
+      "h": 48,
+      "a": 48,
+      "b": 48,
+      "c": 48,
+      "d": 48,
+      "s": 48
+    }
+  },
+  "Vaporeon": {
+    "name": { "ja": "シャワーズ", "en": "Vaporeon" },
+    "types": ["Water"],
+    "weight": 29.0,
+    "baseStats": {
+      "h": 130,
+      "a": 65,
+      "b": 60,
+      "c": 110,
+      "d": 95,
+      "s": 65
+    }
+  },
+  "Jolteon": {
+    "name": { "ja": "サンダース", "en": "Jolteon" },
+    "types": ["Electric"],
+    "weight": 24.5,
+    "baseStats": {
+      "h": 65,
+      "a": 65,
+      "b": 60,
+      "c": 110,
+      "d": 95,
+      "s": 130
+    }
+  },
+  "Flareon": {
+    "name": { "ja": "ブースター", "en": "Flareon" },
+    "types": ["Fire"],
+    "weight": 25.0,
+    "baseStats": {
+      "h": 65,
+      "a": 130,
+      "b": 60,
+      "c": 95,
+      "d": 110,
+      "s": 65
+    }
+  },
+  "Aerodactyl": {
+    "name": { "ja": "プテラ", "en": "Aerodactyl" },
+    "types": ["Rock", "Flying"],
+    "weight": 59.0,
+    "baseStats": {
+      "h": 80,
+      "a": 105,
+      "b": 65,
+      "c": 60,
+      "d": 75,
+      "s": 130
+    }
+  },
+  "Snorlax": {
+    "name": { "ja": "カビゴン", "en": "Snorlax" },
+    "types": ["Normal"],
+    "weight": 460.0,
+    "baseStats": {
+      "h": 160,
+      "a": 110,
+      "b": 65,
+      "c": 65,
+      "d": 110,
+      "s": 30
+    }
+  },
+  "Dragonite": {
+    "name": { "ja": "カイリュー", "en": "Dragonite" },
+    "types": ["Dragon", "Flying"],
+    "weight": 210.0,
+    "baseStats": {
+      "h": 91,
+      "a": 134,
+      "b": 95,
+      "c": 100,
+      "d": 100,
+      "s": 80
+    }
+  },
+  "Meganium": {
+    "name": { "ja": "メガニウム", "en": "Meganium" },
+    "types": ["Grass"],
+    "weight": 100.5,
+    "baseStats": {
+      "h": 80,
+      "a": 82,
+      "b": 100,
+      "c": 83,
+      "d": 100,
+      "s": 80
+    }
+  },
+  "Typhlosion": {
+    "name": { "ja": "バクフーン", "en": "Typhlosion" },
+    "types": ["Fire"],
+    "weight": 79.5,
+    "baseStats": {
+      "h": 78,
+      "a": 84,
+      "b": 78,
+      "c": 109,
+      "d": 85,
+      "s": 100
+    }
+  },
+  "Hisuian-Typhlosion": {
+    "name": { "ja": "ヒスイバクフーン", "en": "Hisuian Typhlosion" },
+    "types": ["Fire", "Ghost"],
+    "weight": 69.8,
+    "baseStats": {
+      "h": 73,
+      "a": 84,
+      "b": 78,
+      "c": 119,
+      "d": 85,
+      "s": 95
+    }
+  },
+  "Feraligatr": {
+    "name": { "ja": "オーダイル", "en": "Feraligatr" },
+    "types": ["Water"],
+    "weight": 88.8,
+    "baseStats": {
+      "h": 85,
+      "a": 105,
+      "b": 100,
+      "c": 79,
+      "d": 83,
+      "s": 78
+    }
+  },
+  "Ariados": {
+    "name": { "ja": "アリアドス", "en": "Ariados" },
+    "types": ["Bug", "Poison"],
+    "weight": 33.5,
+    "baseStats": {
+      "h": 70,
+      "a": 90,
+      "b": 70,
+      "c": 60,
+      "d": 70,
+      "s": 40
+    }
+  },
+  "Ampharos": {
+    "name": { "ja": "デンリュウ", "en": "Ampharos" },
+    "types": ["Electric"],
+    "weight": 61.5,
+    "baseStats": {
+      "h": 90,
+      "a": 75,
+      "b": 85,
+      "c": 115,
+      "d": 90,
+      "s": 55
+    }
+  },
+  "Azumarill": {
+    "name": { "ja": "マリルリ", "en": "Azumarill" },
+    "types": ["Water", "Fairy"],
+    "weight": 28.5,
+    "baseStats": {
+      "h": 100,
+      "a": 50,
+      "b": 80,
+      "c": 60,
+      "d": 80,
+      "s": 50
+    }
+  },
+  "Politoed": {
+    "name": { "ja": "ニョロトノ", "en": "Politoed" },
+    "types": ["Water"],
+    "weight": 33.9,
+    "baseStats": {
+      "h": 90,
+      "a": 75,
+      "b": 75,
+      "c": 90,
+      "d": 100,
+      "s": 70
+    }
+  },
+  "Espeon": {
+    "name": { "ja": "エーフィ", "en": "Espeon" },
+    "types": ["Psychic"],
+    "weight": 26.5,
+    "baseStats": {
+      "h": 65,
+      "a": 65,
+      "b": 60,
+      "c": 130,
+      "d": 95,
+      "s": 110
+    }
+  },
+  "Umbreon": {
+    "name": { "ja": "ブラッキー", "en": "Umbreon" },
+    "types": ["Dark"],
+    "weight": 27.0,
+    "baseStats": {
+      "h": 95,
+      "a": 65,
+      "b": 110,
+      "c": 60,
+      "d": 130,
+      "s": 65
+    }
+  },
+  "Slowking": {
+    "name": { "ja": "ヤドキング", "en": "Slowking" },
+    "types": ["Water", "Psychic"],
+    "weight": 79.5,
+    "baseStats": {
+      "h": 95,
+      "a": 75,
+      "b": 80,
+      "c": 100,
+      "d": 110,
+      "s": 30
+    }
+  },
+  "Galarian-Slowking": {
+    "name": { "ja": "ガラルヤドキング", "en": "Galarian Slowking" },
+    "types": ["Poison", "Psychic"],
+    "weight": 79.5,
+    "baseStats": {
+      "h": 95,
+      "a": 65,
+      "b": 80,
+      "c": 110,
+      "d": 110,
+      "s": 30
+    }
+  },
+  "Forretress": {
+    "name": { "ja": "フォレトス", "en": "Forretress" },
+    "types": ["Bug", "Steel"],
+    "weight": 125.8,
+    "baseStats": {
+      "h": 75,
+      "a": 90,
+      "b": 140,
+      "c": 60,
+      "d": 60,
+      "s": 40
+    }
+  },
+  "Steelix": {
+    "name": { "ja": "ハガネール", "en": "Steelix" },
+    "types": ["Steel", "Ground"],
+    "weight": 400.0,
+    "baseStats": {
+      "h": 75,
+      "a": 85,
+      "b": 200,
+      "c": 55,
+      "d": 65,
+      "s": 30
+    }
+  },
+  "Qwilfish": {
+    "name": { "ja": "ハリーセン", "en": "Qwilfish" },
+    "types": ["Water", "Poison"],
+    "weight": 3.9,
+    "baseStats": {
+      "h": 65,
+      "a": 95,
+      "b": 85,
+      "c": 55,
+      "d": 55,
+      "s": 85
+    }
+  },
+  "Scizor": {
+    "name": { "ja": "ハッサム", "en": "Scizor" },
+    "types": ["Bug", "Steel"],
+    "weight": 118.0,
+    "baseStats": {
+      "h": 70,
+      "a": 130,
+      "b": 100,
+      "c": 55,
+      "d": 80,
+      "s": 65
+    }
+  },
+  "Heracross": {
+    "name": { "ja": "ヘラクロス", "en": "Heracross" },
+    "types": ["Bug", "Fighting"],
+    "weight": 54.0,
+    "baseStats": {
+      "h": 80,
+      "a": 125,
+      "b": 75,
+      "c": 40,
+      "d": 95,
+      "s": 85
+    }
+  },
+  "Skarmory": {
+    "name": { "ja": "エアームド", "en": "Skarmory" },
+    "types": ["Steel", "Flying"],
+    "weight": 50.5,
+    "baseStats": {
+      "h": 65,
+      "a": 80,
+      "b": 140,
+      "c": 40,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Houndoom": {
+    "name": { "ja": "ヘルガー", "en": "Houndoom" },
+    "types": ["Dark", "Fire"],
+    "weight": 35.0,
+    "baseStats": {
+      "h": 75,
+      "a": 90,
+      "b": 50,
+      "c": 110,
+      "d": 80,
+      "s": 95
+    }
+  },
+  "Tyranitar": {
+    "name": { "ja": "バンギラス", "en": "Tyranitar" },
+    "types": ["Rock", "Dark"],
+    "weight": 202.0,
+    "baseStats": {
+      "h": 100,
+      "a": 134,
+      "b": 110,
+      "c": 95,
+      "d": 100,
+      "s": 61
+    }
+  },
+  "Sceptile": {
+    "name": { "ja": "ジュカイン", "en": "Sceptile" },
+    "types": ["Grass"],
+    "weight": 52.2,
+    "baseStats": {
+      "h": 70,
+      "a": 85,
+      "b": 65,
+      "c": 105,
+      "d": 85,
+      "s": 120
+    }
+  },
+  "Blaziken": {
+    "name": { "ja": "バシャーモ", "en": "Blaziken" },
+    "types": ["Fire", "Fighting"],
+    "weight": 52.0,
+    "baseStats": {
+      "h": 80,
+      "a": 120,
+      "b": 70,
+      "c": 110,
+      "d": 70,
+      "s": 80
+    }
+  },
+  "Swampert": {
+    "name": { "ja": "ラグラージ", "en": "Swampert" },
+    "types": ["Water", "Ground"],
+    "weight": 81.9,
+    "baseStats": {
+      "h": 100,
+      "a": 110,
+      "b": 90,
+      "c": 85,
+      "d": 90,
+      "s": 60
+    }
+  },
+  "Pelipper": {
+    "name": { "ja": "ペリッパー", "en": "Pelipper" },
+    "types": ["Water", "Flying"],
+    "weight": 28.0,
+    "baseStats": {
+      "h": 60,
+      "a": 50,
+      "b": 100,
+      "c": 95,
+      "d": 70,
+      "s": 65
+    }
+  },
+  "Gardevoir": {
+    "name": { "ja": "サーナイト", "en": "Gardevoir" },
+    "types": ["Psychic", "Fairy"],
+    "weight": 48.4,
+    "baseStats": {
+      "h": 68,
+      "a": 65,
+      "b": 65,
+      "c": 125,
+      "d": 115,
+      "s": 80
+    }
+  },
+  "Sableye": {
+    "name": { "ja": "ヤミラミ", "en": "Sableye" },
+    "types": ["Dark", "Ghost"],
+    "weight": 11.0,
+    "baseStats": {
+      "h": 50,
+      "a": 75,
+      "b": 75,
+      "c": 65,
+      "d": 65,
+      "s": 50
+    }
+  },
+  "Mawile": {
+    "name": { "ja": "クチート", "en": "Mawile" },
+    "types": ["Steel", "Fairy"],
+    "weight": 11.5,
+    "baseStats": {
+      "h": 50,
+      "a": 85,
+      "b": 85,
+      "c": 55,
+      "d": 55,
+      "s": 50
+    }
+  },
+  "Aggron": {
+    "name": { "ja": "ボスゴドラ", "en": "Aggron" },
+    "types": ["Steel", "Rock"],
+    "weight": 360.0,
+    "baseStats": {
+      "h": 70,
+      "a": 110,
+      "b": 180,
+      "c": 60,
+      "d": 60,
+      "s": 50
+    }
+  },
+  "Medicham": {
+    "name": { "ja": "チャーレム", "en": "Medicham" },
+    "types": ["Fighting", "Psychic"],
+    "weight": 31.5,
+    "baseStats": {
+      "h": 60,
+      "a": 60,
+      "b": 75,
+      "c": 60,
+      "d": 75,
+      "s": 80
+    }
+  },
+  "Manectric": {
+    "name": { "ja": "ライボルト", "en": "Manectric" },
+    "types": ["Electric"],
+    "weight": 40.2,
+    "baseStats": {
+      "h": 70,
+      "a": 75,
+      "b": 60,
+      "c": 105,
+      "d": 60,
+      "s": 105
+    }
+  },
+  "Swalot": {
+    "name": { "ja": "マルノーム", "en": "Swalot" },
+    "types": ["Poison"],
+    "weight": 80.0,
+    "baseStats": {
+      "h": 100,
+      "a": 73,
+      "b": 83,
+      "c": 73,
+      "d": 83,
+      "s": 55
+    }
+  },
+  "Sharpedo": {
+    "name": { "ja": "サメハダー", "en": "Sharpedo" },
+    "types": ["Water", "Dark"],
+    "weight": 88.8,
+    "baseStats": {
+      "h": 70,
+      "a": 120,
+      "b": 40,
+      "c": 95,
+      "d": 40,
+      "s": 95
+    }
+  },
+  "Camerupt": {
+    "name": { "ja": "バクーダ", "en": "Camerupt" },
+    "types": ["Fire", "Ground"],
+    "weight": 220.0,
+    "baseStats": {
+      "h": 70,
+      "a": 100,
+      "b": 70,
+      "c": 105,
+      "d": 75,
+      "s": 40
+    }
+  },
+  "Torkoal": {
+    "name": { "ja": "コータス", "en": "Torkoal" },
+    "types": ["Fire"],
+    "weight": 80.4,
+    "baseStats": {
+      "h": 70,
+      "a": 85,
+      "b": 140,
+      "c": 85,
+      "d": 70,
+      "s": 20
+    }
+  },
+  "Altaria": {
+    "name": { "ja": "チルタリス", "en": "Altaria" },
+    "types": ["Dragon", "Flying"],
+    "weight": 20.6,
+    "baseStats": {
+      "h": 75,
+      "a": 70,
+      "b": 90,
+      "c": 70,
+      "d": 105,
+      "s": 80
+    }
+  },
+  "Milotic": {
+    "name": { "ja": "ミロカロス", "en": "Milotic" },
+    "types": ["Water"],
+    "weight": 162.0,
+    "baseStats": {
+      "h": 95,
+      "a": 60,
+      "b": 79,
+      "c": 100,
+      "d": 125,
+      "s": 81
+    }
+  },
+  "Castform": {
+    "name": { "ja": "ポワルン", "en": "Castform" },
+    "types": ["Normal"],
+    "weight": 0.8,
+    "baseStats": {
+      "h": 70,
+      "a": 70,
+      "b": 70,
+      "c": 70,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Sunny-Castform": {
+    "name": { "ja": "ポワルン(たいようのすがた)", "en": "Sunny Castform" },
+    "types": ["Fire"],
+    "weight": 0.8,
+    "baseStats": {
+      "h": 70,
+      "a": 70,
+      "b": 70,
+      "c": 70,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Rainy-Castform": {
+    "name": { "ja": "ポワルン(あまみずのすがた)", "en": "Rainy Castform" },
+    "types": ["Water"],
+    "weight": 0.8,
+    "baseStats": {
+      "h": 70,
+      "a": 70,
+      "b": 70,
+      "c": 70,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Snowy-Castform": {
+    "name": { "ja": "ポワルン(ゆきぐものすがた)", "en": "Snowy Castform" },
+    "types": ["Ice"],
+    "weight": 0.8,
+    "baseStats": {
+      "h": 70,
+      "a": 70,
+      "b": 70,
+      "c": 70,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Banette": {
+    "name": { "ja": "ジュペッタ", "en": "Banette" },
+    "types": ["Ghost"],
+    "weight": 12.5,
+    "baseStats": {
+      "h": 64,
+      "a": 115,
+      "b": 65,
+      "c": 83,
+      "d": 63,
+      "s": 65
+    }
+  },
+  "Chimecho": {
+    "name": { "ja": "チリーン", "en": "Chimecho" },
+    "types": ["Psychic"],
+    "weight": 1.0,
+    "baseStats": {
+      "h": 75,
+      "a": 50,
+      "b": 80,
+      "c": 95,
+      "d": 90,
+      "s": 65
+    }
+  },
+  "Absol": {
+    "name": { "ja": "アブソル", "en": "Absol" },
+    "types": ["Dark"],
+    "weight": 47.0,
+    "baseStats": {
+      "h": 65,
+      "a": 130,
+      "b": 60,
+      "c": 75,
+      "d": 60,
+      "s": 75
+    }
+  },
+  "Glalie": {
+    "name": { "ja": "オニゴーリ", "en": "Glalie" },
+    "types": ["Ice"],
+    "weight": 256.5,
+    "baseStats": {
+      "h": 80,
+      "a": 80,
+      "b": 80,
+      "c": 80,
+      "d": 80,
+      "s": 80
+    }
+  },
+  "Salamence": {
+    "name": { "ja": "ボーマンダ", "en": "Salamence" },
+    "types": ["Dragon", "Flying"],
+    "weight": 102.6,
+    "baseStats": {
+      "h": 95,
+      "a": 135,
+      "b": 80,
+      "c": 110,
+      "d": 80,
+      "s": 100
+    }
+  },
+  "Metagross": {
+    "name": { "ja": "メタグロス", "en": "Metagross" },
+    "types": ["Steel", "Psychic"],
+    "weight": 550.0,
+    "baseStats": {
+      "h": 80,
+      "a": 135,
+      "b": 130,
+      "c": 95,
+      "d": 90,
+      "s": 70
+    }
+  },
+  "Torterra": {
+    "name": { "ja": "ドダイトス", "en": "Torterra" },
+    "types": ["Grass", "Ground"],
+    "weight": 310.0,
+    "baseStats": {
+      "h": 95,
+      "a": 109,
+      "b": 105,
+      "c": 75,
+      "d": 85,
+      "s": 56
+    }
+  },
+  "Infernape": {
+    "name": { "ja": "ゴウカザル", "en": "Infernape" },
+    "types": ["Fire", "Fighting"],
+    "weight": 55.0,
+    "baseStats": {
+      "h": 76,
+      "a": 104,
+      "b": 71,
+      "c": 104,
+      "d": 71,
+      "s": 108
+    }
+  },
+  "Empoleon": {
+    "name": { "ja": "エンペルト", "en": "Empoleon" },
+    "types": ["Water", "Steel"],
+    "weight": 84.5,
+    "baseStats": {
+      "h": 84,
+      "a": 86,
+      "b": 88,
+      "c": 111,
+      "d": 101,
+      "s": 60
+    }
+  },
+  "Staraptor": {
+    "name": { "ja": "ムクホーク", "en": "Staraptor" },
+    "types": ["Normal", "Flying"],
+    "weight": 24.9,
+    "baseStats": {
+      "h": 85,
+      "a": 120,
+      "b": 70,
+      "c": 50,
+      "d": 60,
+      "s": 100
+    }
+  },
+  "Luxray": {
+    "name": { "ja": "レントラー", "en": "Luxray" },
+    "types": ["Electric"],
+    "weight": 42.0,
+    "baseStats": {
+      "h": 80,
+      "a": 120,
+      "b": 79,
+      "c": 95,
+      "d": 79,
+      "s": 70
+    }
+  },
+  "Roserade": {
+    "name": { "ja": "ロズレイド", "en": "Roserade" },
+    "types": ["Grass", "Poison"],
+    "weight": 14.5,
+    "baseStats": {
+      "h": 60,
+      "a": 70,
+      "b": 65,
+      "c": 125,
+      "d": 105,
+      "s": 90
+    }
+  },
+  "Rampardos": {
+    "name": { "ja": "ラムパルド", "en": "Rampardos" },
+    "types": ["Rock"],
+    "weight": 102.5,
+    "baseStats": {
+      "h": 97,
+      "a": 165,
+      "b": 60,
+      "c": 65,
+      "d": 50,
+      "s": 58
+    }
+  },
+  "Bastiodon": {
+    "name": { "ja": "トリデプス", "en": "Bastiodon" },
+    "types": ["Rock", "Steel"],
+    "weight": 149.5,
+    "baseStats": {
+      "h": 60,
+      "a": 52,
+      "b": 168,
+      "c": 47,
+      "d": 138,
+      "s": 30
+    }
+  },
+  "Lopunny": {
+    "name": { "ja": "ミミロップ", "en": "Lopunny" },
+    "types": ["Normal"],
+    "weight": 33.3,
+    "baseStats": {
+      "h": 65,
+      "a": 76,
+      "b": 84,
+      "c": 54,
+      "d": 96,
+      "s": 105
+    }
+  },
+  "Spiritomb": {
+    "name": { "ja": "ミカルゲ", "en": "Spiritomb" },
+    "types": ["Ghost", "Dark"],
+    "weight": 108.0,
+    "baseStats": {
+      "h": 50,
+      "a": 92,
+      "b": 108,
+      "c": 92,
+      "d": 108,
+      "s": 35
+    }
+  },
+  "Garchomp": {
+    "name": { "ja": "ガブリアス", "en": "Garchomp" },
+    "types": ["Dragon", "Ground"],
+    "weight": 95.0,
+    "baseStats": {
+      "h": 108,
+      "a": 130,
+      "b": 95,
+      "c": 80,
+      "d": 85,
+      "s": 102
+    }
+  },
+  "Lucario": {
+    "name": { "ja": "ルカリオ", "en": "Lucario" },
+    "types": ["Fighting", "Steel"],
+    "weight": 54.0,
+    "baseStats": {
+      "h": 70,
+      "a": 110,
+      "b": 70,
+      "c": 115,
+      "d": 70,
+      "s": 90
+    }
+  },
+  "Hippowdon": {
+    "name": { "ja": "カバルドン", "en": "Hippowdon" },
+    "types": ["Ground"],
+    "weight": 300.0,
+    "baseStats": {
+      "h": 108,
+      "a": 112,
+      "b": 118,
+      "c": 68,
+      "d": 72,
+      "s": 47
+    }
+  },
+  "Toxicroak": {
+    "name": { "ja": "ドクロッグ", "en": "Toxicroak" },
+    "types": ["Poison", "Fighting"],
+    "weight": 52.2,
+    "baseStats": {
+      "h": 83,
+      "a": 106,
+      "b": 65,
+      "c": 86,
+      "d": 65,
+      "s": 85
+    }
+  },
+  "Abomasnow": {
+    "name": { "ja": "ユキノオー", "en": "Abomasnow" },
+    "types": ["Grass", "Ice"],
+    "weight": 135.5,
+    "baseStats": {
+      "h": 90,
+      "a": 92,
+      "b": 75,
+      "c": 92,
+      "d": 85,
+      "s": 60
+    }
+  },
+  "Weavile": {
+    "name": { "ja": "マニューラ", "en": "Weavile" },
+    "types": ["Dark", "Ice"],
+    "weight": 34.0,
+    "baseStats": {
+      "h": 70,
+      "a": 120,
+      "b": 65,
+      "c": 45,
+      "d": 85,
+      "s": 125
+    }
+  },
+  "Rhyperior": {
+    "name": { "ja": "ドサイドン", "en": "Rhyperior" },
+    "types": ["Ground", "Rock"],
+    "weight": 282.8,
+    "baseStats": {
+      "h": 115,
+      "a": 140,
+      "b": 130,
+      "c": 55,
+      "d": 55,
+      "s": 40
+    }
+  },
+  "Leafeon": {
+    "name": { "ja": "リーフィア", "en": "Leafeon" },
+    "types": ["Grass"],
+    "weight": 25.5,
+    "baseStats": {
+      "h": 65,
+      "a": 110,
+      "b": 130,
+      "c": 60,
+      "d": 65,
+      "s": 95
+    }
+  },
+  "Glaceon": {
+    "name": { "ja": "グレイシア", "en": "Glaceon" },
+    "types": ["Ice"],
+    "weight": 25.9,
+    "baseStats": {
+      "h": 65,
+      "a": 60,
+      "b": 110,
+      "c": 130,
+      "d": 95,
+      "s": 65
+    }
+  },
+  "Gliscor": {
+    "name": { "ja": "グライオン", "en": "Gliscor" },
+    "types": ["Ground", "Flying"],
+    "weight": 42.5,
+    "baseStats": {
+      "h": 75,
+      "a": 95,
+      "b": 125,
+      "c": 45,
+      "d": 75,
+      "s": 95
+    }
+  },
+  "Mamoswine": {
+    "name": { "ja": "マンムー", "en": "Mamoswine" },
+    "types": ["Ice", "Ground"],
+    "weight": 291.0,
+    "baseStats": {
+      "h": 110,
+      "a": 130,
+      "b": 80,
+      "c": 70,
+      "d": 60,
+      "s": 80
+    }
+  },
+  "Gallade": {
+    "name": { "ja": "エルレイド", "en": "Gallade" },
+    "types": ["Psychic", "Fighting"],
+    "weight": 52.0,
+    "baseStats": {
+      "h": 68,
+      "a": 125,
+      "b": 65,
+      "c": 65,
+      "d": 115,
+      "s": 80
+    }
+  },
+  "Froslass": {
+    "name": { "ja": "ユキメノコ", "en": "Froslass" },
+    "types": ["Ice", "Ghost"],
+    "weight": 26.6,
+    "baseStats": {
+      "h": 70,
+      "a": 80,
+      "b": 70,
+      "c": 80,
+      "d": 70,
+      "s": 110
+    }
+  },
+  "Rotom": {
+    "name": { "ja": "ロトム", "en": "Rotom" },
+    "types": ["Electric", "Ghost"],
+    "weight": 0.3,
+    "baseStats": {
+      "h": 50,
+      "a": 50,
+      "b": 77,
+      "c": 95,
+      "d": 77,
+      "s": 91
+    }
+  },
+  "Heat-Rotom": {
+    "name": { "ja": "ヒートロトム", "en": "Heat Rotom" },
+    "types": ["Electric", "Fire"],
+    "weight": 0.3,
+    "baseStats": {
+      "h": 50,
+      "a": 65,
+      "b": 107,
+      "c": 105,
+      "d": 107,
+      "s": 86
+    }
+  },
+  "Wash-Rotom": {
+    "name": { "ja": "ウォッシュロトム", "en": "Wash Rotom" },
+    "types": ["Electric", "Water"],
+    "weight": 0.3,
+    "baseStats": {
+      "h": 50,
+      "a": 65,
+      "b": 107,
+      "c": 105,
+      "d": 107,
+      "s": 86
+    }
+  },
+  "Frost-Rotom": {
+    "name": { "ja": "フロストロトム", "en": "Frost Rotom" },
+    "types": ["Electric", "Ice"],
+    "weight": 0.3,
+    "baseStats": {
+      "h": 50,
+      "a": 65,
+      "b": 107,
+      "c": 105,
+      "d": 107,
+      "s": 86
+    }
+  },
+  "Fan-Rotom": {
+    "name": { "ja": "スピンロトム", "en": "Fan Rotom" },
+    "types": ["Electric", "Flying"],
+    "weight": 0.3,
+    "baseStats": {
+      "h": 50,
+      "a": 65,
+      "b": 107,
+      "c": 105,
+      "d": 107,
+      "s": 86
+    }
+  },
+  "Mow-Rotom": {
+    "name": { "ja": "カットロトム", "en": "Mow Rotom" },
+    "types": ["Electric", "Grass"],
+    "weight": 0.3,
+    "baseStats": {
+      "h": 50,
+      "a": 65,
+      "b": 107,
+      "c": 105,
+      "d": 107,
+      "s": 86
+    }
+  },
+  "Serperior": {
+    "name": { "ja": "ジャローダ", "en": "Serperior" },
+    "types": ["Grass"],
+    "weight": 63.0,
+    "baseStats": {
+      "h": 75,
+      "a": 75,
+      "b": 95,
+      "c": 75,
+      "d": 95,
+      "s": 113
+    }
+  },
+  "Emboar": {
+    "name": { "ja": "エンブオー", "en": "Emboar" },
+    "types": ["Fire", "Fighting"],
+    "weight": 150.0,
+    "baseStats": {
+      "h": 110,
+      "a": 123,
+      "b": 65,
+      "c": 100,
+      "d": 65,
+      "s": 65
+    }
+  },
+  "Samurott": {
+    "name": { "ja": "ダイケンキ", "en": "Samurott" },
+    "types": ["Water"],
+    "weight": 94.6,
+    "baseStats": {
+      "h": 95,
+      "a": 100,
+      "b": 85,
+      "c": 108,
+      "d": 70,
+      "s": 70
+    }
+  },
+  "Hisuian-Samurott": {
+    "name": { "ja": "ヒスイダイケンキ", "en": "Hisuian Samurott" },
+    "types": ["Water", "Dark"],
+    "weight": 58.2,
+    "baseStats": {
+      "h": 90,
+      "a": 108,
+      "b": 80,
+      "c": 100,
+      "d": 65,
+      "s": 85
+    }
+  },
+  "Watchog": {
+    "name": { "ja": "ミルホッグ", "en": "Watchog" },
+    "types": ["Normal"],
+    "weight": 27.0,
+    "baseStats": {
+      "h": 60,
+      "a": 85,
+      "b": 69,
+      "c": 60,
+      "d": 69,
+      "s": 77
+    }
+  },
+  "Liepard": {
+    "name": { "ja": "レパルダス", "en": "Liepard" },
+    "types": ["Dark"],
+    "weight": 37.5,
+    "baseStats": {
+      "h": 64,
+      "a": 88,
+      "b": 50,
+      "c": 88,
+      "d": 50,
+      "s": 106
+    }
+  },
+  "Simisage": {
+    "name": { "ja": "ヤナッキー", "en": "Simisage" },
+    "types": ["Grass"],
+    "weight": 30.5,
+    "baseStats": {
+      "h": 75,
+      "a": 98,
+      "b": 63,
+      "c": 98,
+      "d": 63,
+      "s": 101
+    }
+  },
+  "Simisear": {
+    "name": { "ja": "バオッキー", "en": "Simisear" },
+    "types": ["Fire"],
+    "weight": 28.0,
+    "baseStats": {
+      "h": 75,
+      "a": 98,
+      "b": 63,
+      "c": 98,
+      "d": 63,
+      "s": 101
+    }
+  },
+  "Simipour": {
+    "name": { "ja": "ヒヤッキー", "en": "Simipour" },
+    "types": ["Water"],
+    "weight": 29.0,
+    "baseStats": {
+      "h": 75,
+      "a": 98,
+      "b": 63,
+      "c": 98,
+      "d": 63,
+      "s": 101
+    }
+  },
+  "Musharna": {
+    "name": { "ja": "ムシャーナ", "en": "Musharna" },
+    "types": ["Psychic"],
+    "weight": 60.5,
+    "baseStats": {
+      "h": 116,
+      "a": 55,
+      "b": 85,
+      "c": 107,
+      "d": 95,
+      "s": 29
+    }
+  },
+  "Excadrill": {
+    "name": { "ja": "ドリュウズ", "en": "Excadrill" },
+    "types": ["Ground", "Steel"],
+    "weight": 40.4,
+    "baseStats": {
+      "h": 110,
+      "a": 135,
+      "b": 60,
+      "c": 50,
+      "d": 65,
+      "s": 88
+    }
+  },
+  "Audino": {
+    "name": { "ja": "タブンネ", "en": "Audino" },
+    "types": ["Normal"],
+    "weight": 31.0,
+    "baseStats": {
+      "h": 103,
+      "a": 60,
+      "b": 86,
+      "c": 60,
+      "d": 86,
+      "s": 50
+    }
+  },
+  "Conkeldurr": {
+    "name": { "ja": "ローブシン", "en": "Conkeldurr" },
+    "types": ["Fighting"],
+    "weight": 87.0,
+    "baseStats": {
+      "h": 105,
+      "a": 140,
+      "b": 95,
+      "c": 55,
+      "d": 65,
+      "s": 45
+    }
+  },
+  "Scolipede": {
+    "name": { "ja": "ペンドラー", "en": "Scolipede" },
+    "types": ["Bug", "Poison"],
+    "weight": 200.5,
+    "baseStats": {
+      "h": 60,
+      "a": 100,
+      "b": 89,
+      "c": 55,
+      "d": 69,
+      "s": 112
+    }
+  },
+  "Whimsicott": {
+    "name": { "ja": "エルフーン", "en": "Whimsicott" },
+    "types": ["Grass", "Fairy"],
+    "weight": 6.6,
+    "baseStats": {
+      "h": 60,
+      "a": 67,
+      "b": 85,
+      "c": 77,
+      "d": 75,
+      "s": 116
+    }
+  },
+  "Krookodile": {
+    "name": { "ja": "ワルビアル", "en": "Krookodile" },
+    "types": ["Ground", "Dark"],
+    "weight": 96.3,
+    "baseStats": {
+      "h": 95,
+      "a": 117,
+      "b": 80,
+      "c": 65,
+      "d": 70,
+      "s": 92
+    }
+  },
+  "Scrafty": {
+    "name": { "ja": "ズルズキン", "en": "Scrafty" },
+    "types": ["Dark", "Fighting"],
+    "weight": 30.0,
+    "baseStats": {
+      "h": 65,
+      "a": 90,
+      "b": 115,
+      "c": 45,
+      "d": 115,
+      "s": 58
+    }
+  },
+  "Cofagrigus": {
+    "name": { "ja": "デスカーン", "en": "Cofagrigus" },
+    "types": ["Ghost"],
+    "weight": 76.5,
+    "baseStats": {
+      "h": 58,
+      "a": 50,
+      "b": 145,
+      "c": 95,
+      "d": 105,
+      "s": 30
+    }
+  },
+  "Garbodor": {
+    "name": { "ja": "ダストダス", "en": "Garbodor" },
+    "types": ["Poison"],
+    "weight": 107.3,
+    "baseStats": {
+      "h": 80,
+      "a": 95,
+      "b": 82,
+      "c": 60,
+      "d": 82,
+      "s": 75
+    }
+  },
+  "Zoroark": {
+    "name": { "ja": "ゾロアーク", "en": "Zoroark" },
+    "types": ["Dark"],
+    "weight": 81.1,
+    "baseStats": {
+      "h": 60,
+      "a": 105,
+      "b": 60,
+      "c": 120,
+      "d": 60,
+      "s": 105
+    }
+  },
+  "Hisuian-Zoroark": {
+    "name": { "ja": "ヒスイゾロアーク", "en": "Hisuian Zoroark" },
+    "types": ["Normal", "Ghost"],
+    "weight": 73.0,
+    "baseStats": {
+      "h": 55,
+      "a": 100,
+      "b": 60,
+      "c": 125,
+      "d": 60,
+      "s": 110
+    }
+  },
+  "Reuniclus": {
+    "name": { "ja": "ランクルス", "en": "Reuniclus" },
+    "types": ["Psychic"],
+    "weight": 20.1,
+    "baseStats": {
+      "h": 110,
+      "a": 65,
+      "b": 75,
+      "c": 125,
+      "d": 85,
+      "s": 30
+    }
+  },
+  "Vanilluxe": {
+    "name": { "ja": "バイバニラ", "en": "Vanilluxe" },
+    "types": ["Ice"],
+    "weight": 57.5,
+    "baseStats": {
+      "h": 71,
+      "a": 95,
+      "b": 85,
+      "c": 110,
+      "d": 95,
+      "s": 79
+    }
+  },
+  "Emolga": {
+    "name": { "ja": "エモンガ", "en": "Emolga" },
+    "types": ["Electric", "Flying"],
+    "weight": 5.0,
+    "baseStats": {
+      "h": 55,
+      "a": 75,
+      "b": 60,
+      "c": 75,
+      "d": 60,
+      "s": 103
+    }
+  },
+  "Eelektross": {
+    "name": { "ja": "シビルドン", "en": "Eelektross" },
+    "types": ["Electric"],
+    "weight": 80.5,
+    "baseStats": {
+      "h": 85,
+      "a": 115,
+      "b": 80,
+      "c": 105,
+      "d": 80,
+      "s": 50
+    }
+  },
+  "Chandelure": {
+    "name": { "ja": "シャンデラ", "en": "Chandelure" },
+    "types": ["Ghost", "Fire"],
+    "weight": 34.3,
+    "baseStats": {
+      "h": 60,
+      "a": 55,
+      "b": 90,
+      "c": 145,
+      "d": 90,
+      "s": 80
+    }
+  },
+  "Beartic": {
+    "name": { "ja": "ツンベアー", "en": "Beartic" },
+    "types": ["Ice"],
+    "weight": 260.0,
+    "baseStats": {
+      "h": 95,
+      "a": 130,
+      "b": 80,
+      "c": 70,
+      "d": 80,
+      "s": 50
+    }
+  },
+  "Stunfisk": {
+    "name": { "ja": "マッギョ", "en": "Stunfisk" },
+    "types": ["Ground", "Electric"],
+    "weight": 11.0,
+    "baseStats": {
+      "h": 109,
+      "a": 66,
+      "b": 84,
+      "c": 81,
+      "d": 99,
+      "s": 32
+    }
+  },
+  "Galarian-Stunfisk": {
+    "name": { "ja": "ガラルマッギョ", "en": "Galarian Stunfisk" },
+    "types": ["Ground", "Steel"],
+    "weight": 20.5,
+    "baseStats": {
+      "h": 109,
+      "a": 81,
+      "b": 99,
+      "c": 66,
+      "d": 84,
+      "s": 32
+    }
+  },
+  "Golurk": {
+    "name": { "ja": "ゴルーグ", "en": "Golurk" },
+    "types": ["Ground", "Ghost"],
+    "weight": 330.0,
+    "baseStats": {
+      "h": 89,
+      "a": 124,
+      "b": 80,
+      "c": 55,
+      "d": 80,
+      "s": 55
+    }
+  },
+  "Hydreigon": {
+    "name": { "ja": "サザンドラ", "en": "Hydreigon" },
+    "types": ["Dark", "Dragon"],
+    "weight": 160.0,
+    "baseStats": {
+      "h": 92,
+      "a": 105,
+      "b": 90,
+      "c": 125,
+      "d": 90,
+      "s": 98
+    }
+  },
+  "Volcarona": {
+    "name": { "ja": "ウルガモス", "en": "Volcarona" },
+    "types": ["Bug", "Fire"],
+    "weight": 46.0,
+    "baseStats": {
+      "h": 85,
+      "a": 60,
+      "b": 65,
+      "c": 135,
+      "d": 105,
+      "s": 100
+    }
+  },
+  "Chesnaught": {
+    "name": { "ja": "ブリガロン", "en": "Chesnaught" },
+    "types": ["Grass", "Fighting"],
+    "weight": 90.0,
+    "baseStats": {
+      "h": 88,
+      "a": 107,
+      "b": 122,
+      "c": 74,
+      "d": 75,
+      "s": 64
+    }
+  },
+  "Delphox": {
+    "name": { "ja": "マフォクシー", "en": "Delphox" },
+    "types": ["Fire", "Psychic"],
+    "weight": 39.0,
+    "baseStats": {
+      "h": 75,
+      "a": 69,
+      "b": 72,
+      "c": 114,
+      "d": 100,
+      "s": 104
+    }
+  },
+  "Greninja": {
+    "name": { "ja": "ゲッコウガ", "en": "Greninja" },
+    "types": ["Water", "Dark"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 72,
+      "a": 95,
+      "b": 67,
+      "c": 103,
+      "d": 71,
+      "s": 122
+    }
+  },
+  "Diggersby": {
+    "name": { "ja": "ホルード", "en": "Diggersby" },
+    "types": ["Normal", "Ground"],
+    "weight": 42.4,
+    "baseStats": {
+      "h": 85,
+      "a": 56,
+      "b": 77,
+      "c": 50,
+      "d": 77,
+      "s": 78
+    }
+  },
+  "Talonflame": {
+    "name": { "ja": "ファイアロー", "en": "Talonflame" },
+    "types": ["Fire", "Flying"],
+    "weight": 24.5,
+    "baseStats": {
+      "h": 78,
+      "a": 81,
+      "b": 71,
+      "c": 74,
+      "d": 69,
+      "s": 126
+    }
+  },
+  "Vivillon": {
+    "name": { "ja": "ビビヨン", "en": "Vivillon" },
+    "types": ["Bug", "Flying"],
+    "weight": 17.0,
+    "baseStats": {
+      "h": 80,
+      "a": 52,
+      "b": 50,
+      "c": 90,
+      "d": 50,
+      "s": 89
+    }
+  },
+  "Pyroar-Male": {
+    "name": { "ja": "カエンジシ(オスのすがた)", "en": "Pyroar ♂" },
+    "types": ["Fire", "Normal"],
+    "weight": 81.5,
+    "baseStats": {
+      "h": 86,
+      "a": 68,
+      "b": 72,
+      "c": 109,
+      "d": 66,
+      "s": 106
+    }
+  },
+  "Pyroar-Female": {
+    "name": { "ja": "カエンジシ(メスのすがた)", "en": "Pyroar ♀" },
+    "types": ["Fire", "Normal"],
+    "weight": 81.5,
+    "baseStats": {
+      "h": 86,
+      "a": 68,
+      "b": 72,
+      "c": 109,
+      "d": 66,
+      "s": 106
+    }
+  },
+  "Eternal-Floette": {
+    "name": { "ja": "フラエッテ(えいえんのはな)", "en": "Eternal Floette" },
+    "types": ["Fairy"],
+    "weight": 0.9,
+    "baseStats": {
+      "h": 74,
+      "a": 65,
+      "b": 67,
+      "c": 125,
+      "d": 128,
+      "s": 92
+    }
+  },
+  "Florges": {
+    "name": { "ja": "フラージェス", "en": "Florges" },
+    "types": ["Fairy"],
+    "weight": 10.0,
+    "baseStats": {
+      "h": 78,
+      "a": 65,
+      "b": 68,
+      "c": 112,
+      "d": 154,
+      "s": 75
+    }
+  },
+  "Gogoat": {
+    "name": { "ja": "ゴーゴート", "en": "Gogoat" },
+    "types": ["Grass"],
+    "weight": 91.0,
+    "baseStats": {
+      "h": 123,
+      "a": 100,
+      "b": 62,
+      "c": 97,
+      "d": 81,
+      "s": 68
+    }
+  },
+  "Pangoro": {
+    "name": { "ja": "ゴロンダ", "en": "Pangoro" },
+    "types": ["Fighting", "Dark"],
+    "weight": 136.0,
+    "baseStats": {
+      "h": 95,
+      "a": 124,
+      "b": 78,
+      "c": 69,
+      "d": 71,
+      "s": 58
+    }
+  },
+  "Furfrou": {
+    "name": { "ja": "トリミアン", "en": "Furfrou" },
+    "types": ["Normal"],
+    "weight": 28.0,
+    "baseStats": {
+      "h": 75,
+      "a": 80,
+      "b": 60,
+      "c": 65,
+      "d": 90,
+      "s": 102
+    }
+  },
+  "Meowstic": {
+    "name": { "ja": "ニャオニクス(オス)", "en": "Meowstic" },
+    "types": ["Psychic"],
+    "weight": 8.5,
+    "baseStats": {
+      "h": 74,
+      "a": 48,
+      "b": 76,
+      "c": 83,
+      "d": 81,
+      "s": 104
+    }
+  },
+  "Female-Meowstic": {
+    "name": { "ja": "ニャオニクス(メス)", "en": "Female Meowstic" },
+    "types": ["Psychic"],
+    "weight": 8.5,
+    "baseStats": {
+      "h": 74,
+      "a": 48,
+      "b": 76,
+      "c": 83,
+      "d": 81,
+      "s": 104
+    }
+  },
+  "Aegislash-Shield-Forme": {
+    "name": {
+      "ja": "ギルガルド(シールドフォルム)",
+      "en": "Aegislash (Shield Forme)"
+    },
+    "types": ["Steel", "Ghost"],
+    "weight": 53.0,
+    "baseStats": {
+      "h": 60,
+      "a": 50,
+      "b": 140,
+      "c": 50,
+      "d": 140,
+      "s": 60
+    }
+  },
+  "Blade-Aegislash": {
+    "name": { "ja": "ギルガルド(ブレードフォルム)", "en": "Blade Aegislash" },
+    "types": ["Steel", "Ghost"],
+    "weight": 53.0,
+    "baseStats": {
+      "h": 60,
+      "a": 140,
+      "b": 50,
+      "c": 140,
+      "d": 50,
+      "s": 60
+    }
+  },
+  "Aromatisse": {
+    "name": { "ja": "フレフワン", "en": "Aromatisse" },
+    "types": ["Fairy"],
+    "weight": 15.5,
+    "baseStats": {
+      "h": 101,
+      "a": 72,
+      "b": 72,
+      "c": 99,
+      "d": 89,
+      "s": 29
+    }
+  },
+  "Slurpuff": {
+    "name": { "ja": "ペロリーム", "en": "Slurpuff" },
+    "types": ["Fairy"],
+    "weight": 5.0,
+    "baseStats": {
+      "h": 82,
+      "a": 80,
+      "b": 86,
+      "c": 85,
+      "d": 75,
+      "s": 72
+    }
+  },
+  "Malamar": {
+    "name": { "ja": "カラマネロ", "en": "Malamar" },
+    "types": ["Dark", "Psychic"],
+    "weight": 47.0,
+    "baseStats": {
+      "h": 86,
+      "a": 92,
+      "b": 88,
+      "c": 68,
+      "d": 75,
+      "s": 73
+    }
+  },
+  "Barbaracle": {
+    "name": { "ja": "ガメノデス", "en": "Barbaracle" },
+    "types": ["Rock", "Water"],
+    "weight": 96.0,
+    "baseStats": {
+      "h": 72,
+      "a": 105,
+      "b": 115,
+      "c": 54,
+      "d": 86,
+      "s": 68
+    }
+  },
+  "Dragalge": {
+    "name": { "ja": "ドラミドロ", "en": "Dragalge" },
+    "types": ["Poison", "Dragon"],
+    "weight": 81.5,
+    "baseStats": {
+      "h": 65,
+      "a": 75,
+      "b": 90,
+      "c": 97,
+      "d": 123,
+      "s": 44
+    }
+  },
+  "Clawitzer": {
+    "name": { "ja": "ブロスター", "en": "Clawitzer" },
+    "types": ["Water"],
+    "weight": 35.3,
+    "baseStats": {
+      "h": 71,
+      "a": 73,
+      "b": 88,
+      "c": 120,
+      "d": 89,
+      "s": 59
+    }
+  },
+  "Heliolisk": {
+    "name": { "ja": "エレザード", "en": "Heliolisk" },
+    "types": ["Electric", "Normal"],
+    "weight": 21.0,
+    "baseStats": {
+      "h": 62,
+      "a": 55,
+      "b": 52,
+      "c": 109,
+      "d": 94,
+      "s": 109
+    }
+  },
+  "Tyrantrum": {
+    "name": { "ja": "ガチゴラス", "en": "Tyrantrum" },
+    "types": ["Rock", "Dragon"],
+    "weight": 270.0,
+    "baseStats": {
+      "h": 82,
+      "a": 121,
+      "b": 119,
+      "c": 69,
+      "d": 59,
+      "s": 71
+    }
+  },
+  "Aurorus": {
+    "name": { "ja": "アマルルガ", "en": "Aurorus" },
+    "types": ["Rock", "Ice"],
+    "weight": 225.0,
+    "baseStats": {
+      "h": 123,
+      "a": 77,
+      "b": 72,
+      "c": 99,
+      "d": 92,
+      "s": 58
+    }
+  },
+  "Sylveon": {
+    "name": { "ja": "ニンフィア", "en": "Sylveon" },
+    "types": ["Fairy"],
+    "weight": 23.5,
+    "baseStats": {
+      "h": 95,
+      "a": 65,
+      "b": 65,
+      "c": 110,
+      "d": 130,
+      "s": 60
+    }
+  },
+  "Hawlucha": {
+    "name": { "ja": "ルチャブル", "en": "Hawlucha" },
+    "types": ["Fighting", "Flying"],
+    "weight": 21.5,
+    "baseStats": {
+      "h": 78,
+      "a": 92,
+      "b": 75,
+      "c": 74,
+      "d": 63,
+      "s": 118
+    }
+  },
+  "Dedenne": {
+    "name": { "ja": "デデンネ", "en": "Dedenne" },
+    "types": ["Electric", "Fairy"],
+    "weight": 2.2,
+    "baseStats": {
+      "h": 67,
+      "a": 58,
+      "b": 57,
+      "c": 81,
+      "d": 67,
+      "s": 101
+    }
+  },
+  "Goodra": {
+    "name": { "ja": "ヌメルゴン", "en": "Goodra" },
+    "types": ["Dragon"],
+    "weight": 150.5,
+    "baseStats": {
+      "h": 90,
+      "a": 100,
+      "b": 70,
+      "c": 110,
+      "d": 150,
+      "s": 80
+    }
+  },
+  "Hisuian-Goodra": {
+    "name": { "ja": "ヒスイヌメルゴン", "en": "Hisuian Goodra" },
+    "types": ["Steel", "Dragon"],
+    "weight": 334.1,
+    "baseStats": {
+      "h": 80,
+      "a": 100,
+      "b": 100,
+      "c": 110,
+      "d": 150,
+      "s": 60
+    }
+  },
+  "Klefki": {
+    "name": { "ja": "クレッフィ", "en": "Klefki" },
+    "types": ["Steel", "Fairy"],
+    "weight": 3.0,
+    "baseStats": {
+      "h": 57,
+      "a": 80,
+      "b": 91,
+      "c": 80,
+      "d": 87,
+      "s": 75
+    }
+  },
+  "Trevenant": {
+    "name": { "ja": "オーロット", "en": "Trevenant" },
+    "types": ["Ghost", "Grass"],
+    "weight": 71.0,
+    "baseStats": {
+      "h": 85,
+      "a": 110,
+      "b": 76,
+      "c": 65,
+      "d": 82,
+      "s": 56
+    }
+  },
+  "Gourgeist-Small-Size": {
+    "name": { "ja": "パンプジン(こだましゅ)", "en": "Gourgeist (Small Size)" },
+    "types": ["Ghost", "Grass"],
+    "weight": 9.5,
+    "baseStats": {
+      "h": 55,
+      "a": 85,
+      "b": 122,
+      "c": 58,
+      "d": 75,
+      "s": 99
+    }
+  },
+  "Gourgeist-Average-Size": {
+    "name": {
+      "ja": "パンプジン(ちゅうだましゅ)",
+      "en": "Gourgeist (Average Size)"
+    },
+    "types": ["Ghost", "Grass"],
+    "weight": 12.5,
+    "baseStats": {
+      "h": 65,
+      "a": 90,
+      "b": 122,
+      "c": 58,
+      "d": 75,
+      "s": 84
+    }
+  },
+  "Gourgeist-Large-Size": {
+    "name": {
+      "ja": "パンプジン(おおだましゅ)",
+      "en": "Gourgeist (Large Size)"
+    },
+    "types": ["Ghost", "Grass"],
+    "weight": 14.0,
+    "baseStats": {
+      "h": 75,
+      "a": 95,
+      "b": 122,
+      "c": 58,
+      "d": 75,
+      "s": 69
+    }
+  },
+  "Gourgeist-Super-Size": {
+    "name": {
+      "ja": "パンプジン(ギガだましゅ)",
+      "en": "Gourgeist (Super Size)"
+    },
+    "types": ["Ghost", "Grass"],
+    "weight": 39.0,
+    "baseStats": {
+      "h": 85,
+      "a": 100,
+      "b": 122,
+      "c": 58,
+      "d": 75,
+      "s": 54
+    }
+  },
+  "Avalugg": {
+    "name": { "ja": "クレベース", "en": "Avalugg" },
+    "types": ["Ice"],
+    "weight": 505.0,
+    "baseStats": {
+      "h": 95,
+      "a": 117,
+      "b": 184,
+      "c": 44,
+      "d": 46,
+      "s": 28
+    }
+  },
+  "Hisuian-Avalugg": {
+    "name": { "ja": "ヒスイクレベース", "en": "Hisuian Avalugg" },
+    "types": ["Ice", "Rock"],
+    "weight": 262.4,
+    "baseStats": {
+      "h": 95,
+      "a": 127,
+      "b": 184,
+      "c": 34,
+      "d": 36,
+      "s": 38
+    }
+  },
+  "Noivern": {
+    "name": { "ja": "オンバーン", "en": "Noivern" },
+    "types": ["Flying", "Dragon"],
+    "weight": 85.0,
+    "baseStats": {
+      "h": 85,
+      "a": 70,
+      "b": 80,
+      "c": 97,
+      "d": 80,
+      "s": 123
+    }
+  },
+  "Decidueye": {
+    "name": { "ja": "ジュナイパー", "en": "Decidueye" },
+    "types": ["Grass", "Ghost"],
+    "weight": 36.6,
+    "baseStats": {
+      "h": 78,
+      "a": 107,
+      "b": 75,
+      "c": 100,
+      "d": 100,
+      "s": 70
+    }
+  },
+  "Hisuian-Decidueye": {
+    "name": { "ja": "ヒスイジュナイパー", "en": "Hisuian Decidueye" },
+    "types": ["Grass", "Fighting"],
+    "weight": 37.0,
+    "baseStats": {
+      "h": 88,
+      "a": 112,
+      "b": 80,
+      "c": 95,
+      "d": 95,
+      "s": 60
+    }
+  },
+  "Incineroar": {
+    "name": { "ja": "ガオガエン", "en": "Incineroar" },
+    "types": ["Fire", "Dark"],
+    "weight": 83.0,
+    "baseStats": {
+      "h": 95,
+      "a": 115,
+      "b": 90,
+      "c": 80,
+      "d": 90,
+      "s": 60
+    }
+  },
+  "Primarina": {
+    "name": { "ja": "アシレーヌ", "en": "Primarina" },
+    "types": ["Water", "Fairy"],
+    "weight": 44.0,
+    "baseStats": {
+      "h": 80,
+      "a": 74,
+      "b": 74,
+      "c": 126,
+      "d": 116,
+      "s": 60
+    }
+  },
+  "Toucannon": {
+    "name": { "ja": "ドデカバシ", "en": "Toucannon" },
+    "types": ["Normal", "Flying"],
+    "weight": 26.0,
+    "baseStats": {
+      "h": 80,
+      "a": 120,
+      "b": 75,
+      "c": 75,
+      "d": 75,
+      "s": 60
+    }
+  },
+  "Crabominable": {
+    "name": { "ja": "ケケンカニ", "en": "Crabominable" },
+    "types": ["Fighting", "Ice"],
+    "weight": 180.0,
+    "baseStats": {
+      "h": 97,
+      "a": 132,
+      "b": 77,
+      "c": 62,
+      "d": 67,
+      "s": 43
+    }
+  },
+  "Lycanroc": {
+    "name": { "ja": "ルガルガン(まひる)", "en": "Lycanroc" },
+    "types": ["Rock"],
+    "weight": 25.0,
+    "baseStats": {
+      "h": 75,
+      "a": 115,
+      "b": 65,
+      "c": 55,
+      "d": 65,
+      "s": 112
+    }
+  },
+  "Midnight-Lycanroc": {
+    "name": { "ja": "ルガルガン(まよなか)", "en": "Midnight Lycanroc" },
+    "types": ["Rock"],
+    "weight": 25.0,
+    "baseStats": {
+      "h": 85,
+      "a": 115,
+      "b": 75,
+      "c": 55,
+      "d": 75,
+      "s": 82
+    }
+  },
+  "Dusk-Lycanroc": {
+    "name": { "ja": "ルガルガン(たそがれ)", "en": "Dusk Lycanroc" },
+    "types": ["Rock"],
+    "weight": 25.0,
+    "baseStats": {
+      "h": 75,
+      "a": 117,
+      "b": 65,
+      "c": 55,
+      "d": 65,
+      "s": 110
+    }
+  },
+  "Toxapex": {
+    "name": { "ja": "ドヒドイデ", "en": "Toxapex" },
+    "types": ["Poison", "Water"],
+    "weight": 14.5,
+    "baseStats": {
+      "h": 50,
+      "a": 63,
+      "b": 152,
+      "c": 53,
+      "d": 142,
+      "s": 35
+    }
+  },
+  "Mudsdale": {
+    "name": { "ja": "バンバドロ", "en": "Mudsdale" },
+    "types": ["Ground"],
+    "weight": 920.0,
+    "baseStats": {
+      "h": 100,
+      "a": 125,
+      "b": 100,
+      "c": 55,
+      "d": 85,
+      "s": 35
+    }
+  },
+  "Araquanid": {
+    "name": { "ja": "オニシズクモ", "en": "Araquanid" },
+    "types": ["Water", "Bug"],
+    "weight": 82.0,
+    "baseStats": {
+      "h": 68,
+      "a": 70,
+      "b": 92,
+      "c": 50,
+      "d": 132,
+      "s": 42
+    }
+  },
+  "Salazzle": {
+    "name": { "ja": "エンニュート", "en": "Salazzle" },
+    "types": ["Poison", "Fire"],
+    "weight": 22.2,
+    "baseStats": {
+      "h": 68,
+      "a": 64,
+      "b": 60,
+      "c": 111,
+      "d": 60,
+      "s": 117
+    }
+  },
+  "Tsareena": {
+    "name": { "ja": "アマージョ", "en": "Tsareena" },
+    "types": ["Grass"],
+    "weight": 21.4,
+    "baseStats": {
+      "h": 72,
+      "a": 120,
+      "b": 98,
+      "c": 50,
+      "d": 98,
+      "s": 72
+    }
+  },
+  "Oranguru": {
+    "name": { "ja": "ヤレユータン", "en": "Oranguru" },
+    "types": ["Normal", "Psychic"],
+    "weight": 76.0,
+    "baseStats": {
+      "h": 90,
+      "a": 60,
+      "b": 80,
+      "c": 90,
+      "d": 110,
+      "s": 60
+    }
+  },
+  "Passimian": {
+    "name": { "ja": "ナゲツケサル", "en": "Passimian" },
+    "types": ["Fighting"],
+    "weight": 82.8,
+    "baseStats": {
+      "h": 100,
+      "a": 120,
+      "b": 90,
+      "c": 40,
+      "d": 60,
+      "s": 80
+    }
+  },
+  "Golisopod": {
+    "name": { "ja": "グソクムシャ", "en": "Golisopod" },
+    "types": ["Bug", "Water"],
+    "weight": 108.0,
+    "baseStats": {
+      "h": 75,
+      "a": 125,
+      "b": 140,
+      "c": 60,
+      "d": 90,
+      "s": 40
+    }
+  },
+  "Mimikyu": {
+    "name": { "ja": "ミミッキュ", "en": "Mimikyu" },
+    "types": ["Ghost", "Fairy"],
+    "weight": 0.7,
+    "baseStats": {
+      "h": 55,
+      "a": 90,
+      "b": 80,
+      "c": 50,
+      "d": 105,
+      "s": 96
+    }
+  },
+  "Drampa": {
+    "name": { "ja": "ジジーロン", "en": "Drampa" },
+    "types": ["Normal", "Dragon"],
+    "weight": 185.0,
+    "baseStats": {
+      "h": 78,
+      "a": 60,
+      "b": 85,
+      "c": 135,
+      "d": 91,
+      "s": 36
+    }
+  },
+  "Kommo-o": {
+    "name": { "ja": "ジャラランガ", "en": "Kommo-o" },
+    "types": ["Dragon", "Fighting"],
+    "weight": 78.2,
+    "baseStats": {
+      "h": 75,
+      "a": 110,
+      "b": 125,
+      "c": 100,
+      "d": 105,
+      "s": 85
+    }
+  },
+  "Rillaboom": {
+    "name": { "ja": "ゴリランダー", "en": "Rillaboom" },
+    "types": ["Grass"],
+    "weight": 90.0,
+    "baseStats": {
+      "h": 100,
+      "a": 125,
+      "b": 90,
+      "c": 60,
+      "d": 70,
+      "s": 85
+    }
+  },
+  "Cinderace": {
+    "name": { "ja": "エースバーン", "en": "Cinderace" },
+    "types": ["Fire"],
+    "weight": 33.0,
+    "baseStats": {
+      "h": 80,
+      "a": 116,
+      "b": 75,
+      "c": 65,
+      "d": 75,
+      "s": 119
+    }
+  },
+  "Inteleon": {
+    "name": { "ja": "インテレオン", "en": "Inteleon" },
+    "types": ["Water"],
+    "weight": 45.2,
+    "baseStats": {
+      "h": 70,
+      "a": 85,
+      "b": 65,
+      "c": 125,
+      "d": 65,
+      "s": 120
+    }
+  },
+  "Corviknight": {
+    "name": { "ja": "アーマーガア", "en": "Corviknight" },
+    "types": ["Flying", "Steel"],
+    "weight": 75.0,
+    "baseStats": {
+      "h": 98,
+      "a": 87,
+      "b": 105,
+      "c": 53,
+      "d": 85,
+      "s": 67
+    }
+  },
+  "Thievul": {
+    "name": { "ja": "フォクスライ", "en": "Thievul" },
+    "types": ["Dark"],
+    "weight": 19.9,
+    "baseStats": {
+      "h": 70,
+      "a": 58,
+      "b": 58,
+      "c": 87,
+      "d": 92,
+      "s": 90
+    }
+  },
+  "Flapple": {
+    "name": { "ja": "アップリュー", "en": "Flapple" },
+    "types": ["Grass", "Dragon"],
+    "weight": 1.0,
+    "baseStats": {
+      "h": 70,
+      "a": 110,
+      "b": 80,
+      "c": 95,
+      "d": 60,
+      "s": 70
+    }
+  },
+  "Appletun": {
+    "name": { "ja": "タルップル", "en": "Appletun" },
+    "types": ["Grass", "Dragon"],
+    "weight": 13.0,
+    "baseStats": {
+      "h": 110,
+      "a": 85,
+      "b": 80,
+      "c": 100,
+      "d": 80,
+      "s": 30
+    }
+  },
+  "Sandaconda": {
+    "name": { "ja": "サダイジャ", "en": "Sandaconda" },
+    "types": ["Ground"],
+    "weight": 65.5,
+    "baseStats": {
+      "h": 72,
+      "a": 107,
+      "b": 125,
+      "c": 65,
+      "d": 70,
+      "s": 71
+    }
+  },
+  "Toxtricity-Amped-Form": {
+    "name": { "ja": "ストリンダー(ハイ)", "en": "Toxtricity (Amped Form)" },
+    "types": ["Electric", "Poison"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 75,
+      "a": 98,
+      "b": 70,
+      "c": 114,
+      "d": 70,
+      "s": 75
+    }
+  },
+  "Low-Key-Toxtricity": {
+    "name": { "ja": "ストリンダー(ロー)", "en": "Low Key Toxtricity" },
+    "types": ["Electric", "Poison"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 75,
+      "a": 98,
+      "b": 70,
+      "c": 114,
+      "d": 70,
+      "s": 75
+    }
+  },
+  "Grapploct": {
+    "name": { "ja": "オトスパス", "en": "Grapploct" },
+    "types": ["Fighting"],
+    "weight": 39.0,
+    "baseStats": {
+      "h": 80,
+      "a": 118,
+      "b": 90,
+      "c": 70,
+      "d": 80,
+      "s": 42
+    }
+  },
+  "Polteageist": {
+    "name": { "ja": "ポットデス", "en": "Polteageist" },
+    "types": ["Ghost"],
+    "weight": 0.4,
+    "baseStats": {
+      "h": 60,
+      "a": 65,
+      "b": 65,
+      "c": 134,
+      "d": 114,
+      "s": 70
+    }
+  },
+  "Hatterene": {
+    "name": { "ja": "ブリムオン", "en": "Hatterene" },
+    "types": ["Psychic", "Fairy"],
+    "weight": 5.1,
+    "baseStats": {
+      "h": 57,
+      "a": 90,
+      "b": 95,
+      "c": 136,
+      "d": 103,
+      "s": 29
+    }
+  },
+  "Grimmsnarl": {
+    "name": { "ja": "オーロンゲ", "en": "Grimmsnarl" },
+    "types": ["Dark", "Fairy"],
+    "weight": 61.0,
+    "baseStats": {
+      "h": 95,
+      "a": 120,
+      "b": 65,
+      "c": 95,
+      "d": 75,
+      "s": 60
+    }
+  },
+  "Perrserker": {
+    "name": { "ja": "ニャイキング", "en": "Perrserker" },
+    "types": ["Steel"],
+    "weight": 28.0,
+    "baseStats": {
+      "h": 70,
+      "a": 110,
+      "b": 100,
+      "c": 50,
+      "d": 60,
+      "s": 50
+    }
+  },
+  "Sirfetchd": {
+    "name": { "ja": "ネギガナイト", "en": "Sirfetch’d" },
+    "types": ["Fighting"],
+    "weight": 117.0,
+    "baseStats": {
+      "h": 62,
+      "a": 135,
+      "b": 95,
+      "c": 68,
+      "d": 82,
+      "s": 65
+    }
+  },
+  "Mr-Rime": {
+    "name": { "ja": "バリコオル", "en": "Mr. Rime" },
+    "types": ["Ice", "Psychic"],
+    "weight": 58.2,
+    "baseStats": {
+      "h": 80,
+      "a": 85,
+      "b": 75,
+      "c": 110,
+      "d": 100,
+      "s": 70
+    }
+  },
+  "Runerigus": {
+    "name": { "ja": "デスバーン", "en": "Runerigus" },
+    "types": ["Ground", "Ghost"],
+    "weight": 66.6,
+    "baseStats": {
+      "h": 58,
+      "a": 95,
+      "b": 145,
+      "c": 50,
+      "d": 105,
+      "s": 30
+    }
+  },
+  "Alcremie": {
+    "name": { "ja": "マホイップ", "en": "Alcremie" },
+    "types": ["Fairy"],
+    "weight": 0.5,
+    "baseStats": {
+      "h": 65,
+      "a": 60,
+      "b": 75,
+      "c": 110,
+      "d": 121,
+      "s": 64
+    }
+  },
+  "Falinks": {
+    "name": { "ja": "タイレーツ", "en": "Falinks" },
+    "types": ["Fighting"],
+    "weight": 62.0,
+    "baseStats": {
+      "h": 65,
+      "a": 100,
+      "b": 100,
+      "c": 70,
+      "d": 60,
+      "s": 75
+    }
+  },
+  "Pincurchin": {
+    "name": { "ja": "バチンウニ", "en": "Pincurchin" },
+    "types": ["Electric"],
+    "weight": 1.0,
+    "baseStats": {
+      "h": 48,
+      "a": 101,
+      "b": 95,
+      "c": 91,
+      "d": 85,
+      "s": 15
+    }
+  },
+  "Indeedee": {
+    "name": { "ja": "イエッサン(オス)", "en": "Indeedee" },
+    "types": ["Psychic", "Normal"],
+    "weight": 28.0,
+    "baseStats": {
+      "h": 60,
+      "a": 65,
+      "b": 55,
+      "c": 105,
+      "d": 95,
+      "s": 95
+    }
+  },
+  "Female-Indeedee": {
+    "name": { "ja": "イエッサン(メス)", "en": "Female Indeedee" },
+    "types": ["Psychic", "Normal"],
+    "weight": 28.0,
+    "baseStats": {
+      "h": 70,
+      "a": 55,
+      "b": 65,
+      "c": 95,
+      "d": 105,
+      "s": 85
+    }
+  },
+  "Morpeko": {
+    "name": { "ja": "モルペコ", "en": "Morpeko" },
+    "types": ["Electric", "Dark"],
+    "weight": 3.0,
+    "baseStats": {
+      "h": 58,
+      "a": 95,
+      "b": 58,
+      "c": 70,
+      "d": 58,
+      "s": 97
+    }
+  },
+  "Dragapult": {
+    "name": { "ja": "ドラパルト", "en": "Dragapult" },
+    "types": ["Dragon", "Ghost"],
+    "weight": 50.0,
+    "baseStats": {
+      "h": 88,
+      "a": 120,
+      "b": 75,
+      "c": 100,
+      "d": 75,
+      "s": 142
+    }
+  },
+  "Wyrdeer": {
+    "name": { "ja": "アヤシシ", "en": "Wyrdeer" },
+    "types": ["Normal", "Psychic"],
+    "weight": 95.1,
+    "baseStats": {
+      "h": 103,
+      "a": 105,
+      "b": 72,
+      "c": 105,
+      "d": 75,
+      "s": 65
+    }
+  },
+  "Kleavor": {
+    "name": { "ja": "バサギリ", "en": "Kleavor" },
+    "types": ["Bug", "Rock"],
+    "weight": 89.0,
+    "baseStats": {
+      "h": 70,
+      "a": 135,
+      "b": 95,
+      "c": 45,
+      "d": 70,
+      "s": 85
+    }
+  },
+  "Basculegion": {
+    "name": { "ja": "イダイトウ(オス)", "en": "Basculegion" },
+    "types": ["Water", "Ghost"],
+    "weight": 110.0,
+    "baseStats": {
+      "h": 120,
+      "a": 112,
+      "b": 65,
+      "c": 80,
+      "d": 75,
+      "s": 78
+    }
+  },
+  "Female-Basculegion": {
+    "name": { "ja": "イダイトウ(メス)", "en": "Female Basculegion" },
+    "types": ["Water", "Ghost"],
+    "weight": 110.0,
+    "baseStats": {
+      "h": 120,
+      "a": 92,
+      "b": 65,
+      "c": 100,
+      "d": 75,
+      "s": 78
+    }
+  },
+  "Sneasler": {
+    "name": { "ja": "オオニューラ", "en": "Sneasler" },
+    "types": ["Fighting", "Poison"],
+    "weight": 43.0,
+    "baseStats": {
+      "h": 80,
+      "a": 130,
+      "b": 60,
+      "c": 40,
+      "d": 80,
+      "s": 120
+    }
+  },
+  "Overqwil": {
+    "name": { "ja": "ハリーマン", "en": "Overqwil" },
+    "types": ["Dark", "Poison"],
+    "weight": 60.5,
+    "baseStats": {
+      "h": 85,
+      "a": 115,
+      "b": 95,
+      "c": 65,
+      "d": 65,
+      "s": 85
+    }
+  },
+  "Meowscarada": {
+    "name": { "ja": "マスカーニャ", "en": "Meowscarada" },
+    "types": ["Grass", "Dark"],
+    "weight": 31.2,
+    "baseStats": {
+      "h": 76,
+      "a": 110,
+      "b": 70,
+      "c": 81,
+      "d": 70,
+      "s": 123
+    }
+  },
+  "Skeledirge": {
+    "name": { "ja": "ラウドボーン", "en": "Skeledirge" },
+    "types": ["Fire", "Ghost"],
+    "weight": 326.5,
+    "baseStats": {
+      "h": 104,
+      "a": 75,
+      "b": 100,
+      "c": 110,
+      "d": 75,
+      "s": 66
+    }
+  },
+  "Quaquaval": {
+    "name": { "ja": "ウェーニバル", "en": "Quaquaval" },
+    "types": ["Water", "Fighting"],
+    "weight": 61.9,
+    "baseStats": {
+      "h": 85,
+      "a": 120,
+      "b": 80,
+      "c": 85,
+      "d": 75,
+      "s": 85
+    }
+  },
+  "Pawmot": {
+    "name": { "ja": "パーモット", "en": "Pawmot" },
+    "types": ["Electric", "Fighting"],
+    "weight": 41.0,
+    "baseStats": {
+      "h": 70,
+      "a": 115,
+      "b": 70,
+      "c": 70,
+      "d": 60,
+      "s": 105
+    }
+  },
+  "Maushold": {
+    "name": { "ja": "イッカネズミ", "en": "Maushold" },
+    "types": ["Normal"],
+    "weight": 2.3,
+    "baseStats": {
+      "h": 74,
+      "a": 75,
+      "b": 70,
+      "c": 65,
+      "d": 75,
+      "s": 111
+    }
+  },
+  "Arboliva": {
+    "name": { "ja": "オリーヴァ", "en": "Arboliva" },
+    "types": ["Grass", "Normal"],
+    "weight": 48.2,
+    "baseStats": {
+      "h": 78,
+      "a": 69,
+      "b": 90,
+      "c": 125,
+      "d": 109,
+      "s": 39
+    }
+  },
+  "Squawkabilly-Green-Plumage": {
+    "name": {
+      "ja": "イキリンコ(グリーンフェザー)",
+      "en": "Squawkabilly (Green Plumage)"
+    },
+    "types": ["Normal", "Flying"],
+    "weight": 2.4,
+    "baseStats": {
+      "h": 82,
+      "a": 96,
+      "b": 51,
+      "c": 45,
+      "d": 51,
+      "s": 92
+    }
+  },
+  "Squawkabilly-Blue-Plumage": {
+    "name": {
+      "ja": "イキリンコ(ブルーフェザー)",
+      "en": "Squawkabilly (Blue Plumage)"
+    },
+    "types": ["Normal", "Flying"],
+    "weight": 2.4,
+    "baseStats": {
+      "h": 82,
+      "a": 96,
+      "b": 51,
+      "c": 45,
+      "d": 51,
+      "s": 92
+    }
+  },
+  "Squawkabilly-Yellow-Plumage": {
+    "name": {
+      "ja": "イキリンコ(イエローフェザー)",
+      "en": "Squawkabilly (Yellow Plumage)"
+    },
+    "types": ["Normal", "Flying"],
+    "weight": 2.4,
+    "baseStats": {
+      "h": 82,
+      "a": 96,
+      "b": 51,
+      "c": 45,
+      "d": 51,
+      "s": 92
+    }
+  },
+  "Squawkabilly-White-Plumage": {
+    "name": {
+      "ja": "イキリンコ(ホワイトフェザー)",
+      "en": "Squawkabilly (White Plumage)"
+    },
+    "types": ["Normal", "Flying"],
+    "weight": 2.4,
+    "baseStats": {
+      "h": 82,
+      "a": 96,
+      "b": 51,
+      "c": 45,
+      "d": 51,
+      "s": 92
+    }
+  },
+  "Garganacl": {
+    "name": { "ja": "キョジオーン", "en": "Garganacl" },
+    "types": ["Rock"],
+    "weight": 240.0,
+    "baseStats": {
+      "h": 100,
+      "a": 100,
+      "b": 130,
+      "c": 45,
+      "d": 90,
+      "s": 35
+    }
+  },
+  "Armarouge": {
+    "name": { "ja": "グレンアルマ", "en": "Armarouge" },
+    "types": ["Fire", "Psychic"],
+    "weight": 85.0,
+    "baseStats": {
+      "h": 85,
+      "a": 60,
+      "b": 100,
+      "c": 125,
+      "d": 80,
+      "s": 75
+    }
+  },
+  "Ceruledge": {
+    "name": { "ja": "ソウブレイズ", "en": "Ceruledge" },
+    "types": ["Fire", "Ghost"],
+    "weight": 62.0,
+    "baseStats": {
+      "h": 75,
+      "a": 125,
+      "b": 80,
+      "c": 60,
+      "d": 100,
+      "s": 85
+    }
+  },
+  "Bellibolt": {
+    "name": { "ja": "ハラバリー", "en": "Bellibolt" },
+    "types": ["Electric"],
+    "weight": 113.0,
+    "baseStats": {
+      "h": 109,
+      "a": 64,
+      "b": 91,
+      "c": 103,
+      "d": 83,
+      "s": 45
+    }
+  },
+  "Mabosstiff": {
+    "name": { "ja": "マフィティフ", "en": "Mabosstiff" },
+    "types": ["Dark"],
+    "weight": 61.0,
+    "baseStats": {
+      "h": 80,
+      "a": 120,
+      "b": 90,
+      "c": 60,
+      "d": 70,
+      "s": 85
+    }
+  },
+  "Scovillain": {
+    "name": { "ja": "スコヴィラン", "en": "Scovillain" },
+    "types": ["Grass", "Fire"],
+    "weight": 15.0,
+    "baseStats": {
+      "h": 65,
+      "a": 108,
+      "b": 65,
+      "c": 108,
+      "d": 65,
+      "s": 75
+    }
+  },
+  "Espathra": {
+    "name": { "ja": "クエスパトラ", "en": "Espathra" },
+    "types": ["Psychic"],
+    "weight": 90.0,
+    "baseStats": {
+      "h": 95,
+      "a": 60,
+      "b": 60,
+      "c": 101,
+      "d": 60,
+      "s": 105
+    }
+  },
+  "Tinkaton": {
+    "name": { "ja": "デカヌチャン", "en": "Tinkaton" },
+    "types": ["Fairy", "Steel"],
+    "weight": 112.8,
+    "baseStats": {
+      "h": 85,
+      "a": 75,
+      "b": 77,
+      "c": 70,
+      "d": 105,
+      "s": 94
+    }
+  },
+  "Palafin-Zero-Form": {
+    "name": { "ja": "イルカマン(ナイーブ)", "en": "Palafin (Zero Form)" },
+    "types": ["Water"],
+    "weight": 60.2,
+    "baseStats": {
+      "h": 100,
+      "a": 70,
+      "b": 72,
+      "c": 53,
+      "d": 62,
+      "s": 100
+    }
+  },
+  "Hero-Form-Palafin": {
+    "name": { "ja": "イルカマン(マイティ)", "en": "Hero Form Palafin" },
+    "types": ["Water"],
+    "weight": 97.4,
+    "baseStats": {
+      "h": 100,
+      "a": 160,
+      "b": 97,
+      "c": 106,
+      "d": 87,
+      "s": 100
+    }
+  },
+  "Orthworm": {
+    "name": { "ja": "ミミズズ", "en": "Orthworm" },
+    "types": ["Steel"],
+    "weight": 310.0,
+    "baseStats": {
+      "h": 70,
+      "a": 85,
+      "b": 145,
+      "c": 60,
+      "d": 55,
+      "s": 65
+    }
+  },
+  "Glimmora": {
+    "name": { "ja": "キラフロル", "en": "Glimmora" },
+    "types": ["Rock", "Poison"],
+    "weight": 45.0,
+    "baseStats": {
+      "h": 83,
+      "a": 55,
+      "b": 90,
+      "c": 130,
+      "d": 81,
+      "s": 86
+    }
+  },
+  "Houndstone": {
+    "name": { "ja": "ハカドッグ", "en": "Houndstone" },
+    "types": ["Ghost"],
+    "weight": 15.0,
+    "baseStats": {
+      "h": 72,
+      "a": 101,
+      "b": 100,
+      "c": 50,
+      "d": 97,
+      "s": 68
+    }
+  },
+  "Annihilape": {
+    "name": { "ja": "コノヨザル", "en": "Annihilape" },
+    "types": ["Fighting", "Ghost"],
+    "weight": 56.0,
+    "baseStats": {
+      "h": 110,
+      "a": 115,
+      "b": 80,
+      "c": 50,
+      "d": 90,
+      "s": 90
+    }
+  },
+  "Farigiraf": {
+    "name": { "ja": "リキキリン", "en": "Farigiraf" },
+    "types": ["Normal", "Psychic"],
+    "weight": 160.0,
+    "baseStats": {
+      "h": 120,
+      "a": 90,
+      "b": 70,
+      "c": 110,
+      "d": 70,
+      "s": 60
+    }
+  },
+  "Kingambit": {
+    "name": { "ja": "ドドゲザン", "en": "Kingambit" },
+    "types": ["Dark", "Steel"],
+    "weight": 120.0,
+    "baseStats": {
+      "h": 100,
+      "a": 135,
+      "b": 120,
+      "c": 60,
+      "d": 85,
+      "s": 50
+    }
+  },
+  "Baxcalibur": {
+    "name": { "ja": "セグレイブ", "en": "Baxcalibur" },
+    "types": ["Dragon", "Ice"],
+    "weight": 210.0,
+    "baseStats": {
+      "h": 115,
+      "a": 145,
+      "b": 92,
+      "c": 75,
+      "d": 86,
+      "s": 87
+    }
+  },
+  "Gholdengo": {
+    "name": { "ja": "サーフゴー", "en": "Gholdengo" },
+    "types": ["Steel", "Ghost"],
+    "weight": 30.0,
+    "baseStats": {
+      "h": 87,
+      "a": 60,
+      "b": 95,
+      "c": 133,
+      "d": 91,
+      "s": 84
+    }
+  },
+  "Sinistcha": {
+    "name": { "ja": "ヤバソチャ", "en": "Sinistcha" },
+    "types": ["Grass", "Ghost"],
+    "weight": 2.2,
+    "baseStats": {
+      "h": 71,
+      "a": 60,
+      "b": 106,
+      "c": 121,
+      "d": 80,
+      "s": 70
+    }
+  },
+  "Archaludon": {
+    "name": { "ja": "ブリジュラス", "en": "Archaludon" },
+    "types": ["Steel", "Dragon"],
+    "weight": 60.0,
+    "baseStats": {
+      "h": 90,
+      "a": 105,
+      "b": 130,
+      "c": 125,
+      "d": 65,
+      "s": 85
+    }
+  },
+  "Hydrapple": {
+    "name": { "ja": "カミツオロチ", "en": "Hydrapple" },
+    "types": ["Grass", "Dragon"],
+    "weight": 93.0,
+    "baseStats": {
+      "h": 106,
+      "a": 80,
+      "b": 110,
+      "c": 120,
+      "d": 80,
+      "s": 44
+    }
+  },
+  "Xatu": {
+    "name": { "ja": "ネイティオ", "en": "Xatu" },
+    "types": ["Flying", "Psychic"],
+    "weight": 15.0,
+    "baseStats": {
+      "h": 65,
+      "a": 75,
+      "b": 70,
+      "c": 95,
+      "d": 70,
+      "s": 95
+    }
+  },
+  "Mega-Kangaskhan": {
+    "name": { "ja": "メガガルーラ", "en": "Mega Kangaskhan" },
+    "types": ["Normal"],
+    "weight": 100.0,
+    "baseStats": {
+      "h": 105,
+      "a": 125,
+      "b": 100,
+      "c": 60,
+      "d": 100,
+      "s": 100
     }
   }
 }
