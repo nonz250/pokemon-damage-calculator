@@ -3542,17 +3542,173 @@
       "s": 44
     }
   },
-  "Xatu": {
-    "name": { "ja": "ネイティオ", "en": "Xatu" },
-    "types": ["Flying", "Psychic"],
-    "weight": 15.0,
+  "Mega-Venusaur": {
+    "name": { "ja": "メガフシギバナ", "en": "Mega Venusaur" },
+    "types": ["Grass", "Poison"],
+    "weight": 155.5,
+    "baseStats": {
+      "h": 80,
+      "a": 100,
+      "b": 123,
+      "c": 122,
+      "d": 120,
+      "s": 80
+    }
+  },
+  "Mega-Charizard-X": {
+    "name": { "ja": "メガリザードンX", "en": "Mega Charizard X" },
+    "types": ["Fire", "Dragon"],
+    "weight": 110.5,
+    "baseStats": {
+      "h": 78,
+      "a": 130,
+      "b": 111,
+      "c": 130,
+      "d": 85,
+      "s": 100
+    }
+  },
+  "Mega-Charizard-Y": {
+    "name": { "ja": "メガリザードンY", "en": "Mega Charizard Y" },
+    "types": ["Fire", "Flying"],
+    "weight": 100.5,
+    "baseStats": {
+      "h": 78,
+      "a": 104,
+      "b": 78,
+      "c": 159,
+      "d": 115,
+      "s": 100
+    }
+  },
+  "Mega-Blastoise": {
+    "name": { "ja": "メガカメックス", "en": "Mega Blastoise" },
+    "types": ["Water"],
+    "weight": 101.1,
+    "baseStats": {
+      "h": 79,
+      "a": 103,
+      "b": 120,
+      "c": 135,
+      "d": 115,
+      "s": 78
+    }
+  },
+  "Mega-Beedrill": {
+    "name": { "ja": "メガスピアー", "en": "Mega Beedrill" },
+    "types": ["Bug", "Poison"],
+    "weight": 40.5,
     "baseStats": {
       "h": 65,
+      "a": 150,
+      "b": 40,
+      "c": 15,
+      "d": 80,
+      "s": 145
+    }
+  },
+  "Mega-Pidgeot": {
+    "name": { "ja": "メガピジョット", "en": "Mega Pidgeot" },
+    "types": ["Normal", "Flying"],
+    "weight": 50.5,
+    "baseStats": {
+      "h": 83,
+      "a": 80,
+      "b": 80,
+      "c": 135,
+      "d": 80,
+      "s": 121
+    }
+  },
+  "Mega-Raichu-X": {
+    "name": { "ja": "メガライチュウX", "en": "Mega Raichu X" },
+    "types": ["Electric"],
+    "weight": 38.0,
+    "baseStats": {
+      "h": 60,
+      "a": 135,
+      "b": 95,
+      "c": 90,
+      "d": 95,
+      "s": 110
+    }
+  },
+  "Mega-Raichu-Y": {
+    "name": { "ja": "メガライチュウY", "en": "Mega Raichu Y" },
+    "types": ["Electric"],
+    "weight": 26.0,
+    "baseStats": {
+      "h": 60,
+      "a": 100,
+      "b": 55,
+      "c": 160,
+      "d": 80,
+      "s": 130
+    }
+  },
+  "Mega-Clefable": {
+    "name": { "ja": "メガピクシー", "en": "Mega Clefable" },
+    "types": ["Fairy", "Flying"],
+    "weight": 42.3,
+    "baseStats": {
+      "h": 95,
+      "a": 80,
+      "b": 93,
+      "c": 135,
+      "d": 110,
+      "s": 70
+    }
+  },
+  "Mega-Alakazam": {
+    "name": { "ja": "メガフーディン", "en": "Mega Alakazam" },
+    "types": ["Psychic"],
+    "weight": 48.0,
+    "baseStats": {
+      "h": 55,
+      "a": 50,
+      "b": 65,
+      "c": 175,
+      "d": 105,
+      "s": 150
+    }
+  },
+  "Mega-Victreebel": {
+    "name": { "ja": "メガウツボット", "en": "Mega Victreebel" },
+    "types": ["Grass", "Poison"],
+    "weight": 125.5,
+    "baseStats": {
+      "h": 80,
+      "a": 125,
+      "b": 85,
+      "c": 135,
+      "d": 95,
+      "s": 70
+    }
+  },
+  "Mega-Slowbro": {
+    "name": { "ja": "メガヤドラン", "en": "Mega Slowbro" },
+    "types": ["Water", "Psychic"],
+    "weight": 120.0,
+    "baseStats": {
+      "h": 95,
       "a": 75,
-      "b": 70,
-      "c": 95,
-      "d": 70,
-      "s": 95
+      "b": 180,
+      "c": 130,
+      "d": 80,
+      "s": 30
+    }
+  },
+  "Mega-Gengar": {
+    "name": { "ja": "メガゲンガー", "en": "Mega Gengar" },
+    "types": ["Ghost", "Poison"],
+    "weight": 40.5,
+    "baseStats": {
+      "h": 60,
+      "a": 65,
+      "b": 80,
+      "c": 170,
+      "d": 95,
+      "s": 130
     }
   },
   "Mega-Kangaskhan": {
@@ -3566,6 +3722,903 @@
       "c": 60,
       "d": 100,
       "s": 100
+    }
+  },
+  "Mega-Starmie": {
+    "name": { "ja": "メガスターミー", "en": "Mega Starmie" },
+    "types": ["Water", "Psychic"],
+    "weight": 80.0,
+    "baseStats": {
+      "h": 60,
+      "a": 100,
+      "b": 105,
+      "c": 130,
+      "d": 105,
+      "s": 120
+    }
+  },
+  "Mega-Pinsir": {
+    "name": { "ja": "メガカイロス", "en": "Mega Pinsir" },
+    "types": ["Bug", "Flying"],
+    "weight": 59.0,
+    "baseStats": {
+      "h": 65,
+      "a": 155,
+      "b": 120,
+      "c": 65,
+      "d": 90,
+      "s": 105
+    }
+  },
+  "Mega-Gyarados": {
+    "name": { "ja": "メガギャラドス", "en": "Mega Gyarados" },
+    "types": ["Water", "Dark"],
+    "weight": 305.0,
+    "baseStats": {
+      "h": 95,
+      "a": 155,
+      "b": 109,
+      "c": 70,
+      "d": 130,
+      "s": 81
+    }
+  },
+  "Mega-Aerodactyl": {
+    "name": { "ja": "メガプテラ", "en": "Mega Aerodactyl" },
+    "types": ["Rock", "Flying"],
+    "weight": 79.0,
+    "baseStats": {
+      "h": 80,
+      "a": 135,
+      "b": 85,
+      "c": 70,
+      "d": 95,
+      "s": 150
+    }
+  },
+  "Mega-Dragonite": {
+    "name": { "ja": "メガカイリュー", "en": "Mega Dragonite" },
+    "types": ["Dragon", "Flying"],
+    "weight": 290.0,
+    "baseStats": {
+      "h": 91,
+      "a": 124,
+      "b": 115,
+      "c": 145,
+      "d": 125,
+      "s": 100
+    }
+  },
+  "Mega-Meganium": {
+    "name": { "ja": "メガメガニウム", "en": "Mega Meganium" },
+    "types": ["Grass", "Fairy"],
+    "weight": 201.0,
+    "baseStats": {
+      "h": 80,
+      "a": 92,
+      "b": 115,
+      "c": 143,
+      "d": 115,
+      "s": 80
+    }
+  },
+  "Mega-Feraligatr": {
+    "name": { "ja": "メガオーダイル", "en": "Mega Feraligatr" },
+    "types": ["Water", "Dragon"],
+    "weight": 108.8,
+    "baseStats": {
+      "h": 85,
+      "a": 160,
+      "b": 125,
+      "c": 89,
+      "d": 93,
+      "s": 78
+    }
+  },
+  "Mega-Ampharos": {
+    "name": { "ja": "メガデンリュウ", "en": "Mega Ampharos" },
+    "types": ["Electric", "Dragon"],
+    "weight": 61.5,
+    "baseStats": {
+      "h": 90,
+      "a": 95,
+      "b": 105,
+      "c": 165,
+      "d": 110,
+      "s": 45
+    }
+  },
+  "Mega-Steelix": {
+    "name": { "ja": "メガハガネール", "en": "Mega Steelix" },
+    "types": ["Steel", "Ground"],
+    "weight": 740.0,
+    "baseStats": {
+      "h": 75,
+      "a": 125,
+      "b": 230,
+      "c": 55,
+      "d": 95,
+      "s": 30
+    }
+  },
+  "Mega-Scizor": {
+    "name": { "ja": "メガハッサム", "en": "Mega Scizor" },
+    "types": ["Bug", "Steel"],
+    "weight": 125.0,
+    "baseStats": {
+      "h": 70,
+      "a": 150,
+      "b": 140,
+      "c": 65,
+      "d": 100,
+      "s": 75
+    }
+  },
+  "Mega-Heracross": {
+    "name": { "ja": "メガヘラクロス", "en": "Mega Heracross" },
+    "types": ["Bug", "Fighting"],
+    "weight": 62.5,
+    "baseStats": {
+      "h": 80,
+      "a": 185,
+      "b": 115,
+      "c": 40,
+      "d": 105,
+      "s": 75
+    }
+  },
+  "Mega-Skarmory": {
+    "name": { "ja": "メガエアームド", "en": "Mega Skarmory" },
+    "types": ["Steel", "Flying"],
+    "weight": 40.4,
+    "baseStats": {
+      "h": 65,
+      "a": 140,
+      "b": 110,
+      "c": 40,
+      "d": 100,
+      "s": 110
+    }
+  },
+  "Mega-Houndoom": {
+    "name": { "ja": "メガヘルガー", "en": "Mega Houndoom" },
+    "types": ["Dark", "Fire"],
+    "weight": 49.5,
+    "baseStats": {
+      "h": 75,
+      "a": 90,
+      "b": 90,
+      "c": 140,
+      "d": 90,
+      "s": 115
+    }
+  },
+  "Mega-Tyranitar": {
+    "name": { "ja": "メガバンギラス", "en": "Mega Tyranitar" },
+    "types": ["Rock", "Dark"],
+    "weight": 255.0,
+    "baseStats": {
+      "h": 100,
+      "a": 164,
+      "b": 150,
+      "c": 95,
+      "d": 120,
+      "s": 71
+    }
+  },
+  "Mega-Sceptile": {
+    "name": { "ja": "メガジュカイン", "en": "Mega Sceptile" },
+    "types": ["Grass", "Dragon"],
+    "weight": 55.2,
+    "baseStats": {
+      "h": 70,
+      "a": 110,
+      "b": 75,
+      "c": 145,
+      "d": 85,
+      "s": 145
+    }
+  },
+  "Mega-Blaziken": {
+    "name": { "ja": "メガバシャーモ", "en": "Mega Blaziken" },
+    "types": ["Fire", "Fighting"],
+    "weight": 52.0,
+    "baseStats": {
+      "h": 80,
+      "a": 160,
+      "b": 80,
+      "c": 130,
+      "d": 80,
+      "s": 100
+    }
+  },
+  "Mega-Swampert": {
+    "name": { "ja": "メガラグラージ", "en": "Mega Swampert" },
+    "types": ["Water", "Ground"],
+    "weight": 102.0,
+    "baseStats": {
+      "h": 100,
+      "a": 150,
+      "b": 110,
+      "c": 95,
+      "d": 110,
+      "s": 70
+    }
+  },
+  "Mega-Gardevoir": {
+    "name": { "ja": "メガサーナイト", "en": "Mega Gardevoir" },
+    "types": ["Psychic", "Fairy"],
+    "weight": 48.4,
+    "baseStats": {
+      "h": 68,
+      "a": 85,
+      "b": 65,
+      "c": 165,
+      "d": 135,
+      "s": 100
+    }
+  },
+  "Mega-Sableye": {
+    "name": { "ja": "メガヤミラミ", "en": "Mega Sableye" },
+    "types": ["Dark", "Ghost"],
+    "weight": 161.0,
+    "baseStats": {
+      "h": 50,
+      "a": 85,
+      "b": 125,
+      "c": 85,
+      "d": 115,
+      "s": 20
+    }
+  },
+  "Mega-Mawile": {
+    "name": { "ja": "メガクチート", "en": "Mega Mawile" },
+    "types": ["Steel", "Fairy"],
+    "weight": 23.5,
+    "baseStats": {
+      "h": 50,
+      "a": 105,
+      "b": 125,
+      "c": 55,
+      "d": 95,
+      "s": 50
+    }
+  },
+  "Mega-Aggron": {
+    "name": { "ja": "メガボスゴドラ", "en": "Mega Aggron" },
+    "types": ["Steel"],
+    "weight": 395.0,
+    "baseStats": {
+      "h": 70,
+      "a": 140,
+      "b": 230,
+      "c": 60,
+      "d": 80,
+      "s": 50
+    }
+  },
+  "Mega-Medicham": {
+    "name": { "ja": "メガチャーレム", "en": "Mega Medicham" },
+    "types": ["Fighting", "Psychic"],
+    "weight": 31.5,
+    "baseStats": {
+      "h": 60,
+      "a": 100,
+      "b": 85,
+      "c": 80,
+      "d": 85,
+      "s": 100
+    }
+  },
+  "Mega-Manectric": {
+    "name": { "ja": "メガライボルト", "en": "Mega Manectric" },
+    "types": ["Electric"],
+    "weight": 44.0,
+    "baseStats": {
+      "h": 70,
+      "a": 75,
+      "b": 80,
+      "c": 135,
+      "d": 80,
+      "s": 135
+    }
+  },
+  "Mega-Sharpedo": {
+    "name": { "ja": "メガサメハダー", "en": "Mega Sharpedo" },
+    "types": ["Water", "Dark"],
+    "weight": 130.3,
+    "baseStats": {
+      "h": 70,
+      "a": 140,
+      "b": 70,
+      "c": 110,
+      "d": 65,
+      "s": 105
+    }
+  },
+  "Mega-Camerupt": {
+    "name": { "ja": "メガバクーダ", "en": "Mega Camerupt" },
+    "types": ["Fire", "Ground"],
+    "weight": 320.5,
+    "baseStats": {
+      "h": 70,
+      "a": 120,
+      "b": 100,
+      "c": 145,
+      "d": 105,
+      "s": 20
+    }
+  },
+  "Mega-Altaria": {
+    "name": { "ja": "メガチルタリス", "en": "Mega Altaria" },
+    "types": ["Dragon", "Fairy"],
+    "weight": 20.6,
+    "baseStats": {
+      "h": 75,
+      "a": 110,
+      "b": 110,
+      "c": 110,
+      "d": 105,
+      "s": 80
+    }
+  },
+  "Mega-Banette": {
+    "name": { "ja": "メガジュペッタ", "en": "Mega Banette" },
+    "types": ["Ghost"],
+    "weight": 13.0,
+    "baseStats": {
+      "h": 64,
+      "a": 165,
+      "b": 75,
+      "c": 93,
+      "d": 83,
+      "s": 75
+    }
+  },
+  "Mega-Chimecho": {
+    "name": { "ja": "メガチリーン", "en": "Mega Chimecho" },
+    "types": ["Psychic", "Steel"],
+    "weight": 8.0,
+    "baseStats": {
+      "h": 75,
+      "a": 50,
+      "b": 110,
+      "c": 135,
+      "d": 120,
+      "s": 65
+    }
+  },
+  "Mega-Absol": {
+    "name": { "ja": "メガアブソル", "en": "Mega Absol" },
+    "types": ["Dark"],
+    "weight": 49.0,
+    "baseStats": {
+      "h": 65,
+      "a": 150,
+      "b": 60,
+      "c": 115,
+      "d": 60,
+      "s": 115
+    }
+  },
+  "Mega-Absol-Z": {
+    "name": { "ja": "メガアブソルZ", "en": "Mega Absol Z" },
+    "types": ["Dark", "Ghost"],
+    "weight": 49.0,
+    "baseStats": {
+      "h": 65,
+      "a": 154,
+      "b": 60,
+      "c": 75,
+      "d": 60,
+      "s": 151
+    }
+  },
+  "Mega-Glalie": {
+    "name": { "ja": "メガオニゴーリ", "en": "Mega Glalie" },
+    "types": ["Ice"],
+    "weight": 350.2,
+    "baseStats": {
+      "h": 80,
+      "a": 120,
+      "b": 80,
+      "c": 120,
+      "d": 80,
+      "s": 100
+    }
+  },
+  "Mega-Salamence": {
+    "name": { "ja": "メガボーマンダ", "en": "Mega Salamence" },
+    "types": ["Dragon", "Flying"],
+    "weight": 112.5,
+    "baseStats": {
+      "h": 95,
+      "a": 145,
+      "b": 130,
+      "c": 120,
+      "d": 90,
+      "s": 120
+    }
+  },
+  "Mega-Metagross": {
+    "name": { "ja": "メガメタグロス", "en": "Mega Metagross" },
+    "types": ["Steel", "Psychic"],
+    "weight": 942.9,
+    "baseStats": {
+      "h": 80,
+      "a": 145,
+      "b": 150,
+      "c": 105,
+      "d": 110,
+      "s": 110
+    }
+  },
+  "Mega-Staraptor": {
+    "name": { "ja": "メガムクホーク", "en": "Mega Staraptor" },
+    "types": ["Fighting", "Flying"],
+    "weight": 50.0,
+    "baseStats": {
+      "h": 85,
+      "a": 140,
+      "b": 100,
+      "c": 60,
+      "d": 90,
+      "s": 110
+    }
+  },
+  "Mega-Lopunny": {
+    "name": { "ja": "メガミミロップ", "en": "Mega Lopunny" },
+    "types": ["Normal", "Fighting"],
+    "weight": 28.3,
+    "baseStats": {
+      "h": 65,
+      "a": 136,
+      "b": 94,
+      "c": 54,
+      "d": 96,
+      "s": 135
+    }
+  },
+  "Mega-Garchomp": {
+    "name": { "ja": "メガガブリアス", "en": "Mega Garchomp" },
+    "types": ["Dragon", "Ground"],
+    "weight": 95.0,
+    "baseStats": {
+      "h": 108,
+      "a": 170,
+      "b": 115,
+      "c": 120,
+      "d": 95,
+      "s": 92
+    }
+  },
+  "Mega-Garchomp-Z": {
+    "name": { "ja": "メガガブリアスZ", "en": "Mega Garchomp Z" },
+    "types": ["Dragon"],
+    "weight": 99.0,
+    "baseStats": {
+      "h": 108,
+      "a": 130,
+      "b": 85,
+      "c": 141,
+      "d": 85,
+      "s": 151
+    }
+  },
+  "Mega-Lucario": {
+    "name": { "ja": "メガルカリオ", "en": "Mega Lucario" },
+    "types": ["Fighting", "Steel"],
+    "weight": 57.5,
+    "baseStats": {
+      "h": 70,
+      "a": 145,
+      "b": 88,
+      "c": 140,
+      "d": 70,
+      "s": 112
+    }
+  },
+  "Mega-Lucario-Z": {
+    "name": { "ja": "メガルカリオZ", "en": "Mega Lucario Z" },
+    "types": ["Fighting", "Steel"],
+    "weight": 49.4,
+    "baseStats": {
+      "h": 70,
+      "a": 100,
+      "b": 70,
+      "c": 164,
+      "d": 70,
+      "s": 151
+    }
+  },
+  "Mega-Abomasnow": {
+    "name": { "ja": "メガユキノオー", "en": "Mega Abomasnow" },
+    "types": ["Grass", "Ice"],
+    "weight": 185.0,
+    "baseStats": {
+      "h": 90,
+      "a": 132,
+      "b": 105,
+      "c": 132,
+      "d": 105,
+      "s": 30
+    }
+  },
+  "Mega-Gallade": {
+    "name": { "ja": "メガエルレイド", "en": "Mega Gallade" },
+    "types": ["Psychic", "Fighting"],
+    "weight": 56.4,
+    "baseStats": {
+      "h": 68,
+      "a": 165,
+      "b": 95,
+      "c": 65,
+      "d": 115,
+      "s": 110
+    }
+  },
+  "Mega-Froslass": {
+    "name": { "ja": "メガユキメノコ", "en": "Mega Froslass" },
+    "types": ["Ice", "Ghost"],
+    "weight": 29.6,
+    "baseStats": {
+      "h": 70,
+      "a": 80,
+      "b": 70,
+      "c": 140,
+      "d": 100,
+      "s": 120
+    }
+  },
+  "Mega-Emboar": {
+    "name": { "ja": "メガエンブオー", "en": "Mega Emboar" },
+    "types": ["Fire", "Fighting"],
+    "weight": 180.3,
+    "baseStats": {
+      "h": 110,
+      "a": 148,
+      "b": 75,
+      "c": 110,
+      "d": 110,
+      "s": 75
+    }
+  },
+  "Mega-Excadrill": {
+    "name": { "ja": "メガドリュウズ", "en": "Mega Excadrill" },
+    "types": ["Ground", "Steel"],
+    "weight": 60.0,
+    "baseStats": {
+      "h": 110,
+      "a": 165,
+      "b": 100,
+      "c": 65,
+      "d": 65,
+      "s": 103
+    }
+  },
+  "Mega-Audino": {
+    "name": { "ja": "メガタブンネ", "en": "Mega Audino" },
+    "types": ["Normal", "Fairy"],
+    "weight": 32.0,
+    "baseStats": {
+      "h": 103,
+      "a": 60,
+      "b": 126,
+      "c": 80,
+      "d": 126,
+      "s": 50
+    }
+  },
+  "Mega-Scolipede": {
+    "name": { "ja": "メガペンドラー", "en": "Mega Scolipede" },
+    "types": ["Bug", "Poison"],
+    "weight": 230.5,
+    "baseStats": {
+      "h": 60,
+      "a": 140,
+      "b": 149,
+      "c": 75,
+      "d": 99,
+      "s": 62
+    }
+  },
+  "Mega-Scrafty": {
+    "name": { "ja": "メガズルズキン", "en": "Mega Scrafty" },
+    "types": ["Dark", "Fighting"],
+    "weight": 31.0,
+    "baseStats": {
+      "h": 65,
+      "a": 130,
+      "b": 135,
+      "c": 55,
+      "d": 135,
+      "s": 68
+    }
+  },
+  "Mega-Eelektross": {
+    "name": { "ja": "メガシビルドン", "en": "Mega Eelektross" },
+    "types": ["Electric"],
+    "weight": 180.0,
+    "baseStats": {
+      "h": 85,
+      "a": 145,
+      "b": 80,
+      "c": 135,
+      "d": 90,
+      "s": 80
+    }
+  },
+  "Mega-Chandelure": {
+    "name": { "ja": "メガシャンデラ", "en": "Mega Chandelure" },
+    "types": ["Ghost", "Fire"],
+    "weight": 69.6,
+    "baseStats": {
+      "h": 60,
+      "a": 75,
+      "b": 110,
+      "c": 175,
+      "d": 110,
+      "s": 90
+    }
+  },
+  "Mega-Golurk": {
+    "name": { "ja": "メガゴルーグ", "en": "Mega Golurk" },
+    "types": ["Ground", "Ghost"],
+    "weight": 330.0,
+    "baseStats": {
+      "h": 89,
+      "a": 159,
+      "b": 105,
+      "c": 70,
+      "d": 105,
+      "s": 55
+    }
+  },
+  "Mega-Chesnaught": {
+    "name": { "ja": "メガブリガロン", "en": "Mega Chesnaught" },
+    "types": ["Grass", "Fighting"],
+    "weight": 90.0,
+    "baseStats": {
+      "h": 88,
+      "a": 137,
+      "b": 172,
+      "c": 74,
+      "d": 115,
+      "s": 44
+    }
+  },
+  "Mega-Delphox": {
+    "name": { "ja": "メガマフォクシー", "en": "Mega Delphox" },
+    "types": ["Fire", "Psychic"],
+    "weight": 39.0,
+    "baseStats": {
+      "h": 75,
+      "a": 69,
+      "b": 72,
+      "c": 159,
+      "d": 125,
+      "s": 134
+    }
+  },
+  "Mega-Greninja": {
+    "name": { "ja": "メガゲッコウガ", "en": "Mega Greninja" },
+    "types": ["Water", "Dark"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 72,
+      "a": 125,
+      "b": 77,
+      "c": 133,
+      "d": 81,
+      "s": 142
+    }
+  },
+  "Mega-Pyroar": {
+    "name": { "ja": "メガカエンジシ", "en": "Mega Pyroar" },
+    "types": ["Fire", "Normal"],
+    "weight": 93.3,
+    "baseStats": {
+      "h": 86,
+      "a": 88,
+      "b": 92,
+      "c": 129,
+      "d": 86,
+      "s": 126
+    }
+  },
+  "Mega-Floette": {
+    "name": { "ja": "メガフラエッテ(えいえんのはな)", "en": "Mega Floette" },
+    "types": ["Fairy"],
+    "weight": 100.8,
+    "baseStats": {
+      "h": 74,
+      "a": 85,
+      "b": 87,
+      "c": 155,
+      "d": 148,
+      "s": 102
+    }
+  },
+  "Mega-Meowstic": {
+    "name": { "ja": "メガニャオニクス(オス)", "en": "Mega Meowstic" },
+    "types": ["Psychic"],
+    "weight": 10.1,
+    "baseStats": {
+      "h": 74,
+      "a": 48,
+      "b": 76,
+      "c": 143,
+      "d": 101,
+      "s": 124
+    }
+  },
+  "Female-Mega-Meowstic": {
+    "name": { "ja": "メガニャオニクス(メス)", "en": "Female Mega Meowstic" },
+    "types": ["Psychic"],
+    "weight": 10.1,
+    "baseStats": {
+      "h": 74,
+      "a": 48,
+      "b": 76,
+      "c": 143,
+      "d": 101,
+      "s": 124
+    }
+  },
+  "Mega-Malamar": {
+    "name": { "ja": "メガカラマネロ", "en": "Mega Malamar" },
+    "types": ["Dark", "Psychic"],
+    "weight": 69.8,
+    "baseStats": {
+      "h": 86,
+      "a": 102,
+      "b": 88,
+      "c": 98,
+      "d": 120,
+      "s": 88
+    }
+  },
+  "Mega-Barbaracle": {
+    "name": { "ja": "メガガメノデス", "en": "Mega Barbaracle" },
+    "types": ["Rock", "Fighting"],
+    "weight": 100.0,
+    "baseStats": {
+      "h": 72,
+      "a": 140,
+      "b": 130,
+      "c": 64,
+      "d": 106,
+      "s": 88
+    }
+  },
+  "Mega-Dragalge": {
+    "name": { "ja": "メガドラミドロ", "en": "Mega Dragalge" },
+    "types": ["Poison", "Dragon"],
+    "weight": 100.3,
+    "baseStats": {
+      "h": 65,
+      "a": 85,
+      "b": 105,
+      "c": 132,
+      "d": 163,
+      "s": 44
+    }
+  },
+  "Mega-Hawlucha": {
+    "name": { "ja": "メガルチャブル", "en": "Mega Hawlucha" },
+    "types": ["Fighting", "Flying"],
+    "weight": 25.0,
+    "baseStats": {
+      "h": 78,
+      "a": 137,
+      "b": 100,
+      "c": 74,
+      "d": 93,
+      "s": 118
+    }
+  },
+  "Mega-Crabominable": {
+    "name": { "ja": "メガケケンカニ", "en": "Mega Crabominable" },
+    "types": ["Fighting", "Ice"],
+    "weight": 180.0,
+    "baseStats": {
+      "h": 97,
+      "a": 157,
+      "b": 122,
+      "c": 62,
+      "d": 107,
+      "s": 33
+    }
+  },
+  "Mega-Golisopod": {
+    "name": { "ja": "メガグソクムシャ", "en": "Mega Golisopod" },
+    "types": ["Bug", "Steel"],
+    "weight": 148.0,
+    "baseStats": {
+      "h": 75,
+      "a": 150,
+      "b": 175,
+      "c": 70,
+      "d": 120,
+      "s": 40
+    }
+  },
+  "Mega-Drampa": {
+    "name": { "ja": "メガジジーロン", "en": "Mega Drampa" },
+    "types": ["Normal", "Dragon"],
+    "weight": 240.5,
+    "baseStats": {
+      "h": 78,
+      "a": 85,
+      "b": 110,
+      "c": 160,
+      "d": 116,
+      "s": 36
+    }
+  },
+  "Mega-Falinks": {
+    "name": { "ja": "メガタイレーツ", "en": "Mega Falinks" },
+    "types": ["Fighting"],
+    "weight": 99.0,
+    "baseStats": {
+      "h": 65,
+      "a": 135,
+      "b": 135,
+      "c": 70,
+      "d": 65,
+      "s": 100
+    }
+  },
+  "Mega-Scovillain": {
+    "name": { "ja": "メガスコヴィラン", "en": "Mega Scovillain" },
+    "types": ["Grass", "Fire"],
+    "weight": 22.0,
+    "baseStats": {
+      "h": 65,
+      "a": 138,
+      "b": 85,
+      "c": 138,
+      "d": 85,
+      "s": 75
+    }
+  },
+  "Mega-Glimmora": {
+    "name": { "ja": "メガキラフロル", "en": "Mega Glimmora" },
+    "types": ["Rock", "Poison"],
+    "weight": 77.0,
+    "baseStats": {
+      "h": 83,
+      "a": 90,
+      "b": 105,
+      "c": 150,
+      "d": 96,
+      "s": 101
+    }
+  },
+  "Mega-Baxcalibur": {
+    "name": { "ja": "メガセグレイブ", "en": "Mega Baxcalibur" },
+    "types": ["Dragon", "Ice"],
+    "weight": 315.0,
+    "baseStats": {
+      "h": 115,
+      "a": 175,
+      "b": 117,
+      "c": 105,
+      "d": 101,
+      "s": 87
+    }
+  },
+  "Xatu": {
+    "name": { "ja": "ネイティオ", "en": "Xatu" },
+    "types": ["Flying", "Psychic"],
+    "weight": 15.0,
+    "baseStats": {
+      "h": 65,
+      "a": 75,
+      "b": 70,
+      "c": 95,
+      "d": 70,
+      "s": 95
     }
   }
 }

@@ -89,12 +89,12 @@ describe("toWeightHg", () => {
     })
 })
 
-// 通常種 270 + メガガルーラ 1 + ネイティオ 1。
+// 通常種 270 + メガシンカ 82 + ネイティオ 1。
 // ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている
-const REGISTERED_POKEMON_COUNT = 272
+const REGISTERED_POKEMON_COUNT = 353
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
-const PRESERVED_POKEMON_IDS = ["Xatu", "Mega-Kangaskhan"]
+const PRESERVED_POKEMON_IDS = ["Xatu"]
 const FORM_POKEMON_IDS = [
     "Alolan-Raichu",
     "Female-Basculegion",
@@ -102,6 +102,17 @@ const FORM_POKEMON_IDS = [
     "Pyroar-Female",
     "Aegislash-Shield-Forme",
     "Paldean-Tauros-Combat-Breed",
+]
+const MEGA_POKEMON_IDS = [
+    "Mega-Kangaskhan",
+    "Mega-Charizard-X",
+    "Mega-Charizard-Y",
+    "Mega-Absol",
+    "Mega-Absol-Z",
+    "Mega-Floette",
+    "Mega-Meowstic",
+    "Female-Mega-Meowstic",
+    "Mega-Pyroar",
 ]
 
 describe("pokemons.json のデータ整合性", () => {
@@ -128,6 +139,13 @@ describe("pokemons.json のデータ整合性", () => {
 
     it("フォルム違いのIDが規則どおりに作られていること", () => {
         const missing = FORM_POKEMON_IDS.filter(
+            (id) => !Object.hasOwn(pokemonsJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("メガシンカ後のIDが規則どおりに作られていること", () => {
+        const missing = MEGA_POKEMON_IDS.filter(
             (id) => !Object.hasOwn(pokemonsJson, id),
         )
         expect(missing).toStrictEqual([])
