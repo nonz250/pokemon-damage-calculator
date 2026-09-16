@@ -24,6 +24,7 @@ export const runStats = (
             natureId: options.nature,
             sp: options.sp,
             abilityId: options.ability,
+            itemId: undefined,
         })
         const real = pokemon(build)
         // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
