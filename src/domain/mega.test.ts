@@ -143,9 +143,17 @@ describe("megas.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
-    it("メガシンカ後の pokemonId が重複しないこと", () => {
-        const ids = all.map(([, mega]) => mega.megaPokemonId)
-        const duplicated = ids.filter((id, i) => ids.indexOf(id) !== i)
-        expect(duplicated).toStrictEqual([])
+    it("異なるメガストーンが同じメガシンカ後を指さないこと", () => {
+        const stonesByMega = new Map<string, Set<string>>()
+        for (const [itemId, mega] of all) {
+            const stones = stonesByMega.get(mega.megaPokemonId)
+            if (stones === undefined)
+                stonesByMega.set(mega.megaPokemonId, new Set([itemId]))
+            else stones.add(itemId)
+        }
+        const invalid = [...stonesByMega]
+            .filter(([, stones]) => stones.size > 1)
+            .map(([megaPokemonId]) => megaPokemonId)
+        expect(invalid).toStrictEqual([])
     })
 })

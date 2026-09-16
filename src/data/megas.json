@@ -1,9 +1,579 @@
 {
+  "Venusaurite": [
+    {
+      "pokemonId": "Venusaur",
+      "megaPokemonId": "Mega-Venusaur",
+      "abilityId": "Thick-Fat"
+    }
+  ],
+  "Charizardite-X": [
+    {
+      "pokemonId": "Charizard",
+      "megaPokemonId": "Mega-Charizard-X",
+      "abilityId": "Tough-Claws"
+    }
+  ],
+  "Charizardite-Y": [
+    {
+      "pokemonId": "Charizard",
+      "megaPokemonId": "Mega-Charizard-Y",
+      "abilityId": "Drought"
+    }
+  ],
+  "Blastoisinite": [
+    {
+      "pokemonId": "Blastoise",
+      "megaPokemonId": "Mega-Blastoise",
+      "abilityId": "Mega-Launcher"
+    }
+  ],
+  "Beedrillite": [
+    {
+      "pokemonId": "Beedrill",
+      "megaPokemonId": "Mega-Beedrill",
+      "abilityId": "Adaptability"
+    }
+  ],
+  "Pidgeotite": [
+    {
+      "pokemonId": "Pidgeot",
+      "megaPokemonId": "Mega-Pidgeot",
+      "abilityId": "No-Guard"
+    }
+  ],
+  "Raichunite-X": [
+    {
+      "pokemonId": "Raichu",
+      "megaPokemonId": "Mega-Raichu-X",
+      "abilityId": "Electric-Surge"
+    }
+  ],
+  "Raichunite-Y": [
+    {
+      "pokemonId": "Raichu",
+      "megaPokemonId": "Mega-Raichu-Y",
+      "abilityId": "No-Guard"
+    }
+  ],
+  "Clefablite": [
+    {
+      "pokemonId": "Clefable",
+      "megaPokemonId": "Mega-Clefable",
+      "abilityId": "Magic-Bounce"
+    }
+  ],
+  "Alakazite": [
+    {
+      "pokemonId": "Alakazam",
+      "megaPokemonId": "Mega-Alakazam",
+      "abilityId": "Trace"
+    }
+  ],
+  "Victreebelite": [
+    {
+      "pokemonId": "Victreebel",
+      "megaPokemonId": "Mega-Victreebel",
+      "abilityId": "Innards-Out"
+    }
+  ],
+  "Slowbronite": [
+    {
+      "pokemonId": "Slowbro",
+      "megaPokemonId": "Mega-Slowbro",
+      "abilityId": "Shell-Armor"
+    }
+  ],
+  "Gengarite": [
+    {
+      "pokemonId": "Gengar",
+      "megaPokemonId": "Mega-Gengar",
+      "abilityId": "Shadow-Tag"
+    }
+  ],
   "Kangaskhanite": [
     {
       "pokemonId": "Kangaskhan",
       "megaPokemonId": "Mega-Kangaskhan",
       "abilityId": "Parental-Bond"
+    }
+  ],
+  "Starminite": [
+    {
+      "pokemonId": "Starmie",
+      "megaPokemonId": "Mega-Starmie",
+      "abilityId": "Huge-Power"
+    }
+  ],
+  "Pinsirite": [
+    {
+      "pokemonId": "Pinsir",
+      "megaPokemonId": "Mega-Pinsir",
+      "abilityId": "Aerilate"
+    }
+  ],
+  "Gyaradosite": [
+    {
+      "pokemonId": "Gyarados",
+      "megaPokemonId": "Mega-Gyarados",
+      "abilityId": "Mold-Breaker"
+    }
+  ],
+  "Aerodactylite": [
+    {
+      "pokemonId": "Aerodactyl",
+      "megaPokemonId": "Mega-Aerodactyl",
+      "abilityId": "Tough-Claws"
+    }
+  ],
+  "Dragoninite": [
+    {
+      "pokemonId": "Dragonite",
+      "megaPokemonId": "Mega-Dragonite",
+      "abilityId": "Multiscale"
+    }
+  ],
+  "Meganiumite": [
+    {
+      "pokemonId": "Meganium",
+      "megaPokemonId": "Mega-Meganium",
+      "abilityId": "Mega-Sol"
+    }
+  ],
+  "Feraligite": [
+    {
+      "pokemonId": "Feraligatr",
+      "megaPokemonId": "Mega-Feraligatr",
+      "abilityId": "Dragonize"
+    }
+  ],
+  "Ampharosite": [
+    {
+      "pokemonId": "Ampharos",
+      "megaPokemonId": "Mega-Ampharos",
+      "abilityId": "Mold-Breaker"
+    }
+  ],
+  "Steelixite": [
+    {
+      "pokemonId": "Steelix",
+      "megaPokemonId": "Mega-Steelix",
+      "abilityId": "Sand-Force"
+    }
+  ],
+  "Scizorite": [
+    {
+      "pokemonId": "Scizor",
+      "megaPokemonId": "Mega-Scizor",
+      "abilityId": "Technician"
+    }
+  ],
+  "Heracronite": [
+    {
+      "pokemonId": "Heracross",
+      "megaPokemonId": "Mega-Heracross",
+      "abilityId": "Skill-Link"
+    }
+  ],
+  "Skarmorite": [
+    {
+      "pokemonId": "Skarmory",
+      "megaPokemonId": "Mega-Skarmory",
+      "abilityId": "Stalwart"
+    }
+  ],
+  "Houndoominite": [
+    {
+      "pokemonId": "Houndoom",
+      "megaPokemonId": "Mega-Houndoom",
+      "abilityId": "Solar-Power"
+    }
+  ],
+  "Tyranitarite": [
+    {
+      "pokemonId": "Tyranitar",
+      "megaPokemonId": "Mega-Tyranitar",
+      "abilityId": "Sand-Stream"
+    }
+  ],
+  "Sceptilite": [
+    {
+      "pokemonId": "Sceptile",
+      "megaPokemonId": "Mega-Sceptile",
+      "abilityId": "Lightning-Rod"
+    }
+  ],
+  "Blazikenite": [
+    {
+      "pokemonId": "Blaziken",
+      "megaPokemonId": "Mega-Blaziken",
+      "abilityId": "Speed-Boost"
+    }
+  ],
+  "Swampertite": [
+    {
+      "pokemonId": "Swampert",
+      "megaPokemonId": "Mega-Swampert",
+      "abilityId": "Swift-Swim"
+    }
+  ],
+  "Gardevoirite": [
+    {
+      "pokemonId": "Gardevoir",
+      "megaPokemonId": "Mega-Gardevoir",
+      "abilityId": "Pixilate"
+    }
+  ],
+  "Sablenite": [
+    {
+      "pokemonId": "Sableye",
+      "megaPokemonId": "Mega-Sableye",
+      "abilityId": "Magic-Bounce"
+    }
+  ],
+  "Mawilite": [
+    {
+      "pokemonId": "Mawile",
+      "megaPokemonId": "Mega-Mawile",
+      "abilityId": "Huge-Power"
+    }
+  ],
+  "Aggronite": [
+    {
+      "pokemonId": "Aggron",
+      "megaPokemonId": "Mega-Aggron",
+      "abilityId": "Filter"
+    }
+  ],
+  "Medichamite": [
+    {
+      "pokemonId": "Medicham",
+      "megaPokemonId": "Mega-Medicham",
+      "abilityId": "Pure-Power"
+    }
+  ],
+  "Manectite": [
+    {
+      "pokemonId": "Manectric",
+      "megaPokemonId": "Mega-Manectric",
+      "abilityId": "Intimidate"
+    }
+  ],
+  "Sharpedonite": [
+    {
+      "pokemonId": "Sharpedo",
+      "megaPokemonId": "Mega-Sharpedo",
+      "abilityId": "Strong-Jaw"
+    }
+  ],
+  "Cameruptite": [
+    {
+      "pokemonId": "Camerupt",
+      "megaPokemonId": "Mega-Camerupt",
+      "abilityId": "Sheer-Force"
+    }
+  ],
+  "Altarianite": [
+    {
+      "pokemonId": "Altaria",
+      "megaPokemonId": "Mega-Altaria",
+      "abilityId": "Pixilate"
+    }
+  ],
+  "Banettite": [
+    {
+      "pokemonId": "Banette",
+      "megaPokemonId": "Mega-Banette",
+      "abilityId": "Prankster"
+    }
+  ],
+  "Chimechite": [
+    {
+      "pokemonId": "Chimecho",
+      "megaPokemonId": "Mega-Chimecho",
+      "abilityId": "Levitate"
+    }
+  ],
+  "Absolite": [
+    {
+      "pokemonId": "Absol",
+      "megaPokemonId": "Mega-Absol",
+      "abilityId": "Magic-Bounce"
+    }
+  ],
+  "Absolite-Z": [
+    {
+      "pokemonId": "Absol",
+      "megaPokemonId": "Mega-Absol-Z",
+      "abilityId": "Sharpness"
+    }
+  ],
+  "Glalitite": [
+    {
+      "pokemonId": "Glalie",
+      "megaPokemonId": "Mega-Glalie",
+      "abilityId": "Refrigerate"
+    }
+  ],
+  "Salamencite": [
+    {
+      "pokemonId": "Salamence",
+      "megaPokemonId": "Mega-Salamence",
+      "abilityId": "Aerilate"
+    }
+  ],
+  "Metagrossite": [
+    {
+      "pokemonId": "Metagross",
+      "megaPokemonId": "Mega-Metagross",
+      "abilityId": "Tough-Claws"
+    }
+  ],
+  "Staraptite": [
+    {
+      "pokemonId": "Staraptor",
+      "megaPokemonId": "Mega-Staraptor",
+      "abilityId": "Contrary"
+    }
+  ],
+  "Lopunnite": [
+    {
+      "pokemonId": "Lopunny",
+      "megaPokemonId": "Mega-Lopunny",
+      "abilityId": "Scrappy"
+    }
+  ],
+  "Garchompite": [
+    {
+      "pokemonId": "Garchomp",
+      "megaPokemonId": "Mega-Garchomp",
+      "abilityId": "Sand-Force"
+    }
+  ],
+  "Garchompite-Z": [
+    {
+      "pokemonId": "Garchomp",
+      "megaPokemonId": "Mega-Garchomp-Z",
+      "abilityId": "Levitate"
+    }
+  ],
+  "Lucarionite": [
+    {
+      "pokemonId": "Lucario",
+      "megaPokemonId": "Mega-Lucario",
+      "abilityId": "Adaptability"
+    }
+  ],
+  "Lucarionite-Z": [
+    {
+      "pokemonId": "Lucario",
+      "megaPokemonId": "Mega-Lucario-Z",
+      "abilityId": "Aura-Guard"
+    }
+  ],
+  "Abomasite": [
+    {
+      "pokemonId": "Abomasnow",
+      "megaPokemonId": "Mega-Abomasnow",
+      "abilityId": "Snow-Warning"
+    }
+  ],
+  "Galladite": [
+    {
+      "pokemonId": "Gallade",
+      "megaPokemonId": "Mega-Gallade",
+      "abilityId": "Inner-Focus"
+    }
+  ],
+  "Froslassite": [
+    {
+      "pokemonId": "Froslass",
+      "megaPokemonId": "Mega-Froslass",
+      "abilityId": "Snow-Warning"
+    }
+  ],
+  "Emboarite": [
+    {
+      "pokemonId": "Emboar",
+      "megaPokemonId": "Mega-Emboar",
+      "abilityId": "Mold-Breaker"
+    }
+  ],
+  "Excadrite": [
+    {
+      "pokemonId": "Excadrill",
+      "megaPokemonId": "Mega-Excadrill",
+      "abilityId": "Piercing-Drill"
+    }
+  ],
+  "Audinite": [
+    {
+      "pokemonId": "Audino",
+      "megaPokemonId": "Mega-Audino",
+      "abilityId": "Healer"
+    }
+  ],
+  "Scolipite": [
+    {
+      "pokemonId": "Scolipede",
+      "megaPokemonId": "Mega-Scolipede",
+      "abilityId": "Shell-Armor"
+    }
+  ],
+  "Scraftinite": [
+    {
+      "pokemonId": "Scrafty",
+      "megaPokemonId": "Mega-Scrafty",
+      "abilityId": "Intimidate"
+    }
+  ],
+  "Eelektrossite": [
+    {
+      "pokemonId": "Eelektross",
+      "megaPokemonId": "Mega-Eelektross",
+      "abilityId": "Eelevate"
+    }
+  ],
+  "Chandelurite": [
+    {
+      "pokemonId": "Chandelure",
+      "megaPokemonId": "Mega-Chandelure",
+      "abilityId": "Infiltrator"
+    }
+  ],
+  "Golurkite": [
+    {
+      "pokemonId": "Golurk",
+      "megaPokemonId": "Mega-Golurk",
+      "abilityId": "Unseen-Fist"
+    }
+  ],
+  "Chesnaughtite": [
+    {
+      "pokemonId": "Chesnaught",
+      "megaPokemonId": "Mega-Chesnaught",
+      "abilityId": "Bulletproof"
+    }
+  ],
+  "Delphoxite": [
+    {
+      "pokemonId": "Delphox",
+      "megaPokemonId": "Mega-Delphox",
+      "abilityId": "Levitate"
+    }
+  ],
+  "Greninjite": [
+    {
+      "pokemonId": "Greninja",
+      "megaPokemonId": "Mega-Greninja",
+      "abilityId": "Protean"
+    }
+  ],
+  "Pyroarite": [
+    {
+      "pokemonId": "Pyroar-Male",
+      "megaPokemonId": "Mega-Pyroar",
+      "abilityId": "Fire-Mane"
+    },
+    {
+      "pokemonId": "Pyroar-Female",
+      "megaPokemonId": "Mega-Pyroar",
+      "abilityId": "Fire-Mane"
+    }
+  ],
+  "Floettite": [
+    {
+      "pokemonId": "Eternal-Floette",
+      "megaPokemonId": "Mega-Floette",
+      "abilityId": "Fairy-Aura"
+    }
+  ],
+  "Meowsticite": [
+    {
+      "pokemonId": "Meowstic",
+      "megaPokemonId": "Mega-Meowstic",
+      "abilityId": "Trace"
+    },
+    {
+      "pokemonId": "Female-Meowstic",
+      "megaPokemonId": "Female-Mega-Meowstic",
+      "abilityId": "Trace"
+    }
+  ],
+  "Malamarite": [
+    {
+      "pokemonId": "Malamar",
+      "megaPokemonId": "Mega-Malamar",
+      "abilityId": "Contrary"
+    }
+  ],
+  "Barbaracite": [
+    {
+      "pokemonId": "Barbaracle",
+      "megaPokemonId": "Mega-Barbaracle",
+      "abilityId": "Tough-Claws"
+    }
+  ],
+  "Dragalgite": [
+    {
+      "pokemonId": "Dragalge",
+      "megaPokemonId": "Mega-Dragalge",
+      "abilityId": "Regenerator"
+    }
+  ],
+  "Hawluchanite": [
+    {
+      "pokemonId": "Hawlucha",
+      "megaPokemonId": "Mega-Hawlucha",
+      "abilityId": "No-Guard"
+    }
+  ],
+  "Crabominite": [
+    {
+      "pokemonId": "Crabominable",
+      "megaPokemonId": "Mega-Crabominable",
+      "abilityId": "Iron-Fist"
+    }
+  ],
+  "Golisopite": [
+    {
+      "pokemonId": "Golisopod",
+      "megaPokemonId": "Mega-Golisopod",
+      "abilityId": "Tough-Claws"
+    }
+  ],
+  "Drampanite": [
+    {
+      "pokemonId": "Drampa",
+      "megaPokemonId": "Mega-Drampa",
+      "abilityId": "Berserk"
+    }
+  ],
+  "Falinksite": [
+    {
+      "pokemonId": "Falinks",
+      "megaPokemonId": "Mega-Falinks",
+      "abilityId": "Defiant"
+    }
+  ],
+  "Scovillainite": [
+    {
+      "pokemonId": "Scovillain",
+      "megaPokemonId": "Mega-Scovillain",
+      "abilityId": "Spicy-Spray"
+    }
+  ],
+  "Glimmoranite": [
+    {
+      "pokemonId": "Glimmora",
+      "megaPokemonId": "Mega-Glimmora",
+      "abilityId": "Adaptability"
+    }
+  ],
+  "Baxcalibrite": [
+    {
+      "pokemonId": "Baxcalibur",
+      "megaPokemonId": "Mega-Baxcalibur",
+      "abilityId": "Thermal-Exchange"
     }
   ]
 }
