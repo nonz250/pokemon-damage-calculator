@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import abilitiesJson from "@/data/abilities.json"
 import {
     type AbilityId,
     blocksCriticalByAbility,
@@ -1567,5 +1568,59 @@ describe("getAttackerAttackModifier: はりこみ", () => {
         expect(
             getAttackerAttackModifier("Stakeout", moveCtx("Dragon-Claw")),
         ).toBe(1.0)
+    })
+})
+
+// 情報源の特性一覧（日本語版）の全件。英語版の一覧の 314 件は M-C で解禁されて
+// いないポケモンのとくせいも含むため採らない
+const REGISTERED_ABILITY_COUNT = 215
+
+const NEW_ABILITY_IDS = [
+    "Aura-Guard",
+    "Eelevate",
+    "Fire-Mane",
+    "Mega-Sol",
+    "Dragonize",
+    "Piercing-Drill",
+    "Spicy-Spray",
+]
+
+// abilityHooks に載らず、ID の文字列と直接比べて判定しているとくせい
+const SPECIAL_CASED_ABILITY_IDS = ["Parental-Bond", "Sniper"]
+
+describe("abilities.json のデータ整合性", () => {
+    it("登録件数がM-Cで使えるとくせいの全件であること", () => {
+        expect(Object.keys(abilitiesJson)).toHaveLength(
+            REGISTERED_ABILITY_COUNT,
+        )
+    })
+
+    it("日本語名と英語名が空でないこと", () => {
+        const invalid = Object.entries(abilitiesJson)
+            .filter(([, { name }]) => name.ja === "" || name.en === "")
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("日本語名が重複しないこと", () => {
+        const names = Object.values(abilitiesJson).map(({ name }) => name.ja)
+        const duplicated = names.filter(
+            (name, index) => names.indexOf(name) !== index,
+        )
+        expect(duplicated).toStrictEqual([])
+    })
+
+    it("チャンピオンズの新とくせいが登録されていること", () => {
+        const missing = NEW_ABILITY_IDS.filter(
+            (id) => !Object.hasOwn(abilitiesJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("IDの文字列で判定しているとくせいが登録されていること", () => {
+        const missing = SPECIAL_CASED_ABILITY_IDS.filter(
+            (id) => !Object.hasOwn(abilitiesJson, id),
+        )
+        expect(missing).toStrictEqual([])
     })
 })
