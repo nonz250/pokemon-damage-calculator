@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
+import { EXIT_USAGE_ERROR } from "@/cli/result"
 
 describe("runCalc", () => {
     const baseOptions: CalcOptions = {
@@ -89,35 +90,35 @@ describe("runCalc", () => {
         })
     })
 
-    it("未登録のポケモンは標準エラーと終了コード1になること", () => {
+    it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("未登録の技は標準エラーと終了コード1になること", () => {
+    it("未登録の技は標準エラーと終了コード2になること", () => {
         expect(runCalc("Unknown", baseOptions)).toStrictEqual({
             stdout: "",
             stderr: "Unknown move: Unknown",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("範囲外の回数は標準エラーと終了コード1になること", () => {
+    it("範囲外の回数は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid hits: 2",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("範囲外の残りHPは標準エラーと終了コード1になること", () => {
+    it("範囲外の残りHPは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -126,11 +127,11 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid currentHp: 0",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("範囲外の能力ランクは標準エラーと終了コード1になること", () => {
+    it("範囲外の能力ランクは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -139,21 +140,21 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid attackerRanks.a: 7",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("0回の連続使用は標準エラーと終了コード1になること", () => {
+    it("0回の連続使用は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, consecutiveUses: "0" }),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid consecutiveUses: 0",
-            exitCode: 1,
+            exitCode: 2,
         })
     })
 
-    it("未登録の状態異常は標準エラーと終了コード1になること", () => {
+    it("未登録の状態異常は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -162,8 +163,60 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown status: burnt",
-            exitCode: 1,
+            exitCode: 2,
         })
+    })
+
+    it("jsonの出力が乱数と集計と確定数の3つを持つこと", () => {
+        const result = runCalc("Lumina-Crash", { ...baseOptions, json: true })
+
+        expect(Object.keys(JSON.parse(result.stdout))).toStrictEqual([
+            "rolls",
+            "summary",
+            "knockOut",
+        ])
+        expect(result.stderr).toBe("")
+        expect(result.exitCode).toBe(0)
+    })
+
+    it("jsonの乱数と割合が丸められていないこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+        )
+
+        expect(parsed.rolls).toStrictEqual([
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ])
+        expect(parsed.summary).toStrictEqual({
+            minDamage: 45,
+            maxDamage: 54,
+            minDamageRatio: 45 / 215,
+            maxDamageRatio: 54 / 215,
+            minRemainingHp: 161,
+            maxRemainingHp: 170,
+        })
+    })
+
+    it("jsonの確率が丸められていないこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+        )
+
+        expect(parsed.knockOut).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 4,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
+    it("jsonのエラーは標準エラーにJSONを出すこと", () => {
+        const result = runCalc("Unknown", { ...baseOptions, json: true })
+
+        expect(result.stdout).toBe("")
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            error: { code: 2, message: "Unknown move: Unknown" },
+        })
+        expect(result.exitCode).toBe(2)
     })
 })
 
@@ -224,7 +277,7 @@ describe("createCalcCommand", () => {
         expect(process.exitCode).toBe(0)
     })
 
-    it("入力の誤りを標準エラーに書き終了コードが1になること", async () => {
+    it("入力の誤りを標準エラーに書き終了コードが2になること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
@@ -237,20 +290,21 @@ describe("createCalcCommand", () => {
 
         expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
         expect(log).not.toHaveBeenCalled()
-        expect(process.exitCode).toBe(1)
+        expect(process.exitCode).toBe(2)
     })
 
     it("攻撃側を省くと使用方法の誤りになること", async () => {
-        await expect(
-            createCalcCommand()
-                .exitOverride()
-                .configureOutput({ writeErr: () => {} })
-                .parseAsync(["Lumina-Crash", ...hippowdonArgv], {
-                    from: "user",
-                }),
-        ).rejects.toThrow(
+        const parse = createCalcCommand()
+            .exitOverride()
+            .configureOutput({ writeErr: () => {} })
+            .parseAsync(["Lumina-Crash", ...hippowdonArgv], { from: "user" })
+
+        await expect(parse).rejects.toThrow(
             "required option '--attacker <pokemonId>' not specified",
         )
+        await expect(parse).rejects.toMatchObject({
+            exitCode: EXIT_USAGE_ERROR,
+        })
     })
 
     it("負の能力ランクを値として受け取ること", async () => {
@@ -274,6 +328,27 @@ describe("createCalcCommand", () => {
                 "23 23 24 24 24 24 24 25 25 25 26 26 26 27 27 27",
             ),
         )
+        expect(process.exitCode).toBe(0)
+    })
+
+    it("jsonを渡すと標準出力がJSONになること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                ["Lumina-Crash", ...attackerArgv, ...hippowdonArgv, "--json"],
+                { from: "user" },
+            )
+
+        const parsed = JSON.parse(log.mock.calls[0]?.[0])
+
+        expect(Object.keys(parsed)).toStrictEqual([
+            "rolls",
+            "summary",
+            "knockOut",
+        ])
+        expect(parsed.rolls).toHaveLength(16)
         expect(process.exitCode).toBe(0)
     })
 })

@@ -1,13 +1,14 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS, parseBuild } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
-import { type CommandResult, EXIT_FAILURE, EXIT_SUCCESS } from "@/cli/result"
+import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import { pokemon } from "@/index"
 
 export interface StatsOptions {
     nature: string
     sp: string
     ability?: string
+    json?: boolean
 }
 
 /**
@@ -31,16 +32,15 @@ export const runStats = (
         // 届かない。pokemon の戻り値の型に合わせて残す
         if (real === undefined) throw new Error(`Unknown pokemon: ${pokemonId}`)
         return {
-            stdout: formatRealStats(real.realStats),
+            stdout:
+                options.json === true
+                    ? JSON.stringify(real.realStats)
+                    : formatRealStats(real.realStats),
             stderr: "",
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return {
-            stdout: "",
-            stderr: error instanceof Error ? error.message : String(error),
-            exitCode: EXIT_FAILURE,
-        }
+        return errorResult(error, options.json === true)
     }
 }
 
@@ -51,6 +51,7 @@ export const createStatsCommand = (): Command =>
         .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
         .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
         .option("--ability <abilityId>", "Ability ID.")
+        .option("--json", "Print the result as JSON.")
         .action((pokemonId: string, options: StatsOptions) => {
             const result = runStats(pokemonId, options)
             if (result.stdout !== "") console.log(result.stdout)
