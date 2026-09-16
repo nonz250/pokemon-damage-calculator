@@ -425,7 +425,9 @@ export const resolveDamageModifiers = (
     const stab = getSameTypeAttackBonus(ctx, attacker.abilityId)
     // 急所とすりぬけは壁を貫通する。フレンドガードは同じ条件では貫通されない
     const screen =
-        isCriticalHit || ignoresScreensByAbility(attacker.abilityId, ctx)
+        isCriticalHit ||
+        move.ignoresScreens === true ||
+        ignoresScreensByAbility(attacker.abilityId, ctx)
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
     const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
