@@ -57,6 +57,7 @@ export interface CalcOptions {
     attackerDamagedThisTurn?: boolean
     hits?: string
     consecutiveUses?: string
+    json?: boolean
 }
 
 /** 攻撃側・防御側のそれぞれに付く、計算時点の状態のオプション。 */
