@@ -7,7 +7,14 @@ export type MoveId = keyof typeof movesJson
 export type Power = number
 export const MOVE_CATEGORIES = ["physical", "special", "status"] as const
 export type MoveCategory = (typeof MOVE_CATEGORIES)[number]
-export const FIXED_DAMAGE_IDS = ["level", "half-remaining-hp"] as const
+export const FIXED_DAMAGE_IDS = [
+    "level",
+    // 防御側の残り HP の半分。target- が付かないのは既存 ID との互換のため
+    "half-remaining-hp",
+    "target-remaining-hp",
+    "main-remaining-hp",
+    "hp-difference",
+] as const
 export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
 export const MOVE_FLAGS = [
     "sound",

@@ -752,6 +752,8 @@ export const getStatusPowerModifier = (
 const HALF_REMAINING_HP_DIVISOR = 2
 /** 残り HP の半分を固定ダメージとするときの下限。 */
 const HALF_REMAINING_HP_MINIMUM = 1
+/** 相手の残り HP が自分の残り HP 以下のときの固定ダメージ。 */
+const NO_FIXED_DAMAGE = 0
 
 export interface FixedDamageContext {
     attackerCurrentHp: number
@@ -771,6 +773,11 @@ const fixedDamageRules = {
             Math.floor(defenderCurrentHp / HALF_REMAINING_HP_DIVISOR),
             HALF_REMAINING_HP_MINIMUM,
         ),
+    "target-remaining-hp": ({ defenderCurrentHp }) => defenderCurrentHp,
+    "main-remaining-hp": ({ attackerCurrentHp }) => attackerCurrentHp,
+    // 相手の残り HP が自分以下なら技そのものが失敗する
+    "hp-difference": ({ attackerCurrentHp, defenderCurrentHp }) =>
+        Math.max(defenderCurrentHp - attackerCurrentHp, NO_FIXED_DAMAGE),
 } satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
