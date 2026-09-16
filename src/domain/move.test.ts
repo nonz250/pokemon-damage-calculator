@@ -9,6 +9,7 @@ import {
     MOVE_FLAGS,
     type Move,
     type MoveFlag,
+    type MoveId,
     type Moves,
     POWER_CONDITION_IDS,
     POWER_FORMULA_IDS,
@@ -164,8 +165,11 @@ describe("getMoves", () => {
         expect(getMoves("Flying-Press")?.flags).toStrictEqual(["contact"])
     })
 
-    it("ドラゴンクローは接触技であること", () => {
-        expect(getMoves("Dragon-Claw")?.flags).toStrictEqual(["contact"])
+    it("ドラゴンクローは接触・切る技であること", () => {
+        expect(getMoves("Dragon-Claw")?.flags).toStrictEqual([
+            "contact",
+            "slicing",
+        ])
     })
 
     it("きょけんとつげきは接触技であること", () => {
@@ -403,6 +407,14 @@ describe("getMoveMatchup", () => {
         }
         expect(getMoveMatchup(move, "Normal")).toBe(0)
     })
+
+    it("ぜったいれいどはこおりタイプに無効", () => {
+        expect(getMoveMatchup(getMoves("Sheer-Cold") as Move, "Ice")).toBe(0)
+    })
+
+    it("ぜったいれいどは上書きの無いタイプでは本来のこおり相性になる", () => {
+        expect(getMoveMatchup(getMoves("Sheer-Cold") as Move, "Dragon")).toBe(2)
+    })
 })
 
 // 情報源の技一覧の全件。英語版の一覧にだけある 239 件は、チャンピオンズで
@@ -419,8 +431,8 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// このうち固定ダメージと威力の式を持つ 8 件は実ダメージが出る。
-// 残り 17 件は 1-4 で種別を付けるまでダメージが 0 になる
+// このうち固定ダメージか威力の式を持つ 16 件は実ダメージが出る。残り 9 件
+// (MOVES_WITHOUT_POWER_RULE) はいまの計算に渡せない入力が要るため 0 になる
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
     "Final-Gambit",
@@ -459,11 +471,145 @@ const SPREAD_STATUS_MOVE_IDS = [
     "Cotton-Spore",
 ]
 
+const MIN_HIT_COUNT = 1
+const RAISED_CRITICAL_STAGE = 1
+const GUARANTEED_CRITICAL_STAGE = 3
+// 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を
+// 別の項目で表す 4 件を除いたもの
+const SECONDARY_EFFECT_MOVE_COUNT = 127
+// 段階が出典に無い技と、いまの計算に渡せない入力(たくわえる回数・手持ち・
+// なげつける道具の威力・そのターンに受けたダメージ)が要る技
+const MOVES_WITHOUT_POWER_RULE: readonly MoveId[] = [
+    "Counter",
+    "Reversal",
+    "Flail",
+    "Fling",
+    "Spit-Up",
+    "Beat-Up",
+    "Comeuppance",
+    "Mirror-Coat",
+    "Metal-Burst",
+]
+const SLICING_MOVE_IDS: readonly MoveId[] = [
+    "Aqua-Cutter",
+    "Air-Cutter",
+    "Air-Slash",
+    "Stone-Axe",
+    "Slash",
+    "Cross-Poison",
+    "Psycho-Cut",
+    "Razor-Shell",
+    "X-Scissor",
+    "Shadow-Claw",
+    "Sacred-Sword",
+    "Solar-Blade",
+    "Night-Slash",
+    "Aerial-Ace",
+    "Kowtow-Cleave",
+    "Dragon-Claw",
+    "Population-Bomb",
+    "Ceaseless-Edge",
+    "Dire-Claw",
+    "Crush-Claw",
+    "Bitter-Blade",
+    "Leaf-Blade",
+]
+// 与えたダメージの割合で自分も傷つく技だけ。次ターン行動不能・外したときの
+// 自傷・使用後の自傷・自滅は、すてみの対象かどうかが出典から決まらない
+const RECOIL_MOVE_IDS: readonly MoveId[] = [
+    "Wave-Crash",
+    "Wood-Hammer",
+    "Double-Edge",
+    "Light-of-Ruin",
+    "Flare-Blitz",
+    "Brave-Bird",
+    "Volt-Tackle",
+    "Head-Smash",
+    "Wild-Charge",
+]
+const GUARANTEED_CRITICAL_MOVE_IDS: readonly MoveId[] = [
+    "Frost-Breath",
+    "Flower-Trick",
+    "Storm-Throw",
+]
+const MULTI_HIT_MOVE_IDS: readonly MoveId[] = [
+    "Tail-Slap",
+    "Scale-Shot",
+    "Bullet-Seed",
+    "Double-Hit",
+    "Dual-Wingbeat",
+    "Twin-Beam",
+    "Icicle-Spear",
+    "Triple-Axel",
+    "Dragon-Darts",
+    "Population-Bomb",
+    "Bone-Rush",
+    "Pin-Missile",
+    "Water-Shuriken",
+    "Rock-Blast",
+]
+const MINIMIZE_DOUBLED_MOVE_IDS: readonly MoveId[] = [
+    "Supercell-Slam",
+    "Dragon-Rush",
+    "Body-Slam",
+    "Heat-Crash",
+    "Flying-Press",
+    "Heavy-Slam",
+]
+const FIXED_DAMAGE_MOVE_IDS: readonly MoveId[] = [
+    "Super-Fang",
+    "Final-Gambit",
+    "Endeavor",
+    "Fissure",
+    "Sheer-Cold",
+    "Seismic-Toss",
+    "Horn-Drill",
+    "Night-Shade",
+    "Guillotine",
+]
+const SCREEN_IGNORING_MOVE_IDS: readonly MoveId[] = [
+    "Brick-Break",
+    "Psychic-Fangs",
+    "Raging-Bull",
+]
+// 効果を壁の無視と道具の威力補正で表しているので、出典が「あり(確定)」でも
+// 追加効果としては持たない
+const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
+    "Brick-Break",
+    "Psychic-Fangs",
+    "Knock-Off",
+    "Raging-Bull",
+]
+// 効果が技の主目的(バインド・強制交代・設置・拘束)だが、出典が一律
+// 「あり(確定)」なので出典どおり持つ。ちからずくの対象を出典で確定したら動く
+const PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS: readonly MoveId[] = [
+    "Whirlpool",
+    "Smack-Down",
+    "Spirit-Shackle",
+    "Stone-Axe",
+    "Mortal-Spin",
+    "Jaw-Lock",
+    "Psychic-Noise",
+    "Salt-Cure",
+    "Throat-Chop",
+    "Bind",
+    "Sand-Tomb",
+    "Circle-Throw",
+    "Snap-Trap",
+    "Dragon-Tail",
+    "Ceaseless-Edge",
+    "Fire-Spin",
+    "Wrap",
+    "Infestation",
+    "Syrup-Bomb",
+]
+
 describe("moves.json のデータ整合性", () => {
     const moves = expeteds as unknown as Moves
     /** 基礎威力の式が技データの威力を入力に使うか。使う式の技は威力を 1 以上、使わない式の技は 0 にする */
     const usesMovePower = {
         "remaining-hp-ratio": true,
+        "target-remaining-hp-ratio": false,
         "inverse-speed-ratio": false,
         "speed-ratio-tiers": false,
         "target-weight-tiers": false,
@@ -679,5 +825,156 @@ describe("moves.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(actual).toStrictEqual(SPREAD_STATUS_MOVE_IDS)
+    })
+
+    const idsWithFlag = (flag: MoveFlag) =>
+        Object.entries(moves)
+            .filter(([, move]) => move.flags?.includes(flag) === true)
+            .map(([id]) => id)
+
+    it("連続技の回数が1以上の整数で最小が最大以下であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) => {
+                const hits = move.hits
+                if (hits === undefined) return false
+                return (
+                    !Number.isInteger(hits.min) ||
+                    !Number.isInteger(hits.max) ||
+                    hits.min < MIN_HIT_COUNT ||
+                    hits.min > hits.max
+                )
+            })
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("威力の式と固定ダメージを持つのが攻撃技だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.category === "status" &&
+                    (move.powerFormula !== undefined ||
+                        move.fixedDamage !== undefined),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("急所ランクが1か確定の段階だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.criticalStage !== undefined &&
+                    move.criticalStage !== RAISED_CRITICAL_STAGE &&
+                    move.criticalStage !== GUARANTEED_CRITICAL_STAGE,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("1回ごとの威力の増分を持つ技が連続技であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.powerIncrement !== undefined &&
+                    move.hits === undefined,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("追加効果を持つのが攻撃技だけで値がtrueであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hasSecondaryEffect !== undefined &&
+                    (move.category === "status" ||
+                        move.hasSecondaryEffect !== true),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("攻撃技で威力が0なら威力の式か固定ダメージを持つこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.category !== "status" &&
+                    move.power === 0 &&
+                    move.powerFormula === undefined &&
+                    move.fixedDamage === undefined,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual(MOVES_WITHOUT_POWER_RULE)
+    })
+
+    it("切る技が出典どおりであること", () => {
+        expect(idsWithFlag("slicing")).toStrictEqual(SLICING_MOVE_IDS)
+    })
+
+    it("反動技が与えたダメージの割合で傷つく技だけであること", () => {
+        expect(idsWithFlag("recoil")).toStrictEqual(RECOIL_MOVE_IDS)
+    })
+
+    it("うっぷんばらしが接触技でないこと", () => {
+        expect(getMoves("Lash-Out")?.flags).toBeUndefined()
+    })
+
+    it("確定急所の技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(
+                ([, move]) => move.criticalStage === GUARANTEED_CRITICAL_STAGE,
+            )
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(GUARANTEED_CRITICAL_MOVE_IDS)
+    })
+
+    it("連続技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.hits !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(MULTI_HIT_MOVE_IDS)
+    })
+
+    it("ちいさくなる状態の相手に2倍になる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.hitsMinimized === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(MINIMIZE_DOUBLED_MOVE_IDS)
+    })
+
+    it("固定ダメージを持つ技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.fixedDamage !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(FIXED_DAMAGE_MOVE_IDS)
+    })
+
+    it("壁を無視する技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.ignoresScreens === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(SCREEN_IGNORING_MOVE_IDS)
+    })
+
+    it("追加効果を持つ攻撃技の件数が出典どおりであること", () => {
+        const actual = Object.values(moves).filter(
+            (move) => move.hasSecondaryEffect === true,
+        )
+        expect(actual).toHaveLength(SECONDARY_EFFECT_MOVE_COUNT)
+    })
+
+    it("効果を別の項目で表す技が追加効果を持たないこと", () => {
+        const invalid = PRIMARY_EFFECT_MOVE_IDS.filter(
+            (id) => moves[id]?.hasSecondaryEffect !== undefined,
+        )
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("効果が技の主目的でも出典どおり追加効果として持つこと", () => {
+        const invalid = PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS.filter(
+            (id) => moves[id]?.hasSecondaryEffect !== true,
+        )
+        expect(invalid).toStrictEqual([])
     })
 })

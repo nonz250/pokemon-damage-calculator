@@ -7,7 +7,14 @@ export type MoveId = keyof typeof movesJson
 export type Power = number
 export const MOVE_CATEGORIES = ["physical", "special", "status"] as const
 export type MoveCategory = (typeof MOVE_CATEGORIES)[number]
-export const FIXED_DAMAGE_IDS = ["level", "half-remaining-hp"] as const
+export const FIXED_DAMAGE_IDS = [
+    "level",
+    // 防御側の残り HP の半分。target- が付かないのは既存 ID との互換のため
+    "half-remaining-hp",
+    "target-remaining-hp",
+    "main-remaining-hp",
+    "hp-difference",
+] as const
 export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
 export const MOVE_FLAGS = [
     "sound",
@@ -29,6 +36,7 @@ export const SPREAD_RANGES = MOVE_RANGES
 /** 基礎威力を計算する既知の式。 */
 export const POWER_FORMULA_IDS = [
     "remaining-hp-ratio",
+    "target-remaining-hp-ratio",
     "inverse-speed-ratio",
     "speed-ratio-tiers",
     "target-weight-tiers",
@@ -88,6 +96,8 @@ export interface Move {
     /** 条件を満たすと【1】威力補正が掛かる */
     readonly conditionalPowerModifier?: ConditionalPower
     readonly ignoresBurn?: boolean
+    /** 相手の壁を解除してから当たるため、リフレクターやひかりのかべの軽減を受けない */
+    readonly ignoresScreens?: boolean
     /** ちからずくの対象になる追加効果を持つ。反動や能力低下などの確定効果は含めない */
     readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */

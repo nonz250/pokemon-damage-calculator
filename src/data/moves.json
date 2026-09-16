@@ -4,77 +4,92 @@
     "type": "Dark",
     "category": "physical",
     "power": 85,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Grav-Apple": {
     "name": { "ja": "Gのちから", "en": "Grav Apple" },
     "type": "Grass",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "High-Horsepower": {
     "name": { "ja": "10まんばりき", "en": "High Horsepower" },
     "type": "Ground",
     "category": "physical",
     "power": 95,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact"]
   },
   "Thunderbolt": {
     "name": { "ja": "10まんボルト", "en": "Thunderbolt" },
     "type": "Electric",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Triple-Arrows": {
     "name": { "ja": "3ぼんのや", "en": "Triple Arrows" },
     "type": "Fighting",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "criticalStage": 1,
+    "hasSecondaryEffect": true
   },
   "Iron-Tail": {
     "name": { "ja": "アイアンテール", "en": "Iron Tail" },
     "type": "Steel",
     "category": "physical",
     "power": 100,
-    "accuracy": 75
+    "accuracy": 75,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Iron-Head": {
     "name": { "ja": "アイアンヘッド", "en": "Iron Head" },
     "type": "Steel",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Steel-Roller": {
     "name": { "ja": "アイアンローラー", "en": "Steel Roller" },
     "type": "Steel",
     "category": "physical",
     "power": 130,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Ice-Spinner": {
     "name": { "ja": "アイススピナー", "en": "Ice Spinner" },
     "type": "Ice",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Ice-Hammer": {
     "name": { "ja": "アイスハンマー", "en": "Ice Hammer" },
     "type": "Ice",
     "category": "physical",
     "power": 100,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact", "punch"]
   },
   "Aqua-Cutter": {
     "name": { "ja": "アクアカッター", "en": "Aqua Cutter" },
     "type": "Water",
     "category": "physical",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["slicing"],
+    "criticalStage": 1
   },
   "Aqua-Jet": {
     "name": { "ja": "アクアジェット", "en": "Aqua Jet" },
@@ -82,28 +97,33 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact"]
   },
   "Aqua-Step": {
     "name": { "ja": "アクアステップ", "en": "Aqua Step" },
     "type": "Water",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Aqua-Tail": {
     "name": { "ja": "アクアテール", "en": "Aqua Tail" },
     "type": "Water",
     "category": "physical",
     "power": 90,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"]
   },
   "Liquidation": {
     "name": { "ja": "アクアブレイク", "en": "Liquidation" },
     "type": "Water",
     "category": "physical",
     "power": 85,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Aqua-Ring": {
     "name": { "ja": "アクアリング", "en": "Aqua Ring" },
@@ -117,14 +137,17 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact"]
   },
   "Dark-Pulse": {
     "name": { "ja": "あくのはどう", "en": "Dark Pulse" },
     "type": "Dark",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["pulse"],
+    "hasSecondaryEffect": true
   },
   "Yawn": {
     "name": { "ja": "あくび", "en": "Yawn" },
@@ -160,21 +183,25 @@
     "type": "Poison",
     "category": "special",
     "power": 40,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Dig": {
     "name": { "ja": "あなをほる", "en": "Dig" },
     "type": "Ground",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Thrash": {
     "name": { "ja": "あばれる", "en": "Thrash" },
     "type": "Normal",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Sweet-Scent": {
     "name": { "ja": "あまいかおり", "en": "Sweet Scent" },
@@ -229,7 +256,8 @@
     "type": "Fighting",
     "category": "physical",
     "power": 100,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact", "punch"]
   },
   "Gastro-Acid": {
     "name": { "ja": "いえき", "en": "Gastro Acid" },
@@ -243,7 +271,8 @@
     "type": "Dark",
     "category": "physical",
     "power": 95,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Rage-Powder": {
     "name": { "ja": "いかりのこな", "en": "Rage Powder" },
@@ -258,7 +287,8 @@
     "category": "physical",
     "power": 0,
     "accuracy": 90,
-    "fixedDamage": "half-remaining-hp"
+    "fixedDamage": "half-remaining-hp",
+    "flags": ["contact"]
   },
   "Pain-Split": {
     "name": { "ja": "いたみわけ", "en": "Pain Split" },
@@ -286,7 +316,8 @@
     "type": "Fighting",
     "category": "special",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "fixedDamage": "main-remaining-hp"
   },
   "Life-Dew": {
     "name": { "ja": "いのちのしずく", "en": "Life Dew" },
@@ -306,13 +337,16 @@
     "type": "Normal",
     "category": "special",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"],
+    "hasSecondaryEffect": true
   },
   "Heal-Bell": {
     "name": { "ja": "いやしのすず", "en": "Heal Bell" },
     "type": "Normal",
     "category": "status",
-    "power": 0
+    "power": 0,
+    "flags": ["sound"]
   },
   "Healing-Wish": {
     "name": { "ja": "いやしのねがい", "en": "Healing Wish" },
@@ -324,14 +358,16 @@
     "name": { "ja": "いやしのはどう", "en": "Heal Pulse" },
     "type": "Psychic",
     "category": "status",
-    "power": 0
+    "power": 0,
+    "flags": ["pulse"]
   },
   "Screech": {
     "name": { "ja": "いやなおと", "en": "Screech" },
     "type": "Normal",
     "category": "status",
     "power": 0,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["sound"]
   },
   "Rock-Slide": {
     "name": { "ja": "いわなだれ", "en": "Rock Slide" },
@@ -339,14 +375,16 @@
     "category": "physical",
     "power": 75,
     "accuracy": 90,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Close-Combat": {
     "name": { "ja": "インファイト", "en": "Close Combat" },
     "type": "Fighting",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Weather-Ball": {
     "name": { "ja": "ウェザーボール", "en": "Weather Ball" },
@@ -374,7 +412,8 @@
     "type": "Water",
     "category": "special",
     "power": 35,
-    "accuracy": 85
+    "accuracy": 85,
+    "hasSecondaryEffect": true
   },
   "Fake-Tears": {
     "name": { "ja": "うそなき", "en": "Fake Tears" },
@@ -388,7 +427,8 @@
     "type": "Normal",
     "category": "status",
     "power": 0,
-    "accuracy": 55
+    "accuracy": 55,
+    "flags": ["sound"]
   },
   "Sparkling-Aria": {
     "name": { "ja": "うたかたのアリア", "en": "Sparkling Aria" },
@@ -396,6 +436,7 @@
     "category": "special",
     "power": 90,
     "accuracy": 100,
+    "flags": ["sound"],
     "range": "all-adjacent"
   },
   "Smack-Down": {
@@ -403,21 +444,24 @@
     "type": "Rock",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Wood-Hammer": {
     "name": { "ja": "ウッドハンマー", "en": "Wood Hammer" },
     "type": "Grass",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "recoil"]
   },
   "Horn-Leech": {
     "name": { "ja": "ウッドホーン", "en": "Horn Leech" },
     "type": "Grass",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Lash-Out": {
     "name": { "ja": "うっぷんばらし", "en": "Lash Out" },
@@ -438,7 +482,8 @@
     "type": "Ghost",
     "category": "special",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Air-Cutter": {
     "name": { "ja": "エアカッター", "en": "Air Cutter" },
@@ -446,14 +491,18 @@
     "category": "special",
     "power": 60,
     "accuracy": 95,
-    "range": "all-foes"
+    "flags": ["slicing"],
+    "range": "all-foes",
+    "criticalStage": 1
   },
   "Air-Slash": {
     "name": { "ja": "エアスラッシュ", "en": "Air Slash" },
     "type": "Flying",
     "category": "special",
     "power": 75,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["slicing"],
+    "hasSecondaryEffect": true
   },
   "Energy-Ball": {
     "name": { "ja": "エナジーボール", "en": "Energy Ball" },
@@ -461,7 +510,8 @@
     "category": "special",
     "power": 90,
     "accuracy": 100,
-    "flags": ["bullet"]
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Electroweb": {
     "name": { "ja": "エレキネット", "en": "Electroweb" },
@@ -469,7 +519,8 @@
     "category": "special",
     "power": 55,
     "accuracy": 95,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Electric-Terrain": {
     "name": { "ja": "エレキフィールド", "en": "Electric Terrain" },
@@ -523,7 +574,8 @@
     "type": "Normal",
     "category": "status",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"]
   },
   "Flatter": {
     "name": { "ja": "おだてる", "en": "Flatter" },
@@ -559,6 +611,7 @@
     "category": "special",
     "power": 80,
     "accuracy": 100,
+    "flags": ["sound"],
     "range": "all-foes"
   },
   "Overheat": {
@@ -594,7 +647,8 @@
     "category": "physical",
     "power": 0,
     "accuracy": 100,
-    "priority": -5
+    "priority": -5,
+    "flags": ["contact"]
   },
   "Flamethrower": {
     "name": { "ja": "かえんほうしゃ", "en": "Flamethrower" },
@@ -609,14 +663,18 @@
     "type": "Fire",
     "category": "physical",
     "power": 120,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Axe-Kick": {
     "name": { "ja": "かかとおとし", "en": "Axe Kick" },
     "type": "Fighting",
     "category": "physical",
     "power": 120,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Shadow-Sneak": {
     "name": { "ja": "かげうち", "en": "Shadow Sneak" },
@@ -624,14 +682,16 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact"]
   },
   "Spirit-Shackle": {
     "name": { "ja": "かげぬい", "en": "Spirit Shackle" },
     "type": "Ghost",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Double-Team": {
     "name": { "ja": "かげぶんしん", "en": "Double Team" },
@@ -651,7 +711,8 @@
     "type": "Bug",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["bullet"]
   },
   "Crunch": {
     "name": { "ja": "かみくだく", "en": "Crunch" },
@@ -667,35 +728,44 @@
     "type": "Dark",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
   },
   "Thunder": {
     "name": { "ja": "かみなり", "en": "Thunder" },
     "type": "Electric",
     "category": "special",
     "power": 110,
-    "accuracy": 70
+    "accuracy": 70,
+    "hasSecondaryEffect": true
   },
   "Thunder-Fang": {
     "name": { "ja": "かみなりのキバ", "en": "Thunder Fang" },
     "type": "Electric",
     "category": "physical",
     "power": 65,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
   },
   "Thunder-Punch": {
     "name": { "ja": "かみなりパンチ", "en": "Thunder Punch" },
     "type": "Electric",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "punch"],
+    "hasSecondaryEffect": true
   },
   "Endeavor": {
     "name": { "ja": "がむしゃら", "en": "Endeavor" },
     "type": "Normal",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "fixedDamage": "hp-difference",
+    "flags": ["contact"]
   },
   "Facade": {
     "name": { "ja": "からげんき", "en": "Facade" },
@@ -703,6 +773,7 @@
     "category": "physical",
     "power": 70,
     "accuracy": 100,
+    "flags": ["contact"],
     "statusPower": {
       "side": "attacker",
       "conditions": ["burn", "poison", "badly-poisoned", "paralysis"],
@@ -721,28 +792,34 @@
     "type": "Fighting",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "ignoresScreens": true
   },
   "Stone-Axe": {
     "name": { "ja": "がんせきアックス", "en": "Stone Axe" },
     "type": "Rock",
     "category": "physical",
     "power": 65,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact", "slicing"],
+    "hasSecondaryEffect": true
   },
   "Rock-Tomb": {
     "name": { "ja": "がんせきふうじ", "en": "Rock Tomb" },
     "type": "Rock",
     "category": "physical",
     "power": 60,
-    "accuracy": 95
+    "accuracy": 95,
+    "hasSecondaryEffect": true
   },
   "Rock-Wrecker": {
     "name": { "ja": "がんせきほう", "en": "Rock Wrecker" },
     "type": "Rock",
     "category": "physical",
     "power": 150,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["bullet"]
   },
   "Guard-Split": {
     "name": { "ja": "ガードシェア", "en": "Guard Split" },
@@ -761,7 +838,9 @@
     "type": "Fighting",
     "category": "special",
     "power": 120,
-    "accuracy": 70
+    "accuracy": 70,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Focus-Energy": {
     "name": { "ja": "きあいだめ", "en": "Focus Energy" },
@@ -775,7 +854,8 @@
     "category": "physical",
     "power": 150,
     "accuracy": 100,
-    "priority": -3
+    "priority": -3,
+    "flags": ["contact", "punch"]
   },
   "Shift-Gear": {
     "name": { "ja": "ギアチェンジ", "en": "Shift Gear" },
@@ -788,7 +868,8 @@
     "type": "Normal",
     "category": "physical",
     "power": 150,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"]
   },
   "Giga-Drain": {
     "name": { "ja": "ギガドレイン", "en": "Giga Drain" },
@@ -802,7 +883,8 @@
     "type": "Fighting",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Fickle-Beam": {
     "name": { "ja": "きまぐレーザー", "en": "Fickle Beam" },
@@ -816,7 +898,8 @@
     "type": "Bug",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Glaive-Rush": {
     "name": { "ja": "きょけんとつげき", "en": "Glaive Rush" },
@@ -832,14 +915,18 @@
     "category": "physical",
     "power": 30,
     "accuracy": 100,
-    "range": "all-foes"
+    "flags": ["contact"],
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Slash": {
     "name": { "ja": "きりさく", "en": "Slash" },
     "type": "Normal",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"],
+    "criticalStage": 1
   },
   "Defog": {
     "name": { "ja": "きりばらい", "en": "Defog" },
@@ -859,14 +946,16 @@
     "type": "Steel",
     "category": "status",
     "power": 0,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["sound"]
   },
   "Flip-Turn": {
     "name": { "ja": "クイックターン", "en": "Flip Turn" },
     "type": "Water",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Grass-Knot": {
     "name": { "ja": "くさむすび", "en": "Grass Knot" },
@@ -882,7 +971,8 @@
     "type": "Grass",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Tickle": {
     "name": { "ja": "くすぐる", "en": "Tickle" },
@@ -897,21 +987,26 @@
     "category": "physical",
     "power": 120,
     "accuracy": 100,
-    "priority": -3
+    "priority": -3,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Jaw-Lock": {
     "name": { "ja": "くらいつく", "en": "Jaw Lock" },
     "type": "Dark",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
   },
   "Grassy-Glide": {
     "name": { "ja": "グラススライダー", "en": "Grassy Glide" },
     "type": "Grass",
     "category": "physical",
     "power": 55,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Grassy-Terrain": {
     "name": { "ja": "グラスフィールド", "en": "Grassy Terrain" },
@@ -924,13 +1019,16 @@
     "type": "Water",
     "category": "physical",
     "power": 100,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact"],
+    "criticalStage": 1
   },
   "Clear-Smog": {
     "name": { "ja": "クリアスモッグ", "en": "Clear Smog" },
     "type": "Poison",
     "category": "special",
-    "power": 50
+    "power": 50,
+    "hasSecondaryEffect": true
   },
   "Haze": {
     "name": { "ja": "くろいきり", "en": "Haze" },
@@ -949,21 +1047,27 @@
     "type": "Fighting",
     "category": "physical",
     "power": 100,
-    "accuracy": 80
+    "accuracy": 80,
+    "flags": ["contact"],
+    "criticalStage": 1
   },
   "Cross-Poison": {
     "name": { "ja": "クロスポイズン", "en": "Cross Poison" },
     "type": "Poison",
     "category": "physical",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"],
+    "criticalStage": 1,
+    "hasSecondaryEffect": true
   },
   "Outrage": {
     "name": { "ja": "げきりん", "en": "Outrage" },
     "type": "Dragon",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Low-Kick": {
     "name": { "ja": "けたぐり", "en": "Low Kick" },
@@ -986,7 +1090,8 @@
     "type": "Rock",
     "category": "special",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Synthesis": {
     "name": { "ja": "こうごうせい", "en": "Synthesis" },
@@ -1005,21 +1110,25 @@
     "type": "Normal",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Frost-Breath": {
     "name": { "ja": "こおりのいぶき", "en": "Frost Breath" },
     "type": "Ice",
     "category": "special",
     "power": 60,
-    "accuracy": 90
+    "accuracy": 90,
+    "criticalStage": 3
   },
   "Ice-Fang": {
     "name": { "ja": "こおりのキバ", "en": "Ice Fang" },
     "type": "Ice",
     "category": "physical",
     "power": 65,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
   },
   "Ice-Shard": {
     "name": { "ja": "こおりのつぶて", "en": "Ice Shard" },
@@ -1035,7 +1144,8 @@
     "category": "special",
     "power": 55,
     "accuracy": 95,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Cosmic-Power": {
     "name": { "ja": "コスモパワー", "en": "Cosmic Power" },
@@ -1054,7 +1164,9 @@
     "type": "Flying",
     "category": "physical",
     "power": 140,
-    "accuracy": 90
+    "accuracy": 90,
+    "criticalStage": 1,
+    "hasSecondaryEffect": true
   },
   "Follow-Me": {
     "name": { "ja": "このゆびとまれ", "en": "Follow Me" },
@@ -1068,7 +1180,9 @@
     "type": "Steel",
     "category": "physical",
     "power": 90,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact", "punch"],
+    "hasSecondaryEffect": true
   },
   "Endure": {
     "name": { "ja": "こらえる", "en": "Endure" },
@@ -1089,7 +1203,8 @@
     "type": "Ghost",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Coaching": {
     "name": { "ja": "コーチング", "en": "Coaching" },
@@ -1132,7 +1247,8 @@
     "type": "Psychic",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Psyshock": {
     "name": { "ja": "サイコショック", "en": "Psyshock" },
@@ -1146,14 +1262,18 @@
     "type": "Psychic",
     "category": "special",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"],
+    "hasSecondaryEffect": true
   },
   "Psychic-Fangs": {
     "name": { "ja": "サイコファング", "en": "Psychic Fangs" },
     "type": "Psychic",
     "category": "physical",
     "power": 85,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "bite"],
+    "ignoresScreens": true
   },
   "Psychic-Terrain": {
     "name": { "ja": "サイコフィールド", "en": "Psychic Terrain" },
@@ -1199,14 +1319,17 @@
     "type": "Normal",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"]
   },
   "Supercell-Slam": {
     "name": { "ja": "サンダーダイブ", "en": "Supercell Slam" },
     "type": "Electric",
     "category": "physical",
     "power": 100,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact"],
+    "hitsMinimized": true
   },
   "Jet-Punch": {
     "name": { "ja": "ジェットパンチ", "en": "Jet Punch" },
@@ -1214,28 +1337,33 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact", "punch"]
   },
   "Shell-Side-Arm": {
     "name": { "ja": "シェルアームズ", "en": "Shell Side Arm" },
     "type": "Poison",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Razor-Shell": {
     "name": { "ja": "シェルブレード", "en": "Razor Shell" },
     "type": "Water",
     "category": "physical",
     "power": 75,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact", "slicing"],
+    "hasSecondaryEffect": true
   },
   "Salt-Cure": {
     "name": { "ja": "しおづけ", "en": "Salt Cure" },
     "type": "Rock",
     "category": "physical",
     "power": 40,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Water-Spout": {
     "name": { "ja": "しおふき", "en": "Water Spout" },
@@ -1257,7 +1385,9 @@
     "type": "Dark",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Recover": {
     "name": { "ja": "じこさいせい", "en": "Recover" },
@@ -1270,7 +1400,8 @@
     "type": "Bug",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"]
   },
   "Earthquake": {
     "name": { "ja": "じしん", "en": "Earthquake" },
@@ -1285,14 +1416,16 @@
     "type": "Normal",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Stomping-Tantrum": {
     "name": { "ja": "じだんだ", "en": "Stomping Tantrum" },
     "type": "Ground",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Burning-Jealousy": {
     "name": { "ja": "しっとのほのお", "en": "Burning Jealousy" },
@@ -1300,7 +1433,8 @@
     "category": "special",
     "power": 70,
     "accuracy": 100,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Payback": {
     "name": { "ja": "しっぺがえし", "en": "Payback" },
@@ -1326,14 +1460,17 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "hasSecondaryEffect": true
   },
   "Zen-Headbutt": {
     "name": { "ja": "しねんのずつき", "en": "Zen Headbutt" },
     "type": "Psychic",
     "category": "physical",
     "power": 80,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Self-Destruct": {
     "name": { "ja": "じばく", "en": "Self-Destruct" },
@@ -1361,7 +1498,9 @@
     "type": "Normal",
     "category": "physical",
     "power": 15,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Gyro-Ball": {
     "name": { "ja": "ジャイロボール", "en": "Gyro Ball" },
@@ -1378,20 +1517,24 @@
     "category": "special",
     "power": 80,
     "accuracy": 90,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Shadow-Claw": {
     "name": { "ja": "シャドークロー", "en": "Shadow Claw" },
     "type": "Ghost",
     "category": "physical",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"],
+    "criticalStage": 1
   },
   "Shadow-Punch": {
     "name": { "ja": "シャドーパンチ", "en": "Shadow Punch" },
     "type": "Ghost",
     "category": "physical",
-    "power": 60
+    "power": 60,
+    "flags": ["contact", "punch"]
   },
   "Shadow-Ball": {
     "name": { "ja": "シャドーボール", "en": "Shadow Ball" },
@@ -1399,14 +1542,17 @@
     "category": "special",
     "power": 80,
     "accuracy": 100,
-    "flags": ["bullet"]
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Play-Rough": {
     "name": { "ja": "じゃれつく", "en": "Play Rough" },
     "type": "Fairy",
     "category": "physical",
     "power": 90,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Charge": {
     "name": { "ja": "じゅうでん", "en": "Charge" },
@@ -1425,7 +1571,8 @@
     "type": "Ground",
     "category": "physical",
     "power": 0,
-    "accuracy": 30
+    "accuracy": 30,
+    "fixedDamage": "target-remaining-hp"
   },
   "Vacuum-Wave": {
     "name": { "ja": "しんくうは", "en": "Vacuum Wave" },
@@ -1441,14 +1588,16 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "priority": 2
+    "priority": 2,
+    "flags": ["contact"]
   },
   "Extrasensory": {
     "name": { "ja": "じんつうりき", "en": "Extrasensory" },
     "type": "Psychic",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Safeguard": {
     "name": { "ja": "しんぴのまもり", "en": "Safeguard" },
@@ -1468,7 +1617,9 @@
     "type": "Normal",
     "category": "physical",
     "power": 25,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["contact"],
+    "hits": { "min": 2, "max": 5 }
   },
   "Skill-Swap": {
     "name": { "ja": "スキルスワップ", "en": "Skill Swap" },
@@ -1481,7 +1632,8 @@
     "type": "Dragon",
     "category": "physical",
     "power": 25,
-    "accuracy": 90
+    "accuracy": 90,
+    "hits": { "min": 2, "max": 5 }
   },
   "Clanging-Scales": {
     "name": { "ja": "スケイルノイズ", "en": "Clanging Scales" },
@@ -1489,6 +1641,7 @@
     "category": "special",
     "power": 110,
     "accuracy": 100,
+    "flags": ["sound"],
     "range": "all-foes"
   },
   "Meteor-Assault": {
@@ -1503,14 +1656,16 @@
     "type": "Dark",
     "category": "status",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"]
   },
   "Double-Edge": {
     "name": { "ja": "すてみタックル", "en": "Double-Edge" },
     "type": "Normal",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "recoil"]
   },
   "Stealth-Rock": {
     "name": { "ja": "ステルスロック", "en": "Stealth Rock" },
@@ -1523,7 +1678,8 @@
     "type": "Rock",
     "category": "physical",
     "power": 100,
-    "accuracy": 80
+    "accuracy": 80,
+    "criticalStage": 1
   },
   "Sandstorm": {
     "name": { "ja": "すなあらし", "en": "Sandstorm" },
@@ -1536,7 +1692,8 @@
     "type": "Ground",
     "category": "physical",
     "power": 35,
-    "accuracy": 85
+    "accuracy": 85,
+    "hasSecondaryEffect": true
   },
   "Speed-Swap": {
     "name": { "ja": "スピードスワップ", "en": "Speed Swap" },
@@ -1548,7 +1705,8 @@
     "name": { "ja": "スマートホーン", "en": "Smart Strike" },
     "type": "Steel",
     "category": "physical",
-    "power": 70
+    "power": 70,
+    "flags": ["contact"]
   },
   "Switcheroo": {
     "name": { "ja": "すりかえ", "en": "Switcheroo" },
@@ -1568,14 +1726,17 @@
     "type": "Fighting",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"]
   },
   "Sheer-Cold": {
     "name": { "ja": "ぜったいれいど", "en": "Sheer Cold" },
     "type": "Ice",
     "category": "special",
     "power": 0,
-    "accuracy": 30
+    "accuracy": 30,
+    "fixedDamage": "target-remaining-hp",
+    "matchupOverrides": { "Ice": 0 }
   },
   "Electrify": {
     "name": { "ja": "そうでん", "en": "Electrify" },
@@ -1588,20 +1749,24 @@
     "type": "Fairy",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Clangorous-Soul": {
     "name": { "ja": "ソウルビート", "en": "Clangorous Soul" },
     "type": "Dragon",
     "category": "status",
-    "power": 0
+    "power": 0,
+    "flags": ["sound"]
   },
   "Fly": {
     "name": { "ja": "そらをとぶ", "en": "Fly" },
     "type": "Flying",
     "category": "physical",
     "power": 90,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact"]
   },
   "Solar-Beam": {
     "name": { "ja": "ソーラービーム", "en": "Solar Beam" },
@@ -1615,21 +1780,24 @@
     "type": "Grass",
     "category": "physical",
     "power": 125,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"]
   },
   "Earth-Power": {
     "name": { "ja": "だいちのちから", "en": "Earth Power" },
     "type": "Ground",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Terrain-Pulse": {
     "name": { "ja": "だいちのはどう", "en": "Terrain Pulse" },
     "type": "Normal",
     "category": "special",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["pulse"]
   },
   "Explosion": {
     "name": { "ja": "だいばくはつ", "en": "Explosion" },
@@ -1644,7 +1812,8 @@
     "type": "Water",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Raging-Fury": {
     "name": { "ja": "だいふんげき", "en": "Raging Fury" },
@@ -1658,14 +1827,17 @@
     "type": "Fire",
     "category": "special",
     "power": 110,
-    "accuracy": 85
+    "accuracy": 85,
+    "hasSecondaryEffect": true
   },
   "Waterfall": {
     "name": { "ja": "たきのぼり", "en": "Waterfall" },
     "type": "Water",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Muddy-Water": {
     "name": { "ja": "だくりゅう", "en": "Muddy Water" },
@@ -1673,7 +1845,8 @@
     "category": "special",
     "power": 90,
     "accuracy": 85,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Stockpile": {
     "name": { "ja": "たくわえる", "en": "Stockpile" },
@@ -1693,7 +1866,8 @@
     "type": "Poison",
     "category": "physical",
     "power": 120,
-    "accuracy": 80
+    "accuracy": 80,
+    "hasSecondaryEffect": true
   },
   "Hex": {
     "name": { "ja": "たたりめ", "en": "Hex" },
@@ -1725,21 +1899,26 @@
     "type": "Grass",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["bullet"]
   },
   "Bullet-Seed": {
     "name": { "ja": "タネマシンガン", "en": "Bullet Seed" },
     "type": "Grass",
     "category": "physical",
     "power": 25,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["bullet"],
+    "hits": { "min": 2, "max": 5 }
   },
   "Double-Hit": {
     "name": { "ja": "ダブルアタック", "en": "Double Hit" },
     "type": "Normal",
     "category": "physical",
     "power": 35,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hits": { "min": 2, "max": 2 }
   },
   "Dual-Wingbeat": {
     "name": { "ja": "ダブルウイング", "en": "Dual Wingbeat" },
@@ -1747,6 +1926,7 @@
     "category": "physical",
     "power": 40,
     "accuracy": 90,
+    "flags": ["contact"],
     "hits": { "min": 2, "max": 2 }
   },
   "Assurance": {
@@ -1754,7 +1934,8 @@
     "type": "Dark",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Minimize": {
     "name": { "ja": "ちいさくなる", "en": "Minimize" },
@@ -1775,14 +1956,16 @@
     "category": "physical",
     "power": 0,
     "accuracy": 100,
-    "fixedDamage": "level"
+    "fixedDamage": "level",
+    "flags": ["contact"]
   },
   "Charge-Beam": {
     "name": { "ja": "チャージビーム", "en": "Charge Beam" },
     "type": "Electric",
     "category": "special",
     "power": 50,
-    "accuracy": 90
+    "accuracy": 90,
+    "hasSecondaryEffect": true
   },
   "Quiver-Dance": {
     "name": { "ja": "ちょうのまい", "en": "Quiver Dance" },
@@ -1802,14 +1985,16 @@
     "type": "Flying",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Twin-Beam": {
     "name": { "ja": "ツインビーム", "en": "Twin Beam" },
     "type": "Psychic",
     "category": "special",
     "power": 40,
-    "accuracy": 100
+    "accuracy": 100,
+    "hits": { "min": 2, "max": 2 }
   },
   "Moonlight": {
     "name": { "ja": "つきのひかり", "en": "Moonlight" },
@@ -1822,27 +2007,34 @@
     "type": "Dark",
     "category": "physical",
     "power": 20,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "powerFormula": "raised-rank-total"
   },
   "Night-Slash": {
     "name": { "ja": "つじぎり", "en": "Night Slash" },
     "type": "Dark",
     "category": "physical",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"],
+    "criticalStage": 1
   },
   "Horn-Drill": {
     "name": { "ja": "つのドリル", "en": "Horn Drill" },
     "type": "Normal",
     "category": "physical",
     "power": 0,
-    "accuracy": 30
+    "accuracy": 30,
+    "fixedDamage": "target-remaining-hp",
+    "flags": ["contact"]
   },
   "Aerial-Ace": {
     "name": { "ja": "つばめがえし", "en": "Aerial Ace" },
     "type": "Flying",
     "category": "physical",
-    "power": 60
+    "power": 60,
+    "flags": ["contact", "slicing"]
   },
   "Baby-Doll-Eyes": {
     "name": { "ja": "つぶらなひとみ", "en": "Baby-Doll Eyes" },
@@ -1863,7 +2055,8 @@
     "type": "Ice",
     "category": "physical",
     "power": 85,
-    "accuracy": 90
+    "accuracy": 90,
+    "hasSecondaryEffect": true
   },
   "Icicle-Spear": {
     "name": { "ja": "つららばり", "en": "Icicle Spear" },
@@ -1912,7 +2105,8 @@
     "category": "physical",
     "power": 100,
     "accuracy": 100,
-    "priority": 2
+    "priority": 2,
+    "flags": ["contact"]
   },
   "Block": {
     "name": { "ja": "とおせんぼう", "en": "Block" },
@@ -1924,7 +2118,8 @@
     "name": { "ja": "とおぼえ", "en": "Howl" },
     "type": "Normal",
     "category": "status",
-    "power": 0
+    "power": 0,
+    "flags": ["sound"]
   },
   "Gigaton-Hammer": {
     "name": { "ja": "デカハンマー", "en": "Gigaton Hammer" },
@@ -1956,42 +2151,51 @@
     "type": "Normal",
     "category": "physical",
     "power": 140,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Fell-Stinger": {
     "name": { "ja": "とどめばり", "en": "Fell Stinger" },
     "type": "Bug",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Lunge": {
     "name": { "ja": "とびかかる", "en": "Lunge" },
     "type": "Bug",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Pounce": {
     "name": { "ja": "とびつく", "en": "Pounce" },
     "type": "Bug",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Bounce": {
     "name": { "ja": "とびはねる", "en": "Bounce" },
     "type": "Flying",
     "category": "physical",
     "power": 85,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "High-Jump-Kick": {
     "name": { "ja": "とびひざげり", "en": "High Jump Kick" },
     "type": "Fighting",
     "category": "physical",
     "power": 130,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"]
   },
   "Circle-Throw": {
     "name": { "ja": "ともえなげ", "en": "Circle Throw" },
@@ -1999,21 +2203,26 @@
     "category": "physical",
     "power": 60,
     "accuracy": 90,
-    "priority": -6
+    "priority": -6,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Tri-Attack": {
     "name": { "ja": "トライアタック", "en": "Tri Attack" },
     "type": "Normal",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Snap-Trap": {
     "name": { "ja": "トラバサミ", "en": "Snap Trap" },
     "type": "Steel",
     "category": "physical",
     "power": 35,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Trick": {
     "name": { "ja": "トリック", "en": "Trick" },
@@ -2026,7 +2235,8 @@
     "name": { "ja": "トリックフラワー", "en": "Flower Trick" },
     "type": "Grass",
     "category": "physical",
-    "power": 70
+    "power": 70,
+    "criticalStage": 3
   },
   "Trick-Room": {
     "name": { "ja": "トリックルーム", "en": "Trick Room" },
@@ -2041,6 +2251,7 @@
     "category": "physical",
     "power": 20,
     "accuracy": 90,
+    "flags": ["contact"],
     "hits": { "min": 3, "max": 3 },
     "powerIncrement": 20
   },
@@ -2049,7 +2260,9 @@
     "type": "Grass",
     "category": "physical",
     "power": 85,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Quick-Attack": {
     "name": { "ja": "でんこうせっか", "en": "Quick Attack" },
@@ -2057,14 +2270,16 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact"]
   },
   "Double-Shock": {
     "name": { "ja": "でんこうそうげき", "en": "Double Shock" },
     "type": "Electric",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "punch"]
   },
   "Thunder-Wave": {
     "name": { "ja": "でんじは", "en": "Thunder Wave" },
@@ -2084,14 +2299,17 @@
     "type": "Electric",
     "category": "special",
     "power": 120,
-    "accuracy": 50
+    "accuracy": 50,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "U-turn": {
     "name": { "ja": "とんぼがえり", "en": "U-turn" },
     "type": "Bug",
     "category": "physical",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Baneful-Bunker": {
     "name": { "ja": "トーチカ", "en": "Baneful Bunker" },
@@ -2105,7 +2323,8 @@
     "type": "Dark",
     "category": "special",
     "power": 90,
-    "accuracy": 95
+    "accuracy": 95,
+    "hasSecondaryEffect": true
   },
   "Night-Shade": {
     "name": { "ja": "ナイトヘッド", "en": "Night Shade" },
@@ -2127,7 +2346,9 @@
     "type": "Poison",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Toxic": {
     "name": { "ja": "どくどく", "en": "Toxic" },
@@ -2141,7 +2362,9 @@
     "type": "Poison",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
   },
   "Toxic-Thread": {
     "name": { "ja": "どくのいと", "en": "Toxic Thread" },
@@ -2162,7 +2385,13 @@
     "type": "Poison",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "statusPower": {
+      "side": "defender",
+      "conditions": ["poison", "badly-poisoned"],
+      "modifier": 2
+    },
+    "hasSecondaryEffect": true
   },
   "Toxic-Spikes": {
     "name": { "ja": "どくびし", "en": "Toxic Spikes" },
@@ -2174,7 +2403,8 @@
     "name": { "ja": "ドゲザン", "en": "Kowtow Cleave" },
     "type": "Dark",
     "category": "physical",
-    "power": 85
+    "power": 85,
+    "flags": ["contact", "slicing"]
   },
   "Fling": {
     "name": { "ja": "なげつける", "en": "Fling" },
@@ -2215,13 +2445,15 @@
     "type": "Dragon",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "hits": { "min": 2, "max": 2 }
   },
   "Dragon-Cheer": {
     "name": { "ja": "ドラゴンエール", "en": "Dragon Cheer" },
     "type": "Dragon",
     "category": "status",
-    "power": 0
+    "power": 0,
+    "flags": ["sound"]
   },
   "Dragon-Claw": {
     "name": { "ja": "ドラゴンクロー", "en": "Dragon Claw" },
@@ -2229,14 +2461,17 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact", "slicing"]
   },
   "Dragon-Rush": {
     "name": { "ja": "ドラゴンダイブ", "en": "Dragon Rush" },
     "type": "Dragon",
     "category": "physical",
     "power": 100,
-    "accuracy": 75
+    "accuracy": 75,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true,
+    "hitsMinimized": true
   },
   "Dragon-Tail": {
     "name": { "ja": "ドラゴンテール", "en": "Dragon Tail" },
@@ -2244,14 +2479,17 @@
     "category": "physical",
     "power": 60,
     "accuracy": 90,
-    "priority": -6
+    "priority": -6,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Drum-Beating": {
     "name": { "ja": "ドラムアタック", "en": "Drum Beating" },
     "type": "Grass",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Role-Play": {
     "name": { "ja": "なりきり", "en": "Role Play" },
@@ -2264,21 +2502,25 @@
     "type": "Flying",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Drill-Run": {
     "name": { "ja": "ドリルライナー", "en": "Drill Run" },
     "type": "Ground",
     "category": "physical",
     "power": 80,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact"],
+    "criticalStage": 1
   },
   "Draining-Kiss": {
     "name": { "ja": "ドレインキッス", "en": "Draining Kiss" },
     "type": "Fairy",
     "category": "special",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Drain-Punch": {
     "name": { "ja": "ドレインパンチ", "en": "Drain Punch" },
@@ -2293,14 +2535,16 @@
     "type": "Ground",
     "category": "special",
     "power": 20,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Thief": {
     "name": { "ja": "どろぼう", "en": "Thief" },
     "type": "Dark",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Amnesia": {
     "name": { "ja": "ドわすれ", "en": "Amnesia" },
@@ -2313,7 +2557,8 @@
     "type": "Fire",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Sunny-Day": {
     "name": { "ja": "にほんばれ", "en": "Sunny Day" },
@@ -2341,7 +2586,8 @@
     "power": 40,
     "accuracy": 100,
     "priority": 3,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Sleep-Talk": {
     "name": { "ja": "ねごと", "en": "Sleep Talk" },
@@ -2356,6 +2602,7 @@
     "power": 85,
     "accuracy": 100,
     "flags": ["contact"],
+    "hasSecondaryEffect": true,
     "hitsMinimized": true
   },
   "Population-Bomb": {
@@ -2364,6 +2611,7 @@
     "category": "physical",
     "power": 20,
     "accuracy": 90,
+    "flags": ["contact", "slicing"],
     "hits": { "min": 1, "max": 10 }
   },
   "Scorching-Sands": {
@@ -2371,14 +2619,16 @@
     "type": "Ground",
     "category": "special",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Scald": {
     "name": { "ja": "ねっとう", "en": "Scald" },
     "type": "Water",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Heat-Wave": {
     "name": { "ja": "ねっぷう", "en": "Heat Wave" },
@@ -2386,7 +2636,8 @@
     "category": "special",
     "power": 95,
     "accuracy": 90,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Sticky-Web": {
     "name": { "ja": "ねばねばネット", "en": "Sticky Web" },
@@ -2418,7 +2669,8 @@
     "type": "Water",
     "category": "special",
     "power": 85,
-    "accuracy": 100
+    "accuracy": 100,
+    "criticalStage": 1
   },
   "Curse": {
     "name": { "ja": "のろい", "en": "Curse" },
@@ -2466,7 +2718,9 @@
     "type": "Bug",
     "category": "physical",
     "power": 70,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Hyper-Beam": {
     "name": { "ja": "はかいこうせん", "en": "Hyper Beam" },
@@ -2480,14 +2734,17 @@
     "type": "Fighting",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Steel-Wing": {
     "name": { "ja": "はがねのつばさ", "en": "Steel Wing" },
     "type": "Steel",
     "category": "physical",
     "power": 70,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Spit-Up": {
     "name": { "ja": "はきだす", "en": "Spit Up" },
@@ -2502,6 +2759,7 @@
     "category": "special",
     "power": 140,
     "accuracy": 100,
+    "flags": ["sound"],
     "range": "all-adjacent"
   },
   "Dynamic-Punch": {
@@ -2509,14 +2767,18 @@
     "type": "Fighting",
     "category": "physical",
     "power": 100,
-    "accuracy": 50
+    "accuracy": 50,
+    "flags": ["contact", "punch"],
+    "hasSecondaryEffect": true
   },
   "Guillotine": {
     "name": { "ja": "ハサミギロチン", "en": "Guillotine" },
     "type": "Normal",
     "category": "physical",
     "power": 0,
-    "accuracy": 30
+    "accuracy": 30,
+    "fixedDamage": "target-remaining-hp",
+    "flags": ["contact"]
   },
   "Knock-Off": {
     "name": { "ja": "はたきおとす", "en": "Knock Off" },
@@ -2535,7 +2797,8 @@
     "type": "Normal",
     "category": "physical",
     "power": 40,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Baton-Pass": {
     "name": { "ja": "バトンタッチ", "en": "Baton Pass" },
@@ -2555,7 +2818,8 @@
     "type": "Grass",
     "category": "special",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Petal-Blizzard": {
     "name": { "ja": "はなふぶき", "en": "Petal Blizzard" },
@@ -2582,7 +2846,8 @@
     "type": "Fairy",
     "category": "special",
     "power": 140,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["recoil"]
   },
   "Upper-Hand": {
     "name": { "ja": "はやてがえし", "en": "Upper Hand" },
@@ -2590,7 +2855,9 @@
     "category": "physical",
     "power": 65,
     "accuracy": 100,
-    "priority": 3
+    "priority": 3,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Belly-Drum": {
     "name": { "ja": "はらだいこ", "en": "Belly Drum" },
@@ -2611,7 +2878,8 @@
     "type": "Psychic",
     "category": "physical",
     "power": 90,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"]
   },
   "Bullet-Punch": {
     "name": { "ja": "バレットパンチ", "en": "Bullet Punch" },
@@ -2619,7 +2887,8 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact", "punch"]
   },
   "Trick-or-Treat": {
     "name": { "ja": "ハロウィン", "en": "Trick-or-Treat" },
@@ -2633,7 +2902,8 @@
     "type": "Grass",
     "category": "physical",
     "power": 120,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["contact"]
   },
   "Power-Gem": {
     "name": { "ja": "パワージェム", "en": "Power Gem" },
@@ -2666,7 +2936,9 @@
     "category": "special",
     "power": 55,
     "accuracy": 95,
-    "range": "all-foes"
+    "flags": ["sound"],
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Frenzy-Plant": {
     "name": { "ja": "ハードプラント", "en": "Frenzy Plant" },
@@ -2680,7 +2952,9 @@
     "type": "Steel",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "powerFormula": "target-remaining-hp-ratio"
   },
   "Light-Screen": {
     "name": { "ja": "ひかりのかべ", "en": "Light Screen" },
@@ -2693,7 +2967,9 @@
     "type": "Dark",
     "category": "physical",
     "power": 65,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact", "slicing"],
+    "hasSecondaryEffect": true
   },
   "Topsy-Turvy": {
     "name": { "ja": "ひっくりかえす", "en": "Topsy-Turvy" },
@@ -2706,28 +2982,45 @@
     "type": "Ghost",
     "category": "special",
     "power": 65,
-    "accuracy": 100
+    "accuracy": 100,
+    "statusPower": {
+      "side": "defender",
+      "conditions": [
+        "burn",
+        "poison",
+        "badly-poisoned",
+        "paralysis",
+        "sleep",
+        "freeze"
+      ],
+      "modifier": 2
+    },
+    "hasSecondaryEffect": true
   },
   "Chilling-Water": {
     "name": { "ja": "ひやみず", "en": "Chilling Water" },
     "type": "Water",
     "category": "special",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Mountain-Gale": {
     "name": { "ja": "ひょうざんおろし", "en": "Mountain Gale" },
     "type": "Ice",
     "category": "physical",
     "power": 120,
-    "accuracy": 85
+    "accuracy": 85,
+    "hasSecondaryEffect": true
   },
   "Zing-Zap": {
     "name": { "ja": "びりびりちくちく", "en": "Zing Zap" },
     "type": "Electric",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Bulk-Up": {
     "name": { "ja": "ビルドアップ", "en": "Bulk Up" },
@@ -2740,7 +3033,10 @@
     "type": "Fire",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "powerFormula": "weight-ratio-tiers",
+    "hitsMinimized": true
   },
   "Quick-Guard": {
     "name": { "ja": "ファストガード", "en": "Quick Guard" },
@@ -2755,7 +3051,8 @@
     "category": "physical",
     "power": 70,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact"]
   },
   "Imprison": {
     "name": { "ja": "ふういん", "en": "Imprison" },
@@ -2775,7 +3072,9 @@
     "type": "Poison",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"],
+    "hasSecondaryEffect": true
   },
   "Feint": {
     "name": { "ja": "フェイント", "en": "Feint" },
@@ -2804,7 +3103,8 @@
     "type": "Psychic",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"]
   },
   "Beat-Up": {
     "name": { "ja": "ふくろだたき", "en": "Beat Up" },
@@ -2826,7 +3126,8 @@
     "type": "Ground",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "punch"]
   },
   "Blizzard": {
     "name": { "ja": "ふぶき", "en": "Blizzard" },
@@ -2834,7 +3135,8 @@
     "category": "special",
     "power": 110,
     "accuracy": 70,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Flying-Press": {
     "name": { "ja": "フライングプレス", "en": "Flying Press" },
@@ -2874,35 +3176,44 @@
     "type": "Fire",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"]
   },
   "Flare-Blitz": {
     "name": { "ja": "フレアドライブ", "en": "Flare Blitz" },
     "type": "Fire",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "recoil"],
+    "hasSecondaryEffect": true
   },
   "Crush-Claw": {
     "name": { "ja": "ブレイククロー", "en": "Crush Claw" },
     "type": "Normal",
     "category": "physical",
     "power": 75,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact", "slicing"],
+    "hasSecondaryEffect": true
   },
   "Blaze-Kick": {
     "name": { "ja": "ブレイズキック", "en": "Blaze Kick" },
     "type": "Fire",
     "category": "physical",
     "power": 85,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "criticalStage": 1,
+    "hasSecondaryEffect": true
   },
   "Brave-Bird": {
     "name": { "ja": "ブレイブバード", "en": "Brave Bird" },
     "type": "Flying",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "recoil"]
   },
   "Lava-Plume": {
     "name": { "ja": "ふんえん", "en": "Lava Plume" },
@@ -2910,7 +3221,8 @@
     "category": "special",
     "power": 80,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "hasSecondaryEffect": true
   },
   "Eruption": {
     "name": { "ja": "ふんか", "en": "Eruption" },
@@ -2926,7 +3238,8 @@
     "type": "Ghost",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "punch"]
   },
   "Brutal-Swing": {
     "name": { "ja": "ぶんまわす", "en": "Brutal Swing" },
@@ -2934,6 +3247,7 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
+    "flags": ["contact"],
     "range": "all-adjacent"
   },
   "Sludge-Wave": {
@@ -2942,14 +3256,17 @@
     "category": "special",
     "power": 95,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "hasSecondaryEffect": true
   },
   "Sludge-Bomb": {
     "name": { "ja": "ヘドロばくだん", "en": "Sludge Bomb" },
     "type": "Poison",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Venoshock": {
     "name": { "ja": "ベノムショック", "en": "Venoshock" },
@@ -2992,28 +3309,32 @@
     "category": "special",
     "power": 80,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "hasSecondaryEffect": true
   },
   "Hurricane": {
     "name": { "ja": "ぼうふう", "en": "Hurricane" },
     "type": "Flying",
     "category": "special",
     "power": 110,
-    "accuracy": 70
+    "accuracy": 70,
+    "hasSecondaryEffect": true
   },
   "Comeuppance": {
     "name": { "ja": "ほうふく", "en": "Comeuppance" },
     "type": "Dark",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Roar": {
     "name": { "ja": "ほえる", "en": "Roar" },
     "type": "Normal",
     "category": "status",
     "power": 0,
-    "priority": -6
+    "priority": -6,
+    "flags": ["sound"]
   },
   "Stuff-Cheeks": {
     "name": { "ja": "ほおばる", "en": "Stuff Cheeks" },
@@ -3026,56 +3347,68 @@
     "type": "Normal",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Nuzzle": {
     "name": { "ja": "ほっぺすりすり", "en": "Nuzzle" },
     "type": "Electric",
     "category": "physical",
     "power": 20,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Body-Press": {
     "name": { "ja": "ボディプレス", "en": "Body Press" },
     "type": "Fighting",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Fire-Spin": {
     "name": { "ja": "ほのおのうず", "en": "Fire Spin" },
     "type": "Fire",
     "category": "special",
     "power": 35,
-    "accuracy": 85
+    "accuracy": 85,
+    "hasSecondaryEffect": true
   },
   "Fire-Fang": {
     "name": { "ja": "ほのおのキバ", "en": "Fire Fang" },
     "type": "Fire",
     "category": "physical",
     "power": 65,
-    "accuracy": 95
+    "accuracy": 95,
+    "flags": ["contact", "bite"],
+    "hasSecondaryEffect": true
   },
   "Fire-Punch": {
     "name": { "ja": "ほのおのパンチ", "en": "Fire Punch" },
     "type": "Fire",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "punch"],
+    "hasSecondaryEffect": true
   },
   "Fiery-Dance": {
     "name": { "ja": "ほのおのまい", "en": "Fiery Dance" },
     "type": "Fire",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Fire-Lash": {
     "name": { "ja": "ほのおのムチ", "en": "Fire Lash" },
     "type": "Fire",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Poltergeist": {
     "name": { "ja": "ポルターガイスト", "en": "Poltergeist" },
@@ -3089,7 +3422,9 @@
     "type": "Electric",
     "category": "physical",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "recoil"],
+    "hasSecondaryEffect": true
   },
   "Volt-Switch": {
     "name": { "ja": "ボルトチェンジ", "en": "Volt Switch" },
@@ -3103,6 +3438,7 @@
     "type": "Normal",
     "category": "status",
     "power": 0,
+    "flags": ["sound"],
     "range": "all-adjacent"
   },
   "Bone-Rush": {
@@ -3110,14 +3446,17 @@
     "type": "Ground",
     "category": "physical",
     "power": 30,
-    "accuracy": 90
+    "accuracy": 90,
+    "hits": { "min": 2, "max": 5 }
   },
   "Wrap": {
     "name": { "ja": "まきつく", "en": "Wrap" },
     "type": "Normal",
     "category": "physical",
     "power": 15,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Spikes": {
     "name": { "ja": "まきびし", "en": "Spikes" },
@@ -3138,7 +3477,8 @@
     "type": "Fire",
     "category": "special",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Magic-Room": {
     "name": { "ja": "マジックルーム", "en": "Magic Room" },
@@ -3151,7 +3491,8 @@
     "type": "Ground",
     "category": "special",
     "power": 55,
-    "accuracy": 95
+    "accuracy": 95,
+    "hasSecondaryEffect": true
   },
   "Mach-Punch": {
     "name": { "ja": "マッハパンチ", "en": "Mach Punch" },
@@ -3159,14 +3500,17 @@
     "category": "physical",
     "power": 40,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "flags": ["contact", "punch"]
   },
   "Infestation": {
     "name": { "ja": "まとわりつく", "en": "Infestation" },
     "type": "Bug",
     "category": "special",
     "power": 20,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Copycat": {
     "name": { "ja": "まねっこ", "en": "Copycat" },
@@ -3206,14 +3550,17 @@
     "type": "Bug",
     "category": "physical",
     "power": 25,
-    "accuracy": 95
+    "accuracy": 95,
+    "hits": { "min": 2, "max": 5 }
   },
   "Syrup-Bomb": {
     "name": { "ja": "みずあめボム", "en": "Syrup Bomb" },
     "type": "Grass",
     "category": "special",
     "power": 60,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["bullet"],
+    "hasSecondaryEffect": true
   },
   "Water-Shuriken": {
     "name": { "ja": "みずしゅりけん", "en": "Water Shuriken" },
@@ -3221,7 +3568,8 @@
     "category": "special",
     "power": 15,
     "accuracy": 100,
-    "priority": 1
+    "priority": 1,
+    "hits": { "min": 2, "max": 5 }
   },
   "Misty-Explosion": {
     "name": { "ja": "ミストバースト", "en": "Misty Explosion" },
@@ -3242,7 +3590,9 @@
     "type": "Water",
     "category": "special",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["pulse"],
+    "hasSecondaryEffect": true
   },
   "Soak": {
     "name": { "ja": "みずびたし", "en": "Soak" },
@@ -3283,14 +3633,17 @@
     "type": "Fairy",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"],
+    "hasSecondaryEffect": true
   },
   "Bug-Bite": {
     "name": { "ja": "むしくい", "en": "Bug Bite" },
     "type": "Bug",
     "category": "physical",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Bug-Buzz": {
     "name": { "ja": "むしのさざめき", "en": "Bug Buzz" },
@@ -3298,7 +3651,8 @@
     "category": "special",
     "power": 90,
     "accuracy": 100,
-    "flags": ["sound"]
+    "flags": ["sound"],
+    "hasSecondaryEffect": true
   },
   "Struggle-Bug": {
     "name": { "ja": "むしのていこう", "en": "Struggle Bug" },
@@ -3306,21 +3660,24 @@
     "category": "special",
     "power": 50,
     "accuracy": 100,
-    "range": "all-foes"
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Bitter-Blade": {
     "name": { "ja": "むねんのつるぎ", "en": "Bitter Blade" },
     "type": "Fire",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"]
   },
   "Moonblast": {
     "name": { "ja": "ムーンフォース", "en": "Moonblast" },
     "type": "Fairy",
     "category": "special",
     "power": 95,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Calm-Mind": {
     "name": { "ja": "めいそう", "en": "Calm Mind" },
@@ -3333,14 +3690,16 @@
     "type": "Normal",
     "category": "physical",
     "power": 120,
-    "accuracy": 75
+    "accuracy": 75,
+    "flags": ["contact"]
   },
   "Megahorn": {
     "name": { "ja": "メガホーン", "en": "Megahorn" },
     "type": "Bug",
     "category": "physical",
     "power": 120,
-    "accuracy": 85
+    "accuracy": 85,
+    "flags": ["contact"]
   },
   "Metal-Burst": {
     "name": { "ja": "メタルバースト", "en": "Metal Burst" },
@@ -3382,14 +3741,16 @@
     "type": "Rock",
     "category": "physical",
     "power": 150,
-    "accuracy": 80
+    "accuracy": 80,
+    "flags": ["contact", "recoil"]
   },
   "Temper-Flare": {
     "name": { "ja": "やけっぱち", "en": "Temper Flare" },
     "type": "Fire",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"]
   },
   "Leech-Seed": {
     "name": { "ja": "やどりぎのタネ", "en": "Leech Seed" },
@@ -3404,6 +3765,7 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
+    "flags": ["contact"],
     "criticalStage": 3
   },
   "Snowscape": {
@@ -3437,7 +3799,8 @@
     "type": "Steel",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Recycle": {
     "name": { "ja": "リサイクル", "en": "Recycle" },
@@ -3463,7 +3826,8 @@
     "type": "Dragon",
     "category": "special",
     "power": 85,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["pulse"]
   },
   "Dragon-Dance": {
     "name": { "ja": "りゅうのまい", "en": "Dragon Dance" },
@@ -3476,14 +3840,16 @@
     "type": "Grass",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Round": {
     "name": { "ja": "りんしょう", "en": "Round" },
     "type": "Normal",
     "category": "special",
     "power": 60,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["sound"]
   },
   "Leaf-Storm": {
     "name": { "ja": "リーフストーム", "en": "Leaf Storm" },
@@ -3497,7 +3863,9 @@
     "type": "Grass",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "slicing"],
+    "criticalStage": 1
   },
   "Lumina-Crash": {
     "name": { "ja": "ルミナコリジョン", "en": "Lumina Crash" },
@@ -3512,28 +3880,34 @@
     "type": "Normal",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "ignoresScreens": true
   },
   "Ice-Punch": {
     "name": { "ja": "れいとうパンチ", "en": "Ice Punch" },
     "type": "Ice",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "punch"],
+    "hasSecondaryEffect": true
   },
   "Ice-Beam": {
     "name": { "ja": "れいとうビーム", "en": "Ice Beam" },
     "type": "Ice",
     "category": "special",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "hasSecondaryEffect": true
   },
   "Inferno": {
     "name": { "ja": "れんごく", "en": "Inferno" },
     "type": "Fire",
     "category": "special",
     "power": 100,
-    "accuracy": 50
+    "accuracy": 50,
+    "hasSecondaryEffect": true
   },
   "Lock-On": {
     "name": { "ja": "ロックオン", "en": "Lock-On" },
@@ -3552,14 +3926,18 @@
     "type": "Rock",
     "category": "physical",
     "power": 25,
-    "accuracy": 90
+    "accuracy": 90,
+    "flags": ["bullet"],
+    "hits": { "min": 2, "max": 5 }
   },
   "Low-Sweep": {
     "name": { "ja": "ローキック", "en": "Low Sweep" },
     "type": "Fighting",
     "category": "physical",
     "power": 65,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Wide-Guard": {
     "name": { "ja": "ワイドガード", "en": "Wide Guard" },
@@ -3581,14 +3959,17 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
-    "range": "all-foes"
+    "flags": ["contact"],
+    "range": "all-foes",
+    "hasSecondaryEffect": true
   },
   "Wild-Charge": {
     "name": { "ja": "ワイルドボルト", "en": "Wild Charge" },
     "type": "Electric",
     "category": "physical",
     "power": 90,
-    "accuracy": 100
+    "accuracy": 100,
+    "flags": ["contact", "recoil"]
   },
   "Cotton-Spore": {
     "name": { "ja": "わたほうし", "en": "Cotton Spore" },
