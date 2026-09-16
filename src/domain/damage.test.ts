@@ -1103,35 +1103,150 @@ describe("calculateDamage: 固定ダメージ", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("いのちがけはアーマーガアに自分の残り HP と同値であること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: myEspathra(),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202,
+            202, 202, 202,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("いのちがけは現在 HP を指定するとその値になること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: { ...myEspathra(), currentHp: 100 },
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("いのちがけはゴーストタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: myEspathra(),
+            defender: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("がむしゃらは相手と自分の残り HP の差であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...myEspathra(), currentHp: 50 },
+            defender: { ...hdCorviknight(), currentHp: 150 },
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("がむしゃらは相手の残り HP が自分以下なら 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...myEspathra(), currentHp: 150 },
+            defender: { ...hdCorviknight(), currentHp: 100 },
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("一撃必殺は相手の残り HP と同値であること", () => {
+        const actual = calculateDamage({
+            moveId: "Fissure",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), currentHp: 120 },
+        })
+        const expected = [
+            120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120,
+            120, 120, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("一撃必殺は無効のタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Fissure",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateFixedDamage", () => {
+    const currentHp = { attackerCurrentHp: 120, defenderCurrentHp: 191 }
+
     it("level はレベル 50 固定であること", () => {
-        expect(calculateFixedDamage("level", 191)).toBe(50)
+        expect(calculateFixedDamage("level", currentHp)).toBe(50)
     })
 
     it("half-remaining-hp は残り HP の半分を切り捨てること", () => {
-        expect(calculateFixedDamage("half-remaining-hp", 191)).toBe(95)
+        expect(calculateFixedDamage("half-remaining-hp", currentHp)).toBe(95)
     })
 
     it("half-remaining-hp は残り HP 1 のとき 1 になること", () => {
-        expect(calculateFixedDamage("half-remaining-hp", 1)).toBe(1)
+        expect(
+            calculateFixedDamage("half-remaining-hp", {
+                ...currentHp,
+                defenderCurrentHp: 1,
+            }),
+        ).toBe(1)
     })
 
     it("half-remaining-hp は残り HP 3 のとき 1 になること", () => {
-        expect(calculateFixedDamage("half-remaining-hp", 3)).toBe(1)
+        expect(
+            calculateFixedDamage("half-remaining-hp", {
+                ...currentHp,
+                defenderCurrentHp: 3,
+            }),
+        ).toBe(1)
     })
 
     it("未知の種別は例外になること", () => {
-        expect(() => calculateFixedDamage(uncheckedId("unknown"), 191)).toThrow(
-            "Invalid fixedDamage: unknown",
-        )
+        expect(() =>
+            calculateFixedDamage(uncheckedId("unknown"), currentHp),
+        ).toThrow("Invalid fixedDamage: unknown")
     })
 
     it("Object.prototype 由来の種別は例外になること", () => {
         expect(() =>
-            calculateFixedDamage(uncheckedId("constructor"), 191),
+            calculateFixedDamage(uncheckedId("constructor"), currentHp),
         ).toThrow("Invalid fixedDamage: constructor")
+    })
+
+    it("target-remaining-hp は相手の残り HP と同値であること", () => {
+        expect(calculateFixedDamage("target-remaining-hp", currentHp)).toBe(191)
+    })
+
+    it("main-remaining-hp は自分の残り HP と同値であること", () => {
+        expect(calculateFixedDamage("main-remaining-hp", currentHp)).toBe(120)
+    })
+
+    it("hp-difference は相手と自分の残り HP の差であること", () => {
+        expect(calculateFixedDamage("hp-difference", currentHp)).toBe(71)
+    })
+
+    it("hp-difference は相手の残り HP が自分以下なら 0 になること", () => {
+        expect(
+            calculateFixedDamage("hp-difference", {
+                attackerCurrentHp: 191,
+                defenderCurrentHp: 120,
+            }),
+        ).toBe(0)
     })
 })
 
@@ -2492,6 +2607,19 @@ describe("calculateDamage: フィールド", () => {
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("グラスフィールドでは受けるじならしの威力が0.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Bulldoze",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            32, 32, 32, 32, 32, 34, 34, 34, 34, 34, 36, 36, 36, 36, 36, 38,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateDamage: 壁", () => {
@@ -2717,6 +2845,36 @@ describe("calculateDamage: 壁", () => {
         expect(actual).toStrictEqual([
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ])
+    })
+
+    it("リフレクターでもかわらわりは半減されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Brick-Break",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+            screens: { isReflect: true },
+        })
+        const expected = [
+            41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かわらわりは壁の有無でダメージが変わらないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Brick-Break",
+                attacker: myTyranitar(),
+                defender: hdCorviknight(),
+                screens: { isReflect: true },
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Brick-Break",
+                attacker: myTyranitar(),
+                defender: hdCorviknight(),
+            }),
+        )
     })
 })
 
@@ -4047,6 +4205,41 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
         const expected = [
             56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64, 64, 64, 66, 66, 68,
         ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("満タンのドサイドンへのハードプレスは威力100であること", () => {
+        const actual = calculateDamage({
+            moveId: "Hard-Press",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が100のドサイドンへのハードプレスは威力が52になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hard-Press",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), currentHp: 100 },
+        })
+        const expected = [
+            54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が1のドサイドンへのハードプレスは威力が下限の1になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hard-Press",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), currentHp: 1 },
+        })
+        const expected = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4]
         expect(actual).toStrictEqual(expected)
     })
 })
@@ -5626,6 +5819,19 @@ describe("resolvePower", () => {
 
     it("残り HP が1でもふんかの威力は1になること", () => {
         const ctx = contextOf("Eruption", { ...myEspathra(), currentHp: 1 })
+        expect(resolvePower(ctx)).toBe(1)
+    })
+
+    it("満タンの相手へのハードプレスは威力が上限の100になること", () => {
+        const ctx = contextOf("Hard-Press", myTyranitar(), adRhyperior())
+        expect(resolvePower(ctx)).toBe(100)
+    })
+
+    it("相手の残り HP が1でもハードプレスの威力は1になること", () => {
+        const ctx = contextOf("Hard-Press", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 1,
+        })
         expect(resolvePower(ctx)).toBe(1)
     })
 

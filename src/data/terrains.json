@@ -15,7 +15,7 @@
     "name": { "ja": "グラスフィールド", "en": "Grassy Terrain" },
     "attackerPower": { "Grass": 1.3 },
     "defenderPower": {},
-    "defenderPowerByMove": { "Earthquake": 0.5 }
+    "defenderPowerByMove": { "Bulldoze": 0.5, "Earthquake": 0.5 }
   },
   "Misty-Terrain": {
     "name": { "ja": "ミストフィールド", "en": "Misty Terrain" },

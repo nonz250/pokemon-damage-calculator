@@ -13,6 +13,11 @@ const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
 
 /** 威力の計算式で保証する最小威力。 */
 const MINIMUM_POWER = 1
+/**
+ * ハードプレスの威力の上限。
+ * 出典の威力の欄が「-」でデータ上の威力が 0 なので、上限は式の側に置く。
+ */
+const TARGET_REMAINING_HP_MAX_POWER = 100
 /** ジャイロボールなど、自分より相手が速いほど威力が上がる技で速度比に掛ける係数。 */
 const INVERSE_SPEED_POWER_FACTOR = 25
 /** ジャイロボールなど、自分より相手が速いほど威力が上がる技の威力の上限。 */
@@ -85,6 +90,14 @@ const powerFormulaRules = {
     "remaining-hp-ratio": (power, { attacker }) =>
         Math.max(
             Math.floor((power * attacker.currentHp) / attacker.realStats.h),
+            MINIMUM_POWER,
+        ),
+    "target-remaining-hp-ratio": (_power, { defender }) =>
+        Math.max(
+            Math.floor(
+                (TARGET_REMAINING_HP_MAX_POWER * defender.currentHp) /
+                    defender.realStats.h,
+            ),
             MINIMUM_POWER,
         ),
     "inverse-speed-ratio": (_power, { attacker, defender }) =>
