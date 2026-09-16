@@ -87,7 +87,6 @@ const STAT_KEYS: readonly StatKey[] = ["h", "a", "b", "c", "d", "s"]
 /**
  * ja: 能力ポイントの配分が規則どおりかを検証します。違反は例外にします。
  * en: Validates the stat point spread. Throws on violation.
- * @see https://gamewith.jp/pokemon-champions/546461
  */
 export const validateStatPoints = (sp: StatPoints): void => {
     for (const key of STAT_KEYS) {
