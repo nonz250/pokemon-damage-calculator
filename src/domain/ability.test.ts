@@ -897,7 +897,7 @@ describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () =>
     })
 
     it("きれあじは切らない接触技を1.0倍にすること", () => {
-        expect(getMovePowerModifier("Sharpness", moveCtx("Dragon-Claw"))).toBe(
+        expect(getMovePowerModifier("Sharpness", moveCtx("Body-Slam"))).toBe(
             1.0,
         )
     })
