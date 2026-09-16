@@ -1,168 +1,309 @@
 {
-  "Speed-Boost": {
-    "name": { "ja": "かそく", "en": "Speed Boost" }
+  "Ice-Body": {
+    "name": { "ja": "アイスボディ", "en": "Ice Body" }
   },
-  "Adaptability": {
-    "name": { "ja": "てきおうりょく", "en": "Adaptability" }
-  },
-  "Sand-Stream": {
-    "name": { "ja": "すなおこし", "en": "Sand Stream" }
-  },
-  "Pressure": {
-    "name": { "ja": "プレッシャー", "en": "Pressure" }
-  },
-  "Synchronize": {
-    "name": { "ja": "シンクロ", "en": "Synchronize" }
-  },
-  "Technician": {
-    "name": { "ja": "テクニシャン", "en": "Technician" }
-  },
-  "Clear-Body": {
-    "name": { "ja": "クリアボディ", "en": "Clear Body" }
-  },
-  "Lightning-Rod": {
-    "name": { "ja": "ひらいしん", "en": "Lightning Rod" }
-  },
-  "Swift-Swim": {
-    "name": { "ja": "すいすい", "en": "Swift Swim" }
-  },
-  "Solid-Rock": {
-    "name": { "ja": "ハードロック", "en": "Solid Rock" }
-  },
-  "Parental-Bond": {
-    "name": { "ja": "おやこあい", "en": "Parental Bond" }
-  },
-  "Levitate": {
-    "name": { "ja": "ふゆう", "en": "Levitate" }
-  },
-  "Volt-Absorb": {
-    "name": { "ja": "ちくでん", "en": "Volt Absorb" }
-  },
-  "Water-Absorb": {
-    "name": { "ja": "ちょすい", "en": "Water Absorb" }
-  },
-  "Flash-Fire": {
-    "name": { "ja": "もらいび", "en": "Flash Fire" }
-  },
-  "Sap-Sipper": {
-    "name": { "ja": "そうしょく", "en": "Sap Sipper" }
-  },
-  "Dry-Skin": {
-    "name": { "ja": "かんそうはだ", "en": "Dry Skin" }
-  },
-  "Soundproof": {
-    "name": { "ja": "ぼうおん", "en": "Soundproof" }
-  },
-  "Bulletproof": {
-    "name": { "ja": "ぼうだん", "en": "Bulletproof" }
-  },
-  "Scrappy": {
-    "name": { "ja": "きもったま", "en": "Scrappy" }
-  },
-  "Super-Luck": {
-    "name": { "ja": "きょううん", "en": "Super Luck" }
-  },
-  "Sniper": {
-    "name": { "ja": "スナイパー", "en": "Sniper" }
-  },
-  "Shell-Armor": {
-    "name": { "ja": "シェルアーマー", "en": "Shell Armor" }
-  },
-  "Battle-Armor": {
-    "name": { "ja": "カブトアーマー", "en": "Battle Armor" }
-  },
-  "Skill-Link": {
-    "name": { "ja": "スキルリンク", "en": "Skill Link" }
-  },
-  "Infiltrator": {
-    "name": { "ja": "すりぬけ", "en": "Infiltrator" }
-  },
-  "Multiscale": {
-    "name": { "ja": "マルチスケイル", "en": "Multiscale" }
-  },
-  "Blaze": {
-    "name": { "ja": "もうか", "en": "Blaze" }
-  },
-  "Overgrow": {
-    "name": { "ja": "しんりょく", "en": "Overgrow" }
-  },
-  "Torrent": {
-    "name": { "ja": "げきりゅう", "en": "Torrent" }
-  },
-  "Swarm": {
-    "name": { "ja": "むしのしらせ", "en": "Swarm" }
-  },
-  "Unseen-Fist": {
-    "name": { "ja": "ふかしのこぶし", "en": "Unseen Fist" }
-  },
-  "Piercing-Drill": {
-    "name": { "ja": "かんつうドリル", "en": "Piercing Drill" }
-  },
-  "Sheer-Force": {
-    "name": { "ja": "ちからずく", "en": "Sheer Force" }
-  },
-  "Strong-Jaw": {
-    "name": { "ja": "がんじょうあご", "en": "Strong Jaw" }
-  },
-  "Mega-Launcher": {
-    "name": { "ja": "メガランチャー", "en": "Mega Launcher" }
-  },
-  "Reckless": {
-    "name": { "ja": "すてみ", "en": "Reckless" }
-  },
-  "Iron-Fist": {
-    "name": { "ja": "てつのこぶし", "en": "Iron Fist" }
-  },
-  "Tough-Claws": {
-    "name": { "ja": "かたいツメ", "en": "Tough Claws" }
-  },
-  "Sharpness": {
-    "name": { "ja": "きれあじ", "en": "Sharpness" }
-  },
-  "Sand-Force": {
-    "name": { "ja": "すなのちから", "en": "Sand Force" }
-  },
-  "Punk-Rock": {
-    "name": { "ja": "パンクロック", "en": "Punk Rock" }
-  },
-  "Aerilate": {
-    "name": { "ja": "スカイスキン", "en": "Aerilate" }
-  },
-  "Pixilate": {
-    "name": { "ja": "フェアリースキン", "en": "Pixilate" }
-  },
-  "Refrigerate": {
-    "name": { "ja": "フリーズスキン", "en": "Refrigerate" }
-  },
-  "Dragonize": {
-    "name": { "ja": "ドラゴンスキン", "en": "Dragonize" }
-  },
-  "Guts": {
-    "name": { "ja": "こんじょう", "en": "Guts" }
-  },
-  "Huge-Power": {
-    "name": { "ja": "ちからもち", "en": "Huge Power" }
-  },
-  "Pure-Power": {
-    "name": { "ja": "ヨガパワー", "en": "Pure Power" }
-  },
-  "Solar-Power": {
-    "name": { "ja": "サンパワー", "en": "Solar Power" }
+  "Stench": {
+    "name": { "ja": "あくしゅう", "en": "Stench" }
   },
   "Thick-Fat": {
     "name": { "ja": "あついしぼう", "en": "Thick Fat" }
   },
-  "Water-Bubble": {
-    "name": { "ja": "すいほう", "en": "Water Bubble" }
+  "Stall": {
+    "name": { "ja": "あとだし", "en": "Stall" }
   },
-  "Plus": {
-    "name": { "ja": "プラス", "en": "Plus" }
+  "Analytic": {
+    "name": { "ja": "アナライズ", "en": "Analytic" }
   },
-  "Minus": {
-    "name": { "ja": "マイナス", "en": "Minus" }
+  "Contrary": {
+    "name": { "ja": "あまのじゃく", "en": "Contrary" }
   },
-  "Marvel-Scale": {
-    "name": { "ja": "ふしぎなうろこ", "en": "Marvel Scale" }
+  "Rain-Dish": {
+    "name": { "ja": "あめうけざら", "en": "Rain Dish" }
+  },
+  "Drizzle": {
+    "name": { "ja": "あめふらし", "en": "Drizzle" }
+  },
+  "Aroma-Veil": {
+    "name": { "ja": "アロマベール", "en": "Aroma Veil" }
+  },
+  "Intimidate": {
+    "name": { "ja": "いかく", "en": "Intimidate" }
+  },
+  "Rock-Head": {
+    "name": { "ja": "いしあたま", "en": "Rock Head" }
+  },
+  "Prankster": {
+    "name": { "ja": "いたずらごころ", "en": "Prankster" }
+  },
+  "Healer": {
+    "name": { "ja": "いやしのこころ", "en": "Healer" }
+  },
+  "Illusion": {
+    "name": { "ja": "イリュージョン", "en": "Illusion" }
+  },
+  "Hydration": {
+    "name": { "ja": "うるおいボディ", "en": "Hydration" }
+  },
+  "Frisk": {
+    "name": { "ja": "おみとおし", "en": "Frisk" }
+  },
+  "Parental-Bond": {
+    "name": { "ja": "おやこあい", "en": "Parental Bond" }
+  },
+  "Hyper-Cutter": {
+    "name": { "ja": "かいりきバサミ", "en": "Hyper Cutter" }
+  },
+  "Shadow-Tag": {
+    "name": { "ja": "かげふみ", "en": "Shadow Tag" }
+  },
+  "Speed-Boost": {
+    "name": { "ja": "かそく", "en": "Speed Boost" }
+  },
+  "Tough-Claws": {
+    "name": { "ja": "かたいツメ", "en": "Tough Claws" }
+  },
+  "Mold-Breaker": {
+    "name": { "ja": "かたやぶり", "en": "Mold Breaker" }
+  },
+  "Competitive": {
+    "name": { "ja": "かちき", "en": "Competitive" }
+  },
+  "Battle-Armor": {
+    "name": { "ja": "カブトアーマー", "en": "Battle Armor" }
+  },
+  "Unburden": {
+    "name": { "ja": "かるわざ", "en": "Unburden" }
+  },
+  "Imposter": {
+    "name": { "ja": "かわりもの", "en": "Imposter" }
+  },
+  "Sturdy": {
+    "name": { "ja": "がんじょう", "en": "Sturdy" }
+  },
+  "Strong-Jaw": {
+    "name": { "ja": "がんじょうあご", "en": "Strong Jaw" }
+  },
+  "Dry-Skin": {
+    "name": { "ja": "かんそうはだ", "en": "Dry Skin" }
+  },
+  "Anticipation": {
+    "name": { "ja": "きけんよち", "en": "Anticipation" }
+  },
+  "Scrappy": {
+    "name": { "ja": "きもったま", "en": "Scrappy" }
+  },
+  "Suction-Cups": {
+    "name": { "ja": "きゅうばん", "en": "Suction Cups" }
+  },
+  "Super-Luck": {
+    "name": { "ja": "きょううん", "en": "Super Luck" }
+  },
+  "Symbiosis": {
+    "name": { "ja": "きょうせい", "en": "Symbiosis" }
+  },
+  "Unnerve": {
+    "name": { "ja": "きんちょうかん", "en": "Unnerve" }
+  },
+  "Gluttony": {
+    "name": { "ja": "くいしんぼう", "en": "Gluttony" }
+  },
+  "Grass-Pelt": {
+    "name": { "ja": "くさのけがわ", "en": "Grass Pelt" }
+  },
+  "Weak-Armor": {
+    "name": { "ja": "くだけるよろい", "en": "Weak Armor" }
+  },
+  "Clear-Body": {
+    "name": { "ja": "クリアボディ", "en": "Clear Body" }
+  },
+  "Torrent": {
+    "name": { "ja": "げきりゅう", "en": "Torrent" }
+  },
+  "Guts": {
+    "name": { "ja": "こんじょう", "en": "Guts" }
+  },
+  "Regenerator": {
+    "name": { "ja": "さいせいりょく", "en": "Regenerator" }
+  },
+  "Solar-Power": {
+    "name": { "ja": "サンパワー", "en": "Solar Power" }
+  },
+  "Shell-Armor": {
+    "name": { "ja": "シェルアーマー", "en": "Shell Armor" }
+  },
+  "Moxie": {
+    "name": { "ja": "じしんかじょう", "en": "Moxie" }
+  },
+  "Natural-Cure": {
+    "name": { "ja": "しぜんかいふく", "en": "Natural Cure" }
+  },
+  "Damp": {
+    "name": { "ja": "しめりけ", "en": "Damp" }
+  },
+  "Harvest": {
+    "name": { "ja": "しゅうかく", "en": "Harvest" }
+  },
+  "Limber": {
+    "name": { "ja": "じゅうなん", "en": "Limber" }
+  },
+  "White-Smoke": {
+    "name": { "ja": "しろいけむり", "en": "White Smoke" }
+  },
+  "Synchronize": {
+    "name": { "ja": "シンクロ", "en": "Synchronize" }
+  },
+  "Overgrow": {
+    "name": { "ja": "しんりょく", "en": "Overgrow" }
+  },
+  "Sweet-Veil": {
+    "name": { "ja": "スイートベール", "en": "Sweet Veil" }
+  },
+  "Swift-Swim": {
+    "name": { "ja": "すいすい", "en": "Swift Swim" }
+  },
+  "Aerilate": {
+    "name": { "ja": "スカイスキン", "en": "Aerilate" }
+  },
+  "Skill-Link": {
+    "name": { "ja": "スキルリンク", "en": "Skill Link" }
+  },
+  "Reckless": {
+    "name": { "ja": "すてみ", "en": "Reckless" }
+  },
+  "Sniper": {
+    "name": { "ja": "スナイパー", "en": "Sniper" }
+  },
+  "Sand-Stream": {
+    "name": { "ja": "すなおこし", "en": "Sand Stream" }
+  },
+  "Sand-Rush": {
+    "name": { "ja": "すなかき", "en": "Sand Rush" }
+  },
+  "Sand-Veil": {
+    "name": { "ja": "すながくれ", "en": "Sand Veil" }
+  },
+  "Sand-Force": {
+    "name": { "ja": "すなのちから", "en": "Sand Force" }
+  },
+  "Infiltrator": {
+    "name": { "ja": "すりぬけ", "en": "Infiltrator" }
+  },
+  "Keen-Eye": {
+    "name": { "ja": "するどいめ", "en": "Keen Eye" }
+  },
+  "Justified": {
+    "name": { "ja": "せいぎのこころ", "en": "Justified" }
+  },
+  "Inner-Focus": {
+    "name": { "ja": "せいしんりょく", "en": "Inner Focus" }
+  },
+  "Static": {
+    "name": { "ja": "せいでんき", "en": "Static" }
+  },
+  "Sap-Sipper": {
+    "name": { "ja": "そうしょく", "en": "Sap Sipper" }
+  },
+  "Heatproof": {
+    "name": { "ja": "たいねつ", "en": "Heatproof" }
+  },
+  "Shed-Skin": {
+    "name": { "ja": "だっぴ", "en": "Shed Skin" }
+  },
+  "Sheer-Force": {
+    "name": { "ja": "ちからずく", "en": "Sheer Force" }
+  },
+  "Huge-Power": {
+    "name": { "ja": "ちからもち", "en": "Huge Power" }
+  },
+  "Volt-Absorb": {
+    "name": { "ja": "ちくでん", "en": "Volt Absorb" }
+  },
+  "Tangled-Feet": {
+    "name": { "ja": "ちどりあし", "en": "Tangled Feet" }
+  },
+  "Water-Absorb": {
+    "name": { "ja": "ちょすい", "en": "Water Absorb" }
+  },
+  "Adaptability": {
+    "name": { "ja": "てきおうりょく", "en": "Adaptability" }
+  },
+  "Technician": {
+    "name": { "ja": "テクニシャン", "en": "Technician" }
+  },
+  "Iron-Fist": {
+    "name": { "ja": "てつのこぶし", "en": "Iron Fist" }
+  },
+  "Telepathy": {
+    "name": { "ja": "テレパシー", "en": "Telepathy" }
+  },
+  "Forecast": {
+    "name": { "ja": "てんきや", "en": "Forecast" }
+  },
+  "Unaware": {
+    "name": { "ja": "てんねん", "en": "Unaware" }
+  },
+  "Rivalry": {
+    "name": { "ja": "とうそうしん", "en": "Rivalry" }
+  },
+  "Poison-Touch": {
+    "name": { "ja": "どくしゅ", "en": "Poison Touch" }
+  },
+  "Poison-Point": {
+    "name": { "ja": "どくのトゲ", "en": "Poison Point" }
+  },
+  "Trace": {
+    "name": { "ja": "トレース", "en": "Trace" }
+  },
+  "Oblivious": {
+    "name": { "ja": "どんかん", "en": "Oblivious" }
+  },
+  "Run-Away": {
+    "name": { "ja": "にげあし", "en": "Run Away" }
+  },
+  "Gooey": {
+    "name": { "ja": "ぬめぬめ", "en": "Gooey" }
+  },
+  "Sticky-Hold": {
+    "name": { "ja": "ねんちゃく", "en": "Sticky Hold" }
+  },
+  "No-Guard": {
+    "name": { "ja": "ノーガード", "en": "No Guard" }
+  },
+  "Cloud-Nine": {
+    "name": { "ja": "ノーてんき", "en": "Cloud Nine" }
+  },
+  "Cursed-Body": {
+    "name": { "ja": "のろわれボディ", "en": "Cursed Body" }
+  },
+  "Solid-Rock": {
+    "name": { "ja": "ハードロック", "en": "Solid Rock" }
+  },
+  "Illuminate": {
+    "name": { "ja": "はっこう", "en": "Illuminate" }
+  },
+  "Big-Pecks": {
+    "name": { "ja": "はとむね", "en": "Big Pecks" }
+  },
+  "Stance-Change": {
+    "name": { "ja": "バトルスイッチ", "en": "Stance Change" }
+  },
+  "Quick-Feet": {
+    "name": { "ja": "はやあし", "en": "Quick Feet" }
+  },
+  "Early-Bird": {
+    "name": { "ja": "はやおき", "en": "Early Bird" }
+  },
+  "Hustle": {
+    "name": { "ja": "はりきり", "en": "Hustle" }
+  },
+  "Drought": {
+    "name": { "ja": "ひでり", "en": "Drought" }
+  },
+  "Rattled": {
+    "name": { "ja": "びびり", "en": "Rattled" }
+  },
+  "Lightning-Rod": {
+    "name": { "ja": "ひらいしん", "en": "Lightning Rod" }
   },
   "Fur-Coat": {
     "name": { "ja": "ファーコート", "en": "Fur Coat" }
@@ -170,28 +311,337 @@
   "Filter": {
     "name": { "ja": "フィルター", "en": "Filter" }
   },
-  "Aura-Guard": {
-    "name": { "ja": "はどうのぼうご", "en": "Aura Guard" }
+  "Fairy-Aura": {
+    "name": { "ja": "フェアリーオーラ", "en": "Fairy Aura" }
   },
-  "Mega-Sol": {
-    "name": { "ja": "メガソーラー", "en": "Mega Sol" }
+  "Pixilate": {
+    "name": { "ja": "フェアリースキン", "en": "Pixilate" }
   },
-  "Libero": {
-    "name": { "ja": "リベロ", "en": "Libero" }
+  "Klutz": {
+    "name": { "ja": "ぶきよう", "en": "Klutz" }
+  },
+  "Compound-Eyes": {
+    "name": { "ja": "ふくがん", "en": "Compound Eyes" }
+  },
+  "Steadfast": {
+    "name": { "ja": "ふくつのこころ", "en": "Steadfast" }
+  },
+  "Marvel-Scale": {
+    "name": { "ja": "ふしぎなうろこ", "en": "Marvel Scale" }
+  },
+  "Insomnia": {
+    "name": { "ja": "ふみん", "en": "Insomnia" }
+  },
+  "Levitate": {
+    "name": { "ja": "ふゆう", "en": "Levitate" }
+  },
+  "Plus": {
+    "name": { "ja": "プラス", "en": "Plus" }
+  },
+  "Flower-Veil": {
+    "name": { "ja": "フラワーベール", "en": "Flower Veil" }
+  },
+  "Refrigerate": {
+    "name": { "ja": "フリーズスキン", "en": "Refrigerate" }
+  },
+  "Pressure": {
+    "name": { "ja": "プレッシャー", "en": "Pressure" }
+  },
+  "Friend-Guard": {
+    "name": { "ja": "フレンドガード", "en": "Friend Guard" }
+  },
+  "Heavy-Metal": {
+    "name": { "ja": "ヘヴィメタル", "en": "Heavy Metal" }
   },
   "Protean": {
     "name": { "ja": "へんげんじざい", "en": "Protean" }
   },
-  "Steely-Spirit": {
-    "name": { "ja": "はがねのせいしん", "en": "Steely Spirit" }
+  "Poison-Heal": {
+    "name": { "ja": "ポイズンヒール", "en": "Poison Heal" }
   },
-  "Hustle": {
-    "name": { "ja": "はりきり", "en": "Hustle" }
+  "Soundproof": {
+    "name": { "ja": "ぼうおん", "en": "Soundproof" }
   },
-  "Grass-Pelt": {
-    "name": { "ja": "くさのけがわ", "en": "Grass Pelt" }
+  "Effect-Spore": {
+    "name": { "ja": "ほうし", "en": "Effect Spore" }
+  },
+  "Overcoat": {
+    "name": { "ja": "ぼうじん", "en": "Overcoat" }
+  },
+  "Bulletproof": {
+    "name": { "ja": "ぼうだん", "en": "Bulletproof" }
+  },
+  "Cheek-Pouch": {
+    "name": { "ja": "ほおぶくろ", "en": "Cheek Pouch" }
+  },
+  "Flame-Body": {
+    "name": { "ja": "ほのおのからだ", "en": "Flame Body" }
+  },
+  "Minus": {
+    "name": { "ja": "マイナス", "en": "Minus" }
+  },
+  "Own-Tempo": {
+    "name": { "ja": "マイペース", "en": "Own Tempo" }
+  },
+  "Magma-Armor": {
+    "name": { "ja": "マグマのよろい", "en": "Magma Armor" }
+  },
+  "Defiant": {
+    "name": { "ja": "まけんき", "en": "Defiant" }
+  },
+  "Magic-Guard": {
+    "name": { "ja": "マジックガード", "en": "Magic Guard" }
+  },
+  "Magic-Bounce": {
+    "name": { "ja": "マジックミラー", "en": "Magic Bounce" }
+  },
+  "Mummy": {
+    "name": { "ja": "ミイラ", "en": "Mummy" }
+  },
+  "Swarm": {
+    "name": { "ja": "むしのしらせ", "en": "Swarm" }
+  },
+  "Moody": {
+    "name": { "ja": "ムラっけ", "en": "Moody" }
+  },
+  "Mega-Launcher": {
+    "name": { "ja": "メガランチャー", "en": "Mega Launcher" }
+  },
+  "Cute-Charm": {
+    "name": { "ja": "メロメロボディ", "en": "Cute Charm" }
+  },
+  "Immunity": {
+    "name": { "ja": "めんえき", "en": "Immunity" }
+  },
+  "Blaze": {
+    "name": { "ja": "もうか", "en": "Blaze" }
+  },
+  "Pickup": {
+    "name": { "ja": "ものひろい", "en": "Pickup" }
+  },
+  "Flash-Fire": {
+    "name": { "ja": "もらいび", "en": "Flash Fire" }
+  },
+  "Vital-Spirit": {
+    "name": { "ja": "やるき", "en": "Vital Spirit" }
+  },
+  "Aftermath": {
+    "name": { "ja": "ゆうばく", "en": "Aftermath" }
+  },
+  "Snow-Cloak": {
+    "name": { "ja": "ゆきがくれ", "en": "Snow Cloak" }
+  },
+  "Snow-Warning": {
+    "name": { "ja": "ゆきふらし", "en": "Snow Warning" }
+  },
+  "Chlorophyll": {
+    "name": { "ja": "ようりょくそ", "en": "Chlorophyll" }
+  },
+  "Pure-Power": {
+    "name": { "ja": "ヨガパワー", "en": "Pure Power" }
+  },
+  "Forewarn": {
+    "name": { "ja": "よちむ", "en": "Forewarn" }
+  },
+  "Light-Metal": {
+    "name": { "ja": "ライトメタル", "en": "Light Metal" }
+  },
+  "Leaf-Guard": {
+    "name": { "ja": "リーフガード", "en": "Leaf Guard" }
+  },
+  "Shield-Dust": {
+    "name": { "ja": "りんぷん", "en": "Shield Dust" }
+  },
+  "Pickpocket": {
+    "name": { "ja": "わるいてぐせ", "en": "Pickpocket" }
+  },
+  "Electric-Surge": {
+    "name": { "ja": "エレキメイカー", "en": "Electric Surge" }
+  },
+  "Berserk": {
+    "name": { "ja": "ぎゃくじょう", "en": "Berserk" }
+  },
+  "Corrosion": {
+    "name": { "ja": "ふしょく", "en": "Corrosion" }
+  },
+  "Fluffy": {
+    "name": { "ja": "もふもふ", "en": "Fluffy" }
+  },
+  "Disguise": {
+    "name": { "ja": "ばけのかわ", "en": "Disguise" }
   },
   "Stakeout": {
     "name": { "ja": "はりこみ", "en": "Stakeout" }
+  },
+  "Stamina": {
+    "name": { "ja": "じきゅうりょく", "en": "Stamina" }
+  },
+  "Innards-Out": {
+    "name": { "ja": "とびだすなかみ", "en": "Innards Out" }
+  },
+  "Surge-Surfer": {
+    "name": { "ja": "サーフテール", "en": "Surge Surfer" }
+  },
+  "Receiver": {
+    "name": { "ja": "レシーバー", "en": "Receiver" }
+  },
+  "Queenly-Majesty": {
+    "name": { "ja": "じょおうのいげん", "en": "Queenly Majesty" }
+  },
+  "Psychic-Surge": {
+    "name": { "ja": "サイコメイカー", "en": "Psychic Surge" }
+  },
+  "Grassy-Surge": {
+    "name": { "ja": "グラスメイカー", "en": "Grassy Surge" }
+  },
+  "Slush-Rush": {
+    "name": { "ja": "ゆきかき", "en": "Slush Rush" }
+  },
+  "Long-Reach": {
+    "name": { "ja": "えんかく", "en": "Long Reach" }
+  },
+  "Liquid-Voice": {
+    "name": { "ja": "うるおいボイス", "en": "Liquid Voice" }
+  },
+  "Merciless": {
+    "name": { "ja": "ひとでなし", "en": "Merciless" }
+  },
+  "Water-Bubble": {
+    "name": { "ja": "すいほう", "en": "Water Bubble" }
+  },
+  "Emergency-Exit": {
+    "name": { "ja": "ききかいひ", "en": "Emergency Exit" }
+  },
+  "Mirror-Armor": {
+    "name": { "ja": "ミラーアーマー", "en": "Mirror Armor" }
+  },
+  "Sand-Spit": {
+    "name": { "ja": "すなはき", "en": "Sand Spit" }
+  },
+  "Mimicry": {
+    "name": { "ja": "ぎたい", "en": "Mimicry" }
+  },
+  "Punk-Rock": {
+    "name": { "ja": "パンクロック", "en": "Punk Rock" }
+  },
+  "Ripen": {
+    "name": { "ja": "じゅくせい", "en": "Ripen" }
+  },
+  "Wandering-Spirit": {
+    "name": { "ja": "さまようたましい", "en": "Wandering Spirit" }
+  },
+  "Screen-Cleaner": {
+    "name": { "ja": "バリアフリー", "en": "Screen Cleaner" }
+  },
+  "Hunger-Switch": {
+    "name": { "ja": "はらぺこスイッチ", "en": "Hunger Switch" }
+  },
+  "Steely-Spirit": {
+    "name": { "ja": "はがねのせいしん", "en": "Steely Spirit" }
+  },
+  "Stalwart": {
+    "name": { "ja": "すじがねいり", "en": "Stalwart" }
+  },
+  "Libero": {
+    "name": { "ja": "リベロ", "en": "Libero" }
+  },
+  "Unseen-Fist": {
+    "name": { "ja": "ふかしのこぶし", "en": "Unseen Fist" }
+  },
+  "Quick-Draw": {
+    "name": { "ja": "クイックドロウ", "en": "Quick Draw" }
+  },
+  "Rough-Skin": {
+    "name": { "ja": "さめはだ", "en": "Rough Skin" }
+  },
+  "Motor-Drive": {
+    "name": { "ja": "でんきエンジン", "en": "Motor Drive" }
+  },
+  "Liquid-Ooze": {
+    "name": { "ja": "ヘドロえき", "en": "Liquid Ooze" }
+  },
+  "Anger-Point": {
+    "name": { "ja": "いかりのつぼ", "en": "Anger Point" }
+  },
+  "Multiscale": {
+    "name": { "ja": "マルチスケイル", "en": "Multiscale" }
+  },
+  "Gale-Wings": {
+    "name": { "ja": "はやてのつばさ", "en": "Gale Wings" }
+  },
+  "Magician": {
+    "name": { "ja": "マジシャン", "en": "Magician" }
+  },
+  "Curious-Medicine": {
+    "name": { "ja": "きみょうなくすり", "en": "Curious Medicine" }
+  },
+  "Armor-Tail": {
+    "name": { "ja": "テイルアーマー", "en": "Armor Tail" }
+  },
+  "Electromorphosis": {
+    "name": { "ja": "でんきにかえる", "en": "Electromorphosis" }
+  },
+  "Cud-Chew": {
+    "name": { "ja": "はんすう", "en": "Cud Chew" }
+  },
+  "Earth-Eater": {
+    "name": { "ja": "どしょく", "en": "Earth Eater" }
+  },
+  "Thermal-Exchange": {
+    "name": { "ja": "ねつこうかん", "en": "Thermal Exchange" }
+  },
+  "Opportunist": {
+    "name": { "ja": "びんじょう", "en": "Opportunist" }
+  },
+  "Zero-to-Hero": {
+    "name": { "ja": "マイティチェンジ", "en": "Zero to Hero" }
+  },
+  "Good-as-Gold": {
+    "name": { "ja": "おうごんのからだ", "en": "Good as Gold" }
+  },
+  "Guard-Dog": {
+    "name": { "ja": "ばんけん", "en": "Guard Dog" }
+  },
+  "Toxic-Debris": {
+    "name": { "ja": "どくげしょう", "en": "Toxic Debris" }
+  },
+  "Supreme-Overlord": {
+    "name": { "ja": "そうだいしょう", "en": "Supreme Overlord" }
+  },
+  "Sharpness": {
+    "name": { "ja": "きれあじ", "en": "Sharpness" }
+  },
+  "Purifying-Salt": {
+    "name": { "ja": "きよめのしお", "en": "Purifying Salt" }
+  },
+  "Seed-Sower": {
+    "name": { "ja": "こぼれダネ", "en": "Seed Sower" }
+  },
+  "Supersweet-Syrup": {
+    "name": { "ja": "かんろなミツ", "en": "Supersweet Syrup" }
+  },
+  "Hospitality": {
+    "name": { "ja": "おもてなし", "en": "Hospitality" }
+  },
+  "Mega-Sol": {
+    "name": { "ja": "メガソーラー", "en": "Mega Sol" }
+  },
+  "Dragonize": {
+    "name": { "ja": "ドラゴンスキン", "en": "Dragonize" }
+  },
+  "Piercing-Drill": {
+    "name": { "ja": "かんつうドリル", "en": "Piercing Drill" }
+  },
+  "Spicy-Spray": {
+    "name": { "ja": "とびだすハバネロ", "en": "Spicy Spray" }
+  },
+  "Eelevate": {
+    "name": { "ja": "うなぎのぼり", "en": "Eelevate" }
+  },
+  "Fire-Mane": {
+    "name": { "ja": "ほのおのたてがみ", "en": "Fire Mane" }
+  },
+  "Aura-Guard": {
+    "name": { "ja": "はどうのぼうご", "en": "Aura Guard" }
   }
 }
