@@ -28,11 +28,13 @@ const espathraWithKangaskhanite: Build = {
 
 describe("getMega", () => {
     it("ガルーラナイトのメガシンカ情報が取得できること", () => {
-        expect(getMega("Kangaskhanite")).toStrictEqual({
-            pokemonId: "Kangaskhan",
-            megaPokemonId: "Mega-Kangaskhan",
-            abilityId: "Parental-Bond",
-        })
+        expect(getMega("Kangaskhanite")).toStrictEqual([
+            {
+                pokemonId: "Kangaskhan",
+                megaPokemonId: "Mega-Kangaskhan",
+                abilityId: "Parental-Bond",
+            },
+        ])
     })
 
     it("メガストーンでないもちものは undefined を返すこと", () => {
@@ -48,11 +50,14 @@ describe("getMega", () => {
     })
 
     it("メガシンカ情報は読み込み時に凍結され、書き換えられないこと", () => {
-        const mutableMega = getMega("Kangaskhanite") as unknown as {
-            pokemonId: string
-        }
+        const mutableMegas = getMega("Kangaskhanite") as unknown as [
+            { pokemonId: string },
+        ]
+        expect(() => mutableMegas.push({ pokemonId: "Espathra" })).toThrow(
+            TypeError,
+        )
         expect(() => {
-            mutableMega.pokemonId = "Espathra"
+            mutableMegas[0].pokemonId = "Espathra"
         }).toThrow(TypeError)
         expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))?.pokemonId).toBe(
             "Mega-Kangaskhan",
@@ -106,18 +111,21 @@ describe("megaPokemon", () => {
 describe("megas.json のデータ整合性", () => {
     const megas = megasJson as unknown as Megas
     const pokemons: Record<string, unknown> = pokemonsJson
+    const all = Object.entries(megas).flatMap(([itemId, list]) =>
+        list.map((mega) => [itemId, mega] as const),
+    )
 
     it("メガシンカ前の pokemonId が pokemons.json に存在すること", () => {
-        const invalid = Object.entries(megas)
+        const invalid = all
             .filter(([, mega]) => !Object.hasOwn(pokemons, mega.pokemonId))
-            .map(([id]) => id)
+            .map(([itemId]) => itemId)
         expect(invalid).toStrictEqual([])
     })
 
     it("メガシンカ後の pokemonId が pokemons.json に存在すること", () => {
-        const invalid = Object.entries(megas)
+        const invalid = all
             .filter(([, mega]) => !Object.hasOwn(pokemons, mega.megaPokemonId))
-            .map(([id]) => id)
+            .map(([itemId]) => itemId)
         expect(invalid).toStrictEqual([])
     })
 
@@ -129,14 +137,14 @@ describe("megas.json のデータ整合性", () => {
     })
 
     it("メガシンカ後のとくせいが abilities.json に存在すること", () => {
-        const invalid = Object.entries(megas)
+        const invalid = all
             .filter(([, mega]) => getAbility(mega.abilityId) === undefined)
-            .map(([id]) => id)
+            .map(([itemId]) => itemId)
         expect(invalid).toStrictEqual([])
     })
 
     it("メガシンカ後の pokemonId が重複しないこと", () => {
-        const ids = Object.values(megas).map((mega) => mega.megaPokemonId)
+        const ids = all.map(([, mega]) => mega.megaPokemonId)
         const duplicated = ids.filter((id, i) => ids.indexOf(id) !== i)
         expect(duplicated).toStrictEqual([])
     })

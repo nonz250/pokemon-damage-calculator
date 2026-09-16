@@ -9,20 +9,22 @@ import {
     pokemon,
 } from "@/domain/pokemon"
 
-/**
- * メガシンカの対応。メガストーンを鍵にする。1 つの種が複数のメガを持つ
- * （メガリザードン X / Y）ため、種を鍵にすると 1 種 1 行で表せない
- */
 export interface Mega {
     readonly pokemonId: PokemonId
     readonly megaPokemonId: PokemonId
     readonly abilityId: AbilityId
 }
 
-export type Megas = Readonly<Record<string, Mega>>
+/**
+ * メガシンカの対応。メガストーンを鍵にする。1 つの種が複数のメガを持つ
+ * （メガリザードン X / Y）ため、種を鍵にすると 1 種 1 行で表せない。
+ * 値が配列なのは 1 つのメガストーンが複数の種に対応するため。ニャオニクス
+ * ナイトは雌雄で別のメガに、カエンジシナイトは雌雄で同じメガになる
+ */
+export type Megas = Readonly<Record<string, readonly Mega[]>>
 const megas = deepFreeze(megasJson) as unknown as Megas
 
-export const getMega = (itemId: ItemId): Mega | undefined =>
+export const getMega = (itemId: ItemId): readonly Mega[] | undefined =>
     // Object.prototype 由来のキー("constructor" など)をメガシンカとして拾わないため
     Object.hasOwn(megas, itemId) ? megas[itemId] : undefined
 
@@ -32,9 +34,10 @@ export const getMega = (itemId: ItemId): Mega | undefined =>
  */
 export const megaPokemon = (build: Build): PokemonReal | undefined => {
     if (build.itemId === undefined) return undefined
-    const mega = getMega(build.itemId)
+    const mega = getMega(build.itemId)?.find(
+        ({ pokemonId }) => pokemonId === build.pokemonId,
+    )
     if (mega === undefined) return undefined
-    if (mega.pokemonId !== build.pokemonId) return undefined
     // メガシンカ後もメガストーンは持ったまま。アクロバット等の
     // 「持ち物なし」の判定に効くので落とさない
     return pokemon({
