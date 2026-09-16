@@ -1,33 +1,33 @@
 {
-  "Expert-Belt": {
-    "name": { "ja": "たつじんのおび", "en": "Expert Belt" }
+  "Bright-Powder": {
+    "name": { "ja": "ひかりのこな", "en": "Bright Powder" }
   },
-  "Life-Orb": {
-    "name": { "ja": "いのちのたま", "en": "Life Orb" }
+  "White-Herb": {
+    "name": { "ja": "しろいハーブ", "en": "White Herb" }
   },
-  "Light-Ball": {
-    "name": { "ja": "でんきだま", "en": "Light Ball" }
+  "Quick-Claw": {
+    "name": { "ja": "せんせいのツメ", "en": "Quick Claw" }
   },
-  "Muscle-Band": {
-    "name": { "ja": "ちからのハチマキ", "en": "Muscle Band" }
+  "Mental-Herb": {
+    "name": { "ja": "メンタルハーブ", "en": "Mental Herb" }
   },
-  "Scope-Lens": {
-    "name": { "ja": "ピントレンズ", "en": "Scope Lens" }
-  },
-  "Leek": {
-    "name": { "ja": "ながねぎ", "en": "Leek" }
-  },
-  "Air-Balloon": {
-    "name": { "ja": "ふうせん", "en": "Air Balloon" }
-  },
-  "Leftovers": {
-    "name": { "ja": "たべのこし", "en": "Leftovers" }
+  "Kings-Rock": {
+    "name": { "ja": "おうじゃのしるし", "en": "King’s Rock" }
   },
   "Silver-Powder": {
     "name": { "ja": "ぎんのこな", "en": "Silver Powder" }
   },
+  "Focus-Band": {
+    "name": { "ja": "きあいのハチマキ", "en": "Focus Band" }
+  },
+  "Scope-Lens": {
+    "name": { "ja": "ピントレンズ", "en": "Scope Lens" }
+  },
   "Metal-Coat": {
     "name": { "ja": "メタルコート", "en": "Metal Coat" }
+  },
+  "Leftovers": {
+    "name": { "ja": "たべのこし", "en": "Leftovers" }
   },
   "Soft-Sand": {
     "name": { "ja": "やわらかいすな", "en": "Soft Sand" }
@@ -74,14 +74,125 @@
   "Silk-Scarf": {
     "name": { "ja": "シルクのスカーフ", "en": "Silk Scarf" }
   },
-  "Fairy-Feather": {
-    "name": { "ja": "ようせいのハネ", "en": "Fairy Feather" }
+  "Shell-Bell": {
+    "name": { "ja": "かいがらのすず", "en": "Shell Bell" }
+  },
+  "Leek": {
+    "name": { "ja": "ながねぎ", "en": "Leek" }
+  },
+  "Wide-Lens": {
+    "name": { "ja": "こうかくレンズ", "en": "Wide Lens" }
+  },
+  "Muscle-Band": {
+    "name": { "ja": "ちからのハチマキ", "en": "Muscle Band" }
   },
   "Wise-Glasses": {
     "name": { "ja": "ものしりメガネ", "en": "Wise Glasses" }
   },
+  "Expert-Belt": {
+    "name": { "ja": "たつじんのおび", "en": "Expert Belt" }
+  },
+  "Light-Clay": {
+    "name": { "ja": "ひかりのねんど", "en": "Light Clay" }
+  },
+  "Life-Orb": {
+    "name": { "ja": "いのちのたま", "en": "Life Orb" }
+  },
+  "Focus-Sash": {
+    "name": { "ja": "きあいのタスキ", "en": "Focus Sash" }
+  },
+  "Zoom-Lens": {
+    "name": { "ja": "フォーカスレンズ", "en": "Zoom Lens" }
+  },
+  "Metronome": {
+    "name": { "ja": "メトロノーム", "en": "Metronome" }
+  },
+  "Iron-Ball": {
+    "name": { "ja": "くろいてっきゅう", "en": "Iron Ball" }
+  },
+  "Icy-Rock": {
+    "name": { "ja": "つめたいいわ", "en": "Icy Rock" }
+  },
+  "Smooth-Rock": {
+    "name": { "ja": "さらさらいわ", "en": "Smooth Rock" }
+  },
+  "Heat-Rock": {
+    "name": { "ja": "あついいわ", "en": "Heat Rock" }
+  },
+  "Damp-Rock": {
+    "name": { "ja": "しめったいわ", "en": "Damp Rock" }
+  },
+  "Choice-Scarf": {
+    "name": { "ja": "こだわりスカーフ", "en": "Choice Scarf" }
+  },
+  "Shed-Shell": {
+    "name": { "ja": "きれいなぬけがら", "en": "Shed Shell" }
+  },
+  "Big-Root": {
+    "name": { "ja": "おおきなねっこ", "en": "Big Root" }
+  },
+  "Rocky-Helmet": {
+    "name": { "ja": "ゴツゴツメット", "en": "Rocky Helmet" }
+  },
+  "Air-Balloon": {
+    "name": { "ja": "ふうせん", "en": "Air Balloon" }
+  },
+  "Binding-Band": {
+    "name": { "ja": "しめつけバンド", "en": "Binding Band" }
+  },
+  "Red-Card": {
+    "name": { "ja": "レッドカード", "en": "Red Card" }
+  },
+  "Eject-Button": {
+    "name": { "ja": "だっしゅつボタン", "en": "Eject Button" }
+  },
   "Normal-Gem": {
     "name": { "ja": "ノーマルジュエル", "en": "Normal Gem" }
+  },
+  "Terrain-Extender": {
+    "name": { "ja": "グランドコート", "en": "Terrain Extender" }
+  },
+  "Electric-Seed": {
+    "name": { "ja": "エレキシード", "en": "Electric Seed" }
+  },
+  "Psychic-Seed": {
+    "name": { "ja": "サイコシード", "en": "Psychic Seed" }
+  },
+  "Misty-Seed": {
+    "name": { "ja": "ミストシード", "en": "Misty Seed" }
+  },
+  "Grassy-Seed": {
+    "name": { "ja": "グラスシード", "en": "Grassy Seed" }
+  },
+  "Cheri-Berry": {
+    "name": { "ja": "クラボのみ", "en": "Cheri Berry" }
+  },
+  "Chesto-Berry": {
+    "name": { "ja": "カゴのみ", "en": "Chesto Berry" }
+  },
+  "Pecha-Berry": {
+    "name": { "ja": "モモンのみ", "en": "Pecha Berry" }
+  },
+  "Rawst-Berry": {
+    "name": { "ja": "チーゴのみ", "en": "Rawst Berry" }
+  },
+  "Aspear-Berry": {
+    "name": { "ja": "ナナシのみ", "en": "Aspear Berry" }
+  },
+  "Leppa-Berry": {
+    "name": { "ja": "ヒメリのみ", "en": "Leppa Berry" }
+  },
+  "Oran-Berry": {
+    "name": { "ja": "オレンのみ", "en": "Oran Berry" }
+  },
+  "Persim-Berry": {
+    "name": { "ja": "キーのみ", "en": "Persim Berry" }
+  },
+  "Lum-Berry": {
+    "name": { "ja": "ラムのみ", "en": "Lum Berry" }
+  },
+  "Sitrus-Berry": {
+    "name": { "ja": "オボンのみ", "en": "Sitrus Berry" }
   },
   "Occa-Berry": {
     "name": { "ja": "オッカのみ", "en": "Occa Berry" }
@@ -137,10 +248,253 @@
   "Chilan-Berry": {
     "name": { "ja": "ホズのみ", "en": "Chilan Berry" }
   },
-  "Metronome": {
-    "name": { "ja": "メトロノーム", "en": "Metronome" }
+  "Fairy-Feather": {
+    "name": { "ja": "ようせいのハネ", "en": "Fairy Feather" }
+  },
+  "Light-Ball": {
+    "name": { "ja": "でんきだま", "en": "Light Ball" }
+  },
+  "Feraligite": {
+    "name": { "ja": "オーダイルナイト", "en": "Feraligite" }
+  },
+  "Meganiumite": {
+    "name": { "ja": "メガニウムナイト", "en": "Meganiumite" }
+  },
+  "Emboarite": {
+    "name": { "ja": "エンブオナイト", "en": "Emboarite" }
+  },
+  "Beedrillite": {
+    "name": { "ja": "スピアナイト", "en": "Beedrillite" }
+  },
+  "Ampharosite": {
+    "name": { "ja": "デンリュウナイト", "en": "Ampharosite" }
+  },
+  "Barbaracite": {
+    "name": { "ja": "ガメノデスナイト", "en": "Barbaracite" }
+  },
+  "Starminite": {
+    "name": { "ja": "スターミナイト", "en": "Starminite" }
+  },
+  "Victreebelite": {
+    "name": { "ja": "ウツボットナイト", "en": "Victreebelite" }
+  },
+  "Altarianite": {
+    "name": { "ja": "チルタリスナイト", "en": "Altarianite" }
+  },
+  "Banettite": {
+    "name": { "ja": "ジュペッタナイト", "en": "Banettite" }
+  },
+  "Cameruptite": {
+    "name": { "ja": "バクーダナイト", "en": "Cameruptite" }
+  },
+  "Mawilite": {
+    "name": { "ja": "クチートナイト", "en": "Mawilite" }
+  },
+  "Absolite": {
+    "name": { "ja": "アブソルナイト", "en": "Absolite" }
+  },
+  "Slowbronite": {
+    "name": { "ja": "ヤドランナイト", "en": "Slowbronite" }
+  },
+  "Dragoninite": {
+    "name": { "ja": "カイリュナイト", "en": "Dragoninite" }
+  },
+  "Froslassite": {
+    "name": { "ja": "ユキメノコナイト", "en": "Froslassite" }
+  },
+  "Hawluchanite": {
+    "name": { "ja": "ルチャブルナイト", "en": "Hawluchanite" }
+  },
+  "Tyranitarite": {
+    "name": { "ja": "バンギラスナイト", "en": "Tyranitarite" }
+  },
+  "Pidgeotite": {
+    "name": { "ja": "ピジョットナイト", "en": "Pidgeotite" }
+  },
+  "Manectite": {
+    "name": { "ja": "ライボルトナイト", "en": "Manectite" }
+  },
+  "Houndoominite": {
+    "name": { "ja": "ヘルガナイト", "en": "Houndoominite" }
+  },
+  "Audinite": {
+    "name": { "ja": "タブンネナイト", "en": "Audinite" }
+  },
+  "Lopunnite": {
+    "name": { "ja": "ミミロップナイト", "en": "Lopunnite" }
+  },
+  "Sablenite": {
+    "name": { "ja": "ヤミラミナイト", "en": "Sablenite" }
+  },
+  "Sharpedonite": {
+    "name": { "ja": "サメハダナイト", "en": "Sharpedonite" }
+  },
+  "Gyaradosite": {
+    "name": { "ja": "ギャラドスナイト", "en": "Gyaradosite" }
+  },
+  "Lucarionite": {
+    "name": { "ja": "ルカリオナイト", "en": "Lucarionite" }
+  },
+  "Heracronite": {
+    "name": { "ja": "ヘラクロスナイト", "en": "Heracronite" }
+  },
+  "Aerodactylite": {
+    "name": { "ja": "プテラナイト", "en": "Aerodactylite" }
+  },
+  "Alakazite": {
+    "name": { "ja": "フーディナイト", "en": "Alakazite" }
+  },
+  "Drampanite": {
+    "name": { "ja": "ジジーロナイト", "en": "Drampanite" }
+  },
+  "Eelektrossite": {
+    "name": { "ja": "シビルドナイト", "en": "Eelektrossite" }
+  },
+  "Glalitite": {
+    "name": { "ja": "オニゴーリナイト", "en": "Glalitite" }
+  },
+  "Pinsirite": {
+    "name": { "ja": "カイロスナイト", "en": "Pinsirite" }
+  },
+  "Falinksite": {
+    "name": { "ja": "タイレーツナイト", "en": "Falinksite" }
+  },
+  "Scolipite": {
+    "name": { "ja": "ペンドラナイト", "en": "Scolipite" }
+  },
+  "Gardevoirite": {
+    "name": { "ja": "サーナイトナイト", "en": "Gardevoirite" }
+  },
+  "Galladite": {
+    "name": { "ja": "エルレイドナイト", "en": "Galladite" }
+  },
+  "Skarmorite": {
+    "name": { "ja": "エアームドナイト", "en": "Skarmorite" }
+  },
+  "Clefablite": {
+    "name": { "ja": "ピクシナイト", "en": "Clefablite" }
+  },
+  "Dragalgite": {
+    "name": { "ja": "ドラミドナイト", "en": "Dragalgite" }
+  },
+  "Scraftinite": {
+    "name": { "ja": "ズルズキナイト", "en": "Scraftinite" }
+  },
+  "Pyroarite": {
+    "name": { "ja": "カエンジシナイト", "en": "Pyroarite" }
+  },
+  "Malamarite": {
+    "name": { "ja": "カラマネナイト", "en": "Malamarite" }
+  },
+  "Excadrite": {
+    "name": { "ja": "ドリュウズナイト", "en": "Excadrite" }
+  },
+  "Chandelurite": {
+    "name": { "ja": "シャンデラナイト", "en": "Chandelurite" }
+  },
+  "Aggronite": {
+    "name": { "ja": "ボスゴドラナイト", "en": "Aggronite" }
+  },
+  "Salamencite": {
+    "name": { "ja": "ボーマンダナイト", "en": "Salamencite" }
+  },
+  "Metagrossite": {
+    "name": { "ja": "メタグロスナイト", "en": "Metagrossite" }
+  },
+  "Gengarite": {
+    "name": { "ja": "ゲンガナイト", "en": "Gengarite" }
+  },
+  "Medichamite": {
+    "name": { "ja": "チャーレムナイト", "en": "Medichamite" }
+  },
+  "Abomasite": {
+    "name": { "ja": "ユキノオナイト", "en": "Abomasite" }
+  },
+  "Scizorite": {
+    "name": { "ja": "ハッサムナイト", "en": "Scizorite" }
+  },
+  "Garchompite": {
+    "name": { "ja": "ガブリアスナイト", "en": "Garchompite" }
+  },
+  "Steelixite": {
+    "name": { "ja": "ハガネールナイト", "en": "Steelixite" }
   },
   "Kangaskhanite": {
     "name": { "ja": "ガルーラナイト", "en": "Kangaskhanite" }
+  },
+  "Charizardite-X": {
+    "name": { "ja": "リザードナイトX", "en": "Charizardite X" }
+  },
+  "Charizardite-Y": {
+    "name": { "ja": "リザードナイトY", "en": "Charizardite Y" }
+  },
+  "Blastoisinite": {
+    "name": { "ja": "カメックスナイト", "en": "Blastoisinite" }
+  },
+  "Venusaurite": {
+    "name": { "ja": "フシギバナイト", "en": "Venusaurite" }
+  },
+  "Greninjite": {
+    "name": { "ja": "ゲッコウガナイト", "en": "Greninjite" }
+  },
+  "Delphoxite": {
+    "name": { "ja": "マフォクシナイト", "en": "Delphoxite" }
+  },
+  "Chesnaughtite": {
+    "name": { "ja": "ブリガロナイト", "en": "Chesnaughtite" }
+  },
+  "Floettite": {
+    "name": { "ja": "フラエッテナイト", "en": "Floettite" }
+  },
+  "Baxcalibrite": {
+    "name": { "ja": "セグレイブナイト", "en": "Baxcalibrite" }
+  },
+  "Lucarionite-Z": {
+    "name": { "ja": "ルカリオナイトZ", "en": "Lucarionite Z" }
+  },
+  "Raichunite-X": {
+    "name": { "ja": "ライチュウナイトX", "en": "Raichunite X" }
+  },
+  "Raichunite-Y": {
+    "name": { "ja": "ライチュウナイトY", "en": "Raichunite Y" }
+  },
+  "Sceptilite": {
+    "name": { "ja": "ジュカインナイト", "en": "Sceptilite" }
+  },
+  "Swampertite": {
+    "name": { "ja": "ラグラージナイト", "en": "Swampertite" }
+  },
+  "Blazikenite": {
+    "name": { "ja": "バシャーモナイト", "en": "Blazikenite" }
+  },
+  "Absolite-Z": {
+    "name": { "ja": "アブソルナイトZ", "en": "Absolite Z" }
+  },
+  "Staraptite": {
+    "name": { "ja": "ムクホークナイト", "en": "Staraptite" }
+  },
+  "Chimechite": {
+    "name": { "ja": "チリーンナイト", "en": "Chimechite" }
+  },
+  "Crabominite": {
+    "name": { "ja": "ケケンカニナイト", "en": "Crabominite" }
+  },
+  "Scovillainite": {
+    "name": { "ja": "スコヴィラナイト", "en": "Scovillainite" }
+  },
+  "Golurkite": {
+    "name": { "ja": "ゴルーグナイト", "en": "Golurkite" }
+  },
+  "Meowsticite": {
+    "name": { "ja": "ニャオニクスナイト", "en": "Meowsticite" }
+  },
+  "Golisopite": {
+    "name": { "ja": "グソクムシャナイト", "en": "Golisopite" }
+  },
+  "Glimmoranite": {
+    "name": { "ja": "キラフロルナイト", "en": "Glimmoranite" }
+  },
+  "Garchompite-Z": {
+    "name": { "ja": "ガブリアスナイトZ", "en": "Garchompite Z" }
   }
 }
