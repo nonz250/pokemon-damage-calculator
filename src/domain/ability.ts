@@ -119,7 +119,7 @@ const DEFENSE_MODIFIER_2X = 8192 / 4096
 /** 指定タイプのピンチ特性（もうか・しんりょく・げきりゅう・むしのしらせ）のフックを生成する。 */
 const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
     attacker: {
-        // GameWith の表記は「威力 1.5 倍」だが、計算式では【3】攻撃補正に乗る
+        // 情報源の表記は「威力 1.5 倍」だが、計算式では【3】攻撃補正に乗る
         attackModifier: ({ move, attacker }) => {
             if (move.type !== moveType) return 1.0
             const maxHp = attacker.realStats.h
@@ -143,7 +143,7 @@ const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
 
 const becomesMoveType: AttackerTypesHook = (move) => [move.type]
 
-// GameWith の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
+// 情報源の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
 const doubledPhysicalAttack: ModifierHook = ({ move }) =>
     move.category === "physical" ? ATTACK_MODIFIER_2X : 1.0
 
@@ -381,7 +381,7 @@ const abilityHooks = {
     },
     "Fur-Coat": {
         defender: {
-            // GameWith の表記は「物理技のダメージ半減」だが、計算式では【5】防御補正の防御 2 倍に乗る
+            // 情報源の表記は「物理技のダメージ半減」だが、計算式では【5】防御補正の防御 2 倍に乗る
             defenseModifier: ({ move }) =>
                 move.category === "physical" ? DEFENSE_MODIFIER_2X : 1.0,
         },
@@ -423,7 +423,7 @@ const abilityHooks = {
     },
     Stakeout: {
         attacker: {
-            // GameWith の表記は「威力 2 倍」だが、計算式では【3】攻撃補正に乗る
+            // 情報源の表記は「威力 2 倍」だが、計算式では【3】攻撃補正に乗る
             attackModifier: ({ defenderSwitchedIn }) =>
                 defenderSwitchedIn ? ATTACK_MODIFIER_2X : 1.0,
         },
