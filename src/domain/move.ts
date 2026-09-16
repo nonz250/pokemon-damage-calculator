@@ -95,6 +95,8 @@ export interface Move {
     /** 条件を満たすと【1】威力補正が掛かる */
     readonly conditionalPowerModifier?: ConditionalPower
     readonly ignoresBurn?: boolean
+    /** 相手の壁を解除してから当たるため、リフレクターやひかりのかべの軽減を受けない */
+    readonly ignoresScreens?: boolean
     /** ちからずくの対象になる追加効果を持つ。反動や能力低下などの確定効果は含めない */
     readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
