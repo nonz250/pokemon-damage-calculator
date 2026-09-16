@@ -1106,31 +1106,43 @@ describe("calculateDamage: 固定ダメージ", () => {
 })
 
 describe("calculateFixedDamage", () => {
+    const currentHp = { attackerCurrentHp: 120, defenderCurrentHp: 191 }
+
     it("level はレベル 50 固定であること", () => {
-        expect(calculateFixedDamage("level", 191)).toBe(50)
+        expect(calculateFixedDamage("level", currentHp)).toBe(50)
     })
 
     it("half-remaining-hp は残り HP の半分を切り捨てること", () => {
-        expect(calculateFixedDamage("half-remaining-hp", 191)).toBe(95)
+        expect(calculateFixedDamage("half-remaining-hp", currentHp)).toBe(95)
     })
 
     it("half-remaining-hp は残り HP 1 のとき 1 になること", () => {
-        expect(calculateFixedDamage("half-remaining-hp", 1)).toBe(1)
+        expect(
+            calculateFixedDamage("half-remaining-hp", {
+                ...currentHp,
+                defenderCurrentHp: 1,
+            }),
+        ).toBe(1)
     })
 
     it("half-remaining-hp は残り HP 3 のとき 1 になること", () => {
-        expect(calculateFixedDamage("half-remaining-hp", 3)).toBe(1)
+        expect(
+            calculateFixedDamage("half-remaining-hp", {
+                ...currentHp,
+                defenderCurrentHp: 3,
+            }),
+        ).toBe(1)
     })
 
     it("未知の種別は例外になること", () => {
-        expect(() => calculateFixedDamage(uncheckedId("unknown"), 191)).toThrow(
-            "Invalid fixedDamage: unknown",
-        )
+        expect(() =>
+            calculateFixedDamage(uncheckedId("unknown"), currentHp),
+        ).toThrow("Invalid fixedDamage: unknown")
     })
 
     it("Object.prototype 由来の種別は例外になること", () => {
         expect(() =>
-            calculateFixedDamage(uncheckedId("constructor"), 191),
+            calculateFixedDamage(uncheckedId("constructor"), currentHp),
         ).toThrow("Invalid fixedDamage: constructor")
     })
 })

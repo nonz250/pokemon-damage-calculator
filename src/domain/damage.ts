@@ -616,7 +616,10 @@ export const calculateDamage = ({
                 ? 0
                 : calculateFixedDamageForHits(
                       move.fixedDamage,
-                      combatCtx.defender.currentHp,
+                      {
+                          attackerCurrentHp: combatCtx.attacker.currentHp,
+                          defenderCurrentHp: combatCtx.defender.currentHp,
+                      },
                       isParentalBond(attacker.abilityId) ? 2 : 1,
                   ),
         )
@@ -749,33 +752,38 @@ const HALF_REMAINING_HP_DIVISOR = 2
 /** 残り HP の半分を固定ダメージとするときの下限。 */
 const HALF_REMAINING_HP_MINIMUM = 1
 
+export interface FixedDamageContext {
+    attackerCurrentHp: number
+    defenderCurrentHp: number
+}
+
 /** 固定ダメージ種別ごとのダメージ計算規則。 */
-type FixedDamageRule = (remainingHp: number) => number
+type FixedDamageRule = (ctx: FixedDamageContext) => number
 
 /**
  * 固定ダメージの種別ごとにダメージ計算規則を対応付ける。
  */
 const fixedDamageRules = {
     level: () => POKEMON_CHAMPIONS_LEVEL,
-    "half-remaining-hp": (remainingHp) =>
+    "half-remaining-hp": ({ defenderCurrentHp }) =>
         Math.max(
-            Math.floor(remainingHp / HALF_REMAINING_HP_DIVISOR),
+            Math.floor(defenderCurrentHp / HALF_REMAINING_HP_DIVISOR),
             HALF_REMAINING_HP_MINIMUM,
         ),
 } satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
- * 固定ダメージの種別と対象の残り HP からダメージを計算する。
+ * 固定ダメージの種別と両者の残り HP からダメージを計算する。
  * @throws 未定義の固定ダメージ種別が指定された場合
  */
 export const calculateFixedDamage = (
     fixedDamageId: FixedDamageId,
-    remainingHp: number,
+    ctx: FixedDamageContext,
 ): number => {
     const rule = lookupRule(fixedDamageRules, fixedDamageId)
     if (rule === undefined)
         throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
-    return rule(remainingHp)
+    return rule(ctx)
 }
 
 /**
@@ -783,15 +791,18 @@ export const calculateFixedDamage = (
  */
 const calculateFixedDamageForHits = (
     fixedDamageId: FixedDamageId,
-    initialRemainingHp: number,
+    ctx: FixedDamageContext,
     hitCount: number,
 ): number => {
-    let remainingHp = initialRemainingHp
+    let defenderCurrentHp = ctx.defenderCurrentHp
     let totalDamage = 0
-    for (let hit = 0; hit < hitCount && remainingHp > 0; hit++) {
-        const damage = calculateFixedDamage(fixedDamageId, remainingHp)
+    for (let hit = 0; hit < hitCount && defenderCurrentHp > 0; hit++) {
+        const damage = calculateFixedDamage(fixedDamageId, {
+            ...ctx,
+            defenderCurrentHp,
+        })
         totalDamage += damage
-        remainingHp -= damage
+        defenderCurrentHp -= damage
     }
     return totalDamage
 }
