@@ -164,8 +164,11 @@ describe("getMoves", () => {
         expect(getMoves("Flying-Press")?.flags).toStrictEqual(["contact"])
     })
 
-    it("ドラゴンクローは接触技であること", () => {
-        expect(getMoves("Dragon-Claw")?.flags).toStrictEqual(["contact"])
+    it("ドラゴンクローは接触・切る技であること", () => {
+        expect(getMoves("Dragon-Claw")?.flags).toStrictEqual([
+            "contact",
+            "slicing",
+        ])
     })
 
     it("きょけんとつげきは接触技であること", () => {
@@ -464,6 +467,7 @@ describe("moves.json のデータ整合性", () => {
     /** 基礎威力の式が技データの威力を入力に使うか。使う式の技は威力を 1 以上、使わない式の技は 0 にする */
     const usesMovePower = {
         "remaining-hp-ratio": true,
+        "target-remaining-hp-ratio": false,
         "inverse-speed-ratio": false,
         "speed-ratio-tiers": false,
         "target-weight-tiers": false,

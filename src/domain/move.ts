@@ -36,6 +36,7 @@ export const SPREAD_RANGES = MOVE_RANGES
 /** 基礎威力を計算する既知の式。 */
 export const POWER_FORMULA_IDS = [
     "remaining-hp-ratio",
+    "target-remaining-hp-ratio",
     "inverse-speed-ratio",
     "speed-ratio-tiers",
     "target-weight-tiers",
