@@ -26,6 +26,14 @@ const espathraWithKangaskhanite: Build = {
     itemId: "Kangaskhanite",
 }
 
+const femaleMeowsticWithMeowsticite: Build = {
+    pokemonId: "Female-Meowstic",
+    sp,
+    natureId: "Timid",
+    abilityId: "Prankster",
+    itemId: "Meowsticite",
+}
+
 describe("getMega", () => {
     it("ガルーラナイトのメガシンカ情報が取得できること", () => {
         expect(getMega("Kangaskhanite")).toStrictEqual([
@@ -95,6 +103,12 @@ describe("megaPokemon", () => {
         expect(actual?.realStats).toStrictEqual(direct?.realStats)
     })
 
+    it("同じメガストーンの複数の候補から育成内容の種で選ばれること", () => {
+        const actual = megaPokemon(femaleMeowsticWithMeowsticite)
+        expect(actual?.pokemonId).toBe("Female-Mega-Meowstic")
+        expect(actual?.abilityId).toBe("Trace")
+    })
+
     it("メガストーンを持っていなければ undefined であること", () => {
         expect(megaPokemon(kangaskhanBuild())).toBe(undefined)
     })
@@ -106,7 +120,19 @@ describe("megaPokemon", () => {
     it("対応しない種がメガストーンを持っても undefined であること", () => {
         expect(megaPokemon(espathraWithKangaskhanite)).toBe(undefined)
     })
+
+    it("プロトタイプ由来のもちものでは undefined であること", () => {
+        expect(megaPokemon(kangaskhanBuild(uncheckedId("constructor")))).toBe(
+            undefined,
+        )
+    })
 })
+
+// メガストーンは 81 個、メガシンカ後の姿は 82 種。ニャオニクスナイトは雌雄で
+// 別のメガになり、カエンジシナイトは雌雄が同じメガになるため、
+// 「メガストーンと元のポケモンの組」だけが 83 になる
+const REGISTERED_MEGA_STONE_COUNT = 81
+const REGISTERED_MEGA_COUNT = 83
 
 describe("megas.json のデータ整合性", () => {
     const megas = megasJson as unknown as Megas
@@ -114,6 +140,21 @@ describe("megas.json のデータ整合性", () => {
     const all = Object.entries(megas).flatMap(([itemId, list]) =>
         list.map((mega) => [itemId, mega] as const),
     )
+
+    it("登録件数がM-Cのメガストーンの全件であること", () => {
+        expect(Object.keys(megas)).toHaveLength(REGISTERED_MEGA_STONE_COUNT)
+    })
+
+    it("登録件数がメガストーンと元のポケモンの組の全件であること", () => {
+        expect(all).toHaveLength(REGISTERED_MEGA_COUNT)
+    })
+
+    it("メガシンカを1件も持たないメガストーンが無いこと", () => {
+        const invalid = Object.entries(megas)
+            .filter(([, list]) => list.length === 0)
+            .map(([itemId]) => itemId)
+        expect(invalid).toStrictEqual([])
+    })
 
     it("メガシンカ前の pokemonId が pokemons.json に存在すること", () => {
         const invalid = all
@@ -155,5 +196,54 @@ describe("megas.json のデータ整合性", () => {
             .filter(([, stones]) => stones.size > 1)
             .map(([megaPokemonId]) => megaPokemonId)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("同じメガストーンの中でメガシンカ前の pokemonId が重複しないこと", () => {
+        const invalid = Object.entries(megas)
+            .filter(([, list]) => {
+                const ids = list.map((mega) => mega.pokemonId)
+                return new Set(ids).size !== ids.length
+            })
+            .map(([itemId]) => itemId)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("雌雄で別のメガシンカ後になるメガストーンが2件を持つこと", () => {
+        expect(getMega("Meowsticite")).toStrictEqual([
+            {
+                pokemonId: "Meowstic",
+                megaPokemonId: "Mega-Meowstic",
+                abilityId: "Trace",
+            },
+            {
+                pokemonId: "Female-Meowstic",
+                megaPokemonId: "Female-Mega-Meowstic",
+                abilityId: "Trace",
+            },
+        ])
+    })
+
+    it("性別で同じメガシンカ後になるメガストーンが2件を持つこと", () => {
+        expect(getMega("Pyroarite")).toStrictEqual([
+            {
+                pokemonId: "Pyroar-Male",
+                megaPokemonId: "Mega-Pyroar",
+                abilityId: "Fire-Mane",
+            },
+            {
+                pokemonId: "Pyroar-Female",
+                megaPokemonId: "Mega-Pyroar",
+                abilityId: "Fire-Mane",
+            },
+        ])
+    })
+
+    it("1種2メガのメガストーンがそれぞれ別のメガシンカ後を指すこと", () => {
+        expect(
+            getMega("Charizardite-X")?.map((mega) => mega.megaPokemonId),
+        ).toStrictEqual(["Mega-Charizard-X"])
+        expect(
+            getMega("Charizardite-Y")?.map((mega) => mega.megaPokemonId),
+        ).toStrictEqual(["Mega-Charizard-Y"])
     })
 })

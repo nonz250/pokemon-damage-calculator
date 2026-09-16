@@ -103,6 +103,17 @@ const FORM_POKEMON_IDS = [
     "Aegislash-Shield-Forme",
     "Paldean-Tauros-Combat-Breed",
 ]
+const MEGA_POKEMON_IDS = [
+    "Mega-Kangaskhan",
+    "Mega-Charizard-X",
+    "Mega-Charizard-Y",
+    "Mega-Absol",
+    "Mega-Absol-Z",
+    "Mega-Floette",
+    "Mega-Meowstic",
+    "Female-Mega-Meowstic",
+    "Mega-Pyroar",
+]
 
 describe("pokemons.json のデータ整合性", () => {
     it("体重は 0.1kg 刻みの正の値であること", () => {
@@ -128,6 +139,13 @@ describe("pokemons.json のデータ整合性", () => {
 
     it("フォルム違いのIDが規則どおりに作られていること", () => {
         const missing = FORM_POKEMON_IDS.filter(
+            (id) => !Object.hasOwn(pokemonsJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("メガシンカ後のIDが規則どおりに作られていること", () => {
+        const missing = MEGA_POKEMON_IDS.filter(
             (id) => !Object.hasOwn(pokemonsJson, id),
         )
         expect(missing).toStrictEqual([])
