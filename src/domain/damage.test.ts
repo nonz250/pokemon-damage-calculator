@@ -1103,6 +1103,88 @@ describe("calculateDamage: 固定ダメージ", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("いのちがけはアーマーガアに自分の残り HP と同値であること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: myEspathra(),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202, 202,
+            202, 202, 202,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("いのちがけは現在 HP を指定するとその値になること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: { ...myEspathra(), currentHp: 100 },
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("いのちがけはゴーストタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: myEspathra(),
+            defender: asBasculegion(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("がむしゃらは相手と自分の残り HP の差であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...myEspathra(), currentHp: 50 },
+            defender: { ...hdCorviknight(), currentHp: 150 },
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("がむしゃらは相手の残り HP が自分以下なら 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...myEspathra(), currentHp: 150 },
+            defender: { ...hdCorviknight(), currentHp: 100 },
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("一撃必殺は相手の残り HP と同値であること", () => {
+        const actual = calculateDamage({
+            moveId: "Fissure",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), currentHp: 120 },
+        })
+        const expected = [
+            120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120,
+            120, 120, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("一撃必殺は無効のタイプに 0 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Fissure",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateFixedDamage", () => {
@@ -2525,6 +2607,19 @@ describe("calculateDamage: フィールド", () => {
         const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("グラスフィールドでは受けるじならしの威力が0.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Bulldoze",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            32, 32, 32, 32, 32, 34, 34, 34, 34, 34, 36, 36, 36, 36, 36, 38,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateDamage: 壁", () => {
@@ -2750,6 +2845,36 @@ describe("calculateDamage: 壁", () => {
         expect(actual).toStrictEqual([
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ])
+    })
+
+    it("リフレクターでもかわらわりは半減されないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Brick-Break",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+            screens: { isReflect: true },
+        })
+        const expected = [
+            41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かわらわりは壁の有無でダメージが変わらないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Brick-Break",
+                attacker: myTyranitar(),
+                defender: hdCorviknight(),
+                screens: { isReflect: true },
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Brick-Break",
+                attacker: myTyranitar(),
+                defender: hdCorviknight(),
+            }),
+        )
     })
 })
 
@@ -4080,6 +4205,41 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
         const expected = [
             56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64, 64, 64, 66, 66, 68,
         ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("満タンのドサイドンへのハードプレスは威力100であること", () => {
+        const actual = calculateDamage({
+            moveId: "Hard-Press",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が100のドサイドンへのハードプレスは威力が52になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hard-Press",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), currentHp: 100 },
+        })
+        const expected = [
+            54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP が1のドサイドンへのハードプレスは威力が下限の1になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hard-Press",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), currentHp: 1 },
+        })
+        const expected = [2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 4]
         expect(actual).toStrictEqual(expected)
     })
 })
