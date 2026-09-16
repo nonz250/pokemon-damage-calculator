@@ -431,8 +431,8 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// このうち固定ダメージと威力の式を持つ 8 件は実ダメージが出る。
-// 残り 17 件は 1-4 で種別を付けるまでダメージが 0 になる
+// このうち固定ダメージか威力の式を持つ 16 件は実ダメージが出る。残り 9 件
+// (MOVES_WITHOUT_POWER_RULE) はいまの計算に渡せない入力が要るため 0 になる
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
     "Final-Gambit",
