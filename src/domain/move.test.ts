@@ -5,6 +5,7 @@ import {
     FIXED_DAMAGE_IDS,
     getMoveMatchup,
     getMoves,
+    isMoveCategory,
     MOVE_FLAGS,
     type Move,
     type MoveFlag,
@@ -404,6 +405,60 @@ describe("getMoveMatchup", () => {
     })
 })
 
+// 情報源の技一覧の全件。英語版の一覧にだけある 239 件は、チャンピオンズで
+// どのポケモンも習得しないため投入していない
+const REGISTERED_MOVE_COUNT = 510
+const MIN_ACCURACY = 1
+const MAX_ACCURACY = 100
+const ALWAYS_HIT_MOVE_IDS = [
+    "Clear-Smog",
+    "Shadow-Punch",
+    "Smart-Strike",
+    "Aerial-Ace",
+    "Flower-Trick",
+    "Kowtow-Cleave",
+    "Aura-Sphere",
+]
+// このうち固定ダメージと威力の式を持つ 8 件は実ダメージが出る。
+// 残り 17 件は 1-4 で種別を付けるまでダメージが 0 になる
+const POWERLESS_ATTACK_MOVE_IDS = [
+    "Super-Fang",
+    "Final-Gambit",
+    "Electro-Ball",
+    "Counter",
+    "Endeavor",
+    "Reversal",
+    "Grass-Knot",
+    "Low-Kick",
+    "Flail",
+    "Gyro-Ball",
+    "Fissure",
+    "Sheer-Cold",
+    "Seismic-Toss",
+    "Horn-Drill",
+    "Night-Shade",
+    "Fling",
+    "Spit-Up",
+    "Guillotine",
+    "Hard-Press",
+    "Heat-Crash",
+    "Beat-Up",
+    "Heavy-Slam",
+    "Comeuppance",
+    "Mirror-Coat",
+    "Metal-Burst",
+]
+const SPREAD_STATUS_MOVE_IDS = [
+    "Sweet-Scent",
+    "String-Shot",
+    "Teatime",
+    "Fairy-Lock",
+    "Corrosive-Gas",
+    "Teeter-Dance",
+    "Perish-Song",
+    "Cotton-Spore",
+]
+
 describe("moves.json のデータ整合性", () => {
     const moves = expeteds as unknown as Moves
     /** 基礎威力の式が技データの威力を入力に使うか。使う式の技は威力を 1 以上、使わない式の技は 0 にする */
@@ -536,5 +591,93 @@ describe("moves.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("登録件数がM-Cで使える技の全件であること", () => {
+        expect(Object.keys(moves)).toHaveLength(REGISTERED_MOVE_COUNT)
+    })
+
+    it("分類が物理・特殊・変化のいずれかであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) => !isMoveCategory(move.category))
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("威力が0以上の整数であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) => !Number.isInteger(move.power) || move.power < 0,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("命中率を持つ技は1〜100の整数であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.accuracy !== undefined &&
+                    (!Number.isInteger(move.accuracy) ||
+                        move.accuracy < MIN_ACCURACY ||
+                        move.accuracy > MAX_ACCURACY),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("優先度を持つ技は0でない整数であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.priority !== undefined &&
+                    (!Number.isInteger(move.priority) || move.priority === 0),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("日本語名と英語名が空でないこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) => move.name.ja === "" || move.name.en === "")
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("日本語名が重複しないこと", () => {
+        const names = Object.values(moves).map((move) => move.name.ja)
+        const duplicated = names.filter(
+            (name, index) => names.indexOf(name) !== index,
+        )
+        expect(duplicated).toStrictEqual([])
+    })
+
+    it("命中率を持たない攻撃技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.category !== "status" && move.accuracy === undefined,
+            )
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(ALWAYS_HIT_MOVE_IDS)
+    })
+
+    it("威力が0の攻撃技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(
+                ([, move]) => move.category !== "status" && move.power === 0,
+            )
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(POWERLESS_ATTACK_MOVE_IDS)
+    })
+
+    it("対象範囲を持つ変化技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.category === "status" && move.range !== undefined,
+            )
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(SPREAD_STATUS_MOVE_IDS)
     })
 })
