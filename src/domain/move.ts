@@ -57,6 +57,9 @@ export const POWER_CONDITION_IDS = [
     "attacker-damaged-this-turn",
     "weather-changes-move-type",
     "weather-blocks-sunlight",
+    "attacker-on-psychic-terrain",
+    "defender-on-electric-terrain",
+    "attacker-on-misty-terrain",
 ] as const
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
