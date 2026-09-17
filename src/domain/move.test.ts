@@ -325,6 +325,16 @@ describe("getMoves", () => {
         expect(getMoves("Water-Spout")?.powerFormula).toBe("remaining-hp-ratio")
     })
 
+    it("きしかいせいは残り HP の段階で技威力が決まること", () => {
+        expect(getMoves("Reversal")?.powerFormula).toBe("remaining-hp-tiers")
+        expect(getMoves("Reversal")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("じたばたも残り HP の段階で技威力が決まること", () => {
+        expect(getMoves("Flail")?.powerFormula).toBe("remaining-hp-tiers")
+        expect(getMoves("Flail")?.flags).toStrictEqual(["contact"])
+    })
+
     it("ルミナコリジョンは条件による威力変化を持たないこと", () => {
         expect(getMoves("Lumina-Crash")?.powerFormula).toBeUndefined()
         expect(getMoves("Lumina-Crash")?.conditionalPower).toBeUndefined()
@@ -1058,6 +1068,13 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.ignoresScreens === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(SCREEN_IGNORING_MOVE_IDS)
+    })
+
+    it("残り HP の段階で威力が決まる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.powerFormula === "remaining-hp-tiers")
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Reversal", "Flail"])
     })
 
     it("日光を遮る天候で半減する技が出典どおりであること", () => {
