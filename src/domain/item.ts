@@ -258,6 +258,8 @@ export const RESIST_BERRY_ITEM_IDS: readonly ItemId[] = [
 
 interface Item {
     name: { ja: string; en: string }
+    /** なげつけるで投げたときの威力。持たない持ち物は投げられない */
+    flingPower?: number
 }
 type Items = Record<string, Item>
 

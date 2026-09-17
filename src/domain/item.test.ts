@@ -93,6 +93,7 @@ describe("getItem", () => {
     it("登録されているもちものが取得できること", () => {
         expect(getItem("Expert-Belt")).toStrictEqual({
             name: { ja: "たつじんのおび", en: "Expert Belt" },
+            flingPower: 10,
         })
     })
 
@@ -107,12 +108,14 @@ describe("getItem", () => {
     it("ふうせんが取得できること", () => {
         expect(getItem("Air-Balloon")).toStrictEqual({
             name: { ja: "ふうせん", en: "Air Balloon" },
+            flingPower: 10,
         })
     })
 
     it("ものしりメガネが取得できること", () => {
         expect(getItem("Wise-Glasses")).toStrictEqual({
             name: { ja: "ものしりメガネ", en: "Wise Glasses" },
+            flingPower: 10,
         })
     })
 
@@ -125,18 +128,21 @@ describe("getItem", () => {
     it("半減きのみが取得できること", () => {
         expect(getItem("Rindo-Berry")).toStrictEqual({
             name: { ja: "リンドのみ", en: "Rindo Berry" },
+            flingPower: 10,
         })
     })
 
     it("ホズのみが取得できること", () => {
         expect(getItem("Chilan-Berry")).toStrictEqual({
             name: { ja: "ホズのみ", en: "Chilan Berry" },
+            flingPower: 10,
         })
     })
 
     it("メトロノームが取得できること", () => {
         expect(getItem("Metronome")).toStrictEqual({
             name: { ja: "メトロノーム", en: "Metronome" },
+            flingPower: 30,
         })
     })
 })
