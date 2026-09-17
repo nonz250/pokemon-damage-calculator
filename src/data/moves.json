@@ -194,7 +194,8 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Thrash": {
     "name": { "ja": "あばれる", "en": "Thrash" },
@@ -319,7 +320,8 @@
     "category": "special",
     "power": 0,
     "accuracy": 100,
-    "fixedDamage": "main-remaining-hp"
+    "fixedDamage": "main-remaining-hp",
+    "ignoresParentalBond": true
   },
   "Life-Dew": {
     "name": { "ja": "いのちのしずく", "en": "Life Dew" },
@@ -548,7 +550,8 @@
     "type": "Electric",
     "category": "special",
     "power": 130,
-    "accuracy": 100
+    "accuracy": 100,
+    "ignoresParentalBond": true
   },
   "Tailwind": {
     "name": { "ja": "おいかぜ", "en": "Tailwind" },
@@ -774,7 +777,8 @@
     "power": 0,
     "accuracy": 100,
     "fixedDamage": "hp-difference",
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Facade": {
     "name": { "ja": "からげんき", "en": "Facade" },
@@ -1176,6 +1180,7 @@
     "power": 140,
     "accuracy": 90,
     "criticalStage": 1,
+    "ignoresParentalBond": true,
     "hasSecondaryEffect": true
   },
   "Follow-Me": {
@@ -1214,7 +1219,8 @@
     "category": "physical",
     "power": 90,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Coaching": {
     "name": { "ja": "コーチング", "en": "Coaching" },
@@ -1494,7 +1500,8 @@
     "category": "physical",
     "power": 200,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "ignoresParentalBond": true
   },
   "Magnetic-Flux": {
     "name": { "ja": "じばそうさ", "en": "Magnetic Flux" },
@@ -1588,7 +1595,8 @@
     "category": "physical",
     "power": 0,
     "accuracy": 30,
-    "fixedDamage": "target-remaining-hp"
+    "fixedDamage": "target-remaining-hp",
+    "ignoresParentalBond": true
   },
   "Vacuum-Wave": {
     "name": { "ja": "しんくうは", "en": "Vacuum Wave" },
@@ -1752,6 +1760,7 @@
     "power": 0,
     "accuracy": 30,
     "fixedDamage": "target-remaining-hp",
+    "ignoresParentalBond": true,
     "matchupOverrides": { "Ice": 0 }
   },
   "Electrify": {
@@ -1782,7 +1791,8 @@
     "category": "physical",
     "power": 90,
     "accuracy": 95,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Solar-Beam": {
     "name": { "ja": "ソーラービーム", "en": "Solar Beam" },
@@ -1793,7 +1803,8 @@
     "conditionalPowerModifier": {
       "condition": "weather-blocks-sunlight",
       "modifier": 0.5
-    }
+    },
+    "ignoresParentalBond": true
   },
   "Solar-Blade": {
     "name": { "ja": "ソーラーブレード", "en": "Solar Blade" },
@@ -1805,7 +1816,8 @@
     "conditionalPowerModifier": {
       "condition": "weather-blocks-sunlight",
       "modifier": 0.5
-    }
+    },
+    "ignoresParentalBond": true
   },
   "Earth-Power": {
     "name": { "ja": "だいちのちから", "en": "Earth Power" },
@@ -1834,7 +1846,8 @@
     "category": "physical",
     "power": 250,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "ignoresParentalBond": true
   },
   "Dive": {
     "name": { "ja": "ダイビング", "en": "Dive" },
@@ -1842,7 +1855,8 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Raging-Fury": {
     "name": { "ja": "だいふんげき", "en": "Raging Fury" },
@@ -2060,7 +2074,8 @@
     "power": 0,
     "accuracy": 30,
     "fixedDamage": "target-remaining-hp",
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Aerial-Ace": {
     "name": { "ja": "つばめがえし", "en": "Aerial Ace" },
@@ -2220,6 +2235,7 @@
     "power": 85,
     "accuracy": 85,
     "flags": ["contact"],
+    "ignoresParentalBond": true,
     "hasSecondaryEffect": true
   },
   "High-Jump-Kick": {
@@ -2815,7 +2831,8 @@
     "power": 0,
     "accuracy": 30,
     "fixedDamage": "target-remaining-hp",
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresParentalBond": true
   },
   "Knock-Off": {
     "name": { "ja": "はたきおとす", "en": "Knock Off" },
@@ -3659,7 +3676,8 @@
     "type": "Psychic",
     "category": "special",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "ignoresParentalBond": true
   },
   "Mirror-Coat": {
     "name": { "ja": "ミラーコート", "en": "Mirror Coat" },
@@ -3762,7 +3780,8 @@
     "type": "Rock",
     "category": "special",
     "power": 120,
-    "accuracy": 90
+    "accuracy": 90,
+    "ignoresParentalBond": true
   },
   "Attract": {
     "name": { "ja": "メロメロ", "en": "Attract" },
