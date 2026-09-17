@@ -156,6 +156,10 @@ export interface CalculateDamageInput {
     hits?: number
     /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
     consecutiveUses?: number
+    /** 攻撃側がこの戦闘で攻撃技に当たった回数。0 以上の整数。ダメージが 0 でも数え、みがわりで防いだ分は数えない。省略時は 0 回 */
+    timesHit?: number
+    /** 攻撃側の手持ちでひんしになった数。0 以上の整数。省略時は 0 */
+    faintedAllies?: number
 }
 
 export interface SingleHitDamageInput {
@@ -581,6 +585,8 @@ const resolveHitRolls = ({
     isMoveAlreadyUsedThisTurn,
     hits,
     consecutiveUses,
+    timesHit,
+    faintedAllies,
 }: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext({
         moveId,
@@ -596,6 +602,8 @@ const resolveHitRolls = ({
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
         attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
         attackerConsecutiveUses: consecutiveUses,
+        attackerTimesHit: timesHit,
+        attackerFaintedAllies: faintedAllies,
         weatherId,
         terrainId,
     })

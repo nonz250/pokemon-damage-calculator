@@ -609,7 +609,8 @@
     "type": "Ghost",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "powerFormula": "fainted-allies-total"
   },
   "Overdrive": {
     "name": { "ja": "オーバードライブ", "en": "Overdrive" },
@@ -3269,7 +3270,8 @@
     "category": "physical",
     "power": 50,
     "accuracy": 100,
-    "flags": ["contact", "punch"]
+    "flags": ["contact", "punch"],
+    "powerFormula": "times-hit-total"
   },
   "Brutal-Swing": {
     "name": { "ja": "ぶんまわす", "en": "Brutal Swing" },
