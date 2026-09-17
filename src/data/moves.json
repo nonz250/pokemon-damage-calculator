@@ -2443,7 +2443,9 @@
     "type": "Dark",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "hitPowerFormula": "held-item",
+    "ignoresParentalBond": true
   },
   "Slack-Off": {
     "name": { "ja": "なまける", "en": "Slack Off" },
@@ -2783,7 +2785,8 @@
     "type": "Normal",
     "category": "special",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "hitPowerFormula": "stockpile-count"
   },
   "Boomburst": {
     "name": { "ja": "ばくおんぱ", "en": "Boomburst" },
@@ -3143,7 +3146,9 @@
     "type": "Dark",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "hitPowerFormula": "party-base-attack",
+    "ignoresParentalBond": true
   },
   "Corrosive-Gas": {
     "name": { "ja": "ふしょくガス", "en": "Corrosive Gas" },
