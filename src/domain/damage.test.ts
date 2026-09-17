@@ -4170,6 +4170,270 @@ describe("calculateDamage: 行動順と被弾で威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: このターンの状況で威力が2倍になる技", () => {
+    const assuranceBase = [
+        42, 42, 42, 44, 44, 44, 44, 46, 46, 46, 46, 48, 48, 48, 48, 50,
+    ]
+
+    it("相手がまだダメージを受けていないダメおしは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Assurance",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(assuranceBase)
+    })
+
+    it("相手がこのターン既にダメージを受けたダメおしは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Assurance",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            isDefenderDamagedThisTurn: true,
+        })
+        const expected = [
+            80, 82, 82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94, 94, 96,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダメおしは自分の被弾では2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Assurance",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            isAttackerDamagedThisTurn: true,
+        })
+        expect(actual).toStrictEqual(assuranceBase)
+    })
+
+    it("能力が下がっていないうっぷんばらしは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        const expected = [
+            52, 52, 52, 54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("このターン能力を下げられたうっぷんばらしは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            isAttackerRanksLoweredThisTurn: true,
+        })
+        const expected = [
+            102, 102, 104, 104, 106, 108, 108, 110, 110, 112, 114, 114, 116,
+            116, 118, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("他のポケモンが使っていないりんしょうは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Round",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            22, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 25, 26, 26, 26, 27,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("他のポケモンが先に使ったりんしょうは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Round",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            isMoveAlreadyUsedThisTurn: true,
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 前のターンの失敗で威力が2倍になる技", () => {
+    it("前のターンに失敗していないじだんだは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Stomping-Tantrum",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("前のターンに技が失敗したじだんだは2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Stomping-Tantrum",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            isAttackerMoveFailedLastTurn: true,
+        })
+        const expected = [
+            152, 152, 156, 156, 158, 162, 162, 164, 164, 168, 170, 170, 174,
+            174, 176, 180,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("前のターンに失敗していないやけっぱちは素の威力であること", () => {
+        const actual = calculateDamage({
+            moveId: "Temper-Flare",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        const expected = [
+            52, 52, 52, 54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("前のターンに技が失敗したやけっぱちも2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Temper-Flare",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            isAttackerMoveFailedLastTurn: true,
+        })
+        const expected = [
+            102, 102, 104, 104, 106, 108, 108, 110, 110, 112, 114, 114, 116,
+            116, 118, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 回数で威力が上がる技", () => {
+    const rageFistBase = [
+        34, 36, 36, 36, 36, 36, 38, 38, 38, 38, 38, 40, 40, 40, 40, 42,
+    ]
+    const rageFistMaxPower = [
+        232, 234, 238, 240, 242, 246, 248, 252, 254, 256, 260, 262, 264, 268,
+        270, 274,
+    ]
+    const lastRespectsBase = [
+        34, 36, 36, 36, 36, 36, 38, 38, 38, 38, 38, 40, 40, 40, 40, 42,
+    ]
+
+    it("被弾回数の指定が無いふんどのこぶしは威力50であること", () => {
+        const actual = calculateDamage({
+            moveId: "Rage-Fist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(rageFistBase)
+    })
+
+    it("被弾回数が0のふんどのこぶしも威力50であること", () => {
+        const actual = calculateDamage({
+            moveId: "Rage-Fist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            timesHit: 0,
+        })
+        expect(actual).toStrictEqual(rageFistBase)
+    })
+
+    it("被弾回数が1のふんどのこぶしは威力100になること", () => {
+        const actual = calculateDamage({
+            moveId: "Rage-Fist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            timesHit: 1,
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("被弾回数が6のふんどのこぶしは威力350になること", () => {
+        const actual = calculateDamage({
+            moveId: "Rage-Fist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            timesHit: 6,
+        })
+        expect(actual).toStrictEqual(rageFistMaxPower)
+    })
+
+    it("被弾回数が7でもふんどのこぶしは威力350で頭打ちになること", () => {
+        const actual = calculateDamage({
+            moveId: "Rage-Fist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            timesHit: 7,
+        })
+        expect(actual).toStrictEqual(rageFistMaxPower)
+    })
+
+    it("ふんどのこぶしはひんし数では威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Rage-Fist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            faintedAllies: 2,
+        })
+        expect(actual).toStrictEqual(rageFistBase)
+    })
+
+    it("ひんし数の指定が無いおはかまいりは威力50であること", () => {
+        const actual = calculateDamage({
+            moveId: "Last-Respects",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(lastRespectsBase)
+    })
+
+    it("ひんし数が1のおはかまいりは威力100になること", () => {
+        const actual = calculateDamage({
+            moveId: "Last-Respects",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            faintedAllies: 1,
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ひんし数が2のおはかまいりは威力150になること", () => {
+        const actual = calculateDamage({
+            moveId: "Last-Respects",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            faintedAllies: 2,
+        })
+        const expected = [
+            102, 102, 104, 104, 106, 108, 108, 110, 110, 112, 114, 114, 116,
+            116, 118, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おはかまいりは被弾回数では威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Last-Respects",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            timesHit: 1,
+        })
+        expect(actual).toStrictEqual(lastRespectsBase)
+    })
+})
+
 describe("calculateDamage: 残り HP で威力が変わる技", () => {
     it("満タンのクエスパトラのふんかは威力150であること", () => {
         const actual = calculateDamage({
@@ -6240,6 +6504,31 @@ describe("resolvePower: 残り HP の段階依存", () => {
             hdHippowdon(),
         )
         expect(resolvePower(ctx)).toBe(200)
+    })
+})
+
+describe("resolvePower: 回数依存", () => {
+    it.each([
+        [0, 50],
+        [1, 100],
+        [6, 350],
+        [7, 350],
+    ])("ふんどのこぶし: 被弾回数 %i なら威力 %i", (attackerTimesHit, expected) => {
+        const ctx = contextOf("Rage-Fist", hdHippowdon(), asMetagross(), {
+            attackerTimesHit,
+        })
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+
+    it.each([
+        [0, 50],
+        [1, 100],
+        [2, 150],
+    ])("おはかまいり: ひんし数 %i なら威力 %i", (attackerFaintedAllies, expected) => {
+        const ctx = contextOf("Last-Respects", hdHippowdon(), asMetagross(), {
+            attackerFaintedAllies,
+        })
+        expect(resolvePower(ctx)).toBe(expected)
     })
 })
 
