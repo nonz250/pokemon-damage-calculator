@@ -112,9 +112,10 @@ describe("toWeightHg", () => {
     })
 })
 
-// 通常種 270 + メガシンカ 82 + ネイティオ 1。
-// ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている
-const REGISTERED_POKEMON_COUNT = 353
+// 通常種 270 + メガシンカ 82 + ネイティオ 1 + はらぺこもようのモルペコ 1。
+// ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
+// はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している
+const REGISTERED_POKEMON_COUNT = 354
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
 const PRESERVED_POKEMON_IDS = ["Xatu"]
@@ -158,6 +159,18 @@ describe("pokemons.json のデータ整合性", () => {
             (id) => !Object.hasOwn(pokemonsJson, id),
         )
         expect(missing).toStrictEqual([])
+    })
+
+    it("はらぺこもようのモルペコが登録されていること", () => {
+        expect(pokemonsJson["Morpeko-Hangry-Mode"]).toStrictEqual({
+            name: {
+                ja: "モルペコ(はらぺこもよう)",
+                en: "Morpeko (Hangry Mode)",
+            },
+            types: ["Electric", "Dark"],
+            weight: 3,
+            baseStats: { h: 58, a: 95, b: 58, c: 70, d: 58, s: 97 },
+        })
     })
 
     it("フォルム違いのIDが規則どおりに作られていること", () => {
