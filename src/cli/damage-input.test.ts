@@ -356,6 +356,42 @@ describe("toCalculateDamageInput", () => {
         ).toBe(0)
     })
 
+    it("参加者のオプションをポケモンIDの配列にすること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                party: "Hippowdon,Corviknight",
+            }).party,
+        ).toStrictEqual(["Hippowdon", "Corviknight"])
+    })
+
+    it("参加者のオプションの空白を落とすこと", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                party: "Hippowdon, Corviknight",
+            }).party,
+        ).toStrictEqual(["Hippowdon", "Corviknight"])
+    })
+
+    it("たくわえた回数のオプションを整数にすること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                stockpileCount: "3",
+            }).stockpileCount,
+        ).toBe(3)
+    })
+
+    it("0のたくわえた回数もそのまま載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                stockpileCount: "0",
+            }).stockpileCount,
+        ).toBe(0)
+    })
+
     it("急所ランクの下限ちょうどを受け付けること", () => {
         expect(
             toCalculateDamageInput("Lumina-Crash", {
@@ -429,5 +465,14 @@ describe("toCalculateDamageInput", () => {
                 criticalStage: "-1",
             }),
         ).toThrow("Invalid criticalStage: -1")
+    })
+
+    it("未登録の参加者は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                party: "Unknown",
+            }),
+        ).toThrow("Unknown pokemon: Unknown")
     })
 })
