@@ -28,6 +28,26 @@ const POWER_PER_RAISED_RANK = 20
 /** まひ状態で素早さに適用する除数。 */
 const PARALYSIS_SPEED_DIVISOR = 2
 
+/** きしかいせいなど、残り HP の段階を決めるために残り HP の割合を分割する数。 */
+const REMAINING_HP_TIER_SCALE = 48
+
+/** きしかいせいなど、48 分割した残り HP の段階で威力が決まる技の対応表。残り HP の多い順に並べる。 */
+const REMAINING_HP_POWER_TIERS: readonly {
+    minScaledHp: number
+    power: Power
+}[] = [
+    { minScaledHp: 33, power: 20 },
+    { minScaledHp: 17, power: 40 },
+    { minScaledHp: 10, power: 80 },
+    { minScaledHp: 5, power: 100 },
+    { minScaledHp: 2, power: 150 },
+]
+/**
+ * 残り HP がどの段階の最小値にも満たないときの威力。
+ * 残り HP が少ないほど威力が上がるので、この段階が最大威力になる。
+ */
+const MINIMUM_REMAINING_HP_POWER = 200
+
 /** エレキボールなど、自分と相手の素早さの比の段階で威力が決まる技の対応表。比の大きい順に並べる。 */
 const SPEED_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] = [
     { minRatio: 4, power: 150 },
@@ -101,6 +121,17 @@ const powerFormulaRules = {
             ),
             MINIMUM_POWER,
         ),
+    "remaining-hp-tiers": (_power, { attacker }) => {
+        const scaledHp = Math.floor(
+            (REMAINING_HP_TIER_SCALE * attacker.currentHp) /
+                attacker.realStats.h,
+        )
+        return (
+            REMAINING_HP_POWER_TIERS.find(
+                ({ minScaledHp }) => scaledHp >= minScaledHp,
+            )?.power ?? MINIMUM_REMAINING_HP_POWER
+        )
+    },
     "inverse-speed-ratio": (_power, { attacker, defender }) =>
         Math.min(
             Math.floor(

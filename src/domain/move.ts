@@ -42,6 +42,7 @@ export const SPREAD_RANGES = MOVE_RANGES
 export const POWER_FORMULA_IDS = [
     "remaining-hp-ratio",
     "target-remaining-hp-ratio",
+    "remaining-hp-tiers",
     "inverse-speed-ratio",
     "speed-ratio-tiers",
     "target-weight-tiers",
