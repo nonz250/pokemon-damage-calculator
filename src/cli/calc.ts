@@ -119,8 +119,29 @@ export const createCalcCommand = (): Command =>
             "--attacker-damaged-this-turn",
             "The attacker took move damage this turn.",
         )
+        .option(
+            "--defender-damaged-this-turn",
+            "The defender already took damage this turn.",
+        )
+        .option(
+            "--attacker-ranks-lowered-this-turn",
+            "The attacker had its stats lowered this turn.",
+        )
+        .option(
+            "--attacker-move-failed-last-turn",
+            "The attacker's move failed last turn.",
+        )
+        .option(
+            "--move-already-used-this-turn",
+            "Another Pokemon already used this move this turn.",
+        )
         .option("--hits <n>", "Hit count of a multi hit move.")
         .option("--consecutive-uses <n>", "Times the move was used in a row.")
+        .option("--times-hit <n>", "Times the attacker was hit this battle.")
+        .option(
+            "--fainted-allies <n>",
+            "Fainted Pokemon on the attacker's side.",
+        )
         .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {
             const result = runCalc(moveId, options)
