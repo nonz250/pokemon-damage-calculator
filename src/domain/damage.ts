@@ -148,6 +148,8 @@ export interface CalculateDamageInput {
     isDefenderDamagedThisTurn?: boolean
     /** 攻撃側がこのターン能力を下げられた状態。 */
     isAttackerRanksLoweredThisTurn?: boolean
+    /** 攻撃側が前のターンに技を失敗した状態。動けなかった場合を含み、まもるで防がれた場合は含まない */
+    isAttackerMoveFailedLastTurn?: boolean
     /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
     isMoveAlreadyUsedThisTurn?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
@@ -575,6 +577,7 @@ const resolveHitRolls = ({
     isAttackerDamagedThisTurn,
     isDefenderDamagedThisTurn,
     isAttackerRanksLoweredThisTurn,
+    isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
     hits,
     consecutiveUses,
@@ -588,6 +591,7 @@ const resolveHitRolls = ({
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
         attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
+        attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
         moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
         attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,

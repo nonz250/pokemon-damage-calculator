@@ -1434,7 +1434,11 @@
     "category": "physical",
     "power": 75,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-move-failed-last-turn",
+      "modifier": 2
+    }
   },
   "Burning-Jealousy": {
     "name": { "ja": "しっとのほのお", "en": "Burning Jealousy" },
@@ -3781,7 +3785,11 @@
     "category": "physical",
     "power": 75,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-move-failed-last-turn",
+      "modifier": 2
+    }
   },
   "Leech-Seed": {
     "name": { "ja": "やどりぎのタネ", "en": "Leech Seed" },
