@@ -82,6 +82,19 @@ describe("公開 API", () => {
         })
     })
 
+    it("公開APIだけで分布から確定数が求まること", () => {
+        expect(
+            api.calculateKnockOut(
+                api.calculateDamageDistribution(input),
+                hippowdonMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 4,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
     it("公開 API だけで育成内容からメガシンカ後のポケモンが作れること", () => {
         const build = api.createBuild({
             pokemonId: "Kangaskhan",
