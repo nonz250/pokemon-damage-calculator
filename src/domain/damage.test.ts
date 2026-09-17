@@ -6771,3 +6771,120 @@ describe("calculateDamage: サイコショック", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: ソーラービーム・ソーラーブレード", () => {
+    const solarBeamFull = [
+        90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104, 106,
+    ]
+    const solarBeamHalved = [
+        44, 46, 46, 46, 48, 48, 48, 48, 50, 50, 50, 50, 52, 52, 52, 54,
+    ]
+
+    it("天候が無ければソーラービームは半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(solarBeamFull)
+    })
+
+    it("にほんばれのソーラービームは半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+        })
+        expect(actual).toStrictEqual(solarBeamFull)
+    })
+
+    it("あめのソーラービームは半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        expect(actual).toStrictEqual(solarBeamHalved)
+    })
+
+    it("すなあらしのソーラービームも半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            weatherId: "Sandstorm",
+        })
+        expect(actual).toStrictEqual(solarBeamHalved)
+    })
+
+    it("ゆきのソーラービームも半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            weatherId: "Snow",
+        })
+        expect(actual).toStrictEqual(solarBeamHalved)
+    })
+
+    it("天候が無ければソーラーブレードは半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Blade",
+            attacker: asScizor(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            124, 124, 126, 128, 128, 130, 132, 134, 134, 136, 138, 140, 140,
+            142, 144, 146,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すなあらしのソーラーブレードは半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Blade",
+            attacker: asScizor(),
+            defender: hdHippowdon(),
+            weatherId: "Sandstorm",
+        })
+        const expected = [
+            62, 62, 64, 64, 64, 66, 66, 68, 68, 68, 70, 70, 70, 72, 72, 74,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガソルのソーラービームはあめでも半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra({ abilityId: "Mega-Sol" }),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        expect(actual).toStrictEqual(solarBeamFull)
+    })
+
+    it("あめでもエナジーボールの威力は変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("テクニシャンはソーラービームの半減前の威力を見ること", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: myEspathra({ abilityId: "Technician" }),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        expect(actual).toStrictEqual(solarBeamHalved)
+    })
+})
