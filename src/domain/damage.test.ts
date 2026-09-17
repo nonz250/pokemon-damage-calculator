@@ -6530,6 +6530,13 @@ describe("resolvePower: 回数依存", () => {
         })
         expect(resolvePower(ctx)).toBe(expected)
     })
+
+    it("おはかまいりのひんし数には上限が無いこと", () => {
+        const ctx = contextOf("Last-Respects", hdHippowdon(), asMetagross(), {
+            attackerFaintedAllies: 7,
+        })
+        expect(resolvePower(ctx)).toBe(400)
+    })
 })
 
 describe("calculateDamage: 技タイプ変換", () => {
