@@ -627,8 +627,7 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// このうち固定ダメージか威力の式を持つ 22 件は実ダメージが出る。残り 3 件
-// (MOVES_WITHOUT_POWER_RULE) はいまの計算に渡せない入力が要るため 0 になる
+// 25 件すべてが固定ダメージか威力の式を持ち、実ダメージが出る
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
     "Final-Gambit",
@@ -673,8 +672,7 @@ const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を
 // 別の項目で表す 4 件を除いたもの
 const SECONDARY_EFFECT_MOVE_COUNT = 127
-// いまの計算に渡せない入力(たくわえる回数・手持ち・なげつける道具の威力)が要る技
-const MOVES_WITHOUT_POWER_RULE: readonly MoveId[] = [
+const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
     "Spit-Up",
     "Beat-Up",
@@ -765,6 +763,7 @@ const SCREEN_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Psychic-Fangs",
     "Raging-Bull",
 ]
+const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = ["Fling", "Beat-Up"]
 // 効果を壁の無視と道具の威力補正で表しているので、出典が「あり(確定)」でも
 // 追加効果としては持たない
 const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
@@ -1098,10 +1097,11 @@ describe("moves.json のデータ整合性", () => {
                     move.category !== "status" &&
                     move.power === 0 &&
                     move.powerFormula === undefined &&
+                    move.hitPowerFormula === undefined &&
                     move.fixedDamage === undefined,
             )
             .map(([id]) => id)
-        expect(invalid).toStrictEqual(MOVES_WITHOUT_POWER_RULE)
+        expect(invalid).toStrictEqual([])
     })
 
     it("切る技が出典どおりであること", () => {
