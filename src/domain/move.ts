@@ -67,8 +67,9 @@ export interface StatusPower {
 }
 
 /**
- * 条件付きの威力変化。技威力そのものと【1】威力補正の 2 つの置き場所があるが、
- * どちらに置いても最終威力は変わらない。置き場所は ダメージ計算式の分類に合わせる
+ * 条件付きの威力変化。技威力そのものと【1】威力補正の 2 つの置き場所がある。
+ * テクニシャンのように補正前の威力を見る効果があると置き場所で最終威力が変わるので、
+ * ダメージ計算式の分類に合わせて置く
  */
 export interface ConditionalPower {
     readonly condition: PowerConditionId
