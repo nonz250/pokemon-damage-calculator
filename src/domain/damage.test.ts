@@ -331,6 +331,25 @@ describe("calculateSingleHitRolls", () => {
             55, 56, 57, 57, 58, 59, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65,
         ])
     })
+
+    it("乱数補正が割り切れるときに1小さくならないこと", () => {
+        expect(
+            calculateSingleHitRolls({
+                ...baseInput,
+                power: 100,
+                attack: 4884,
+                defense: 100,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    stab: 1,
+                    typeEffectiveness: 1,
+                },
+            }),
+        ).toStrictEqual([
+            1827, 1849, 1870, 1892, 1913, 1935, 1956, 1978, 1999, 2021, 2042,
+            2064, 2085, 2107, 2128, 2150,
+        ])
+    })
 })
 
 describe("resolveCombatStats", () => {
