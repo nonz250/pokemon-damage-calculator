@@ -146,6 +146,11 @@ export const createCalcCommand = (): Command =>
             "--damage-taken-this-turn <n>",
             "Damage the attacker took this turn.",
         )
+        .option(
+            "--party <pokemonId,...>",
+            "Party Pokemon IDs that join Beat Up.",
+        )
+        .option("--stockpile-count <n>", "Times the attacker used Stockpile.")
         .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {
             const result = runCalc(moveId, options)
