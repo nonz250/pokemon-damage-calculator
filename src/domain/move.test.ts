@@ -37,6 +37,31 @@ describe("getMoves", () => {
         expect(getMoves("Night-Shade")?.fixedDamage).toBe("level")
     })
 
+    it("カウンターは受けたダメージの2倍の固定ダメージであること", () => {
+        expect(getMoves("Counter")?.fixedDamage).toBe("double-damage-taken")
+        expect(getMoves("Counter")?.power).toBe(0)
+        expect(getMoves("Counter")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ミラーコートも受けたダメージの2倍の固定ダメージであること", () => {
+        expect(getMoves("Mirror-Coat")?.fixedDamage).toBe("double-damage-taken")
+        expect(getMoves("Mirror-Coat")?.category).toBe("special")
+    })
+
+    it("メタルバーストは受けたダメージの1.5倍の固定ダメージであること", () => {
+        expect(getMoves("Metal-Burst")?.fixedDamage).toBe(
+            "one-and-a-half-damage-taken",
+        )
+        expect(getMoves("Metal-Burst")?.type).toBe("Steel")
+    })
+
+    it("ほうふくも受けたダメージの1.5倍の固定ダメージであること", () => {
+        expect(getMoves("Comeuppance")?.fixedDamage).toBe(
+            "one-and-a-half-damage-taken",
+        )
+        expect(getMoves("Comeuppance")?.type).toBe("Dark")
+    })
+
     it("ルミナコリジョンは固定ダメージの種別を持たないこと", () => {
         expect(getMoves("Lumina-Crash")?.fixedDamage).toBeUndefined()
     })
