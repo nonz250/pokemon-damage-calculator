@@ -127,6 +127,8 @@ export interface Move {
     readonly changesTypeByWeather?: boolean
     /** フィールドでタイプが変わる。使用者が地面にいるときだけ変わる */
     readonly changesTypeByTerrain?: boolean
+    /** 使用者がサイコフィールドに接地しているとき、相手全体に当たる */
+    readonly hitsAllFoesOnPsychicTerrain?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     readonly extraMatchupTypes?: readonly TypeId[]
     readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>
