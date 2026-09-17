@@ -293,6 +293,88 @@ describe("combat context resolution", () => {
         ).toThrow("Invalid damageTakenThisTurn: 1.5")
     })
 
+    it("指定された参加者を保ち、省略時は使用者だけにする", () => {
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerParty: ["Hippowdon", "Corviknight"],
+            }).attackerParty,
+        ).toStrictEqual(["Hippowdon", "Corviknight"])
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+            }).attackerParty,
+        ).toStrictEqual(["Espathra"])
+    })
+
+    it("空の参加者と未登録の参加者を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerParty: [],
+            }),
+        ).toThrow("Invalid party length: 0")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerParty: [uncheckedId("Unknown")],
+            }),
+        ).toThrow("Invalid party: Unknown")
+    })
+
+    it("指定されたたくわえた回数を保ち、省略時は 0 にする", () => {
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerStockpileCount: 3,
+            }).attackerStockpileCount,
+        ).toBe(3)
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+            }).attackerStockpileCount,
+        ).toBe(0)
+    })
+
+    it("範囲外のたくわえた回数と整数でない回数を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerStockpileCount: 4,
+            }),
+        ).toThrow("Invalid stockpileCount: 4")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerStockpileCount: -1,
+            }),
+        ).toThrow("Invalid stockpileCount: -1")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerStockpileCount: 1.5,
+            }),
+        ).toThrow("Invalid stockpileCount: 1.5")
+    })
+
     it("未知の状態異常と不正な現在 HP を拒否する", () => {
         expect(() =>
             resolveCombatContext({
