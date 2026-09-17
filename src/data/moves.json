@@ -3979,7 +3979,8 @@
     "conditionalPowerModifier": {
       "condition": "attacker-on-psychic-terrain",
       "modifier": 1.5
-    }
+    },
+    "hitsAllFoesOnPsychicTerrain": true
   },
   "Breaking-Swipe": {
     "name": { "ja": "ワイドブレイカー", "en": "Breaking Swipe" },

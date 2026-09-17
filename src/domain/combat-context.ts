@@ -4,7 +4,7 @@ import {
     getAttackerWeatherOverride,
 } from "@/domain/ability"
 import { isGrounded } from "@/domain/grounded"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import {
     isStatusCondition,
@@ -74,7 +74,7 @@ export interface CombatContext {
 export interface ResolvedCombatContext extends CombatContext {
     /** マスターデータ上の、タイプ変換前の技。 */
     readonly baseMove: Move
-    /** 天候・フィールド・特性によるタイプ変換を反映した技。 */
+    /** 天候・フィールド・特性によるタイプ変換と、フィールドによる範囲の変化を反映した技。 */
     readonly move: Move
     readonly moveTypeChangedByWeather: boolean
     readonly moveTypeChangedByTerrain: boolean
@@ -197,7 +197,10 @@ const resolveBattlePokemon = (
     [resolvedBattlePokemonBrand]: true,
 })
 
-/** 天候・フィールド、次に攻撃側特性の順で技の実効タイプを解決する。 */
+/** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
+const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
+
+/** 天候・フィールド、次に攻撃側特性の順で技の実効タイプと範囲を解決する。 */
 const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const weatherTypeId =
         baseMove.changesTypeByWeather === true && ctx.weatherId !== undefined
@@ -223,9 +226,15 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
         terrainMove,
     )
     const moveTypeChangedByAbility = abilityChange !== undefined
-    const move = moveTypeChangedByAbility
+    const typedMove = moveTypeChangedByAbility
         ? { ...terrainMove, type: abilityChange.typeId }
         : terrainMove
+    const move =
+        typedMove.hitsAllFoesOnPsychicTerrain === true &&
+        ctx.terrainId === "Psychic-Terrain" &&
+        isGrounded(ctx.attacker)
+            ? { ...typedMove, range: TERRAIN_WIDENED_RANGE }
+            : typedMove
     return {
         move,
         moveTypeChangedByWeather,
