@@ -28,13 +28,20 @@ describe("getTerrain", () => {
 })
 
 describe("getTerrainTypeId", () => {
-    it.each([
-        ["Electric-Terrain", "Electric"],
-        ["Psychic-Terrain", "Psychic"],
-        ["Grassy-Terrain", "Grass"],
-        ["Misty-Terrain", "Fairy"],
-    ] as const)("フィールドに対応するタイプを返すこと", (terrainId, typeId) => {
-        expect(getTerrainTypeId(terrainId)).toBe(typeId)
+    it("エレキフィールドはでんきタイプ", () => {
+        expect(getTerrainTypeId("Electric-Terrain")).toBe("Electric")
+    })
+
+    it("サイコフィールドはエスパータイプ", () => {
+        expect(getTerrainTypeId("Psychic-Terrain")).toBe("Psychic")
+    })
+
+    it("グラスフィールドはくさタイプ", () => {
+        expect(getTerrainTypeId("Grassy-Terrain")).toBe("Grass")
+    })
+
+    it("ミストフィールドはフェアリータイプ", () => {
+        expect(getTerrainTypeId("Misty-Terrain")).toBe("Fairy")
     })
 
     it("未登録のterrainIdはundefinedを返すこと", () => {
