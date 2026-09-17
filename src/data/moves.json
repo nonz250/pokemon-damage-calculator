@@ -64,7 +64,8 @@
     "category": "physical",
     "power": 130,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "failsWithoutTerrain": true
   },
   "Ice-Spinner": {
     "name": { "ja": "アイススピナー", "en": "Ice Spinner" },
