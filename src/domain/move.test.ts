@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import expeteds from "@/data/moves.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
+    COMBAT_SIDES,
+    COMBAT_STAT_KEYS,
+    type CombatStatKey,
     FIXED_DAMAGE_IDS,
+    getAttackStatRef,
+    getDefenseStatKey,
     getMoveMatchup,
     getMoves,
     isMoveCategory,
@@ -370,6 +375,29 @@ describe("getMoves", () => {
             condition: "weather-changes-move-type",
             modifier: 2,
         })
+    })
+
+    it("ボディプレスは攻撃側のぼうぎょをこうげきに使うこと", () => {
+        expect(getMoves("Body-Press")?.attackStat).toStrictEqual({
+            side: "attacker",
+            key: "b",
+        })
+    })
+
+    it("イカサマは相手のこうげきをこうげきに使うこと", () => {
+        expect(getMoves("Foul-Play")?.attackStat).toStrictEqual({
+            side: "defender",
+            key: "a",
+        })
+    })
+
+    it("サイコショックは相手のぼうぎょをぼうぎょに使うこと", () => {
+        expect(getMoves("Psyshock")?.defenseStat).toBe("b")
+    })
+
+    it("ルミナコリジョンは参照する能力値の宣言を持たないこと", () => {
+        expect(getMoves("Lumina-Crash")?.attackStat).toBeUndefined()
+        expect(getMoves("Lumina-Crash")?.defenseStat).toBeUndefined()
     })
 
     it("プロトタイプ由来の技はundefinedを返すこと", () => {
@@ -976,5 +1004,118 @@ describe("moves.json のデータ整合性", () => {
             (id) => moves[id]?.hasSecondaryEffect !== true,
         )
         expect(invalid).toStrictEqual([])
+    })
+
+    it("こうげきに使う能力値を宣言する技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.attackStat !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Foul-Play", "Body-Press"])
+    })
+
+    it("ぼうぎょに使う能力値を宣言する技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.defenseStat !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Psyshock"])
+    })
+
+    it("参照する能力値の側が既知の2種類だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.attackStat !== undefined &&
+                    !COMBAT_SIDES.includes(move.attackStat.side),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("参照する能力値が既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    (move.attackStat !== undefined &&
+                        !COMBAT_STAT_KEYS.includes(move.attackStat.key)) ||
+                    (move.defenseStat !== undefined &&
+                        !COMBAT_STAT_KEYS.includes(move.defenseStat)),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("参照する能力値を宣言するのが攻撃技だけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.category === "status" &&
+                    (move.attackStat !== undefined ||
+                        move.defenseStat !== undefined),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+})
+
+describe("getAttackStatRef / getDefenseStatKey", () => {
+    it("分類が物理の技は攻撃側のこうげきとぼうぎょを使うこと", () => {
+        const move = getMoves("Dragon-Claw") as Move
+        expect(getAttackStatRef(move)).toStrictEqual({
+            side: "attacker",
+            key: "a",
+        })
+        expect(getDefenseStatKey(move)).toBe("b")
+    })
+
+    it("分類が特殊の技は攻撃側のとくこうととくぼうを使うこと", () => {
+        const move = getMoves("Lumina-Crash") as Move
+        expect(getAttackStatRef(move)).toStrictEqual({
+            side: "attacker",
+            key: "c",
+        })
+        expect(getDefenseStatKey(move)).toBe("d")
+    })
+
+    it("宣言のある技は宣言どおりの能力値を使うこと", () => {
+        expect(getAttackStatRef(getMoves("Body-Press") as Move)).toStrictEqual({
+            side: "attacker",
+            key: "b",
+        })
+        expect(getAttackStatRef(getMoves("Foul-Play") as Move)).toStrictEqual({
+            side: "defender",
+            key: "a",
+        })
+        expect(getDefenseStatKey(getMoves("Psyshock") as Move)).toBe("b")
+    })
+
+    it("未知の側を宣言した技は拒否すること", () => {
+        const move: Move = {
+            ...(getMoves("Body-Press") as Move),
+            attackStat: { side: uncheckedId("ally"), key: "b" },
+        }
+        expect(() => getAttackStatRef(move)).toThrow(
+            "Invalid attackStat: ally.b",
+        )
+    })
+
+    it("未知の能力値を宣言した技のこうげきは拒否すること", () => {
+        const move: Move = {
+            ...(getMoves("Body-Press") as Move),
+            attackStat: {
+                side: "attacker",
+                key: uncheckedId<CombatStatKey>("h"),
+            },
+        }
+        expect(() => getAttackStatRef(move)).toThrow(
+            "Invalid attackStat: attacker.h",
+        )
+    })
+
+    it("未知の能力値を宣言した技は拒否すること", () => {
+        const move: Move = {
+            ...(getMoves("Psyshock") as Move),
+            defenseStat: uncheckedId<CombatStatKey>("h"),
+        }
+        expect(() => getDefenseStatKey(move)).toThrow("Invalid defenseStat: h")
     })
 })
