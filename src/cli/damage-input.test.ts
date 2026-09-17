@@ -338,6 +338,24 @@ describe("toCalculateDamageInput", () => {
         ).toBe(0)
     })
 
+    it("受けたダメージのオプションを整数にすること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                damageTakenThisTurn: "60",
+            }).damageTakenThisTurn,
+        ).toBe(60)
+    })
+
+    it("0の受けたダメージもそのまま載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                damageTakenThisTurn: "0",
+            }).damageTakenThisTurn,
+        ).toBe(0)
+    })
+
     it("急所ランクの下限ちょうどを受け付けること", () => {
         expect(
             toCalculateDamageInput("Lumina-Crash", {
