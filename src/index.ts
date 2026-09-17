@@ -3,6 +3,7 @@ export type { BattlePokemon, Ranks } from "@/domain/combat-context"
 export {
     type CalculateDamageInput,
     calculateDamage,
+    calculateDamageDistribution,
     type DefenderTransientState,
 } from "@/domain/damage"
 export {
@@ -32,6 +33,8 @@ export {
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutProbability,
+    type DamageDistribution,
+    type DamageOutcome,
     type DamageSummary,
     type KnockOut,
 } from "@/domain/roll"

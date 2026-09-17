@@ -46,6 +46,7 @@ import {
 } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import { getConditionalPowerModifier, resolvePower } from "@/domain/power"
+import { type DamageDistribution, toDamageDistribution } from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
 import type { StatusCondition } from "@/domain/status-condition"
 import {
@@ -546,28 +547,8 @@ export const calculateSingleHitRolls = ({
     })
 }
 
-/**
- * 【8】最終ダメージ =
- *     1.   攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
- *     2. * 最終威力 × 最終攻撃 ÷ 最終防御 -> 切り捨て
- *     3. / 50 + 2 -> 切り捨て
- *     4. × 複数対象補正 3072/4096 -> 五捨五超入
- *     5. × おやこあい補正(2発目) 1024/4096 -> 五捨五超入
- *     6. × 天気弱化 2048/4096 -> 五捨五超入
- *     7. × 天気強化 6144/4096 -> 五捨五超入
- *     8. × きょけんとつげき 8192/4096 -> 五捨五超入
- *     9. × 急所補正 6144/4096 -> 五捨五超入
- *    10. × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
- *    11. × タイプ一致(STAB) 6144/4096 -> 五捨五超入
- *    12. × タイプ相性 -> 切り捨て
- *    13. × やけど補正 2048/4096 -> 五捨五超入
- *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
- *    15. × ふかしのこぶし・かんつうドリルの接触技にまもる 1024/4096 -> 五捨五超入
- *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
- * @todo 連続技の乱数は現在、各発で同じインデックスのロールを合算している。
- *       正確なダメージ分布やKO確率を扱う場合は、発ごとの独立したロールの組み合わせを計算する。
- */
-export const calculateDamage = ({
+/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
+const resolveHitRolls = ({
     moveId,
     attacker,
     defender,
@@ -588,7 +569,7 @@ export const calculateDamage = ({
     isAttackerDamagedThisTurn,
     hits,
     consecutiveUses,
-}: CalculateDamageInput) => {
+}: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext({
         moveId,
         attacker,
@@ -606,31 +587,33 @@ export const calculateDamage = ({
     const hitCount = resolveHitCount(combatCtx, hits)
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
-    if (move.category === "status") return uniformRolls(0)
+    if (move.category === "status") return [uniformRolls(0)]
 
     if (move.failsWithoutTerrain === true && terrainId === undefined)
-        return uniformRolls(0)
+        return [uniformRolls(0)]
 
     // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
     const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
-    if (defenderEffects.kind === "blocked") return uniformRolls(0)
+    if (defenderEffects.kind === "blocked") return [uniformRolls(0)]
 
     const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
-        return uniformRolls(
-            typeEffectiveness === NO_EFFECT
-                ? 0
-                : calculateFixedDamageForHits(
-                      move.fixedDamage,
-                      {
-                          attackerCurrentHp: combatCtx.attacker.currentHp,
-                          defenderCurrentHp: combatCtx.defender.currentHp,
-                      },
-                      isParentalBond(attacker.abilityId) ? 2 : 1,
-                  ),
-        )
+        return [
+            uniformRolls(
+                typeEffectiveness === NO_EFFECT
+                    ? 0
+                    : calculateFixedDamageForHits(
+                          move.fixedDamage,
+                          {
+                              attackerCurrentHp: combatCtx.attacker.currentHp,
+                              defenderCurrentHp: combatCtx.defender.currentHp,
+                          },
+                          isParentalBond(attacker.abilityId) ? 2 : 1,
+                      ),
+            ),
+        ]
     }
 
     // 急所補正
@@ -678,17 +661,17 @@ export const calculateDamage = ({
         },
     })
 
-    const total = Array.from({ length: hitCount }, (_, i) =>
+    const hitRolls = Array.from({ length: hitCount }, (_, i) =>
         calculateSingleHitRolls({
             ...singleHitInput(basePower + (move.powerIncrement ?? 0) * i, i),
             parentalBondModifier: 1.0,
         }),
-    ).reduce(sumRolls, uniformRolls(0))
+    )
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
     if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
-        return total
+        return hitRolls
 
     // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
     const secondHit = calculateSingleHitRolls({
@@ -697,8 +680,38 @@ export const calculateDamage = ({
             attacker.abilityId,
         ),
     })
-    return sumRolls(total, secondHit)
+    return [...hitRolls, secondHit]
 }
+
+/**
+ * 【8】最終ダメージ =
+ *     1.   攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
+ *     2. * 最終威力 × 最終攻撃 ÷ 最終防御 -> 切り捨て
+ *     3. / 50 + 2 -> 切り捨て
+ *     4. × 複数対象補正 3072/4096 -> 五捨五超入
+ *     5. × おやこあい補正(2発目) 1024/4096 -> 五捨五超入
+ *     6. × 天気弱化 2048/4096 -> 五捨五超入
+ *     7. × 天気強化 6144/4096 -> 五捨五超入
+ *     8. × きょけんとつげき 8192/4096 -> 五捨五超入
+ *     9. × 急所補正 6144/4096 -> 五捨五超入
+ *    10. × 乱数(0.85, 0.86, …… ,0.99, 1.00 のどれか) -> 切り捨て
+ *    11. × タイプ一致(STAB) 6144/4096 -> 五捨五超入
+ *    12. × タイプ相性 -> 切り捨て
+ *    13. × やけど補正 2048/4096 -> 五捨五超入
+ *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
+ *    15. × ふかしのこぶし・かんつうドリルの接触技にまもる 1024/4096 -> 五捨五超入
+ *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
+ */
+export const calculateDamage = (input: CalculateDamageInput): number[] =>
+    resolveHitRolls(input).reduce(sumRolls, uniformRolls(0))
+
+/**
+ * 1 回の技で与える合計ダメージの分布を返す。
+ * 発ごとに乱数は独立なので、同じ番号を合算した 16 通りでは表せない組み合わせを含む。
+ */
+export const calculateDamageDistribution = (
+    input: CalculateDamageInput,
+): DamageDistribution => toDamageDistribution(resolveHitRolls(input))
 
 /** 技が参照する能力値から、攻撃に使う値と防御に使う値を取得する。 */
 export const calculateAD = (

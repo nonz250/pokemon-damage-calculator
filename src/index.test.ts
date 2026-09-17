@@ -33,6 +33,7 @@ describe("公開 API", () => {
             "POKEMON_CHAMPIONS_LEVEL",
             "STATUS_CONDITIONS",
             "calculateDamage",
+            "calculateDamageDistribution",
             "calculateDamageSummary",
             "calculateKnockOut",
             "calculateKnockOutProbability",
