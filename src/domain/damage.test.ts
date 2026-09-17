@@ -1233,6 +1233,160 @@ describe("calculateDamage: 固定ダメージ", () => {
     })
 })
 
+describe("calculateDamage: 受けたダメージで決まる固定ダメージ", () => {
+    const doubledSixty = [
+        120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120, 120,
+        120, 120,
+    ]
+    const oneAndHalfSixtyOne = [
+        91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91, 91,
+    ]
+    const noDamage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    it("カウンターは受けたダメージの2倍であること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            damageTakenThisTurn: 60,
+        })
+        expect(actual).toStrictEqual(doubledSixty)
+    })
+
+    it("受けたダメージを指定しないカウンターは0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("受けたダメージが0のカウンターも0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            damageTakenThisTurn: 0,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("カウンターはゴーストタイプに0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: hdHippowdon(),
+            defender: asBasculegion(),
+            damageTakenThisTurn: 60,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("きもったまのカウンターはゴーストタイプに当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: hdHippowdon({ abilityId: "Scrappy" }),
+            defender: asBasculegion(),
+            damageTakenThisTurn: 60,
+        })
+        expect(actual).toStrictEqual(doubledSixty)
+    })
+
+    it("カウンターは急所・天候・ランクを指定しても2倍のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: { ...hdHippowdon(), ranks: { a: 6 } },
+            defender: asMetagross(),
+            damageTakenThisTurn: 60,
+            isCritical: true,
+            weatherId: "Sunny",
+        })
+        expect(actual).toStrictEqual(doubledSixty)
+    })
+
+    it("ミラーコートも受けたダメージの2倍であること", () => {
+        const actual = calculateDamage({
+            moveId: "Mirror-Coat",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            damageTakenThisTurn: 75,
+        })
+        const expected = [
+            150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150, 150,
+            150, 150, 150,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ミラーコートはあくタイプに0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Mirror-Coat",
+            attacker: myEspathra(),
+            defender: myTyranitar(),
+            damageTakenThisTurn: 75,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("メタルバーストは受けたダメージの1.5倍であること", () => {
+        const actual = calculateDamage({
+            moveId: "Metal-Burst",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+            damageTakenThisTurn: 60,
+        })
+        const expected = [
+            90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メタルバーストの1.5倍は切り捨てること", () => {
+        const actual = calculateDamage({
+            moveId: "Metal-Burst",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+            damageTakenThisTurn: 61,
+        })
+        expect(actual).toStrictEqual(oneAndHalfSixtyOne)
+    })
+
+    it("受けたダメージが1のメタルバーストは1であること", () => {
+        const actual = calculateDamage({
+            moveId: "Metal-Burst",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+            damageTakenThisTurn: 1,
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ほうふくも受けたダメージの1.5倍を切り捨てること", () => {
+        const actual = calculateDamage({
+            moveId: "Comeuppance",
+            attacker: myTyranitar(),
+            defender: hdHippowdon(),
+            damageTakenThisTurn: 61,
+        })
+        expect(actual).toStrictEqual(oneAndHalfSixtyOne)
+    })
+
+    it("おやこあいメガガルーラのカウンターは2発とも満額であること", () => {
+        const actual = calculateDamage({
+            moveId: "Counter",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+            damageTakenThisTurn: 60,
+        })
+        const expected = [
+            240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240, 240,
+            240, 240, 240,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateFixedDamage", () => {
     const currentHp = {
         attackerCurrentHp: 120,
@@ -1297,6 +1451,43 @@ describe("calculateFixedDamage", () => {
                 defenderCurrentHp: 120,
                 damageTakenThisTurn: 0,
             }),
+        ).toBe(0)
+    })
+
+    it("double-damage-taken は受けたダメージの2倍であること", () => {
+        expect(
+            calculateFixedDamage("double-damage-taken", {
+                ...currentHp,
+                damageTakenThisTurn: 60,
+            }),
+        ).toBe(120)
+    })
+
+    it("one-and-a-half-damage-taken は受けたダメージの1.5倍を切り捨てること", () => {
+        expect(
+            calculateFixedDamage("one-and-a-half-damage-taken", {
+                ...currentHp,
+                damageTakenThisTurn: 61,
+            }),
+        ).toBe(91)
+    })
+
+    it("one-and-a-half-damage-taken は受けたダメージ1のとき1になること", () => {
+        expect(
+            calculateFixedDamage("one-and-a-half-damage-taken", {
+                ...currentHp,
+                damageTakenThisTurn: 1,
+            }),
+        ).toBe(1)
+    })
+
+    it("受けたダメージが0ならdouble-damage-takenも0になること", () => {
+        expect(calculateFixedDamage("double-damage-taken", currentHp)).toBe(0)
+    })
+
+    it("受けたダメージが0ならone-and-a-half-damage-takenも0になること", () => {
+        expect(
+            calculateFixedDamage("one-and-a-half-damage-taken", currentHp),
         ).toBe(0)
     })
 })
