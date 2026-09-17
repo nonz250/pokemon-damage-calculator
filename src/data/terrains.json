@@ -1,24 +1,28 @@
 {
   "Electric-Terrain": {
     "name": { "ja": "エレキフィールド", "en": "Electric Terrain" },
+    "typeId": "Electric",
     "attackerPower": { "Electric": 1.3 },
     "defenderPower": {},
     "defenderPowerByMove": {}
   },
   "Psychic-Terrain": {
     "name": { "ja": "サイコフィールド", "en": "Psychic Terrain" },
+    "typeId": "Psychic",
     "attackerPower": { "Psychic": 1.3 },
     "defenderPower": {},
     "defenderPowerByMove": {}
   },
   "Grassy-Terrain": {
     "name": { "ja": "グラスフィールド", "en": "Grassy Terrain" },
+    "typeId": "Grass",
     "attackerPower": { "Grass": 1.3 },
     "defenderPower": {},
     "defenderPowerByMove": { "Bulldoze": 0.5, "Earthquake": 0.5 }
   },
   "Misty-Terrain": {
     "name": { "ja": "ミストフィールド", "en": "Misty Terrain" },
+    "typeId": "Fairy",
     "attackerPower": {},
     "defenderPower": { "Dragon": 0.5 },
     "defenderPowerByMove": {}
