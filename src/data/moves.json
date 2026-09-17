@@ -1775,7 +1775,11 @@
     "type": "Grass",
     "category": "special",
     "power": 120,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "weather-blocks-sunlight",
+      "modifier": 0.5
+    }
   },
   "Solar-Blade": {
     "name": { "ja": "ソーラーブレード", "en": "Solar Blade" },
@@ -1783,7 +1787,11 @@
     "category": "physical",
     "power": 125,
     "accuracy": 100,
-    "flags": ["contact", "slicing"]
+    "flags": ["contact", "slicing"],
+    "conditionalPowerModifier": {
+      "condition": "weather-blocks-sunlight",
+      "modifier": 0.5
+    }
   },
   "Earth-Power": {
     "name": { "ja": "だいちのちから", "en": "Earth Power" },
