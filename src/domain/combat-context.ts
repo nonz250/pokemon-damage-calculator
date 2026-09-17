@@ -92,7 +92,7 @@ export interface CombatContext {
 export interface ResolvedCombatContext extends CombatContext {
     /** マスターデータ上の、タイプ変換前の技。 */
     readonly baseMove: Move
-    /** 天候・フィールド・特性によるタイプ変換と、フィールドによる範囲の変化を反映した技。 */
+    /** 使用者のすがた・天候・フィールド・特性によるタイプ変換と、フィールドによる範囲の変化を反映した技。 */
     readonly move: Move
     readonly moveTypeChangedByWeather: boolean
     readonly moveTypeChangedByTerrain: boolean
@@ -282,16 +282,24 @@ const resolveBattlePokemon = (
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 
-/** 天候・フィールド、次に攻撃側特性の順で技の実効タイプと範囲を解決する。 */
+/** 使用者のすがた、天候・フィールド、次に攻撃側特性の順で技の実効タイプと範囲を解決する。 */
 const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
+    // Object.prototype 由来のキー("constructor" など)を使用者として拾わないため
+    const formTypeId =
+        baseMove.typeByPokemon !== undefined &&
+        Object.hasOwn(baseMove.typeByPokemon, ctx.attacker.pokemonId)
+            ? baseMove.typeByPokemon[ctx.attacker.pokemonId]
+            : undefined
+    const formMove =
+        formTypeId === undefined ? baseMove : { ...baseMove, type: formTypeId }
     const weatherTypeId =
         baseMove.changesTypeByWeather === true && ctx.weatherId !== undefined
             ? getWeatherTypeId(ctx.weatherId)
             : undefined
     const moveTypeChangedByWeather = weatherTypeId !== undefined
     const weatherMove = moveTypeChangedByWeather
-        ? { ...baseMove, type: weatherTypeId }
-        : baseMove
+        ? { ...formMove, type: weatherTypeId }
+        : formMove
     const terrainTypeId =
         baseMove.changesTypeByTerrain === true &&
         ctx.terrainId !== undefined &&
@@ -302,7 +310,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const terrainMove = moveTypeChangedByTerrain
         ? { ...weatherMove, type: terrainTypeId }
         : weatherMove
-    // 天候・フィールドでノーマル以外になった技にはスキン系特性を適用しない。
+    // 使用者のすがた・天候・フィールドでノーマル以外になった技にはスキン系特性を適用しない。
     const abilityChange = getAttackerMoveTypeChange(
         ctx.attacker.abilityId,
         terrainMove,

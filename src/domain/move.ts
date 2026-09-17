@@ -1,5 +1,6 @@
 import movesJson from "@/data/moves.json"
 import { deepFreeze } from "@/domain/deep-freeze"
+import type { PokemonId } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
 import { getTypeMatchup, type TypeId } from "@/domain/type"
 
@@ -143,6 +144,8 @@ export interface Move {
     readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     readonly hitsMinimized?: boolean
+    /** 使用者のすがたで変わるタイプ。該当が無ければ type のまま */
+    readonly typeByPokemon?: Readonly<Partial<Record<PokemonId, TypeId>>>
     /** 天候でタイプが変わる。 */
     readonly changesTypeByWeather?: boolean
     /** フィールドでタイプが変わる。使用者が地面にいるときだけ変わる */
