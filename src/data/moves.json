@@ -3588,7 +3588,11 @@
     "category": "special",
     "power": 100,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "conditionalPowerModifier": {
+      "condition": "attacker-on-misty-terrain",
+      "modifier": 1.5
+    }
   },
   "Misty-Terrain": {
     "name": { "ja": "ミストフィールド", "en": "Misty Terrain" },
@@ -3803,7 +3807,11 @@
     "type": "Electric",
     "category": "special",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "defender-on-electric-terrain",
+      "modifier": 2
+    }
   },
   "Flash-Cannon": {
     "name": { "ja": "ラスターカノン", "en": "Flash Cannon" },
@@ -3962,7 +3970,11 @@
     "type": "Psychic",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "attacker-on-psychic-terrain",
+      "modifier": 1.5
+    }
   },
   "Breaking-Swipe": {
     "name": { "ja": "ワイドブレイカー", "en": "Breaking Swipe" },
