@@ -4,11 +4,13 @@ import {
     calculateRealABCDS,
     calculateRealHP,
     createBuild,
+    getBaseStats,
     pokemon,
     type StatPoints,
     toWeightHg,
     validateStatPoints,
 } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
 import type { TypeId } from "@/domain/type"
 
 const zeroSp: StatPoints = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
@@ -77,6 +79,27 @@ describe("pokemon", () => {
         const types = pokemon(build)?.types as TypeId[]
         expect(() => types.push("Fire")).toThrow(TypeError)
         expect(pokemon(build)?.types).toStrictEqual(["Psychic"])
+    })
+})
+
+describe("getBaseStats", () => {
+    it("登録されているポケモンの種族値が取得できること", () => {
+        expect(getBaseStats("Hippowdon")).toStrictEqual({
+            h: 108,
+            a: 112,
+            b: 118,
+            c: 68,
+            d: 72,
+            s: 47,
+        })
+    })
+
+    it("存在しないポケモンはundefinedを返すこと", () => {
+        expect(getBaseStats(uncheckedId("Unknown"))).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のポケモンはundefinedを返すこと", () => {
+        expect(getBaseStats(uncheckedId("constructor"))).toBe(undefined)
     })
 })
 
