@@ -84,6 +84,45 @@ describe("combat context resolution", () => {
         expect(rainContext.moveTypeChangedByAbility).toBe(false)
     })
 
+    it("フィールド、次に特性の順で技タイプを解決する", () => {
+        const noTerrainContext = resolveCombatContext({
+            moveId: "Terrain-Pulse",
+            attacker: { ...espathra(), abilityId: "Aerilate" },
+            defender: espathra(),
+        })
+        expect(noTerrainContext.move.type).toBe("Flying")
+        expect(noTerrainContext.moveTypeChangedByTerrain).toBe(false)
+        expect(noTerrainContext.moveTypeChangedByAbility).toBe(true)
+
+        const electricContext = resolveCombatContext({
+            moveId: "Terrain-Pulse",
+            attacker: { ...espathra(), abilityId: "Aerilate" },
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(electricContext.baseMove.type).toBe("Normal")
+        expect(electricContext.move.type).toBe("Electric")
+        expect(electricContext.moveTypeChangedByTerrain).toBe(true)
+        expect(electricContext.moveTypeChangedByAbility).toBe(false)
+    })
+
+    it("地面にいない使用者はフィールドで技タイプが変わらない", () => {
+        const corviknight = pokemon({
+            pokemonId: "Corviknight",
+            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+            natureId: "Impish",
+            abilityId: "Pressure",
+        }) as PokemonReal
+        const ctx = resolveCombatContext({
+            moveId: "Terrain-Pulse",
+            attacker: corviknight,
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(ctx.move.type).toBe("Normal")
+        expect(ctx.moveTypeChangedByTerrain).toBe(false)
+    })
+
     it.each([
         "Libero",
         "Protean",
@@ -140,6 +179,17 @@ describe("combat context resolution", () => {
                 weatherId: uncheckedId("Unknown"),
             }),
         ).toThrow("Invalid weatherId: Unknown")
+    })
+
+    it("未知のフィールド ID を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Terrain-Pulse",
+                attacker: espathra(),
+                defender: espathra(),
+                terrainId: uncheckedId("Unknown"),
+            }),
+        ).toThrow("Invalid terrainId: Unknown")
     })
 
     it.each([
