@@ -63,6 +63,7 @@ export interface CalcOptions {
     consecutiveUses?: string
     timesHit?: string
     faintedAllies?: string
+    damageTakenThisTurn?: string
     json?: boolean
 }
 
@@ -283,6 +284,12 @@ export const toCalculateDamageInput = (
         }),
         ...(options.faintedAllies !== undefined && {
             faintedAllies: parseInteger("faintedAllies", options.faintedAllies),
+        }),
+        ...(options.damageTakenThisTurn !== undefined && {
+            damageTakenThisTurn: parseInteger(
+                "damageTakenThisTurn",
+                options.damageTakenThisTurn,
+            ),
         }),
     }
 }
