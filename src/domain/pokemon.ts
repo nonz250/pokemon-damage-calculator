@@ -70,6 +70,14 @@ interface PokemonBase extends Pokemon {
 type BasePokemons = Record<string, PokemonBase>
 const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
 
+/**
+ * ja: 種族値を取得します。
+ * en: Returns the base stats.
+ */
+export const getBaseStats = (pokemonId: PokemonId): StatsValues | undefined =>
+    // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
+    isPokemonId(pokemonId) ? pokemons[pokemonId]?.baseStats : undefined
+
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId
     weightHg: WeightHg

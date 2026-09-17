@@ -44,8 +44,8 @@ import {
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
-import type { PokemonReal } from "@/domain/pokemon"
-import { getConditionalPowerModifier, resolvePower } from "@/domain/power"
+import type { PokemonId, PokemonReal } from "@/domain/pokemon"
+import { getConditionalPowerModifier, resolveHitPowers } from "@/domain/power"
 import { type DamageDistribution, toDamageDistribution } from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
 import type { StatusCondition } from "@/domain/status-condition"
@@ -162,6 +162,10 @@ export interface CalculateDamageInput {
     faintedAllies?: number
     /** 攻撃側がこのターン受けたダメージ。0 以上の整数。カウンターなら物理技の分というように、その技が反応する分だけを渡す。省略時は 0 */
     damageTakenThisTurn?: number
+    /** ふくろだたきに参加する手持ち。使用者を含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。省略時は使用者だけ */
+    party?: readonly PokemonId[]
+    /** 攻撃側がたくわえるを使った回数。0 以上 3 以下の整数。省略時は 0 */
+    stockpileCount?: number
 }
 
 export interface SingleHitDamageInput {
@@ -590,6 +594,8 @@ const resolveHitRolls = ({
     timesHit,
     faintedAllies,
     damageTakenThisTurn,
+    party,
+    stockpileCount,
 }: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext({
         moveId,
@@ -608,6 +614,8 @@ const resolveHitRolls = ({
         attackerTimesHit: timesHit,
         attackerFaintedAllies: faintedAllies,
         attackerDamageTakenThisTurn: damageTakenThisTurn,
+        attackerParty: party,
+        attackerStockpileCount: stockpileCount,
         weatherId,
         terrainId,
     })
@@ -646,13 +654,17 @@ const resolveHitRolls = ({
         ]
     }
 
+    const hitPowers = resolveHitPowers(combatCtx, hitCount)
+    const [basePower] = hitPowers
+    // 発が 1 つも無いのは技の失敗。持ち物やたくわえた回数が足りないときに来る
+    if (basePower === undefined) return [uniformRolls(0)]
+
     // 急所補正
     const criticalRate = getCriticalRate(combatCtx, criticalStage)
     const isCriticalHit = resolveCriticalHit(criticalRate, isCritical)
     const { attack, defense } = resolveCombatStats(combatCtx, {
         isCriticalHit,
     })
-    const basePower = resolvePower(combatCtx)
     const modifierInput = {
         power: basePower,
         terrainId,
@@ -691,16 +703,21 @@ const resolveHitRolls = ({
         },
     })
 
-    const hitRolls = Array.from({ length: hitCount }, (_, i) =>
+    const hitRolls = hitPowers.map((power, hit) =>
         calculateSingleHitRolls({
-            ...singleHitInput(basePower + (move.powerIncrement ?? 0) * i, i),
+            ...singleHitInput(power, hit),
             parentalBondModifier: 1.0,
         }),
     )
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (isMultiHitMove || spreadHit || !isParentalBond(attacker.abilityId))
+    if (
+        isMultiHitMove ||
+        move.ignoresParentalBond === true ||
+        spreadHit ||
+        !isParentalBond(attacker.abilityId)
+    )
         return hitRolls
 
     // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
