@@ -185,6 +185,19 @@ describe("runCalc", () => {
         })
     })
 
+    it("負の受けたダメージは標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                damageTakenThisTurn: "-1",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid damageTakenThisTurn: -1",
+            exitCode: 2,
+        })
+    })
+
     it("未登録の状態異常は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
@@ -380,6 +393,28 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith("Invalid faintedAllies: -1")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("受けたダメージをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--damage-taken-this-turn",
+                    "-1",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid damageTakenThisTurn: -1")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
