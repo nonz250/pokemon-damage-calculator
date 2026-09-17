@@ -38,6 +38,59 @@ const validateHp = (hp: number) => {
         throw new Error(`Invalid hp: ${hp}`)
 }
 
+/** 畳み込みの初期値。まだ 1 発も加えていない状態の合計ダメージ */
+const NO_DAMAGE = 0
+
+/** 分布を作るのに必要な、発ごとの乱数配列の最小個数 */
+const MINIMUM_HIT_ROLLS_COUNT = 1
+
+export interface DamageOutcome {
+    damage: number
+    count: bigint
+}
+
+/**
+ * 1 回の技で与える合計ダメージの分布。発ごとに独立した乱数を畳み込んだもので、
+ * count の合計は 16 ** 発数 になる。
+ */
+export interface DamageDistribution {
+    /** 合計ダメージの小さい順。同じ合計は 1 件にまとめる */
+    outcomes: readonly DamageOutcome[]
+    /** すべての組み合わせ数。outcomes の count の合計 */
+    total: bigint
+}
+
+/**
+ * 発ごとの乱数から、合計ダメージごとの組み合わせ数を畳み込む。
+ * 16 ** 発数 通りを列挙せず、合計ダメージごとにまとめながら 1 発ずつ進める。
+ */
+export const toDamageDistribution = (
+    hitRolls: readonly (readonly number[])[],
+): DamageDistribution => {
+    if (hitRolls.length < MINIMUM_HIT_ROLLS_COUNT)
+        throw new Error(`Invalid hit rolls length: ${hitRolls.length}`)
+    let combinations = new Map<number, bigint>([[NO_DAMAGE, 1n]])
+    let total = 1n
+    for (const rolls of hitRolls) {
+        validateRolls(rolls)
+        const next = new Map<number, bigint>()
+        for (const [damage, count] of combinations) {
+            for (const roll of rolls) {
+                const sum = damage + roll
+                next.set(sum, (next.get(sum) ?? 0n) + count)
+            }
+        }
+        combinations = next
+        total *= BigInt(rolls.length)
+    }
+    return {
+        outcomes: [...combinations]
+            .sort(([a], [b]) => a - b)
+            .map(([damage, count]) => ({ damage, count })),
+        total,
+    }
+}
+
 export interface DamageSummary {
     minDamage: number
     maxDamage: number
