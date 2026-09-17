@@ -144,6 +144,12 @@ export interface CalculateDamageInput {
     isAttackerMovingAfterDefender?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     isAttackerDamagedThisTurn?: boolean
+    /** 防御側がこのターン既に技のダメージを受けた状態。 */
+    isDefenderDamagedThisTurn?: boolean
+    /** 攻撃側がこのターン能力を下げられた状態。 */
+    isAttackerRanksLoweredThisTurn?: boolean
+    /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
+    isMoveAlreadyUsedThisTurn?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
     /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
@@ -567,6 +573,9 @@ const resolveHitRolls = ({
     defenderState,
     isAttackerMovingAfterDefender,
     isAttackerDamagedThisTurn,
+    isDefenderDamagedThisTurn,
+    isAttackerRanksLoweredThisTurn,
+    isMoveAlreadyUsedThisTurn,
     hits,
     consecutiveUses,
 }: CalculateDamageInput): number[][] => {
@@ -577,6 +586,9 @@ const resolveHitRolls = ({
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+        defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
+        attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
+        moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
         attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
         attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
         attackerConsecutiveUses: consecutiveUses,
