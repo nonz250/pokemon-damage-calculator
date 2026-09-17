@@ -272,7 +272,8 @@
     "category": "physical",
     "power": 95,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "attackStat": { "side": "defender", "key": "a" }
   },
   "Rage-Powder": {
     "name": { "ja": "いかりのこな", "en": "Rage Powder" },
@@ -1255,7 +1256,8 @@
     "type": "Psychic",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "defenseStat": "b"
   },
   "Psychic-Noise": {
     "name": { "ja": "サイコノイズ", "en": "Psychic Noise" },
@@ -3365,7 +3367,8 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "attackStat": { "side": "attacker", "key": "b" }
   },
   "Fire-Spin": {
     "name": { "ja": "ほのおのうず", "en": "Fire Spin" },
