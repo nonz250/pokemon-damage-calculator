@@ -182,6 +182,12 @@ const powerConditionRules = {
         attackerMovingAfterDefender === true,
     "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
         attackerDamagedThisTurn === true,
+    "defender-damaged-this-turn": ({ defenderDamagedThisTurn }) =>
+        defenderDamagedThisTurn === true,
+    "attacker-ranks-lowered-this-turn": ({ attackerRanksLoweredThisTurn }) =>
+        attackerRanksLoweredThisTurn === true,
+    "move-already-used-this-turn": ({ moveAlreadyUsedThisTurn }) =>
+        moveAlreadyUsedThisTurn === true,
     "weather-changes-move-type": ({ moveTypeChangedByWeather }) =>
         moveTypeChangedByWeather,
     "weather-blocks-sunlight": ({ weatherId }) =>

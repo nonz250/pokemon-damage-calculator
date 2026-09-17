@@ -57,6 +57,12 @@ export interface CombatContext {
     readonly attackerMovingAfterDefender?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     readonly attackerDamagedThisTurn?: boolean
+    /** 防御側がこのターン既に技のダメージを受けた状態。 */
+    readonly defenderDamagedThisTurn?: boolean
+    /** 攻撃側がこのターン能力を下げられた状態。 */
+    readonly attackerRanksLoweredThisTurn?: boolean
+    /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
+    readonly moveAlreadyUsedThisTurn?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
     readonly attackerHasPlusMinusAlly?: boolean
     /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */

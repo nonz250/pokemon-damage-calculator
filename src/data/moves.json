@@ -470,7 +470,11 @@
     "type": "Dark",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPower": {
+      "condition": "attacker-ranks-lowered-this-turn",
+      "modifier": 2
+    }
   },
   "Spite": {
     "name": { "ja": "うらみ", "en": "Spite" },
@@ -1953,7 +1957,11 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "defender-damaged-this-turn",
+      "modifier": 2
+    }
   },
   "Minimize": {
     "name": { "ja": "ちいさくなる", "en": "Minimize" },
@@ -3876,7 +3884,11 @@
     "category": "special",
     "power": 60,
     "accuracy": 100,
-    "flags": ["sound"]
+    "flags": ["sound"],
+    "conditionalPower": {
+      "condition": "move-already-used-this-turn",
+      "modifier": 2
+    }
   },
   "Leaf-Storm": {
     "name": { "ja": "リーフストーム", "en": "Leaf Storm" },
