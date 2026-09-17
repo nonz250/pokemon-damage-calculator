@@ -22,7 +22,11 @@ import type {
     BattlePokemon,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
-import { rankMultiplier, resolveCombatContext } from "@/domain/combat-context"
+import {
+    rankMultiplier,
+    resolveBattlePokemon,
+    resolveCombatContext,
+} from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
 import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
@@ -913,4 +917,55 @@ export const getSameTypeAttackBonus = (
         if (override !== undefined) return override
     }
     return SAME_ATTACK_BONUS
+}
+
+/** こんらんで自分を攻撃するときの威力。 */
+const CONFUSION_POWER = 40
+
+/** どの補正も受けない攻撃に使う補正値。 */
+const NO_MODIFIERS: ResolvedDamageModifiers = {
+    power: {
+        attackerAbility: 1.0,
+        allyAbility: 1.0,
+        defenderAbility: 1.0,
+        attackerItem: 1.0,
+        attackerTerrain: 1.0,
+        defenderTerrain: 1.0,
+    },
+    spread: 1.0,
+    weather: { weaken: 1.0, strengthen: 1.0 },
+    defenseless: 1.0,
+    critical: 1.0,
+    stab: 1.0,
+    typeEffectiveness: 1.0,
+    burn: 1.0,
+    protectPierce: 1.0,
+    finalDamage: {
+        attackerAbility: 1.0,
+        defenderAbility: 1.0,
+        attackerItem: 1.0,
+        defenderItem: 1.0,
+        sniperCritical: 1.0,
+        screen: 1.0,
+        friendGuard: 1.0,
+        minimize: 1.0,
+    },
+}
+
+/**
+ * こんらんで自分を攻撃したときのダメージを 16 通り返す。
+ * タイプを持たない威力 40 の物理攻撃で、自分のこうげきとぼうぎょをランク補正込みで使う。
+ * 急所に当たらず、タイプ一致・相性・やけど・とくせい・持ち物・天候のどれも掛からない。
+ */
+export const calculateConfusionSelfDamage = (
+    pokemon: BattlePokemon,
+): number[] => {
+    const { realStats, ranks } = resolveBattlePokemon("self", pokemon)
+    return calculateSingleHitRolls({
+        power: CONFUSION_POWER,
+        attack: Math.floor(realStats.a * rankMultiplier(ranks.a)),
+        defense: Math.floor(realStats.b * rankMultiplier(ranks.b)),
+        parentalBondModifier: 1.0,
+        modifiers: NO_MODIFIERS,
+    })
 }
