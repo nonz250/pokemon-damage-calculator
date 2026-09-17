@@ -95,6 +95,10 @@ const PROTECT_PIERCE_MODIFIER = 1024 / 4096
 const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
+/** ダメージ乱数の下限を表す百分率。 */
+const DAMAGE_ROLL_MINIMUM_PERCENT = 85
+/** 乱数を百分率で表すときの基準値。 */
+const DAMAGE_ROLL_PERCENT_SCALE = 100
 /** 連続技でない技に適用する攻撃回数の範囲。 */
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
 
@@ -553,8 +557,11 @@ export const calculateSingleHitRolls = ({
     const afterCritical = roundHalfDown(afterDefenseless * modifiers.critical) // 【9】
 
     return Array.from({ length: DAMAGE_ROLL_COUNT }, (_, i) => {
-        const random = (i + 85) / 100
-        const afterRandom = Math.floor(afterCritical * random) // 【10】
+        // 比 (i + 85) / 100 は 2 進小数にできず、積が整数になる入力で切り捨てが 1 小さくなる。掛けてから割る
+        const afterRandom = Math.floor(
+            (afterCritical * (i + DAMAGE_ROLL_MINIMUM_PERCENT)) /
+                DAMAGE_ROLL_PERCENT_SCALE,
+        ) // 【10】
         const afterSameTypeAttackBonus = roundHalfDown(
             afterRandom * modifiers.stab,
         ) // 【11】
