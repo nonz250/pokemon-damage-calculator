@@ -58,6 +58,7 @@ export const POWER_CONDITION_IDS = [
     "attacker-damaged-this-turn",
     "defender-damaged-this-turn",
     "attacker-ranks-lowered-this-turn",
+    "attacker-move-failed-last-turn",
     "move-already-used-this-turn",
     "weather-changes-move-type",
     "weather-blocks-sunlight",

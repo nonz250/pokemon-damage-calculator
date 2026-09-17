@@ -186,6 +186,8 @@ const powerConditionRules = {
         defenderDamagedThisTurn === true,
     "attacker-ranks-lowered-this-turn": ({ attackerRanksLoweredThisTurn }) =>
         attackerRanksLoweredThisTurn === true,
+    "attacker-move-failed-last-turn": ({ attackerMoveFailedLastTurn }) =>
+        attackerMoveFailedLastTurn === true,
     "move-already-used-this-turn": ({ moveAlreadyUsedThisTurn }) =>
         moveAlreadyUsedThisTurn === true,
     "weather-changes-move-type": ({ moveTypeChangedByWeather }) =>
