@@ -174,6 +174,60 @@ const hdAvalugg = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const asTauros = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Tauros",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Intimidate",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asTaurosCombat = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Paldean-Tauros-Combat-Breed",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Intimidate",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asTaurosBlaze = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Paldean-Tauros-Blaze-Breed",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Intimidate",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asTaurosAqua = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Paldean-Tauros-Aqua-Breed",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Intimidate",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asMorpeko = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Morpeko",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Hunger-Switch",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asMorpekoHangry = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Morpeko-Hangry-Mode",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Hunger-Switch",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -8497,6 +8551,102 @@ describe("calculateDamageDistribution", () => {
             outcomes: [{ damage: 0, count: 16n }],
             total: 16n,
         }
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: レイジングブル", () => {
+    const ragingBullPaldeanNeutral = [
+        58, 60, 60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70,
+    ]
+
+    it("パルデアケンタロス(かくとう)のレイジングブルはかくとうタイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Raging-Bull",
+            attacker: asTaurosCombat(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(ragingBullPaldeanNeutral)
+    })
+
+    it("パルデアケンタロス(ほのお)のレイジングブルはほのおタイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Raging-Bull",
+            attacker: asTaurosBlaze(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(ragingBullPaldeanNeutral)
+    })
+
+    it("パルデアケンタロス(みず)のレイジングブルはみずタイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Raging-Bull",
+            attacker: asTaurosAqua(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            116, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132, 134, 134,
+            138, 138, 140,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ケンタロスのレイジングブルはノーマルタイプのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Raging-Bull",
+            attacker: asTauros(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            55, 55, 57, 57, 58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("対応の無い使用者のレイジングブルはノーマルタイプのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Raging-Bull",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            45, 46, 46, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 52, 53, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: オーラぐるま", () => {
+    it("まんぷくもようのオーラぐるまはじめんタイプに無効であること", () => {
+        const actual = calculateDamage({
+            moveId: "Aura-Wheel",
+            attacker: asMorpeko(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("はらぺこもようのオーラぐるまはあくタイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Aura-Wheel",
+            attacker: asMorpekoHangry(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            66, 66, 67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 78,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まんぷくもようのオーラぐるまはでんきタイプのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Aura-Wheel",
+            attacker: asMorpeko(),
+            defender: asMetagross(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
         expect(actual).toStrictEqual(expected)
     })
 })
