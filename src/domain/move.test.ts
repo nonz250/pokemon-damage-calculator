@@ -335,6 +335,63 @@ describe("getMoves", () => {
         expect(getMoves("Flail")?.flags).toStrictEqual(["contact"])
     })
 
+    it("ダメおしは相手がこのターン受けたダメージで技威力が2倍になること", () => {
+        expect(getMoves("Assurance")?.conditionalPower).toStrictEqual({
+            condition: "defender-damaged-this-turn",
+            modifier: 2,
+        })
+        expect(getMoves("Assurance")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("うっぷんばらしはこのターンの能力低下で技威力が2倍になること", () => {
+        expect(getMoves("Lash-Out")?.conditionalPower).toStrictEqual({
+            condition: "attacker-ranks-lowered-this-turn",
+            modifier: 2,
+        })
+    })
+
+    it("じだんだは前のターンの技の失敗で技威力が2倍になること", () => {
+        expect(getMoves("Stomping-Tantrum")?.conditionalPower).toStrictEqual({
+            condition: "attacker-move-failed-last-turn",
+            modifier: 2,
+        })
+    })
+
+    it("やけっぱちも前のターンの技の失敗で技威力が2倍になること", () => {
+        expect(getMoves("Temper-Flare")?.conditionalPower).toStrictEqual({
+            condition: "attacker-move-failed-last-turn",
+            modifier: 2,
+        })
+        expect(getMoves("Temper-Flare")?.type).toBe("Fire")
+    })
+
+    it("りんしょうは他のポケモンが先に使うと技威力が2倍になること", () => {
+        expect(getMoves("Round")?.conditionalPower).toStrictEqual({
+            condition: "move-already-used-this-turn",
+            modifier: 2,
+        })
+        expect(getMoves("Round")?.flags).toStrictEqual(["sound"])
+    })
+
+    it("ふんどのこぶしは被弾回数で技威力が上がること", () => {
+        expect(getMoves("Rage-Fist")?.powerFormula).toBe("times-hit-total")
+        expect(getMoves("Rage-Fist")?.power).toBe(50)
+    })
+
+    it("おはかまいりはひんし数で技威力が上がること", () => {
+        expect(getMoves("Last-Respects")?.powerFormula).toBe(
+            "fainted-allies-total",
+        )
+        expect(getMoves("Last-Respects")?.power).toBe(50)
+    })
+
+    it("はやてがえしは条件による威力変化を持たないこと", () => {
+        expect(getMoves("Upper-Hand")?.conditionalPower).toBeUndefined()
+        expect(getMoves("Upper-Hand")?.conditionalPowerModifier).toBeUndefined()
+        expect(getMoves("Upper-Hand")?.powerFormula).toBeUndefined()
+        expect(getMoves("Upper-Hand")?.power).toBe(65)
+    })
+
     it("ルミナコリジョンは条件による威力変化を持たないこと", () => {
         expect(getMoves("Lumina-Crash")?.powerFormula).toBeUndefined()
         expect(getMoves("Lumina-Crash")?.conditionalPower).toBeUndefined()
@@ -1077,6 +1134,17 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.powerFormula === "remaining-hp-tiers")
             .map(([id]) => id)
         expect(actual).toStrictEqual(["Reversal", "Flail"])
+    })
+
+    it("前のターンの技の失敗で2倍になる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.conditionalPower?.condition ===
+                    "attacker-move-failed-last-turn",
+            )
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Stomping-Tantrum", "Temper-Flare"])
     })
 
     it("日光を遮る天候で半減する技が出典どおりであること", () => {
