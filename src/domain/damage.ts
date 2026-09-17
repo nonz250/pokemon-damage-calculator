@@ -608,6 +608,9 @@ export const calculateDamage = ({
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return uniformRolls(0)
 
+    if (move.failsWithoutTerrain === true && terrainId === undefined)
+        return uniformRolls(0)
+
     // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
     const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
     if (defenderEffects.kind === "blocked") return uniformRolls(0)
