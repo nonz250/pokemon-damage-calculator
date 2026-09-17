@@ -859,4 +859,38 @@ describe("items.json のデータ整合性", () => {
         )
         expect(missing).toStrictEqual([])
     })
+
+    const flingPowers = Object.entries(itemsJson).map(
+        ([id, item]) =>
+            [id, "flingPower" in item ? item.flingPower : undefined] as const,
+    )
+
+    it("なげつけるの威力を持たないのがノーマルジュエルだけであること", () => {
+        const missing = flingPowers
+            .filter(([, flingPower]) => flingPower === undefined)
+            .map(([id]) => id)
+        expect(missing).toStrictEqual(["Normal-Gem"])
+    })
+
+    it("なげつけるの威力ごとの件数が出典どおりであること", () => {
+        const counts = flingPowers.reduce<Record<number, number>>(
+            (counted, [, flingPower]) => {
+                if (flingPower === undefined) return counted
+                counted[flingPower] = (counted[flingPower] ?? 0) + 1
+                return counted
+            },
+            {},
+        )
+        expect(counts).toStrictEqual({
+            10: 52,
+            30: 20,
+            40: 1,
+            50: 1,
+            60: 5,
+            70: 2,
+            80: 82,
+            100: 1,
+            130: 1,
+        })
+    })
 })
