@@ -535,7 +535,7 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// このうち固定ダメージか威力の式を持つ 16 件は実ダメージが出る。残り 9 件
+// このうち固定ダメージか威力の式を持つ 18 件は実ダメージが出る。残り 7 件
 // (MOVES_WITHOUT_POWER_RULE) はいまの計算に渡せない入力が要るため 0 になる
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
@@ -581,12 +581,10 @@ const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を
 // 別の項目で表す 4 件を除いたもの
 const SECONDARY_EFFECT_MOVE_COUNT = 127
-// 段階が出典に無い技と、いまの計算に渡せない入力(たくわえる回数・手持ち・
-// なげつける道具の威力・そのターンに受けたダメージ)が要る技
+// いまの計算に渡せない入力(たくわえる回数・手持ち・なげつける道具の威力・
+// そのターンに受けたダメージ)が要る技
 const MOVES_WITHOUT_POWER_RULE: readonly MoveId[] = [
     "Counter",
-    "Reversal",
-    "Flail",
     "Fling",
     "Spit-Up",
     "Beat-Up",
@@ -714,6 +712,7 @@ describe("moves.json のデータ整合性", () => {
     const usesMovePower = {
         "remaining-hp-ratio": true,
         "target-remaining-hp-ratio": false,
+        "remaining-hp-tiers": false,
         "inverse-speed-ratio": false,
         "speed-ratio-tiers": false,
         "target-weight-tiers": false,
