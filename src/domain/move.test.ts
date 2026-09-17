@@ -10,6 +10,7 @@ import {
     getDefenseStatKey,
     getMoveMatchup,
     getMoves,
+    HIT_POWER_FORMULA_IDS,
     isMoveCategory,
     MOVE_FLAGS,
     type Move,
@@ -60,6 +61,21 @@ describe("getMoves", () => {
             "one-and-a-half-damage-taken",
         )
         expect(getMoves("Comeuppance")?.type).toBe("Dark")
+    })
+
+    it("なげつけるは持ち物で威力が決まること", () => {
+        expect(getMoves("Fling")?.hitPowerFormula).toBe("held-item")
+        expect(getMoves("Fling")?.power).toBe(0)
+    })
+
+    it("はきだすはたくわえた回数で威力が決まること", () => {
+        expect(getMoves("Spit-Up")?.hitPowerFormula).toBe("stockpile-count")
+        expect(getMoves("Spit-Up")?.category).toBe("special")
+    })
+
+    it("ふくろだたきは参加者のこうげき種族値で威力が決まること", () => {
+        expect(getMoves("Beat-Up")?.hitPowerFormula).toBe("party-base-attack")
+        expect(getMoves("Beat-Up")?.hits).toBeUndefined()
     })
 
     it("ルミナコリジョンは固定ダメージの種別を持たないこと", () => {
@@ -889,6 +905,17 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("発ごとの威力の式は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hitPowerFormula !== undefined &&
+                    !HIT_POWER_FORMULA_IDS.includes(move.hitPowerFormula),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
     it("固定ダメージの種別は既知のものだけであること", () => {
         const invalid = Object.entries(moves)
             .filter(
@@ -906,6 +933,16 @@ describe("moves.json のデータ整合性", () => {
         expect(
             Object.values(moves).some(
                 (move) => move.powerFormula === formulaId,
+            ),
+        ).toBe(true)
+    })
+
+    it.each(
+        HIT_POWER_FORMULA_IDS,
+    )("発ごとの威力式 %s を使う技が登録されていること", (formulaId) => {
+        expect(
+            Object.values(moves).some(
+                (move) => move.hitPowerFormula === formulaId,
             ),
         ).toBe(true)
     })
@@ -929,6 +966,16 @@ describe("moves.json のデータ整合性", () => {
                     move.powerFormula !== undefined &&
                     !usesMovePower[move.powerFormula] &&
                     move.power !== 0,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("発ごとの威力の式を持つ技は威力が0であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hitPowerFormula !== undefined && move.power !== 0,
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
@@ -1144,6 +1191,20 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.fixedDamage !== undefined)
             .map(([id]) => id)
         expect(actual).toStrictEqual(FIXED_DAMAGE_MOVE_IDS)
+    })
+
+    it("発ごとの威力の式を持つ技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.hitPowerFormula !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(HIT_POWER_FORMULA_MOVE_IDS)
+    })
+
+    it("おやこあいが乗らない技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.ignoresParentalBond === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(PARENTAL_BOND_IGNORING_MOVE_IDS)
     })
 
     it("壁を無視する技が出典どおりであること", () => {
