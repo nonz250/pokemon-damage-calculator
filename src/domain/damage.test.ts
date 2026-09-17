@@ -6888,3 +6888,323 @@ describe("calculateDamage: ソーラービーム・ソーラーブレード", ()
         expect(actual).toStrictEqual(solarBeamHalved)
     })
 })
+
+describe("calculateDamage: ワイドフォース", () => {
+    const expandingForceBase = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const expandingForceBoosted = [
+        85, 87, 88, 88, 90, 91, 91, 93, 94, 94, 96, 97, 97, 99, 100, 102,
+    ]
+    const expandingForceUngrounded = [
+        17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20,
+    ]
+
+    it("フィールドが無ければワイドフォースの威力は上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(expandingForceBase)
+    })
+
+    it("サイコフィールドのワイドフォースは威力が1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Psychic-Terrain",
+        })
+        expect(actual).toStrictEqual(expandingForceBoosted)
+    })
+
+    it("サイコフィールドのワイドフォースはダブルで相手全体に当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Psychic-Terrain",
+            battleFormat: "doubles",
+        })
+        const expected = [
+            64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 76,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手が1体ならサイコフィールドでも複数対象補正が掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Psychic-Terrain",
+            battleFormat: "doubles",
+            isLoneTarget: true,
+        })
+        expect(actual).toStrictEqual(expandingForceBoosted)
+    })
+
+    it("フィールドが無ければワイドフォースはダブルでも単体技のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            battleFormat: "doubles",
+        })
+        expect(actual).toStrictEqual(expandingForceBase)
+    })
+
+    it("地面にいない使用者のワイドフォースはサイコフィールドでも威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+            terrainId: "Psychic-Terrain",
+        })
+        expect(actual).toStrictEqual(expandingForceUngrounded)
+    })
+
+    it("地面にいない使用者のワイドフォースはダブルでも相手全体にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+            terrainId: "Psychic-Terrain",
+            battleFormat: "doubles",
+        })
+        expect(actual).toStrictEqual(expandingForceUngrounded)
+    })
+
+    it("対象が地面にいなくてもサイコフィールドのワイドフォースは相手全体に当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdCorviknight(),
+            terrainId: "Psychic-Terrain",
+            battleFormat: "doubles",
+        })
+        const expected = [
+            29, 29, 30, 30, 30, 30, 30, 31, 31, 32, 32, 33, 33, 33, 33, 34,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドが無ければ対象が地面にいなくても単体技のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdCorviknight(),
+            battleFormat: "doubles",
+        })
+        const expected = [
+            21, 21, 21, 21, 21, 21, 22, 22, 22, 23, 23, 23, 24, 24, 24, 24,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: ライジングボルト", () => {
+    it("フィールドが無ければライジングボルトの威力は上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Rising-Voltage",
+            attacker: csPikachu(),
+            defender: asMetagross(),
+        })
+        const expected = [
+            37, 37, 39, 39, 39, 40, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("エレキフィールドで相手が地面にいるとライジングボルトの威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Rising-Voltage",
+            attacker: csPikachu(),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109, 111,
+            112, 114,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手が地面にいなければライジングボルトは2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Rising-Voltage",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("使用者が地面にいなくても相手が地面にいれば2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Rising-Voltage",
+            attacker: hdCorviknight(),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: だいちのはどう", () => {
+    const terrainPulseGrassy = [
+        96, 98, 98, 100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 110, 112,
+        114,
+    ]
+
+    it("フィールドが無ければだいちのはどうはノーマルのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドのだいちのはどうはくさタイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        expect(actual).toStrictEqual(terrainPulseGrassy)
+    })
+
+    it("ミストフィールドのだいちのはどうはフェアリータイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Misty-Terrain",
+        })
+        const expected = [
+            37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("サイコフィールドのだいちのはどうはエスパータイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Psychic-Terrain",
+        })
+        const expected = [
+            72, 73, 73, 75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 82, 84, 85,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("エレキフィールドのだいちのはどうはじめんタイプに無効になること", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("地面にいない使用者のだいちのはどうはタイプが変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("テクニシャンはだいちのはどうの2倍後の威力を見ること", () => {
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: myEspathra({ abilityId: "Technician" }),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        expect(actual).toStrictEqual(terrainPulseGrassy)
+    })
+})
+
+describe("calculateDamage: ミストバースト・アイアンローラー", () => {
+    it("フィールドが無ければミストバーストの威力は上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Misty-Explosion",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ミストフィールドのミストバーストは威力が1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Misty-Explosion",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Misty-Terrain",
+        })
+        const expected = [
+            56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("地面にいない使用者のミストバーストはミストフィールドでも変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Misty-Explosion",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+            terrainId: "Misty-Terrain",
+        })
+        const expected = [
+            21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドがあればアイアンローラーは通常どおりダメージを与えること", () => {
+        const actual = calculateDamage({
+            moveId: "Steel-Roller",
+            attacker: asScizor(),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109, 111,
+            112, 114,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フィールドが無ければアイアンローラーは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Steel-Roller",
+            attacker: asScizor(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+})
