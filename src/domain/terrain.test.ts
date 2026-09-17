@@ -3,6 +3,7 @@ import {
     getTerrain,
     getTerrainAttackerPowerModifier,
     getTerrainDefenderPowerModifier,
+    getTerrainTypeId,
 } from "@/domain/terrain"
 import { uncheckedId } from "@/domain/test-helper"
 
@@ -10,6 +11,7 @@ describe("getTerrain", () => {
     it("エレキフィールドのデータが取得できること", () => {
         expect(getTerrain("Electric-Terrain")).toStrictEqual({
             name: { ja: "エレキフィールド", en: "Electric Terrain" },
+            typeId: "Electric",
             attackerPower: { Electric: 1.3 },
             defenderPower: {},
             defenderPowerByMove: {},
@@ -22,6 +24,21 @@ describe("getTerrain", () => {
 
     it("プロトタイプ由来のフィールドはundefinedを返すこと", () => {
         expect(getTerrain(uncheckedId("constructor"))).toBe(undefined)
+    })
+})
+
+describe("getTerrainTypeId", () => {
+    it.each([
+        ["Electric-Terrain", "Electric"],
+        ["Psychic-Terrain", "Psychic"],
+        ["Grassy-Terrain", "Grass"],
+        ["Misty-Terrain", "Fairy"],
+    ] as const)("フィールドに対応するタイプを返すこと", (terrainId, typeId) => {
+        expect(getTerrainTypeId(terrainId)).toBe(typeId)
+    })
+
+    it("未登録のterrainIdはundefinedを返すこと", () => {
+        expect(getTerrainTypeId(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 
