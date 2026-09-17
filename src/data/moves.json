@@ -2312,7 +2312,8 @@
     "category": "physical",
     "power": 120,
     "accuracy": 100,
-    "flags": ["contact", "punch"]
+    "flags": ["contact", "punch"],
+    "failsUnless": "attacker-has-move-type"
   },
   "Thunder-Wave": {
     "name": { "ja": "でんじは", "en": "Thunder Wave" },
@@ -3456,7 +3457,8 @@
     "type": "Ghost",
     "category": "physical",
     "power": 110,
-    "accuracy": 90
+    "accuracy": 90,
+    "failsUnless": "defender-has-item"
   },
   "Volt-Tackle": {
     "name": { "ja": "ボルテッカー", "en": "Volt Tackle" },
@@ -3774,7 +3776,8 @@
     "type": "Fire",
     "category": "special",
     "power": 130,
-    "accuracy": 100
+    "accuracy": 100,
+    "failsUnless": "attacker-has-move-type"
   },
   "Forests-Curse": {
     "name": { "ja": "もりののろい", "en": "Forest’s Curse" },
