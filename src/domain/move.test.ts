@@ -237,6 +237,31 @@ describe("getMoves", () => {
         expect(getMoves("Knock-Off")?.conditionalPower).toBeUndefined()
     })
 
+    it("ソーラービームは日光を遮る天候で威力補正が半減すること", () => {
+        expect(getMoves("Solar-Beam")?.conditionalPowerModifier).toStrictEqual({
+            condition: "weather-blocks-sunlight",
+            modifier: 0.5,
+        })
+    })
+
+    it("ソーラーブレードも日光を遮る天候で威力補正が半減すること", () => {
+        expect(getMoves("Solar-Blade")?.conditionalPowerModifier).toStrictEqual(
+            {
+                condition: "weather-blocks-sunlight",
+                modifier: 0.5,
+            },
+        )
+        expect(getMoves("Solar-Blade")?.flags).toStrictEqual([
+            "contact",
+            "slicing",
+        ])
+    })
+
+    it("ソーラービームとソーラーブレードは技威力そのものを変えないこと", () => {
+        expect(getMoves("Solar-Beam")?.conditionalPower).toBeUndefined()
+        expect(getMoves("Solar-Blade")?.conditionalPower).toBeUndefined()
+    })
+
     it("アクロバットは威力補正を持たないこと", () => {
         expect(getMoves("Acrobatics")?.conditionalPowerModifier).toBeUndefined()
     })
@@ -983,6 +1008,17 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.ignoresScreens === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(SCREEN_IGNORING_MOVE_IDS)
+    })
+
+    it("日光を遮る天候で半減する技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.conditionalPowerModifier?.condition ===
+                    "weather-blocks-sunlight",
+            )
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Solar-Beam", "Solar-Blade"])
     })
 
     it("追加効果を持つ攻撃技の件数が出典どおりであること", () => {
