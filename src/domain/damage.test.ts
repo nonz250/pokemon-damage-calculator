@@ -7002,6 +7002,17 @@ describe("calculateDamage: ワイドフォース", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("反応しない種類のフィールドではワイドフォースの威力も範囲も変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Expanding-Force",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Electric-Terrain",
+            battleFormat: "doubles",
+        })
+        expect(actual).toStrictEqual(expandingForceBase)
+    })
 })
 
 describe("calculateDamage: ライジングボルト", () => {
@@ -7053,6 +7064,19 @@ describe("calculateDamage: ライジングボルト", () => {
         })
         const expected = [
             32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("反応しない種類のフィールドではライジングボルトの威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Rising-Voltage",
+            attacker: csPikachu(),
+            defender: asMetagross(),
+            terrainId: "Psychic-Terrain",
+        })
+        const expected = [
+            37, 37, 39, 39, 39, 40, 40, 40, 40, 42, 42, 42, 43, 43, 43, 45,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -7181,6 +7205,19 @@ describe("calculateDamage: ミストバースト・アイアンローラー", ()
         })
         const expected = [
             21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("反応しない種類のフィールドではミストバーストの威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Misty-Explosion",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44,
         ]
         expect(actual).toStrictEqual(expected)
     })
