@@ -2,12 +2,14 @@
 
 import { Command } from "commander"
 import { createCalcCommand } from "@/cli/calc"
+import { createConfusionCommand } from "@/cli/confusion"
 import { createStatsCommand } from "@/cli/stats"
 
 const program = new Command()
 
 program.name("pdc").description("Pokemon damage calculator.").version("0.0.1")
 program.addCommand(createCalcCommand())
+program.addCommand(createConfusionCommand())
 program.addCommand(createStatsCommand())
 
 program.parse()
