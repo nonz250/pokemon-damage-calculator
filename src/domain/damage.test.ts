@@ -4290,6 +4290,164 @@ describe("calculateDamage: 残り HP で威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: 残り HP の段階で威力が変わる技", () => {
+    const reversalPower20 = [
+        12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 13, 13, 13, 15,
+    ]
+    const reversalPower40 = [
+        24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28,
+    ]
+    const reversalPower80 = [
+        46, 46, 48, 48, 48, 49, 49, 51, 51, 51, 52, 52, 52, 54, 54, 55,
+    ]
+    const reversalPower100 = [
+        58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69,
+    ]
+    const reversalPower150 = [
+        85, 87, 88, 88, 90, 91, 91, 93, 94, 94, 96, 97, 97, 99, 100, 102,
+    ]
+    const reversalPower200 = [
+        114, 115, 117, 118, 120, 121, 121, 123, 124, 126, 127, 129, 130, 132,
+        133, 135,
+    ]
+
+    it("残り HP の指定が無いきしかいせいは威力20であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: hdSirfetchd(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower20)
+    })
+
+    it("残り HP が117のきしかいせいも威力20であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 117 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower20)
+    })
+
+    it("残り HP が116のきしかいせいは威力40になること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 116 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower40)
+    })
+
+    it("残り HP が60のきしかいせいも威力40であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 60 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower40)
+    })
+
+    it("残り HP が59のきしかいせいは威力80になること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 59 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower80)
+    })
+
+    it("残り HP が36のきしかいせいも威力80であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 36 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower80)
+    })
+
+    it("残り HP が35のきしかいせいは威力100になること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 35 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower100)
+    })
+
+    it("残り HP が18のきしかいせいも威力100であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 18 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower100)
+    })
+
+    it("残り HP が17のきしかいせいは威力150になること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 17 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower150)
+    })
+
+    it("残り HP が8のきしかいせいも威力150であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 8 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower150)
+    })
+
+    it("残り HP が7のきしかいせいは威力200になること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 7 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower200)
+    })
+
+    it("残り HP が1のきしかいせいも威力200であること", () => {
+        const actual = calculateDamage({
+            moveId: "Reversal",
+            attacker: { ...hdSirfetchd(), currentHp: 1 },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(reversalPower200)
+    })
+
+    it("残り HP が1のじたばたは威力200になること", () => {
+        const actual = calculateDamage({
+            moveId: "Flail",
+            attacker: {
+                ...asScizor({ abilityId: "Light-Metal" }),
+                currentHp: 1,
+            },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            98, 99, 100, 102, 103, 104, 105, 106, 107, 109, 110, 111, 112, 113,
+            114, 116,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("残り HP の指定が無いじたばたは威力20であること", () => {
+        const actual = calculateDamage({
+            moveId: "Flail",
+            attacker: asScizor({ abilityId: "Light-Metal" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: 素早さで威力が変わる技", () => {
     it("相手のほうが速いジャイロボールは威力が上がること", () => {
         const actual = calculateDamage({
@@ -6048,6 +6206,40 @@ describe("resolvePower: 能力ランク依存", () => {
             hdHippowdon(),
         )
         expect(resolvePower(ctx)).toBe(expected)
+    })
+})
+
+describe("resolvePower: 残り HP の段階依存", () => {
+    // 段階は最大 HP に対する割合で決まるので、残り HP は hdSirfetchd の 169 に対する値
+    it.each([
+        [169, 20],
+        [117, 20],
+        [116, 40],
+        [60, 40],
+        [59, 80],
+        [36, 80],
+        [35, 100],
+        [18, 100],
+        [17, 150],
+        [8, 150],
+        [7, 200],
+        [1, 200],
+    ])("きしかいせい: 残り HP %i なら威力 %i", (currentHp, expected) => {
+        const ctx = contextOf(
+            "Reversal",
+            { ...hdSirfetchd(), currentHp },
+            hdHippowdon(),
+        )
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+
+    it("じたばたも最大 HP に対する割合で段階が決まること", () => {
+        const ctx = contextOf(
+            "Flail",
+            { ...asScizor(), currentHp: 1 },
+            hdHippowdon(),
+        )
+        expect(resolvePower(ctx)).toBe(200)
     })
 })
 
