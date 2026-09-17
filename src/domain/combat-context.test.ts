@@ -256,6 +256,43 @@ describe("combat context resolution", () => {
         ).toThrow("Invalid faintedAllies: 1.5")
     })
 
+    it("指定された受けたダメージを保ち、省略時は 0 にする", () => {
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerDamageTakenThisTurn: 60,
+            }).attackerDamageTakenThisTurn,
+        ).toBe(60)
+        expect(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+            }).attackerDamageTakenThisTurn,
+        ).toBe(0)
+    })
+
+    it("負の受けたダメージと整数でないダメージを拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerDamageTakenThisTurn: -1,
+            }),
+        ).toThrow("Invalid damageTakenThisTurn: -1")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerDamageTakenThisTurn: 1.5,
+            }),
+        ).toThrow("Invalid damageTakenThisTurn: 1.5")
+    })
+
     it("未知の状態異常と不正な現在 HP を拒否する", () => {
         expect(() =>
             resolveCombatContext({
