@@ -161,6 +161,8 @@ const powerConditionRules = {
         terrainId === "Electric-Terrain" && isGrounded(defender),
     "attacker-on-misty-terrain": ({ terrainId, attacker }) =>
         terrainId === "Misty-Terrain" && isGrounded(attacker),
+    "terrain-changes-move-type": ({ moveTypeChangedByTerrain }) =>
+        moveTypeChangedByTerrain,
 } satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */
