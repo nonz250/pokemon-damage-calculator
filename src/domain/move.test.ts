@@ -23,6 +23,7 @@ import {
     SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
+import { isPokemonId } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 
 describe("getMoves", () => {
@@ -352,6 +353,29 @@ describe("getMoves", () => {
     it("アイアンローラーはフィールドが無いと失敗すること", () => {
         expect(getMoves("Steel-Roller")?.failsWithoutTerrain).toBe(true)
         expect(getMoves("Steel-Roller")?.power).toBe(130)
+    })
+
+    it("レイジングブルはケンタロスのすがたでタイプが変わること", () => {
+        expect(getMoves("Raging-Bull")?.typeByPokemon).toStrictEqual({
+            "Paldean-Tauros-Combat-Breed": "Fighting",
+            "Paldean-Tauros-Blaze-Breed": "Fire",
+            "Paldean-Tauros-Aqua-Breed": "Water",
+        })
+        expect(getMoves("Raging-Bull")?.type).toBe("Normal")
+    })
+
+    it("レイジングブルは壁を無視する接触技のままであること", () => {
+        expect(getMoves("Raging-Bull")?.ignoresScreens).toBe(true)
+        expect(getMoves("Raging-Bull")?.flags).toStrictEqual(["contact"])
+        expect(getMoves("Raging-Bull")?.power).toBe(90)
+    })
+
+    it("オーラぐるまははらぺこもようであくタイプになること", () => {
+        expect(getMoves("Aura-Wheel")?.typeByPokemon).toStrictEqual({
+            "Morpeko-Hangry-Mode": "Dark",
+        })
+        expect(getMoves("Aura-Wheel")?.type).toBe("Electric")
+        expect(getMoves("Aura-Wheel")?.power).toBe(110)
     })
 
     it("アクロバットは威力補正を持たないこと", () => {
@@ -1277,6 +1301,24 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.failsWithoutTerrain === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(["Steel-Roller"])
+    })
+
+    it("使用者でタイプが変わる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.typeByPokemon !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Aura-Wheel", "Raging-Bull"])
+    })
+
+    it("使用者ごとのタイプの対応が登録済みのポケモンだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, move]) =>
+                Object.keys(move.typeByPokemon ?? {}).some(
+                    (id) => !isPokemonId(id),
+                ),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 
     it("追加効果を持つ攻撃技の件数が出典どおりであること", () => {
