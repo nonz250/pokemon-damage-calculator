@@ -24,6 +24,7 @@ import { uncheckedId } from "@/domain/test-helper"
 import type { WeatherId } from "@/domain/weather"
 import {
     calculateAD,
+    calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
     calculateFixedDamage,
@@ -8856,5 +8857,100 @@ describe("calculateDamage: おやこあいが乗らない技", () => {
             100, 100, 100,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateConfusionSelfDamage", () => {
+    it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
+        const actual = calculateConfusionSelfDamage(hdHippowdon())
+        const expected = [
+            14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 17,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こうげきのランク補正が自傷ダメージに乗ること", () => {
+        const actual = calculateConfusionSelfDamage({
+            ...hdHippowdon(),
+            ranks: { a: 2 },
+        })
+        const expected = [
+            27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぼうぎょのランク補正が自傷ダメージに乗ること", () => {
+        const actual = calculateConfusionSelfDamage({
+            ...hdHippowdon(),
+            ranks: { b: -2 },
+        })
+        const expected = [
+            27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こうげきがぼうぎょを上回るポケモンでも実数値どおりに求まること", () => {
+        const actual = calculateConfusionSelfDamage(asMetagross())
+        const expected = [
+            22, 22, 22, 22, 23, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 26,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とくこうに振ったポケモンでもこうげきとぼうぎょで求まること", () => {
+        const actual = calculateConfusionSelfDamage(csPikachu())
+        const expected = [
+            17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20, 20, 20, 20, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぼうぎょがこうげきを上回るポケモンでも実数値どおりに求まること", () => {
+        const actual = calculateConfusionSelfDamage(myEspathra())
+        const expected = [
+            11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("やけどでも自傷ダメージが半減しないこと", () => {
+        const actual = calculateConfusionSelfDamage({
+            ...hdHippowdon(),
+            status: "burn",
+        })
+        const expected = [
+            14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 17,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とくせいと持ち物の補正が自傷ダメージに掛からないこと", () => {
+        const actual = calculateConfusionSelfDamage(
+            hdHippowdon({ abilityId: "Huge-Power", itemId: "Life-Orb" }),
+        )
+        const expected = [
+            14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16, 16, 17,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("能力ランクを極端にしても自傷ダメージが1を下回らないこと", () => {
+        const actual = calculateConfusionSelfDamage({
+            ...hdHippowdon(),
+            ranks: { a: -6, b: 6 },
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 2]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("範囲外の能力ランクは例外になること", () => {
+        expect(() =>
+            calculateConfusionSelfDamage({
+                ...hdHippowdon(),
+                ranks: { a: 7 },
+            }),
+        ).toThrow("Invalid selfRanks.a: 7")
     })
 })
