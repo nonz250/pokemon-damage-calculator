@@ -1234,7 +1234,11 @@ describe("calculateDamage: 固定ダメージ", () => {
 })
 
 describe("calculateFixedDamage", () => {
-    const currentHp = { attackerCurrentHp: 120, defenderCurrentHp: 191 }
+    const currentHp = {
+        attackerCurrentHp: 120,
+        defenderCurrentHp: 191,
+        damageTakenThisTurn: 0,
+    }
 
     it("level はレベル 50 固定であること", () => {
         expect(calculateFixedDamage("level", currentHp)).toBe(50)
@@ -1291,6 +1295,7 @@ describe("calculateFixedDamage", () => {
             calculateFixedDamage("hp-difference", {
                 attackerCurrentHp: 191,
                 defenderCurrentHp: 120,
+                damageTakenThisTurn: 0,
             }),
         ).toBe(0)
     })

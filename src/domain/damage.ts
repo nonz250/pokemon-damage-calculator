@@ -160,6 +160,8 @@ export interface CalculateDamageInput {
     timesHit?: number
     /** 攻撃側の手持ちでひんしになった数。0 以上の整数。省略時は 0 */
     faintedAllies?: number
+    /** 攻撃側がこのターン受けたダメージ。0 以上の整数。カウンターなら物理技の分というように、その技が反応する分だけを渡す。省略時は 0 */
+    damageTakenThisTurn?: number
 }
 
 export interface SingleHitDamageInput {
@@ -587,6 +589,7 @@ const resolveHitRolls = ({
     consecutiveUses,
     timesHit,
     faintedAllies,
+    damageTakenThisTurn,
 }: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext({
         moveId,
@@ -604,6 +607,7 @@ const resolveHitRolls = ({
         attackerConsecutiveUses: consecutiveUses,
         attackerTimesHit: timesHit,
         attackerFaintedAllies: faintedAllies,
+        attackerDamageTakenThisTurn: damageTakenThisTurn,
         weatherId,
         terrainId,
     })
@@ -633,6 +637,8 @@ const resolveHitRolls = ({
                           {
                               attackerCurrentHp: combatCtx.attacker.currentHp,
                               defenderCurrentHp: combatCtx.defender.currentHp,
+                              damageTakenThisTurn:
+                                  combatCtx.attackerDamageTakenThisTurn,
                           },
                           isParentalBond(attacker.abilityId) ? 2 : 1,
                       ),
@@ -801,10 +807,15 @@ const HALF_REMAINING_HP_DIVISOR = 2
 const HALF_REMAINING_HP_MINIMUM = 1
 /** 相手の残り HP が自分の残り HP 以下のときの固定ダメージ。 */
 const NO_FIXED_DAMAGE = 0
+/** カウンター・ミラーコートが受けたダメージに掛ける倍率。 */
+const DOUBLE_DAMAGE_TAKEN_MULTIPLIER = 2
+/** メタルバースト・ほうふくが受けたダメージに掛ける倍率。 */
+const ONE_AND_A_HALF_DAMAGE_TAKEN_MULTIPLIER = 1.5
 
 export interface FixedDamageContext {
     attackerCurrentHp: number
     defenderCurrentHp: number
+    damageTakenThisTurn: number
 }
 
 /** 固定ダメージ種別ごとのダメージ計算規則。 */
@@ -825,6 +836,13 @@ const fixedDamageRules = {
     // 相手の残り HP が自分以下なら技そのものが失敗する
     "hp-difference": ({ attackerCurrentHp, defenderCurrentHp }) =>
         Math.max(defenderCurrentHp - attackerCurrentHp, NO_FIXED_DAMAGE),
+    "double-damage-taken": ({ damageTakenThisTurn }) =>
+        damageTakenThisTurn * DOUBLE_DAMAGE_TAKEN_MULTIPLIER,
+    // 端数の扱いは出典に記述が無いため切り捨てる
+    "one-and-a-half-damage-taken": ({ damageTakenThisTurn }) =>
+        Math.floor(
+            damageTakenThisTurn * ONE_AND_A_HALF_DAMAGE_TAKEN_MULTIPLIER,
+        ),
 } satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
