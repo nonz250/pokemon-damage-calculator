@@ -728,6 +728,8 @@ describe("moves.json のデータ整合性", () => {
         "target-weight-tiers": false,
         "weight-ratio-tiers": false,
         "raised-rank-total": true,
+        "times-hit-total": true,
+        "fainted-allies-total": true,
     } satisfies Record<PowerFormulaId, boolean>
 
     it("対象範囲を持つ技は回数を持たないこと", () => {

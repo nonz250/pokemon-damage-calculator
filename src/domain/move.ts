@@ -48,6 +48,8 @@ export const POWER_FORMULA_IDS = [
     "target-weight-tiers",
     "weight-ratio-tiers",
     "raised-rank-total",
+    "times-hit-total",
+    "fainted-allies-total",
 ] as const
 export type PowerFormulaId = (typeof POWER_FORMULA_IDS)[number]
 /** 条件付きの威力変化を判定する既知の条件。 */
