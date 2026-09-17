@@ -60,6 +60,7 @@ export const POWER_CONDITION_IDS = [
     "attacker-on-psychic-terrain",
     "defender-on-electric-terrain",
     "attacker-on-misty-terrain",
+    "terrain-changes-move-type",
 ] as const
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
@@ -124,6 +125,8 @@ export interface Move {
     readonly hitsMinimized?: boolean
     /** 天候でタイプが変わる。 */
     readonly changesTypeByWeather?: boolean
+    /** フィールドでタイプが変わる。使用者が地面にいるときだけ変わる */
+    readonly changesTypeByTerrain?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     readonly extraMatchupTypes?: readonly TypeId[]
     readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>

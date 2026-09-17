@@ -1807,7 +1807,12 @@
     "category": "special",
     "power": 50,
     "accuracy": 100,
-    "flags": ["pulse"]
+    "flags": ["pulse"],
+    "conditionalPower": {
+      "condition": "terrain-changes-move-type",
+      "modifier": 2
+    },
+    "changesTypeByTerrain": true
   },
   "Explosion": {
     "name": { "ja": "だいばくはつ", "en": "Explosion" },
