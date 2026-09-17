@@ -36,7 +36,11 @@ import {
     resolveDefenderEffects,
     resolveHitCount,
 } from "./damage"
-import { getConditionalPowerModifier, resolvePower } from "./power"
+import {
+    getConditionalPowerModifier,
+    resolveHitPowers,
+    resolvePower,
+} from "./power"
 
 interface buildOptions {
     sp?: StatsValues
@@ -131,6 +135,15 @@ const asMegaKangaskhan = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
         natureId: "Jolly",
         abilityId: options?.abilityId ?? "Parental-Bond",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asMegaScizor = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Mega-Scizor",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Light-Metal",
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
@@ -2422,6 +2435,335 @@ describe("calculateDamage: 連続技", () => {
                 defender: myEspathra(),
             }),
         )
+    })
+})
+
+describe("calculateDamage: ふくろだたき", () => {
+    const soloHippowdon = [
+        12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16,
+    ]
+
+    it("ふくろだたきは参加者ごとの威力で合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            party: ["Hippowdon", "Corviknight", "Espathra"],
+        })
+        const expected = [
+            32, 34, 34, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 42,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("参加者を省いたふくろだたきは使用者だけの1発であること", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(soloHippowdon)
+    })
+
+    it("使用者だけを指定したふくろだたきは省略時と一致すること", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            party: ["Hippowdon"],
+        })
+        expect(actual).toStrictEqual(soloHippowdon)
+    })
+
+    it("参加者がアーマーガアだけのふくろだたきは種族値87ぶんの威力になること", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            party: ["Corviknight"],
+        })
+        const expected = [
+            10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 14,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("参加者がクエスパトラだけのふくろだたきは種族値60ぶんの威力になること", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            party: ["Espathra"],
+        })
+        const expected = [
+            10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのふくろだたきは発が増えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: asMegaKangaskhan({ abilityId: "Speed-Boost" }),
+                defender: hdHippowdon(),
+            }),
+        )
+    })
+
+    it("ふくろだたきにhitsを指定すると例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                hits: 3,
+            }),
+        ).toThrow("Invalid hits: 3")
+    })
+
+    it("参加者が空のふくろだたきは例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: [],
+            }),
+        ).toThrow("Invalid party length: 0")
+    })
+
+    it("未登録の参加者は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: [uncheckedId("Unknown")],
+            }),
+        ).toThrow("Invalid party: Unknown")
+    })
+})
+
+describe("calculateDamage: はきだす", () => {
+    const noDamage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    it("たくわえ1回のはきだすは威力100で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            stockpileCount: 1,
+        })
+        const expected = [
+            37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("たくわえ2回のはきだすは威力200で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            stockpileCount: 2,
+        })
+        const expected = [
+            73, 74, 75, 76, 77, 78, 79, 80, 80, 81, 82, 83, 84, 85, 86, 87,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("たくわえ3回のはきだすは威力300で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            stockpileCount: 3,
+        })
+        const expected = [
+            110, 111, 113, 114, 115, 117, 118, 119, 120, 122, 123, 124, 126,
+            127, 128, 130,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("たくわえ0回のはきだすは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            stockpileCount: 0,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("たくわえた回数を省いたはきだすも失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("たくわえ4回のはきだすは例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Spit-Up",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                stockpileCount: 4,
+            }),
+        ).toThrow("Invalid stockpileCount: 4")
+    })
+
+    it("はきだすはおやこあいで2発になること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+            stockpileCount: 1,
+        })
+        const expected = [
+            40, 43, 43, 43, 45, 45, 45, 45, 46, 46, 46, 46, 48, 48, 48, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: なげつける", () => {
+    const noDamage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    it("くろいてっきゅうのなげつけるは威力130で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Iron-Ball",
+            }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72, 72, 73, 74, 75, 76,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("オボンのみのなげつけるは威力10で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Sitrus-Berry",
+            }),
+            defender: hdHippowdon(),
+        })
+        const expected = [5, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ゴツゴツメットのなげつけるは威力60で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Rocky-Helmet",
+            }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            30, 30, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34, 34, 35, 35, 36,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("対応しない種のメガストーンのなげつけるは威力80で計算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Metagrossite",
+            }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("対応する種のメガストーンのなげつけるは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Scizorite",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("持ち物が無いなげつけるは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({ abilityId: "Light-Metal" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("ノーマルジュエルのなげつけるは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Normal-Gem",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("メガシンカ後の種も自分のメガストーンを投げられないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asMegaScizor({
+                abilityId: "Light-Metal",
+                itemId: "Scizorite",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+})
+
+describe("resolveHitPowers", () => {
+    const flingContext = resolveCombatContext({
+        moveId: "Fling",
+        attacker: asScizor({ abilityId: "Light-Metal", itemId: "Iron-Ball" }),
+        defender: hdHippowdon(),
+    })
+
+    it("未知の発ごとの威力の式は例外になること", () => {
+        expect(() =>
+            resolveHitPowers(
+                {
+                    ...flingContext,
+                    move: {
+                        ...flingContext.move,
+                        hitPowerFormula: uncheckedId("unknown"),
+                    },
+                },
+                1,
+            ),
+        ).toThrow("Invalid hitPowerFormula: unknown")
     })
 })
 
