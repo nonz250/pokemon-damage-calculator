@@ -48,6 +48,8 @@ export const POWER_FORMULA_IDS = [
     "target-weight-tiers",
     "weight-ratio-tiers",
     "raised-rank-total",
+    "times-hit-total",
+    "fainted-allies-total",
 ] as const
 export type PowerFormulaId = (typeof POWER_FORMULA_IDS)[number]
 /** 条件付きの威力変化を判定する既知の条件。 */
@@ -56,6 +58,10 @@ export const POWER_CONDITION_IDS = [
     "defender-has-item",
     "attacker-moves-after-defender",
     "attacker-damaged-this-turn",
+    "defender-damaged-this-turn",
+    "attacker-ranks-lowered-this-turn",
+    "attacker-move-failed-last-turn",
+    "move-already-used-this-turn",
     "weather-changes-move-type",
     "weather-blocks-sunlight",
     "attacker-on-psychic-terrain",

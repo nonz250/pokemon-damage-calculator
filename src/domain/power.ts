@@ -25,6 +25,12 @@ const INVERSE_SPEED_POWER_FACTOR = 25
 const INVERSE_SPEED_POWER_LIMIT = 150
 /** アシストパワーなど、上昇した能力ランクの合計で威力が変わる技の、ランク 1 段階あたりの加算威力。 */
 const POWER_PER_RAISED_RANK = 20
+/** ふんどのこぶしの、攻撃技に当たった 1 回あたりの加算威力。 */
+const POWER_PER_HIT_TAKEN = 50
+/** ふんどのこぶしの威力の上限。 */
+const HITS_TAKEN_POWER_LIMIT = 350
+/** おはかまいりの、ひんしになった手持ち 1 匹あたりの加算威力。 */
+const POWER_PER_FAINTED_ALLY = 50
 /** まひ状態で素早さに適用する除数。 */
 const PARALYSIS_SPEED_DIVISOR = 2
 
@@ -157,6 +163,13 @@ const powerFormulaRules = {
         )?.power ?? MINIMUM_WEIGHT_RATIO_POWER,
     "raised-rank-total": (power, { attacker }) =>
         power + POWER_PER_RAISED_RANK * sumRaisedRanks(attacker.ranks),
+    "times-hit-total": (power, { attackerTimesHit }) =>
+        Math.min(
+            power + POWER_PER_HIT_TAKEN * attackerTimesHit,
+            HITS_TAKEN_POWER_LIMIT,
+        ),
+    "fainted-allies-total": (power, { attackerFaintedAllies }) =>
+        power + POWER_PER_FAINTED_ALLY * attackerFaintedAllies,
 } satisfies Record<PowerFormulaId, PowerFormulaRule>
 
 /** 指定された基礎威力の式を適用する。 */
@@ -182,6 +195,14 @@ const powerConditionRules = {
         attackerMovingAfterDefender === true,
     "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
         attackerDamagedThisTurn === true,
+    "defender-damaged-this-turn": ({ defenderDamagedThisTurn }) =>
+        defenderDamagedThisTurn === true,
+    "attacker-ranks-lowered-this-turn": ({ attackerRanksLoweredThisTurn }) =>
+        attackerRanksLoweredThisTurn === true,
+    "attacker-move-failed-last-turn": ({ attackerMoveFailedLastTurn }) =>
+        attackerMoveFailedLastTurn === true,
+    "move-already-used-this-turn": ({ moveAlreadyUsedThisTurn }) =>
+        moveAlreadyUsedThisTurn === true,
     "weather-changes-move-type": ({ moveTypeChangedByWeather }) =>
         moveTypeChangedByWeather,
     "weather-blocks-sunlight": ({ weatherId }) =>

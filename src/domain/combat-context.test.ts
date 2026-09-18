@@ -226,6 +226,36 @@ describe("combat context resolution", () => {
         ).toThrow("Invalid consecutiveUses: 0")
     })
 
+    it("指定された被弾回数とひんし数を保ち、省略時は 0 にする", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: espathra(),
+            attackerTimesHit: 3,
+        })
+        expect(ctx.attackerTimesHit).toBe(3)
+        expect(ctx.attackerFaintedAllies).toBe(0)
+    })
+
+    it("負の被弾回数と整数でないひんし数を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerTimesHit: -1,
+            }),
+        ).toThrow("Invalid timesHit: -1")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerFaintedAllies: 1.5,
+            }),
+        ).toThrow("Invalid faintedAllies: 1.5")
+    })
+
     it("未知の状態異常と不正な現在 HP を拒否する", () => {
         expect(() =>
             resolveCombatContext({
