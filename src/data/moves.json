@@ -886,7 +886,8 @@
     "category": "physical",
     "power": 0,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "powerFormula": "remaining-hp-tiers"
   },
   "Fickle-Beam": {
     "name": { "ja": "きまぐレーザー", "en": "Fickle Beam" },
@@ -1420,7 +1421,8 @@
     "category": "physical",
     "power": 0,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "powerFormula": "remaining-hp-tiers"
   },
   "Stomping-Tantrum": {
     "name": { "ja": "じだんだ", "en": "Stomping Tantrum" },
