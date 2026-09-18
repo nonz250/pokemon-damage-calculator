@@ -3,13 +3,14 @@ import {
     getAttackerTypes,
     getAttackerWeatherOverride,
 } from "@/domain/ability"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import { isGrounded } from "@/domain/grounded"
+import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
 import type { PokemonReal } from "@/domain/pokemon"
 import {
     isStatusCondition,
     type StatusCondition,
 } from "@/domain/status-condition"
-import type { TerrainId } from "@/domain/terrain"
+import { getTerrainTypeId, isTerrainId, type TerrainId } from "@/domain/terrain"
 import type { TypeId } from "@/domain/type"
 import { getWeatherTypeId, isWeatherId, type WeatherId } from "@/domain/weather"
 
@@ -73,9 +74,10 @@ export interface CombatContext {
 export interface ResolvedCombatContext extends CombatContext {
     /** マスターデータ上の、タイプ変換前の技。 */
     readonly baseMove: Move
-    /** 天候・特性によるタイプ変換を反映した技。 */
+    /** 天候・フィールド・特性によるタイプ変換と、フィールドによる範囲の変化を反映した技。 */
     readonly move: Move
     readonly moveTypeChangedByWeather: boolean
+    readonly moveTypeChangedByTerrain: boolean
     readonly moveTypeChangedByAbility: boolean
     readonly attackerConsecutiveUses: number
     readonly attacker: ResolvedBattlePokemon
@@ -195,7 +197,10 @@ const resolveBattlePokemon = (
     [resolvedBattlePokemonBrand]: true,
 })
 
-/** 天候、次に攻撃側特性の順で技の実効タイプを解決する。 */
+/** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
+const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
+
+/** 天候・フィールド、次に攻撃側特性の順で技の実効タイプと範囲を解決する。 */
 const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const weatherTypeId =
         baseMove.changesTypeByWeather === true && ctx.weatherId !== undefined
@@ -205,16 +210,37 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const weatherMove = moveTypeChangedByWeather
         ? { ...baseMove, type: weatherTypeId }
         : baseMove
-    // 天候でノーマル以外になった技にはスキン系特性を適用しない。
+    const terrainTypeId =
+        baseMove.changesTypeByTerrain === true &&
+        ctx.terrainId !== undefined &&
+        isGrounded(ctx.attacker)
+            ? getTerrainTypeId(ctx.terrainId)
+            : undefined
+    const moveTypeChangedByTerrain = terrainTypeId !== undefined
+    const terrainMove = moveTypeChangedByTerrain
+        ? { ...weatherMove, type: terrainTypeId }
+        : weatherMove
+    // 天候・フィールドでノーマル以外になった技にはスキン系特性を適用しない。
     const abilityChange = getAttackerMoveTypeChange(
         ctx.attacker.abilityId,
-        weatherMove,
+        terrainMove,
     )
     const moveTypeChangedByAbility = abilityChange !== undefined
-    const move = moveTypeChangedByAbility
-        ? { ...weatherMove, type: abilityChange.typeId }
-        : weatherMove
-    return { move, moveTypeChangedByWeather, moveTypeChangedByAbility }
+    const typedMove = moveTypeChangedByAbility
+        ? { ...terrainMove, type: abilityChange.typeId }
+        : terrainMove
+    const move =
+        typedMove.hitsAllFoesOnPsychicTerrain === true &&
+        ctx.terrainId === "Psychic-Terrain" &&
+        isGrounded(ctx.attacker)
+            ? { ...typedMove, range: TERRAIN_WIDENED_RANGE }
+            : typedMove
+    return {
+        move,
+        moveTypeChangedByWeather,
+        moveTypeChangedByTerrain,
+        moveTypeChangedByAbility,
+    }
 }
 
 /**
@@ -228,13 +254,19 @@ export const resolveCombatContext = (
     if (baseMove === undefined) throw new Error(`Invalid moveId: ${ctx.moveId}`)
     if (ctx.weatherId !== undefined && !isWeatherId(ctx.weatherId))
         throw new Error(`Invalid weatherId: ${ctx.weatherId}`)
+    if (ctx.terrainId !== undefined && !isTerrainId(ctx.terrainId))
+        throw new Error(`Invalid terrainId: ${ctx.terrainId}`)
 
     const weatherId =
         getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId
     const weatherContext = { ...ctx, weatherId }
 
-    const { move, moveTypeChangedByWeather, moveTypeChangedByAbility } =
-        resolveEffectiveMove(weatherContext, baseMove)
+    const {
+        move,
+        moveTypeChangedByWeather,
+        moveTypeChangedByTerrain,
+        moveTypeChangedByAbility,
+    } = resolveEffectiveMove(weatherContext, baseMove)
     const attacker = resolveBattlePokemon("attacker", ctx.attacker)
     const attackerTypes = getAttackerTypes(attacker.abilityId, move)
 
@@ -243,6 +275,7 @@ export const resolveCombatContext = (
         baseMove,
         move,
         moveTypeChangedByWeather,
+        moveTypeChangedByTerrain,
         moveTypeChangedByAbility,
         attackerConsecutiveUses: resolveConsecutiveUses(
             ctx.attackerConsecutiveUses,

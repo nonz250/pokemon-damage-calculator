@@ -262,6 +262,57 @@ describe("getMoves", () => {
         expect(getMoves("Solar-Blade")?.conditionalPower).toBeUndefined()
     })
 
+    it("ワイドフォースはサイコフィールドで威力補正が1.5倍になること", () => {
+        expect(
+            getMoves("Expanding-Force")?.conditionalPowerModifier,
+        ).toStrictEqual({
+            condition: "attacker-on-psychic-terrain",
+            modifier: 1.5,
+        })
+    })
+
+    it("ワイドフォースはフィールドが無ければ単体技であること", () => {
+        expect(getMoves("Expanding-Force")?.hitsAllFoesOnPsychicTerrain).toBe(
+            true,
+        )
+        expect(getMoves("Expanding-Force")?.range).toBeUndefined()
+    })
+
+    it("ライジングボルトは相手がエレキフィールドにいると威力補正が2倍になること", () => {
+        expect(
+            getMoves("Rising-Voltage")?.conditionalPowerModifier,
+        ).toStrictEqual({
+            condition: "defender-on-electric-terrain",
+            modifier: 2,
+        })
+    })
+
+    it("だいちのはどうはフィールドでタイプが変わり技威力が2倍になること", () => {
+        expect(getMoves("Terrain-Pulse")?.changesTypeByTerrain).toBe(true)
+        expect(getMoves("Terrain-Pulse")?.conditionalPower).toStrictEqual({
+            condition: "terrain-changes-move-type",
+            modifier: 2,
+        })
+        expect(
+            getMoves("Terrain-Pulse")?.conditionalPowerModifier,
+        ).toBeUndefined()
+    })
+
+    it("ミストバーストはミストフィールドで威力補正が1.5倍になること", () => {
+        expect(
+            getMoves("Misty-Explosion")?.conditionalPowerModifier,
+        ).toStrictEqual({
+            condition: "attacker-on-misty-terrain",
+            modifier: 1.5,
+        })
+        expect(getMoves("Misty-Explosion")?.range).toBe("all-adjacent")
+    })
+
+    it("アイアンローラーはフィールドが無いと失敗すること", () => {
+        expect(getMoves("Steel-Roller")?.failsWithoutTerrain).toBe(true)
+        expect(getMoves("Steel-Roller")?.power).toBe(130)
+    })
+
     it("アクロバットは威力補正を持たないこと", () => {
         expect(getMoves("Acrobatics")?.conditionalPowerModifier).toBeUndefined()
     })
@@ -1019,6 +1070,27 @@ describe("moves.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(actual).toStrictEqual(["Solar-Beam", "Solar-Blade"])
+    })
+
+    it("フィールドでタイプが変わる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.changesTypeByTerrain === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Terrain-Pulse"])
+    })
+
+    it("サイコフィールドで相手全体になる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.hitsAllFoesOnPsychicTerrain === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Expanding-Force"])
+    })
+
+    it("フィールドが無いと失敗する技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.failsWithoutTerrain === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Steel-Roller"])
     })
 
     it("追加効果を持つ攻撃技の件数が出典どおりであること", () => {
