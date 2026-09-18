@@ -49,16 +49,15 @@ export const getWeatherStrengthen = (
 export const getWeatherDefenseBoost = (
     weatherId: WeatherId,
     defenderTypeIds: readonly TypeId[],
-    moveCategory: string,
+    statKey: StatKey,
     defense: number,
 ) => {
     const weather = getWeather(weatherId)
     if (weather === undefined) return defense
-    const key: StatKey = moveCategory === "physical" ? "b" : "d"
     return defenderTypeIds.reduce((def, typeId) => {
         const statBoost = weather.statBoost[typeId]
         if (statBoost === undefined) return def
-        const boost = statBoost[key]
+        const boost = statBoost[statKey]
         if (boost === undefined) return def
         return Math.floor(def * boost)
     }, defense)
