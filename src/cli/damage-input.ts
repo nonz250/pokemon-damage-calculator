@@ -55,8 +55,14 @@ export interface CalcOptions {
     defenderDefenseless?: boolean
     attackerMovingAfterDefender?: boolean
     attackerDamagedThisTurn?: boolean
+    defenderDamagedThisTurn?: boolean
+    attackerRanksLoweredThisTurn?: boolean
+    attackerMoveFailedLastTurn?: boolean
+    moveAlreadyUsedThisTurn?: boolean
     hits?: string
     consecutiveUses?: string
+    timesHit?: string
+    faintedAllies?: string
     json?: boolean
 }
 
@@ -251,6 +257,18 @@ export const toCalculateDamageInput = (
         ...(options.attackerDamagedThisTurn === true && {
             isAttackerDamagedThisTurn: true,
         }),
+        ...(options.defenderDamagedThisTurn === true && {
+            isDefenderDamagedThisTurn: true,
+        }),
+        ...(options.attackerRanksLoweredThisTurn === true && {
+            isAttackerRanksLoweredThisTurn: true,
+        }),
+        ...(options.attackerMoveFailedLastTurn === true && {
+            isAttackerMoveFailedLastTurn: true,
+        }),
+        ...(options.moveAlreadyUsedThisTurn === true && {
+            isMoveAlreadyUsedThisTurn: true,
+        }),
         ...(options.hits !== undefined && {
             hits: parseInteger("hits", options.hits),
         }),
@@ -259,6 +277,12 @@ export const toCalculateDamageInput = (
                 "consecutiveUses",
                 options.consecutiveUses,
             ),
+        }),
+        ...(options.timesHit !== undefined && {
+            timesHit: parseInteger("timesHit", options.timesHit),
+        }),
+        ...(options.faintedAllies !== undefined && {
+            faintedAllies: parseInteger("faintedAllies", options.faintedAllies),
         }),
     }
 }

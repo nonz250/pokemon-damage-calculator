@@ -57,12 +57,24 @@ export interface CombatContext {
     readonly attackerMovingAfterDefender?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     readonly attackerDamagedThisTurn?: boolean
+    /** 防御側がこのターン既に技のダメージを受けた状態。 */
+    readonly defenderDamagedThisTurn?: boolean
+    /** 攻撃側がこのターン能力を下げられた状態。 */
+    readonly attackerRanksLoweredThisTurn?: boolean
+    /** 攻撃側が前のターンに技を失敗した状態。動けなかった場合を含み、まもるで防がれた場合は含まない */
+    readonly attackerMoveFailedLastTurn?: boolean
+    /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
+    readonly moveAlreadyUsedThisTurn?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
     readonly attackerHasPlusMinusAlly?: boolean
     /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
     readonly attackerHasSteelySpiritAlly?: boolean
     /** 攻撃側が同じ技を連続で使った回数。省略時は 1 回目。 */
     readonly attackerConsecutiveUses?: number | undefined
+    /** 攻撃側がこの戦闘で攻撃技に当たった回数。ダメージが 0 でも数え、みがわりで防いだ分は数えない。省略時は 0 回 */
+    readonly attackerTimesHit?: number | undefined
+    /** 攻撃側の手持ちでひんしになった数。省略時は 0 */
+    readonly attackerFaintedAllies?: number | undefined
     readonly weatherId?: WeatherId | undefined
     readonly terrainId?: TerrainId | undefined
 }
@@ -80,6 +92,8 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly moveTypeChangedByTerrain: boolean
     readonly moveTypeChangedByAbility: boolean
     readonly attackerConsecutiveUses: number
+    readonly attackerTimesHit: number
+    readonly attackerFaintedAllies: number
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -100,6 +114,8 @@ const resolvedCombatContextBrand: unique symbol = Symbol(
 const MINIMUM_CURRENT_HP = 1
 /** 同じ技の連続使用回数として有効な最小値。1 回目が 1。 */
 const MINIMUM_CONSECUTIVE_USES = 1
+/** 戦闘中に数える回数として有効な最小値。 */
+const MINIMUM_COUNT = 0
 /** 能力ランクとして有効な最小段階。 */
 const MINIMUM_RANK = -6
 /** 能力ランクとして有効な最大段階。 */
@@ -144,6 +160,20 @@ export const resolveConsecutiveUses = (consecutiveUses?: number): number => {
     )
         throw new Error(`Invalid consecutiveUses: ${consecutiveUses}`)
     return consecutiveUses
+}
+
+/**
+ * 回数の入力の省略値を 0 回で補い、有効範囲であることを検証する。
+ * 上限は持たない。回数による威力の頭打ちは威力を決める側が持つ。
+ * @throws 整数でない、または 0 未満である場合。
+ */
+const resolveCount = (
+    field: "timesHit" | "faintedAllies",
+    count = MINIMUM_COUNT,
+): number => {
+    if (!Number.isInteger(count) || count < MINIMUM_COUNT)
+        throw new Error(`Invalid ${field}: ${count}`)
+    return count
 }
 
 /**
@@ -279,6 +309,11 @@ export const resolveCombatContext = (
         moveTypeChangedByAbility,
         attackerConsecutiveUses: resolveConsecutiveUses(
             ctx.attackerConsecutiveUses,
+        ),
+        attackerTimesHit: resolveCount("timesHit", ctx.attackerTimesHit),
+        attackerFaintedAllies: resolveCount(
+            "faintedAllies",
+            ctx.attackerFaintedAllies,
         ),
         attacker:
             attackerTypes === undefined

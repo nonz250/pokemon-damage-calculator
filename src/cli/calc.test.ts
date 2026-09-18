@@ -175,6 +175,16 @@ describe("runCalc", () => {
         })
     })
 
+    it("負の被弾回数は標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, timesHit: "-1" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid timesHit: -1",
+            exitCode: 2,
+        })
+    })
+
     it("未登録の状態異常は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
@@ -350,6 +360,28 @@ describe("createCalcCommand", () => {
             ),
         )
         expect(process.exitCode).toBe(0)
+    })
+
+    it("ひんし数をコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--fainted-allies",
+                    "-1",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid faintedAllies: -1")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
     })
 
     it("jsonを渡すと標準出力がJSONになること", async () => {

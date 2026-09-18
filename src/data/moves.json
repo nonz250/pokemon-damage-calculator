@@ -470,7 +470,11 @@
     "type": "Dark",
     "category": "physical",
     "power": 75,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPower": {
+      "condition": "attacker-ranks-lowered-this-turn",
+      "modifier": 2
+    }
   },
   "Spite": {
     "name": { "ja": "うらみ", "en": "Spite" },
@@ -605,7 +609,8 @@
     "type": "Ghost",
     "category": "physical",
     "power": 50,
-    "accuracy": 100
+    "accuracy": 100,
+    "powerFormula": "fainted-allies-total"
   },
   "Overdrive": {
     "name": { "ja": "オーバードライブ", "en": "Overdrive" },
@@ -1430,7 +1435,11 @@
     "category": "physical",
     "power": 75,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-move-failed-last-turn",
+      "modifier": 2
+    }
   },
   "Burning-Jealousy": {
     "name": { "ja": "しっとのほのお", "en": "Burning Jealousy" },
@@ -1953,7 +1962,11 @@
     "category": "physical",
     "power": 60,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "defender-damaged-this-turn",
+      "modifier": 2
+    }
   },
   "Minimize": {
     "name": { "ja": "ちいさくなる", "en": "Minimize" },
@@ -3257,7 +3270,8 @@
     "category": "physical",
     "power": 50,
     "accuracy": 100,
-    "flags": ["contact", "punch"]
+    "flags": ["contact", "punch"],
+    "powerFormula": "times-hit-total"
   },
   "Brutal-Swing": {
     "name": { "ja": "ぶんまわす", "en": "Brutal Swing" },
@@ -3773,7 +3787,11 @@
     "category": "physical",
     "power": 75,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPower": {
+      "condition": "attacker-move-failed-last-turn",
+      "modifier": 2
+    }
   },
   "Leech-Seed": {
     "name": { "ja": "やどりぎのタネ", "en": "Leech Seed" },
@@ -3876,7 +3894,11 @@
     "category": "special",
     "power": 60,
     "accuracy": 100,
-    "flags": ["sound"]
+    "flags": ["sound"],
+    "conditionalPower": {
+      "condition": "move-already-used-this-turn",
+      "modifier": 2
+    }
   },
   "Leaf-Storm": {
     "name": { "ja": "リーフストーム", "en": "Leaf Storm" },

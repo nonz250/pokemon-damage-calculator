@@ -140,6 +140,10 @@ describe("toCalculateDamageInput", () => {
         defenderDefenseless: true,
         attackerMovingAfterDefender: true,
         attackerDamagedThisTurn: true,
+        defenderDamagedThisTurn: true,
+        attackerRanksLoweredThisTurn: true,
+        attackerMoveFailedLastTurn: true,
+        moveAlreadyUsedThisTurn: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -200,6 +204,10 @@ describe("toCalculateDamageInput", () => {
             },
             isAttackerMovingAfterDefender: true,
             isAttackerDamagedThisTurn: true,
+            isDefenderDamagedThisTurn: true,
+            isAttackerRanksLoweredThisTurn: true,
+            isAttackerMoveFailedLastTurn: true,
+            isMoveAlreadyUsedThisTurn: true,
         })
     })
 
@@ -300,6 +308,34 @@ describe("toCalculateDamageInput", () => {
         expect(input.attacker.currentHp).toBe(50)
         expect(input.defender.currentHp).toBe(100)
         expect(input.consecutiveUses).toBe(2)
+    })
+
+    it("回数のオプションを整数にすること", () => {
+        const input = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            timesHit: "6",
+            faintedAllies: "2",
+        })
+        expect(input.timesHit).toBe(6)
+        expect(input.faintedAllies).toBe(2)
+    })
+
+    it("0回の被弾回数をそのまま載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                timesHit: "0",
+            }).timesHit,
+        ).toBe(0)
+    })
+
+    it("0回のひんし数もそのまま載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                faintedAllies: "0",
+            }).faintedAllies,
+        ).toBe(0)
     })
 
     it("急所ランクの下限ちょうどを受け付けること", () => {
