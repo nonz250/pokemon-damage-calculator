@@ -152,6 +152,8 @@ const powerConditionRules = {
         attackerDamagedThisTurn === true,
     "weather-changes-move-type": ({ moveTypeChangedByWeather }) =>
         moveTypeChangedByWeather,
+    "weather-blocks-sunlight": ({ weatherId }) =>
+        weatherId !== undefined && weatherId !== "Sunny",
 } satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */
