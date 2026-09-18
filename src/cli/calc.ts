@@ -5,6 +5,7 @@ import { formatDamage } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
+    calculateDamageDistribution,
     calculateDamageSummary,
     calculateKnockOut,
     STATUS_CONDITIONS,
@@ -30,7 +31,11 @@ export const runCalc = (
         // 攻撃 1 回分で、ターンを進めるのは呼び出し側の責務。2 ターン目は
         // 残り HP などを指定して計算し直す
         const summary = calculateDamageSummary(rolls, maxHp)
-        const knockOut = calculateKnockOut(rolls, remainingHp)
+        // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布から出す
+        const knockOut = calculateKnockOut(
+            calculateDamageDistribution(input),
+            remainingHp,
+        )
         return {
             stdout:
                 options.json === true
