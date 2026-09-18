@@ -29,8 +29,13 @@ export const MOVE_FLAGS = [
 export type MoveFlag = (typeof MOVE_FLAGS)[number]
 export const MOVE_RANGES = ["all-foes", "all-adjacent"] as const
 export type MoveRange = (typeof MOVE_RANGES)[number]
-export const STATUS_POWER_SIDES = ["attacker", "defender"] as const
-export type StatusPowerSide = (typeof STATUS_POWER_SIDES)[number]
+export const COMBAT_SIDES = ["attacker", "defender"] as const
+export type CombatSide = (typeof COMBAT_SIDES)[number]
+export const STATUS_POWER_SIDES = COMBAT_SIDES
+export type StatusPowerSide = CombatSide
+/** 攻撃・防御に使える能力値。HP とすばやさはダメージ計算の攻撃・防御に使わない */
+export const COMBAT_STAT_KEYS = ["a", "b", "c", "d"] as const
+export type CombatStatKey = (typeof COMBAT_STAT_KEYS)[number]
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
 export const SPREAD_RANGES = MOVE_RANGES
 /** 基礎威力を計算する既知の式。 */
@@ -69,6 +74,12 @@ export interface ConditionalPower {
     readonly modifier: number
 }
 
+/** どちら側のどの能力値を使うか。 */
+export interface CombatStatRef {
+    readonly side: CombatSide
+    readonly key: CombatStatKey
+}
+
 export interface Move {
     readonly name: { readonly ja: string; readonly en: string }
     readonly type: TypeId
@@ -79,6 +90,10 @@ export interface Move {
     /** 優先度。省略時は 0 */
     readonly priority?: number
     readonly fixedDamage?: FixedDamageId
+    /** こうげきに使う能力値。省略時は技分類どおり（物理はこうげき・特殊はとくこう） */
+    readonly attackStat?: CombatStatRef
+    /** ぼうぎょに使う能力値。省略時は技分類どおり（物理はぼうぎょ・特殊はとくぼう） */
+    readonly defenseStat?: CombatStatKey
     readonly flags?: readonly MoveFlag[]
     /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
     readonly range?: MoveRange
@@ -157,4 +172,36 @@ export const getMoveMatchup = (move: Move, defenderTypeId: TypeId) => {
         (acc, typeId) => acc * getTypeMatchup(typeId, defenderTypeId),
         1.0,
     )
+}
+
+/** 技分類どおりに こうげき を使う既定値。 */
+const PHYSICAL_ATTACK_STAT: CombatStatRef = { side: "attacker", key: "a" }
+/** 技分類どおりに とくこう を使う既定値。 */
+const SPECIAL_ATTACK_STAT: CombatStatRef = { side: "attacker", key: "c" }
+
+/**
+ * 技が こうげき に使う能力値を取得する。
+ * @throws 未知の側か能力値が宣言されている場合。
+ */
+export const getAttackStatRef = (move: Move): CombatStatRef => {
+    const ref = move.attackStat
+    if (ref === undefined)
+        return move.category === "physical"
+            ? PHYSICAL_ATTACK_STAT
+            : SPECIAL_ATTACK_STAT
+    if (!COMBAT_SIDES.includes(ref.side) || !COMBAT_STAT_KEYS.includes(ref.key))
+        throw new Error(`Invalid attackStat: ${ref.side}.${ref.key}`)
+    return ref
+}
+
+/**
+ * 技が ぼうぎょ に使う能力値を取得する。
+ * @throws 未知の能力値が宣言されている場合。
+ */
+export const getDefenseStatKey = (move: Move): CombatStatKey => {
+    const key = move.defenseStat
+    if (key === undefined) return move.category === "physical" ? "b" : "d"
+    if (!COMBAT_STAT_KEYS.includes(key))
+        throw new Error(`Invalid defenseStat: ${key}`)
+    return key
 }

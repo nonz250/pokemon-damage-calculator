@@ -36,6 +36,8 @@ import {
 } from "@/domain/item"
 import {
     type FixedDamageId,
+    getAttackStatRef,
+    getDefenseStatKey,
     type Move,
     type MoveId,
     type Power,
@@ -171,10 +173,12 @@ export const resolveCombatStats = (
 ): ResolvedCombatStats => {
     const { move, attacker, defender, weatherId } = ctx
     const ad = calculateAD(move, attacker, defender)
+    const attackStat = getAttackStatRef(move)
+    const defenseStatKey = getDefenseStatKey(move)
 
-    // 能力ランク補正: こうげき、とくこう（急所時は不利ランクを無視）
-    const attackRankRaw =
-        move.category === "physical" ? attacker.ranks.a : attacker.ranks.c
+    // 能力ランク補正: 技が参照する能力値のランクを使う（急所時は不利ランクを無視）
+    const attackRankOwner = attackStat.side === "attacker" ? attacker : defender
+    const attackRankRaw = attackRankOwner.ranks[attackStat.key]
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -192,9 +196,8 @@ export const resolveCombatStats = (
         LOWER_LIMIT,
     )
 
-    // 能力ランク補正: ぼうぎょ、とくぼう（急所時は有利ランクを無視）
-    const defenseRankRaw =
-        move.category === "physical" ? defender.ranks.b : defender.ranks.d
+    // 能力ランク補正: 技が参照する能力値のランクを使う（急所時は有利ランクを無視）
+    const defenseRankRaw = defender.ranks[defenseStatKey]
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
@@ -203,7 +206,7 @@ export const resolveCombatStats = (
         ? getWeatherDefenseBoost(
               weatherId,
               defender.types,
-              move.category,
+              defenseStatKey,
               rankedDefense,
           )
         : rankedDefense
@@ -694,17 +697,20 @@ export const calculateDamage = ({
     return sumRolls(total, secondHit)
 }
 
-/** 技の分類に応じて、攻撃側の攻撃値と防御側の防御値を取得する。 */
+/** 技が参照する能力値から、攻撃に使う値と防御に使う値を取得する。 */
 export const calculateAD = (
     move: Move,
     attacker: PokemonReal,
     defender: PokemonReal,
 ) => {
-    if (move.category === "physical")
-        return { a: attacker.realStats.a, d: defender.realStats.b }
-    else if (move.category === "special")
-        return { a: attacker.realStats.c, d: defender.realStats.d }
-    throw new Error("Invalid move category")
+    if (move.category !== "physical" && move.category !== "special")
+        throw new Error("Invalid move category")
+    const attackStat = getAttackStatRef(move)
+    const attackSource = attackStat.side === "attacker" ? attacker : defender
+    return {
+        a: attackSource.realStats[attackStat.key],
+        d: defender.realStats[getDefenseStatKey(move)],
+    }
 }
 
 /** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */

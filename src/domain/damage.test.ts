@@ -151,6 +151,15 @@ const hdSirfetchd = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const hdAvalugg = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Avalugg",
+        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: options?.abilityId ?? "Sturdy",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -286,6 +295,42 @@ describe("resolveCombatStats", () => {
                 isCriticalHit: false,
             }),
         ).toStrictEqual({ attack: 121, defense: 160 })
+    })
+
+    it("ボディプレスは攻撃側のぼうぎょを攻撃に使うこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Body-Press",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+        })
+
+        expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
+            { attack: 139, defense: 154 },
+        )
+    })
+
+    it("イカサマは対象のこうげきを攻撃に使うこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+
+        expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
+            { attack: 205, defense: 150 },
+        )
+    })
+
+    it("サイコショックは対象のぼうぎょを防御に使うこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+
+        expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
+            { attack: 121, defense: 154 },
+        )
     })
 })
 
@@ -6380,5 +6425,349 @@ describe("calculateDamage: はりきり", () => {
         ).toStrictEqual([
             28, 28, 28, 28, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 32, 36,
         ])
+    })
+})
+
+describe("calculateDamage: ボディプレス", () => {
+    const bodyPressBase = [
+        28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33,
+    ]
+    const bodyPressDoubledAttack = [
+        55, 55, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65,
+    ]
+
+    it("ボディプレスは攻撃側のぼうぎょで計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(bodyPressBase)
+    })
+
+    it("ボディプレスは攻撃側のこうげきランクを見ないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: { ...hdCorviknight(), ranks: { a: 6 } },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(bodyPressBase)
+    })
+
+    it("ボディプレスは攻撃側のぼうぎょランクを見ること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: { ...hdCorviknight(), ranks: { b: 2 } },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(bodyPressDoubledAttack)
+    })
+
+    it("急所のボディプレスは攻撃側のぼうぎょの負ランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: { ...hdCorviknight(), ranks: { b: -1 } },
+            defender: hdHippowdon(),
+            isCritical: true,
+        })
+        const expected = [
+            41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("やけどのボディプレスは半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: { ...hdCorviknight(), status: "burn" },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16, 16, 16, 16,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちからもちはボディプレスのこうげき補正に乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdCorviknight({ abilityId: "Huge-Power" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(bodyPressDoubledAttack)
+    })
+
+    it("攻撃側のファーコートはボディプレスのぼうぎょを上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdCorviknight({ abilityId: "Fur-Coat" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(bodyPressBase)
+    })
+
+    it("ゆきの攻撃側のぼうぎょ上昇はボディプレスに乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdAvalugg(),
+            defender: hdHippowdon(),
+            weatherId: "Snow",
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: イカサマ", () => {
+    const foulPlayBase = [
+        100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114, 114,
+        116, 118,
+    ]
+    const foulPlayBoostedAttack = [
+        196, 198, 200, 204, 206, 208, 210, 212, 214, 218, 220, 222, 224, 226,
+        228, 232,
+    ]
+
+    it("イカサマは対象のこうげきで計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(foulPlayBase)
+    })
+
+    it("イカサマは対象のこうげきランクを見ること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: { ...asMetagross(), ranks: { a: 2 } },
+        })
+        expect(actual).toStrictEqual(foulPlayBoostedAttack)
+    })
+
+    it("イカサマは使用者のこうげきランクを見ないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: { ...hdHippowdon(), ranks: { a: 2 } },
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(foulPlayBase)
+    })
+
+    it("急所のイカサマは対象のこうげきの負ランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: { ...asMetagross(), ranks: { a: -2 } },
+            isCritical: true,
+        })
+        const expected = [
+            148, 150, 152, 154, 156, 158, 160, 160, 162, 164, 166, 168, 170,
+            172, 174, 176,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("使用者のちからもちはイカサマのこうげき補正に乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon({ abilityId: "Huge-Power" }),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(foulPlayBoostedAttack)
+    })
+
+    it("対象のちからもちはイカサマのこうげきを上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ abilityId: "Huge-Power" }),
+        })
+        expect(actual).toStrictEqual(foulPlayBase)
+    })
+
+    it("やけどのイカサマは半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: { ...hdHippowdon(), status: "burn" },
+            defender: asMetagross(),
+        })
+        const expected = [
+            50, 50, 51, 51, 52, 53, 53, 54, 54, 55, 56, 56, 57, 57, 58, 59,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こんじょうのイカサマはやけどでも1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: {
+                ...hdHippowdon({ abilityId: "Guts" }),
+                status: "burn",
+            },
+            defender: asMetagross(),
+        })
+        const expected = [
+            146, 148, 150, 152, 154, 156, 158, 160, 160, 162, 164, 166, 168,
+            170, 172, 174,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: サイコショック", () => {
+    const psyshockBase = [
+        36, 36, 37, 37, 37, 39, 39, 39, 39, 40, 40, 40, 42, 42, 42, 43,
+    ]
+    const psyshockDoubledDefense = [
+        18, 18, 19, 19, 19, 19, 19, 19, 19, 21, 21, 21, 21, 21, 21, 22,
+    ]
+    const psyshockBoostedDefense = [
+        25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28, 28, 28, 28, 28, 30,
+    ]
+
+    it("サイコショックは対象のぼうぎょで計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(psyshockBase)
+    })
+
+    it("サイコショックは対象のとくぼうランクを見ないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: { ...hdHippowdon(), ranks: { d: 6 } },
+        })
+        expect(actual).toStrictEqual(psyshockBase)
+    })
+
+    it("サイコショックは対象のぼうぎょランクを見ること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: { ...hdHippowdon(), ranks: { b: 2 } },
+        })
+        expect(actual).toStrictEqual(psyshockDoubledDefense)
+    })
+
+    it("急所のサイコショックは対象のぼうぎょの正ランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: { ...hdHippowdon(), ranks: { b: 2 } },
+            isCritical: true,
+        })
+        const expected = [
+            54, 54, 55, 55, 57, 57, 58, 58, 58, 60, 60, 61, 61, 63, 63, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ファーコートはサイコショックのぼうぎょを2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Fur-Coat" }),
+        })
+        expect(actual).toStrictEqual(psyshockDoubledDefense)
+    })
+
+    it("ふしぎなうろこはサイコショックのぼうぎょを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: {
+                ...hdHippowdon({ abilityId: "Marvel-Scale" }),
+                status: "paralysis",
+            },
+        })
+        expect(actual).toStrictEqual(psyshockBoostedDefense)
+    })
+
+    it("くさのけがわはサイコショックのぼうぎょを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Grass-Pelt" }),
+            terrainId: "Grassy-Terrain",
+        })
+        expect(actual).toStrictEqual(psyshockBoostedDefense)
+    })
+
+    it("ゆきのこおりタイプはサイコショックのぼうぎょが1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdAvalugg(),
+            weatherId: "Snow",
+        })
+        const expected = [
+            16, 18, 18, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 19, 19, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("天候が無ければサイコショックのぼうぎょは上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdAvalugg(),
+        })
+        expect(actual).toStrictEqual(psyshockBoostedDefense)
+    })
+
+    it("サイコショックはひかりのかべで半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            screens: { isLightScreen: true },
+        })
+        const expected = [
+            18, 18, 18, 18, 18, 19, 19, 19, 19, 20, 20, 20, 21, 21, 21, 21,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("サイコショックはリフレクターで半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+            screens: { isReflect: true },
+        })
+        expect(actual).toStrictEqual(psyshockBase)
+    })
+
+    it("ゆきのルミナコリジョンはとくぼう参照なので上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdAvalugg(),
+            weatherId: "Snow",
+        })
+        const expected = [
+            57, 57, 58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66, 66, 67,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くさのけがわはルミナコリジョンのとくぼうを上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Grass-Pelt" }),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+        ]
+        expect(actual).toStrictEqual(expected)
     })
 })

@@ -3,7 +3,12 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
-import type { Move, MoveFlag, Power } from "@/domain/move"
+import {
+    getDefenseStatKey,
+    type Move,
+    type MoveFlag,
+    type Power,
+} from "@/domain/move"
 import { GRASSY_TERRAIN_ID } from "@/domain/terrain"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
@@ -374,7 +379,7 @@ const abilityHooks = {
     "Marvel-Scale": {
         defender: {
             defenseModifier: ({ move, defender }) =>
-                move.category === "physical" && defender.status !== undefined
+                getDefenseStatKey(move) === "b" && defender.status !== undefined
                     ? DEFENSE_MODIFIER_1_5X
                     : 1.0,
         },
@@ -383,7 +388,7 @@ const abilityHooks = {
         defender: {
             // 情報源の表記は「物理技のダメージ半減」だが、計算式では【5】防御補正の防御 2 倍に乗る
             defenseModifier: ({ move }) =>
-                move.category === "physical" ? DEFENSE_MODIFIER_2X : 1.0,
+                getDefenseStatKey(move) === "b" ? DEFENSE_MODIFIER_2X : 1.0,
         },
     },
     Filter: {
@@ -416,7 +421,8 @@ const abilityHooks = {
         defender: {
             // フィールドの威力補正と違い、出典に地面にいる条件はない。
             defenseModifier: ({ move, terrainId }) =>
-                move.category === "physical" && terrainId === GRASSY_TERRAIN_ID
+                getDefenseStatKey(move) === "b" &&
+                terrainId === GRASSY_TERRAIN_ID
                     ? DEFENSE_MODIFIER_1_5X
                     : 1.0,
         },
