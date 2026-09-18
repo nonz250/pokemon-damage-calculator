@@ -64,7 +64,8 @@
     "category": "physical",
     "power": 130,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "failsWithoutTerrain": true
   },
   "Ice-Spinner": {
     "name": { "ja": "アイススピナー", "en": "Ice Spinner" },
@@ -1807,7 +1808,12 @@
     "category": "special",
     "power": 50,
     "accuracy": 100,
-    "flags": ["pulse"]
+    "flags": ["pulse"],
+    "conditionalPower": {
+      "condition": "terrain-changes-move-type",
+      "modifier": 2
+    },
+    "changesTypeByTerrain": true
   },
   "Explosion": {
     "name": { "ja": "だいばくはつ", "en": "Explosion" },
@@ -3588,7 +3594,11 @@
     "category": "special",
     "power": 100,
     "accuracy": 100,
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "conditionalPowerModifier": {
+      "condition": "attacker-on-misty-terrain",
+      "modifier": 1.5
+    }
   },
   "Misty-Terrain": {
     "name": { "ja": "ミストフィールド", "en": "Misty Terrain" },
@@ -3803,7 +3813,11 @@
     "type": "Electric",
     "category": "special",
     "power": 70,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "defender-on-electric-terrain",
+      "modifier": 2
+    }
   },
   "Flash-Cannon": {
     "name": { "ja": "ラスターカノン", "en": "Flash Cannon" },
@@ -3962,7 +3976,12 @@
     "type": "Psychic",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "attacker-on-psychic-terrain",
+      "modifier": 1.5
+    },
+    "hitsAllFoesOnPsychicTerrain": true
   },
   "Breaking-Swipe": {
     "name": { "ja": "ワイドブレイカー", "en": "Breaking Swipe" },

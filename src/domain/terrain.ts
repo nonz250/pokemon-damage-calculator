@@ -11,6 +11,8 @@ export const GRASSY_TERRAIN_ID: TerrainId = "Grassy-Terrain"
 
 type Terrain = {
     name: { ja: string; en: string }
+    /** フィールドに対応するタイプ。だいちのはどうがこのタイプになる。 */
+    typeId: TypeId
     attackerPower: Partial<Record<TypeId, number>>
     defenderPower: Partial<Record<TypeId, number>>
     defenderPowerByMove: Partial<Record<MoveId, number>>
@@ -19,10 +21,13 @@ type Terrain = {
 type Terrains = Record<string, Terrain>
 
 export const getTerrain = (terrainId: TerrainId) => {
-    const terrains: Terrains = terrainsJson
+    const terrains = terrainsJson as unknown as Terrains
     // Object.prototype 由来のキー("constructor" など)をフィールドとして拾わないため
     return isTerrainId(terrainId) ? terrains[terrainId] : undefined
 }
+
+export const getTerrainTypeId = (terrainId: TerrainId): TypeId | undefined =>
+    getTerrain(terrainId)?.typeId
 
 export const getTerrainAttackerPowerModifier = (
     terrainId: TerrainId,

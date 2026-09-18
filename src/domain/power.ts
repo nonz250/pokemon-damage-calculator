@@ -4,6 +4,7 @@ import {
     type ResolvedRanks,
     rankMultiplier,
 } from "@/domain/combat-context"
+import { isGrounded } from "@/domain/grounded"
 import type { Power, PowerConditionId, PowerFormulaId } from "@/domain/move"
 import { toWeightHg, type WeightHg } from "@/domain/pokemon"
 
@@ -154,6 +155,14 @@ const powerConditionRules = {
         moveTypeChangedByWeather,
     "weather-blocks-sunlight": ({ weatherId }) =>
         weatherId !== undefined && weatherId !== "Sunny",
+    "attacker-on-psychic-terrain": ({ terrainId, attacker }) =>
+        terrainId === "Psychic-Terrain" && isGrounded(attacker),
+    "defender-on-electric-terrain": ({ terrainId, defender }) =>
+        terrainId === "Electric-Terrain" && isGrounded(defender),
+    "attacker-on-misty-terrain": ({ terrainId, attacker }) =>
+        terrainId === "Misty-Terrain" && isGrounded(attacker),
+    "terrain-changes-move-type": ({ moveTypeChangedByTerrain }) =>
+        moveTypeChangedByTerrain,
 } satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */
