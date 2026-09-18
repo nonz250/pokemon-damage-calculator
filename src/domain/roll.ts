@@ -38,6 +38,71 @@ const validateHp = (hp: number) => {
         throw new Error(`Invalid hp: ${hp}`)
 }
 
+/** 畳み込みの初期値。まだ 1 発も加えていない状態の合計ダメージ */
+const NO_DAMAGE = 0
+
+/** 分布を作るのに必要な、発ごとの乱数配列の最小個数 */
+const MINIMUM_HIT_ROLLS_COUNT = 1
+
+/** 分布に必要な最小の要素数 */
+const MINIMUM_OUTCOME_COUNT = 1
+
+/** 1 件の合計ダメージが持つ組み合わせ数の最小値 */
+const MINIMUM_COMBINATION_COUNT = 1n
+
+/** 2 進数の基数。場合の数のビット数を数えるのに使う */
+const BINARY_RADIX = 2
+
+/** double に変換できる場合の数のビット数の上限 */
+const MAXIMUM_CONVERTIBLE_BITS = 1023
+
+export interface DamageOutcome {
+    damage: number
+    count: bigint
+}
+
+/**
+ * 1 回の技で与える合計ダメージの分布。発ごとに独立した乱数を畳み込んだもので、
+ * count の合計は 16 ** 発数 になる。
+ */
+export interface DamageDistribution {
+    /** 合計ダメージの小さい順。同じ合計は 1 件にまとめる */
+    outcomes: readonly DamageOutcome[]
+    /** すべての組み合わせ数。outcomes の count の合計 */
+    total: bigint
+}
+
+/**
+ * 発ごとの乱数から、合計ダメージごとの組み合わせ数を畳み込む。
+ * 16 ** 発数 通りを列挙せず、合計ダメージごとにまとめながら 1 発ずつ進める。
+ */
+export const toDamageDistribution = (
+    hitRolls: readonly (readonly number[])[],
+): DamageDistribution => {
+    if (hitRolls.length < MINIMUM_HIT_ROLLS_COUNT)
+        throw new Error(`Invalid hit rolls length: ${hitRolls.length}`)
+    let combinations = new Map<number, bigint>([[NO_DAMAGE, 1n]])
+    let total = 1n
+    for (const rolls of hitRolls) {
+        validateRolls(rolls)
+        const next = new Map<number, bigint>()
+        for (const [damage, count] of combinations) {
+            for (const roll of rolls) {
+                const sum = damage + roll
+                next.set(sum, (next.get(sum) ?? 0n) + count)
+            }
+        }
+        combinations = next
+        total *= BigInt(rolls.length)
+    }
+    return {
+        outcomes: [...combinations]
+            .sort(([a], [b]) => a - b)
+            .map(([damage, count]) => ({ damage, count })),
+        total,
+    }
+}
+
 export interface DamageSummary {
     minDamage: number
     maxDamage: number
@@ -86,14 +151,52 @@ export interface KnockOut {
 const requiredHitCount = (damage: number, hp: number): number =>
     Math.min(Math.ceil(hp / damage), MAXIMUM_HIT_COUNT)
 
+/** 分布の要素数、ダメージ、組み合わせ数、合計を検証する。 */
+const validateDistribution = ({ outcomes, total }: DamageDistribution) => {
+    if (outcomes.length < MINIMUM_OUTCOME_COUNT)
+        throw new Error(`Invalid outcomes length: ${outcomes.length}`)
+    let sum = 0n
+    for (const { damage, count } of outcomes) {
+        if (!Number.isInteger(damage) || damage < MINIMUM_ROLL_DAMAGE)
+            throw new Error(`Invalid damage: ${damage}`)
+        if (count < MINIMUM_COMBINATION_COUNT)
+            throw new Error(`Invalid count: ${count}`)
+        sum += count
+    }
+    if (sum !== total) throw new Error(`Invalid total: ${total}`)
+}
+
+/** 乱数配列と分布のどちらの入力も、検証済みの分布に揃える。 */
+const resolveDistribution = (
+    damage: readonly number[] | DamageDistribution,
+): DamageDistribution => {
+    if ("outcomes" in damage) {
+        validateDistribution(damage)
+        return damage
+    }
+    return toDamageDistribution([damage])
+}
+
+/** 場合の数の比を割合にする。 */
+const probabilityOf = (favorable: bigint, total: bigint): number => {
+    const divisor = Number(total)
+    if (Number.isFinite(divisor)) return Number(favorable) / divisor
+    // 分母が double の範囲を超えると Number() が Infinity になり、そのまま割ると NaN になる。
+    // 分子と分母から同じビット数だけ落として、比を保ったまま範囲に収める
+    const excessBits = BigInt(
+        total.toString(BINARY_RADIX).length - MAXIMUM_CONVERTIBLE_BITS,
+    )
+    return Number(favorable >> excessBits) / Number(total >> excessBits)
+}
+
 /**
- * 各乱数が等確率で発生するとして、指定発数以内に HP を削り切る確率を求める。
+ * 分布に従って、指定発数以内に HP を削り切る確率を求める。
  *
  * 合計ダメージが HP に届いた状態を吸収状態にすることで、状態数を HP + 1 に抑える。
  * 場合の数は bigint で数え、最後の割り算でのみ number に変換する。
  */
 const knockOutProbabilityOf = (
-    rolls: readonly number[],
+    distribution: DamageDistribution,
     hp: number,
     hits: number,
 ): number => {
@@ -104,16 +207,16 @@ const knockOutProbabilityOf = (
         for (let sum = 0; sum <= hp; sum++) {
             const count = combinations[sum] ?? 0n
             if (count === 0n) continue
-            for (const roll of rolls) {
-                const nextSum = Math.min(sum + roll, hp)
-                next[nextSum] = (next[nextSum] ?? 0n) + count
+            for (const outcome of distribution.outcomes) {
+                const nextSum = Math.min(sum + outcome.damage, hp)
+                next[nextSum] = (next[nextSum] ?? 0n) + count * outcome.count
             }
         }
         combinations = next
     }
-    return (
-        Number(combinations[hp] ?? 0n) /
-        Number(BigInt(rolls.length) ** BigInt(hits))
+    return probabilityOf(
+        combinations[hp] ?? 0n,
+        distribution.total ** BigInt(hits),
     )
 }
 
@@ -121,26 +224,31 @@ const knockOutProbabilityOf = (
  * ダメージ乱数配列と現在 HP から、確定数、乱数 n 発、その撃破確率を求める。
  */
 export const calculateKnockOut = (
-    rolls: readonly number[],
+    damage: readonly number[] | DamageDistribution,
     hp: number,
 ): KnockOut => {
-    validateRolls(rolls)
+    const distribution = resolveDistribution(damage)
     validateHp(hp)
-    const possibleHits = requiredHitCount(Math.max(...rolls), hp)
+    const damages = distribution.outcomes.map((outcome) => outcome.damage)
+    const possibleHits = requiredHitCount(Math.max(...damages), hp)
     return {
-        guaranteedHits: requiredHitCount(Math.min(...rolls), hp),
+        guaranteedHits: requiredHitCount(Math.min(...damages), hp),
         possibleHits,
-        possibleHitsProbability: knockOutProbabilityOf(rolls, hp, possibleHits),
+        possibleHitsProbability: knockOutProbabilityOf(
+            distribution,
+            hp,
+            possibleHits,
+        ),
     }
 }
 
 /** 指定した発数以内に倒せる確率 */
 export const calculateKnockOutProbability = (
-    rolls: readonly number[],
+    damage: readonly number[] | DamageDistribution,
     hp: number,
     hits: number,
 ): number => {
-    validateRolls(rolls)
+    const distribution = resolveDistribution(damage)
     validateHp(hp)
     if (
         !Number.isInteger(hits) ||
@@ -148,5 +256,5 @@ export const calculateKnockOutProbability = (
         hits > MAXIMUM_HIT_COUNT
     )
         throw new Error(`Invalid hits: ${hits}`)
-    return knockOutProbabilityOf(rolls, hp, hits)
+    return knockOutProbabilityOf(distribution, hp, hits)
 }

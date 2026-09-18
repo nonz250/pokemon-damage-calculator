@@ -25,6 +25,7 @@ import type { WeatherId } from "@/domain/weather"
 import {
     calculateAD,
     calculateDamage,
+    calculateDamageDistribution,
     calculateFixedDamage,
     calculateSingleHitRolls,
     getSameTypeAttackBonus,
@@ -7243,5 +7244,222 @@ describe("calculateDamage: ミストバースト・アイアンローラー", ()
             defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+})
+
+describe("calculateDamageDistribution", () => {
+    it("ダブルウイングは2発の独立した乱数の分布になること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Dual-Wingbeat",
+            attacker: asScizor({ abilityId: "Light-Metal" }),
+            defender: hdHippowdon(),
+        })
+        const expected = {
+            outcomes: [
+                { damage: 40, count: 9n },
+                { damage: 41, count: 24n },
+                { damage: 42, count: 40n },
+                { damage: 43, count: 56n },
+                { damage: 44, count: 54n },
+                { damage: 45, count: 40n },
+                { damage: 46, count: 24n },
+                { damage: 47, count: 8n },
+                { damage: 48, count: 1n },
+            ],
+            total: 256n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ダブルウイングの合算16通りは今までどおりであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dual-Wingbeat",
+            attacker: asScizor({ abilityId: "Light-Metal" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            40, 40, 40, 42, 42, 42, 42, 44, 44, 44, 44, 46, 46, 46, 46, 48,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("トリプルアクセルは発ごとに威力が上がった分布になること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Triple-Axel",
+            attacker: asScizor({ abilityId: "Light-Metal" }),
+            defender: hdHippowdon(),
+        })
+        const expected = {
+            outcomes: [
+                { damage: 122, count: 48n },
+                { damage: 124, count: 154n },
+                { damage: 126, count: 304n },
+                { damage: 128, count: 485n },
+                { damage: 130, count: 628n },
+                { damage: 132, count: 690n },
+                { damage: 134, count: 655n },
+                { damage: 136, count: 526n },
+                { damage: 138, count: 347n },
+                { damage: 140, count: 180n },
+                { damage: 142, count: 65n },
+                { damage: 144, count: 13n },
+                { damage: 146, count: 1n },
+            ],
+            total: 4096n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいの2発目も独立した乱数として畳み込まれること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Fake-Out",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = {
+            outcomes: [
+                { damage: 33, count: 30n },
+                { damage: 34, count: 62n },
+                { damage: 35, count: 4n },
+                { damage: 36, count: 75n },
+                { damage: 37, count: 65n },
+                { damage: 38, count: 4n },
+                { damage: 39, count: 15n },
+                { damage: 40, count: 1n },
+            ],
+            total: 256n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("タネマシンガンの5発は各発が独立した乱数になること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Bullet-Seed",
+            attacker: asScizor({ abilityId: "Light-Metal" }),
+            defender: hdHippowdon(),
+            hits: 5,
+        })
+        const expected = {
+            outcomes: [
+                { damage: 130, count: 243n },
+                { damage: 132, count: 2430n },
+                { damage: 134, count: 12150n },
+                { damage: 136, count: 39285n },
+                { damage: 138, count: 90720n },
+                { damage: 140, count: 156816n },
+                { damage: 142, count: 207630n },
+                { damage: 144, count: 212220n },
+                { damage: 146, count: 166860n },
+                { damage: 148, count: 99450n },
+                { damage: 150, count: 43776n },
+                { damage: 152, count: 13680n },
+                { damage: 154, count: 2895n },
+                { damage: 156, count: 390n },
+                { damage: 158, count: 30n },
+                { damage: 160, count: 1n },
+            ],
+            total: 1048576n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("単発技の分布は16通りをまとめたものになること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        const expected = {
+            outcomes: [
+                { damage: 45, count: 2n },
+                { damage: 46, count: 2n },
+                { damage: 48, count: 3n },
+                { damage: 49, count: 3n },
+                { damage: 51, count: 3n },
+                { damage: 52, count: 2n },
+                { damage: 54, count: 1n },
+            ],
+            total: 16n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("固定ダメージ技の分布は1つの合計だけになること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Night-Shade",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+        })
+        const expected = {
+            outcomes: [{ damage: 50, count: 16n }],
+            total: 16n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相性で無効な技の分布は0だけになること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Lumina-Crash",
+            attacker: myEspathra(),
+            defender: myTyranitar(),
+        })
+        const expected = {
+            outcomes: [{ damage: 0, count: 16n }],
+            total: 16n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ネズミざん10発でも直積を列挙せずに分布が求まること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Population-Bomb",
+            attacker: asMegaKangaskhan(),
+            defender: hdCorviknight(),
+            hits: 10,
+        })
+        const expected = {
+            outcomes: [
+                { damage: 80, count: 1073741824n },
+                { damage: 81, count: 10737418240n },
+                { damage: 82, count: 48318382080n },
+                { damage: 83, count: 128849018880n },
+                { damage: 84, count: 225485783040n },
+                { damage: 85, count: 270582939648n },
+                { damage: 86, count: 225485783040n },
+                { damage: 87, count: 128849018880n },
+                { damage: 88, count: 48318382080n },
+                { damage: 89, count: 10737418240n },
+                { damage: 90, count: 1073741824n },
+            ],
+            total: 1099511627776n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("変化技の分布は0だけになること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Protect",
+            attacker: myEspathra(),
+            defender: adRhyperior(),
+        })
+        const expected = {
+            outcomes: [{ damage: 0, count: 16n }],
+            total: 16n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まもられた技の分布は0だけになること", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Dragon-Claw",
+            attacker: myTyranitar(),
+            defender: adRhyperior(),
+            defenderState: { protected: true },
+        })
+        const expected = {
+            outcomes: [{ damage: 0, count: 16n }],
+            total: 16n,
+        }
+        expect(actual).toStrictEqual(expected)
     })
 })

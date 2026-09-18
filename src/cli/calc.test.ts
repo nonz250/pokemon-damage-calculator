@@ -90,6 +90,27 @@ describe("runCalc", () => {
         })
     })
 
+    it("連続技の乱数n発の確率が発ごとの独立した乱数から出ること", () => {
+        expect(
+            runCalc("Dual-Wingbeat", {
+                ...baseOptions,
+                attacker: "Scizor",
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                attackerAbility: "Light-Metal",
+                defenderCurrentHp: "44",
+            }),
+        ).toStrictEqual({
+            stdout: [
+                "40 40 40 42 42 42 42 44 44 44 44 46 46 46 46 48",
+                "40 - 48 (18.6% - 22.3%)",
+                "確定 2 発 / 乱数 1 発 (49.6%)",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),

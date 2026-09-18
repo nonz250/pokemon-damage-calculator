@@ -33,6 +33,7 @@ describe("公開 API", () => {
             "POKEMON_CHAMPIONS_LEVEL",
             "STATUS_CONDITIONS",
             "calculateDamage",
+            "calculateDamageDistribution",
             "calculateDamageSummary",
             "calculateKnockOut",
             "calculateKnockOutProbability",
@@ -75,6 +76,19 @@ describe("公開 API", () => {
             },
         )
         expect(api.calculateKnockOut(rolls, hippowdonMaxHp)).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 4,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
+    it("公開APIだけで分布から確定数が求まること", () => {
+        expect(
+            api.calculateKnockOut(
+                api.calculateDamageDistribution(input),
+                hippowdonMaxHp,
+            ),
+        ).toStrictEqual({
             guaranteedHits: 5,
             possibleHits: 4,
             possibleHitsProbability: 1 / 65536,

@@ -3,6 +3,7 @@ import {
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutProbability,
+    toDamageDistribution,
 } from "./roll"
 
 describe("calculateDamageSummary", () => {
@@ -389,5 +390,279 @@ describe("calculateKnockOutProbability: 入力の検証", () => {
         expect(() => calculateKnockOutProbability([45], 1000, 1)).toThrow(
             "Invalid hp: 1000",
         )
+    })
+})
+
+describe("toDamageDistribution", () => {
+    const luminaCrashRolls = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const dualWingbeatHitRolls = [
+        20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+    ]
+    const dualWingbeatDistribution = {
+        outcomes: [
+            { damage: 40, count: 9n },
+            { damage: 41, count: 24n },
+            { damage: 42, count: 40n },
+            { damage: 43, count: 56n },
+            { damage: 44, count: 54n },
+            { damage: 45, count: 40n },
+            { damage: 46, count: 24n },
+            { damage: 47, count: 8n },
+            { damage: 48, count: 1n },
+        ],
+        total: 256n,
+    }
+
+    it("1発の乱数配列を同じ値でまとめた分布にすること", () => {
+        expect(toDamageDistribution([luminaCrashRolls])).toStrictEqual({
+            outcomes: [
+                { damage: 45, count: 2n },
+                { damage: 46, count: 2n },
+                { damage: 48, count: 3n },
+                { damage: 49, count: 3n },
+                { damage: 51, count: 3n },
+                { damage: 52, count: 2n },
+                { damage: 54, count: 1n },
+            ],
+            total: 16n,
+        })
+    })
+
+    it("2発ぶんの乱数を合計ごとに畳み込むこと", () => {
+        expect(
+            toDamageDistribution([dualWingbeatHitRolls, dualWingbeatHitRolls]),
+        ).toStrictEqual(dualWingbeatDistribution)
+    })
+
+    it("発ごとに乱数が違っても畳み込めること", () => {
+        expect(
+            toDamageDistribution([
+                [1, 2],
+                [10, 20],
+            ]),
+        ).toStrictEqual({
+            outcomes: [
+                { damage: 11, count: 1n },
+                { damage: 12, count: 1n },
+                { damage: 21, count: 1n },
+                { damage: 22, count: 1n },
+            ],
+            total: 4n,
+        })
+    })
+
+    it("降順に並んだ乱数配列でも同じ分布になること", () => {
+        expect(
+            toDamageDistribution([[...luminaCrashRolls].reverse()]),
+        ).toStrictEqual(toDamageDistribution([luminaCrashRolls]))
+    })
+
+    it("発が0個なら例外になること", () => {
+        expect(() => toDamageDistribution([])).toThrow(
+            "Invalid hit rolls length: 0",
+        )
+    })
+
+    it("空の乱数配列を含むと例外になること", () => {
+        expect(() => toDamageDistribution([[]])).toThrow(
+            "Invalid rolls length: 0",
+        )
+    })
+
+    it("負のダメージを含むと例外になること", () => {
+        expect(() => toDamageDistribution([[-1]])).toThrow("Invalid roll: -1")
+    })
+})
+
+describe("calculateKnockOut: 分布", () => {
+    const luminaCrashRolls = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const dualWingbeatDistribution = {
+        outcomes: [
+            { damage: 40, count: 9n },
+            { damage: 41, count: 24n },
+            { damage: 42, count: 40n },
+            { damage: 43, count: 56n },
+            { damage: 44, count: 54n },
+            { damage: 45, count: 40n },
+            { damage: 46, count: 24n },
+            { damage: 47, count: 8n },
+            { damage: 48, count: 1n },
+        ],
+        total: 256n,
+    }
+
+    it("ダブルウイングの分布はHP44を確定2発・乱数1発で倒すこと", () => {
+        expect(calculateKnockOut(dualWingbeatDistribution, 44)).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 127 / 256,
+        })
+    })
+
+    it("乱数配列と分布で同じ確定数になること", () => {
+        expect(
+            calculateKnockOut(toDamageDistribution([luminaCrashRolls]), 215),
+        ).toStrictEqual(calculateKnockOut(luminaCrashRolls, 215))
+    })
+
+    it("要素の無い分布は例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ outcomes: [], total: 0n }, 215),
+        ).toThrow("Invalid outcomes length: 0")
+    })
+
+    it("整数でないダメージを含む分布は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { outcomes: [{ damage: 45.5, count: 16n }], total: 16n },
+                215,
+            ),
+        ).toThrow("Invalid damage: 45.5")
+    })
+
+    it("負のダメージを含む分布は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { outcomes: [{ damage: -1, count: 16n }], total: 16n },
+                215,
+            ),
+        ).toThrow("Invalid damage: -1")
+    })
+
+    it("組み合わせ数が0の要素を含む分布は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { outcomes: [{ damage: 45, count: 0n }], total: 0n },
+                215,
+            ),
+        ).toThrow("Invalid count: 0")
+    })
+
+    it("合計が要素の和と違う分布は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { outcomes: [{ damage: 45, count: 8n }], total: 16n },
+                215,
+            ),
+        ).toThrow("Invalid total: 16")
+    })
+
+    it("分布でもHPを検証すること", () => {
+        expect(() => calculateKnockOut(dualWingbeatDistribution, 0)).toThrow(
+            "Invalid hp: 0",
+        )
+    })
+})
+
+describe("calculateKnockOutProbability: 分布", () => {
+    const dualWingbeatDistribution = {
+        outcomes: [
+            { damage: 40, count: 9n },
+            { damage: 41, count: 24n },
+            { damage: 42, count: 40n },
+            { damage: 43, count: 56n },
+            { damage: 44, count: 54n },
+            { damage: 45, count: 40n },
+            { damage: 46, count: 24n },
+            { damage: 47, count: 8n },
+            { damage: 48, count: 1n },
+        ],
+        total: 256n,
+    }
+    const bulletSeedDistribution = {
+        outcomes: [
+            { damage: 130, count: 243n },
+            { damage: 132, count: 2430n },
+            { damage: 134, count: 12150n },
+            { damage: 136, count: 39285n },
+            { damage: 138, count: 90720n },
+            { damage: 140, count: 156816n },
+            { damage: 142, count: 207630n },
+            { damage: 144, count: 212220n },
+            { damage: 146, count: 166860n },
+            { damage: 148, count: 99450n },
+            { damage: 150, count: 43776n },
+            { damage: 152, count: 13680n },
+            { damage: 154, count: 2895n },
+            { damage: 156, count: 390n },
+            { damage: 158, count: 30n },
+            { damage: 160, count: 1n },
+        ],
+        total: 1048576n,
+    }
+
+    it("ダブルウイングの分布でHP85を2回で倒す確率を返すこと", () => {
+        expect(
+            calculateKnockOutProbability(dualWingbeatDistribution, 85, 2),
+        ).toBe(55539 / 65536)
+    })
+
+    it("ダブルウイングの分布でHP88を2回で倒す確率を返すこと", () => {
+        expect(
+            calculateKnockOutProbability(dualWingbeatDistribution, 88, 2),
+        ).toBe(27395 / 65536)
+    })
+
+    it("ダブルウイングの分布でHP90を2回で倒す確率を返すこと", () => {
+        expect(
+            calculateKnockOutProbability(dualWingbeatDistribution, 90, 2),
+        ).toBe(9981 / 65536)
+    })
+
+    it("ダブルウイングの分布でHP130を3回で倒す確率を返すこと", () => {
+        expect(
+            calculateKnockOutProbability(dualWingbeatDistribution, 130, 3),
+        ).toBe(5284187 / 8388608)
+    })
+
+    it("タネマシンガンの分布でHP140を1回で倒す確率を返すこと", () => {
+        expect(
+            calculateKnockOutProbability(bulletSeedDistribution, 140, 1),
+        ).toBe(225937 / 262144)
+    })
+
+    it("タネマシンガンの分布でHP150を1回で倒す確率を返すこと", () => {
+        expect(
+            calculateKnockOutProbability(bulletSeedDistribution, 150, 1),
+        ).toBe(15193 / 262144)
+    })
+
+    it("分母がdoubleの範囲を超えても確率が求まること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    outcomes: [
+                        { damage: 9, count: 1099511627776n },
+                        { damage: 10, count: 1099511627776n },
+                    ],
+                    total: 2199023255552n,
+                },
+                999,
+                100,
+            ),
+        ).toBe(101 / 2 ** 100)
+    })
+
+    it("最大でも届かない発数では分母が大きくても0になること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    outcomes: [{ damage: 10, count: 1099511627776n }],
+                    total: 1099511627776n,
+                },
+                999,
+                99,
+            ),
+        ).toBe(0)
+    })
+
+    it("発数を指定しても要素の無い分布は例外になること", () => {
+        expect(() =>
+            calculateKnockOutProbability({ outcomes: [], total: 0n }, 215, 1),
+        ).toThrow("Invalid outcomes length: 0")
     })
 })
