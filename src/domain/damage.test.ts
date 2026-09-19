@@ -8,6 +8,7 @@ import type {
 } from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
+import { megaPokemon } from "@/domain/mega"
 import {
     getMoves,
     type Move,
@@ -236,6 +237,64 @@ const csCharizard = (options?: buildOptions) =>
         natureId: "Timid",
         abilityId: options?.abilityId ?? "Blaze",
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+// メガシンカでとくせいは megas.json のものに置き換わる。置き換えが効いたことが
+// ダメージに出るよう、育成内容のとくせいは補正を持たない ID にする
+const NO_ABILITY_ID: AbilityId = uncheckedId("")
+
+const asMegaAbsolZ = () =>
+    megaPokemon({
+        pokemonId: "Absol",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Absolite-Z",
+    }) as PokemonReal
+
+const asMegaSalamence = () =>
+    megaPokemon({
+        pokemonId: "Salamence",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Salamencite",
+    }) as PokemonReal
+
+const asMegaGarchompZ = () =>
+    megaPokemon({
+        pokemonId: "Garchomp",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Garchompite-Z",
+    }) as PokemonReal
+
+const csMegaLucarioZ = () =>
+    megaPokemon({
+        pokemonId: "Lucario",
+        sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+        natureId: "Modest",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Lucarionite-Z",
+    }) as PokemonReal
+
+const asMegaGolisopod = () =>
+    megaPokemon({
+        pokemonId: "Golisopod",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Golisopite",
+    }) as PokemonReal
+
+const asMegaBaxcalibur = () =>
+    megaPokemon({
+        pokemonId: "Baxcalibur",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Baxcalibrite",
     }) as PokemonReal
 
 describe("calculateSingleHitRolls", () => {
@@ -8877,6 +8936,105 @@ describe("calculateDamage: おやこあいが乗らない技", () => {
         const expected = [
             100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
             100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: メガストーン経由の新メガ", () => {
+    it("メガアブソルZのきれあじが切る技を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Night-Slash",
+            attacker: asMegaAbsolZ(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            87, 88, 90, 90, 91, 93, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガボーマンダのスカイスキンがノーマル技をひこうにして1.2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Double-Edge",
+            attacker: asMegaSalamence(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            114, 115, 117, 118, 120, 121, 121, 123, 124, 126, 127, 129, 130,
+            132, 133, 135,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガガブリアスZのふゆうがじめん技を無効にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMegaGarchompZ(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("メガガブリアスZはじめん以外の技をメガシンカ後のぼうぎょで受けること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            attacker: hdHippowdon(),
+            defender: asMegaGarchompZ(),
+        })
+        const expected = [
+            41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガルカリオZのはどうのぼうごが接触技を半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: csMegaLucarioZ(),
+        })
+        const expected = [
+            51, 52, 53, 54, 54, 54, 55, 56, 57, 57, 57, 58, 59, 60, 60, 61,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガルカリオZのはどうのぼうごは非接触技を半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psycho-Cut",
+            attacker: asMetagross(),
+            defender: csMegaLucarioZ(),
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガグソクムシャのかたいツメが接触技を1.3倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "First-Impression",
+            attacker: asMegaGolisopod(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            106, 108, 109, 109, 111, 112, 114, 115, 117, 117, 118, 120, 121,
+            123, 124, 126,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガセグレイブのねつこうかんはダメージに補正を掛けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Icicle-Crash",
+            attacker: asMegaBaxcalibur(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            156, 158, 158, 162, 164, 164, 168, 170, 170, 174, 174, 176, 180,
+            180, 182, 186,
         ]
         expect(actual).toStrictEqual(expected)
     })

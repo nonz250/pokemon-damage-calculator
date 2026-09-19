@@ -111,6 +111,28 @@ describe("runCalc", () => {
         })
     })
 
+    it("メガストーンを持たせた攻撃側がメガシンカ後で計算されること", () => {
+        const absolWithAbsoliteZ: CalcOptions = {
+            attacker: "Absol",
+            attackerNature: "Adamant",
+            attackerSp: "2,32,0,0,0,32",
+            attackerItem: "Absolite-Z",
+            defender: "Hippowdon",
+            defenderNature: "Impish",
+            defenderSp: "32,0,2,0,32,0",
+            defenderAbility: "Sand-Stream",
+            json: true,
+        }
+
+        const parsed = JSON.parse(
+            runCalc("Night-Slash", absolWithAbsoliteZ).stdout,
+        )
+
+        expect(parsed.rolls).toStrictEqual([
+            87, 88, 90, 90, 91, 93, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103,
+        ])
+    })
+
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),
