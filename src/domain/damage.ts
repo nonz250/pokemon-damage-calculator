@@ -11,6 +11,7 @@ import {
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
+    getDefenderSurvival,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
     ignoresBurnByAbility,
@@ -20,6 +21,7 @@ import {
 } from "@/domain/ability"
 import type {
     BattlePokemon,
+    CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
@@ -54,7 +56,11 @@ import {
     isPowerConditionMet,
     resolveHitPowers,
 } from "@/domain/power"
-import { type DamageDistribution, toDamageDistribution } from "@/domain/roll"
+import {
+    type DamageDistribution,
+    type RepeatedDamage,
+    toDamageDistribution,
+} from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
 import type { StatusCondition } from "@/domain/status-condition"
 import {
@@ -101,6 +107,8 @@ const DAMAGE_ROLL_MINIMUM_PERCENT = 85
 const DAMAGE_ROLL_PERCENT_SCALE = 100
 /** 連続技でない技に適用する攻撃回数の範囲。 */
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
+/** 攻撃が当たらなかったことを表すダメージ。 */
+const NO_DAMAGE = 0
 
 /** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */
 const roundHalfDown = (x: number) => {
@@ -160,6 +168,8 @@ export interface CalculateDamageInput {
     isAttackerDamagedThisTurn?: boolean
     /** 防御側がこのターン既に技のダメージを受けた状態。 */
     isDefenderDamagedThisTurn?: boolean
+    /** 防御側のばけのかわが既に剥がれている状態。省略時は皮が残っている */
+    isDefenderDisguiseBroken?: boolean
     /** 攻撃側がこのターン能力を下げられた状態。 */
     isAttackerRanksLoweredThisTurn?: boolean
     /** 攻撃側が前のターンに技を失敗した状態。動けなかった場合を含み、まもるで防がれた場合は含まない */
@@ -582,63 +592,72 @@ export const calculateSingleHitRolls = ({
     })
 }
 
-/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
-const resolveHitRolls = ({
+/** 計算の入力を、戦闘ルールが共有する状態の入力に写し替える。 */
+const toCombatContext = ({
     moveId,
     attacker,
     defender,
-    weatherId,
-    terrainId,
-    battleFormat,
-    isLoneTarget,
-    screens,
-    isFriendGuarded,
-    isHelpingHand,
-    hasPlusMinusAlly,
-    hasSteelySpiritAlly,
-    isCritical,
-    criticalStage,
     isDefenderSwitchedIn,
-    defenderState,
     isAttackerMovingAfterDefender,
     isAttackerMovingLast,
     isAttackerDamagedThisTurn,
     isDefenderDamagedThisTurn,
+    isDefenderDisguiseBroken,
     isAttackerRanksLoweredThisTurn,
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
-    hits,
+    hasPlusMinusAlly,
+    hasSteelySpiritAlly,
     consecutiveUses,
     timesHit,
     faintedAllies,
     damageTakenThisTurn,
     party,
     stockpileCount,
-}: CalculateDamageInput): number[][] => {
-    const combatCtx = resolveCombatContext({
-        moveId,
-        attacker,
-        defender,
-        defenderSwitchedIn: isDefenderSwitchedIn === true,
-        attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
-        attackerMovingLast: isAttackerMovingLast === true,
-        attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
-        defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
-        attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
-        attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
-        moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
-        attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
-        attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
-        attackerConsecutiveUses: consecutiveUses,
-        attackerTimesHit: timesHit,
-        attackerFaintedAllies: faintedAllies,
-        attackerDamageTakenThisTurn: damageTakenThisTurn,
-        attackerParty: party,
-        attackerStockpileCount: stockpileCount,
-        weatherId,
+    weatherId,
+    terrainId,
+}: CalculateDamageInput): CombatContext => ({
+    moveId,
+    attacker,
+    defender,
+    defenderSwitchedIn: isDefenderSwitchedIn === true,
+    attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
+    attackerMovingLast: isAttackerMovingLast === true,
+    attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+    defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
+    defenderDisguiseBroken: isDefenderDisguiseBroken === true,
+    attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
+    attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
+    moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
+    attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
+    attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
+    attackerConsecutiveUses: consecutiveUses,
+    attackerTimesHit: timesHit,
+    attackerFaintedAllies: faintedAllies,
+    attackerDamageTakenThisTurn: damageTakenThisTurn,
+    attackerParty: party,
+    attackerStockpileCount: stockpileCount,
+    weatherId,
+    terrainId,
+})
+
+/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
+const resolveHitRolls = (
+    combatCtx: ResolvedCombatContext,
+    {
         terrainId,
-    })
-    const { move } = combatCtx
+        battleFormat,
+        isLoneTarget,
+        screens,
+        isFriendGuarded,
+        isHelpingHand,
+        isCritical,
+        criticalStage,
+        defenderState,
+        hits,
+    }: CalculateDamageInput,
+): number[][] => {
+    const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
     const hitsTwiceByParentalBond =
         isParentalBond(attacker.abilityId) && move.ignoresParentalBond !== true
@@ -661,22 +680,16 @@ const resolveHitRolls = ({
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
-        return [
-            uniformRolls(
-                typeEffectiveness === NO_EFFECT
-                    ? 0
-                    : calculateFixedDamageForHits(
-                          move.fixedDamage,
-                          {
-                              attackerCurrentHp: combatCtx.attacker.currentHp,
-                              defenderCurrentHp: combatCtx.defender.currentHp,
-                              damageTakenThisTurn:
-                                  combatCtx.attackerDamageTakenThisTurn,
-                          },
-                          hitsTwiceByParentalBond ? 2 : 1,
-                      ),
-            ),
-        ]
+        if (typeEffectiveness === NO_EFFECT) return [uniformRolls(0)]
+        return calculateFixedDamageForHits(
+            move.fixedDamage,
+            {
+                attackerCurrentHp: combatCtx.attacker.currentHp,
+                defenderCurrentHp: combatCtx.defender.currentHp,
+                damageTakenThisTurn: combatCtx.attackerDamageTakenThisTurn,
+            },
+            hitsTwiceByParentalBond ? 2 : 1,
+        ).map(uniformRolls)
     }
 
     const hitPowers = resolveHitPowers(combatCtx, hitCount)
@@ -749,6 +762,11 @@ const resolveHitRolls = ({
     return [...hitRolls, secondHit]
 }
 
+const resolveHits = (input: CalculateDamageInput) => {
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    return { combatCtx, hitRolls: resolveHitRolls(combatCtx, input) }
+}
+
 /**
  * 【8】最終ダメージ =
  *     1.   攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
@@ -770,7 +788,7 @@ const resolveHitRolls = ({
  * @see https://champions.pokewiki.net/%E3%83%80%E3%83%A1%E3%83%BC%E3%82%B8%E8%A8%88%E7%AE%97%E5%BC%8F
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
-    resolveHitRolls(input).reduce(sumRolls, uniformRolls(0))
+    resolveHits(input).hitRolls.reduce(sumRolls, uniformRolls(0))
 
 /**
  * 1 回の技で与える合計ダメージの分布を返す。
@@ -778,7 +796,39 @@ export const calculateDamage = (input: CalculateDamageInput): number[] =>
  */
 export const calculateDamageDistribution = (
     input: CalculateDamageInput,
-): DamageDistribution => toDamageDistribution(resolveHitRolls(input))
+): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
+
+/**
+ * 生存系の防御側特性を反映した、撃破判定に渡すダメージを返す。
+ * 乱数 16 個（calculateDamage）は変えない。防いだかどうかは何発で倒れるかの側の情報になる
+ */
+export const calculateKnockOutDamage = (
+    input: CalculateDamageInput,
+): DamageDistribution | RepeatedDamage => {
+    const { combatCtx, hitRolls } = resolveHits(input)
+    const rest = toDamageDistribution(hitRolls)
+    const [firstHitRolls, ...laterHitRolls] = hitRolls
+    const survival = getDefenderSurvival(
+        combatCtx.defender.abilityId,
+        combatCtx,
+    )
+    // 1 発目が 0 になるのは変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
+    if (
+        survival === undefined ||
+        firstHitRolls === undefined ||
+        Math.max(...firstHitRolls) === NO_DAMAGE
+    )
+        return rest
+    return {
+        first: toDamageDistribution([
+            firstHitRolls.map(
+                (roll) => Math.min(roll, survival.damageCap) + survival.hpCost,
+            ),
+            ...laterHitRolls,
+        ]),
+        rest,
+    }
+}
 
 /** 技が参照する能力値から、攻撃に使う値と防御に使う値を取得する。 */
 export const calculateAD = (
@@ -856,30 +906,55 @@ export interface FixedDamageContext {
 }
 
 /** 固定ダメージ種別ごとのダメージ計算規則。 */
-type FixedDamageRule = (ctx: FixedDamageContext) => number
+interface FixedDamageRule {
+    /** 防御側の残り HP によって、同じ技の次のヒットの値が変わるか。 */
+    readonly dependsOnDefenderCurrentHp: boolean
+    readonly calculate: (ctx: FixedDamageContext) => number
+}
 
 /**
  * 固定ダメージの種別ごとにダメージ計算規則を対応付ける。
  */
 const fixedDamageRules = {
-    level: () => POKEMON_CHAMPIONS_LEVEL,
-    "half-remaining-hp": ({ defenderCurrentHp }) =>
-        Math.max(
-            Math.floor(defenderCurrentHp / HALF_REMAINING_HP_DIVISOR),
-            HALF_REMAINING_HP_MINIMUM,
-        ),
-    "target-remaining-hp": ({ defenderCurrentHp }) => defenderCurrentHp,
-    "main-remaining-hp": ({ attackerCurrentHp }) => attackerCurrentHp,
+    level: {
+        dependsOnDefenderCurrentHp: false,
+        calculate: () => POKEMON_CHAMPIONS_LEVEL,
+    },
+    "half-remaining-hp": {
+        dependsOnDefenderCurrentHp: true,
+        calculate: ({ defenderCurrentHp }) =>
+            Math.max(
+                Math.floor(defenderCurrentHp / HALF_REMAINING_HP_DIVISOR),
+                HALF_REMAINING_HP_MINIMUM,
+            ),
+    },
+    "target-remaining-hp": {
+        dependsOnDefenderCurrentHp: true,
+        calculate: ({ defenderCurrentHp }) => defenderCurrentHp,
+    },
+    "main-remaining-hp": {
+        dependsOnDefenderCurrentHp: false,
+        calculate: ({ attackerCurrentHp }) => attackerCurrentHp,
+    },
     // 相手の残り HP が自分以下なら技そのものが失敗する
-    "hp-difference": ({ attackerCurrentHp, defenderCurrentHp }) =>
-        Math.max(defenderCurrentHp - attackerCurrentHp, NO_FIXED_DAMAGE),
-    "double-damage-taken": ({ damageTakenThisTurn }) =>
-        damageTakenThisTurn * DOUBLE_DAMAGE_TAKEN_MULTIPLIER,
+    "hp-difference": {
+        dependsOnDefenderCurrentHp: true,
+        calculate: ({ attackerCurrentHp, defenderCurrentHp }) =>
+            Math.max(defenderCurrentHp - attackerCurrentHp, NO_FIXED_DAMAGE),
+    },
+    "double-damage-taken": {
+        dependsOnDefenderCurrentHp: false,
+        calculate: ({ damageTakenThisTurn }) =>
+            damageTakenThisTurn * DOUBLE_DAMAGE_TAKEN_MULTIPLIER,
+    },
     // 端数の扱いは出典に記述が無いため切り捨てる
-    "one-and-a-half-damage-taken": ({ damageTakenThisTurn }) =>
-        Math.floor(
-            damageTakenThisTurn * ONE_AND_A_HALF_DAMAGE_TAKEN_MULTIPLIER,
-        ),
+    "one-and-a-half-damage-taken": {
+        dependsOnDefenderCurrentHp: false,
+        calculate: ({ damageTakenThisTurn }) =>
+            Math.floor(
+                damageTakenThisTurn * ONE_AND_A_HALF_DAMAGE_TAKEN_MULTIPLIER,
+            ),
+    },
 } satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
@@ -893,28 +968,38 @@ export const calculateFixedDamage = (
     const rule = lookupRule(fixedDamageRules, fixedDamageId)
     if (rule === undefined)
         throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
-    return rule(ctx)
+    return rule.calculate(ctx)
 }
 
 /**
- * 固定ダメージをヒットごとの残り HP から再計算し、合計を返す。
+ * 固定ダメージをヒットごとに返す。
+ * 防御側の残り HP に依存しない技は、途中で倒れる見込みでも予定された全ヒットを返す。
+ * 生存効果が 1 発目を防いだときも、2 発目以降が発生するためである。
  */
 const calculateFixedDamageForHits = (
     fixedDamageId: FixedDamageId,
     ctx: FixedDamageContext,
     hitCount: number,
-): number => {
+): number[] => {
+    const rule = lookupRule(fixedDamageRules, fixedDamageId)
+    if (rule === undefined)
+        throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
+    if (rule.dependsOnDefenderCurrentHp === false)
+        return Array.from({ length: hitCount }, () => rule.calculate(ctx))
+
+    // 生存効果の適用後 HP を次のヒットへ渡す状態遷移は、現行のダメージ分布では表せない。
+    // 残り HP 依存の固定ダメージは従来どおり、元の HP から順に計算する。
     let defenderCurrentHp = ctx.defenderCurrentHp
-    let totalDamage = 0
+    const damages: number[] = []
     for (let hit = 0; hit < hitCount && defenderCurrentHp > 0; hit++) {
-        const damage = calculateFixedDamage(fixedDamageId, {
+        const damage = rule.calculate({
             ...ctx,
             defenderCurrentHp,
         })
-        totalDamage += damage
+        damages.push(damage)
         defenderCurrentHp -= damage
     }
-    return totalDamage
+    return damages
 }
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */

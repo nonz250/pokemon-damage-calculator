@@ -63,6 +63,7 @@ export interface CalcOptions {
     attackerMovingLast?: boolean
     attackerDamagedThisTurn?: boolean
     defenderDamagedThisTurn?: boolean
+    defenderDisguiseBroken?: boolean
     attackerRanksLoweredThisTurn?: boolean
     attackerMoveFailedLastTurn?: boolean
     moveAlreadyUsedThisTurn?: boolean
@@ -294,6 +295,9 @@ export const toCalculateDamageInput = (
         }),
         ...(options.defenderDamagedThisTurn === true && {
             isDefenderDamagedThisTurn: true,
+        }),
+        ...(options.defenderDisguiseBroken === true && {
+            isDefenderDisguiseBroken: true,
         }),
         ...(options.attackerRanksLoweredThisTurn === true && {
             isAttackerRanksLoweredThisTurn: true,
