@@ -58,6 +58,8 @@ export interface CombatContext {
     readonly defenderSwitchedIn?: boolean
     /** 攻撃側が防御側より後に行動する状態。 */
     readonly attackerMovingAfterDefender?: boolean
+    /** 攻撃側がこのターン場の全員の中で最後に行動する状態。相手の交代で最後になった場合も含み、場に 3 体以上いるときは自分が最後でなければ立てない */
+    readonly attackerMovingLast?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     readonly attackerDamagedThisTurn?: boolean
     /** 防御側がこのターン既に技のダメージを受けた状態。 */

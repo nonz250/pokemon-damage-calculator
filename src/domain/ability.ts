@@ -391,6 +391,12 @@ const abilityHooks = {
             },
         },
     },
+    Analytic: {
+        attacker: {
+            powerModifier: ({ attackerMovingLast }) =>
+                attackerMovingLast === true ? POWER_MODIFIER_1_3X : 1.0,
+        },
+    },
     Aerilate: skinAbilityHooks("Flying"),
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
