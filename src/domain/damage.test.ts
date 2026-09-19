@@ -2475,28 +2475,28 @@ describe("calculateDamage: ふくろだたき", () => {
         expect(actual).toStrictEqual(soloHippowdon)
     })
 
-    it("参加者がアーマーガアだけのふくろだたきは種族値87ぶんの威力になること", () => {
+    it("アーマーガアが加わったふくろだたきは種族値87ぶんの威力が足されること", () => {
         const actual = calculateDamage({
             moveId: "Beat-Up",
             attacker: hdHippowdon(),
             defender: asMetagross(),
-            party: ["Corviknight"],
+            party: ["Hippowdon", "Corviknight"],
         })
         const expected = [
-            10, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 14,
+            22, 24, 24, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 30,
         ]
         expect(actual).toStrictEqual(expected)
     })
 
-    it("参加者がクエスパトラだけのふくろだたきは種族値60ぶんの威力になること", () => {
+    it("クエスパトラが加わったふくろだたきは種族値60ぶんの威力が足されること", () => {
         const actual = calculateDamage({
             moveId: "Beat-Up",
             attacker: hdHippowdon(),
             defender: asMetagross(),
-            party: ["Espathra"],
+            party: ["Hippowdon", "Espathra"],
         })
         const expected = [
-            10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 12,
+            22, 22, 22, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 24, 28,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -2536,6 +2536,17 @@ describe("calculateDamage: ふくろだたき", () => {
                 party: [],
             }),
         ).toThrow("Invalid party length: 0")
+    })
+
+    it("使用者を含まない参加者は例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: ["Corviknight"],
+            }),
+        ).toThrow("Invalid party: missing Hippowdon")
     })
 
     it("未登録の参加者は例外になること", () => {
