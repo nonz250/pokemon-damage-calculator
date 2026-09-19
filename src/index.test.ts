@@ -30,6 +30,7 @@ describe("公開 API", () => {
 
     it("公開している関数と定数の一覧が変わっていないこと", () => {
         expect(Object.keys(api).sort()).toStrictEqual([
+            "GENDERS",
             "POKEMON_CHAMPIONS_LEVEL",
             "STATUS_CONDITIONS",
             "calculateConfusionSelfDamage",

@@ -3,6 +3,7 @@ import {
     getAttackerTypes,
     getAttackerWeatherOverride,
 } from "@/domain/ability"
+import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
 import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
 import { isPokemonId, type PokemonId, type PokemonReal } from "@/domain/pokemon"
@@ -30,13 +31,15 @@ export interface Ranks {
 /** 省略された能力を 0 で補った能力ランク。 */
 export type ResolvedRanks = Required<Ranks>
 
-/** 育成結果に、ダメージ計算時点のポケモン単体の状態を加えたもの。 */
+/** 育成結果に、性別とダメージ計算時点のポケモン単体の状態を加えたもの。 */
 export interface BattlePokemon extends PokemonReal {
     /** 省略時は最大 HP。 */
     readonly currentHp?: number | undefined
     readonly status?: StatusCondition | undefined
     /** 省略した能力は 0。 */
     readonly ranks?: Ranks | undefined
+    /** 省略時は性別不明。 */
+    readonly gender?: Gender | undefined
 }
 
 /** 状態を検証し、省略された値を既定値で補った計算時点のポケモン。 */
@@ -242,6 +245,19 @@ const resolveStatus = (
 }
 
 /**
+ * 指定側の性別が既知の値であることを検証する。
+ * @throws 未知の性別が指定された場合。
+ */
+const resolveGender = (
+    side: "attacker" | "defender" | "self",
+    gender?: Gender,
+): Gender | undefined => {
+    if (gender !== undefined && !isGender(gender))
+        throw new Error(`Invalid ${side}Gender: ${gender}`)
+    return gender
+}
+
+/**
  * 指定側の能力ランクを 1 つ検証し、省略時は 0 で補う。
  * @throws 能力ランクが整数でない、または -6 から 6 の範囲外である場合。
  */
@@ -276,6 +292,7 @@ export const resolveBattlePokemon = (
     status: resolveStatus(side, pokemon.status),
     ranks: resolveRanks(side, pokemon.ranks),
     currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
+    gender: resolveGender(side, pokemon.gender),
     [resolvedBattlePokemonBrand]: true,
 })
 
