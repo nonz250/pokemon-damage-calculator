@@ -54,6 +54,13 @@ export const POWER_FORMULA_IDS = [
     "fainted-allies-total",
 ] as const
 export type PowerFormulaId = (typeof POWER_FORMULA_IDS)[number]
+/** 発数と発ごとの基礎威力を同時に決める既知の式。 */
+export const HIT_POWER_FORMULA_IDS = [
+    "held-item",
+    "stockpile-count",
+    "party-base-attack",
+] as const
+export type HitPowerFormulaId = (typeof HIT_POWER_FORMULA_IDS)[number]
 /** 条件付きの威力変化を判定する既知の条件。 */
 export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
@@ -121,6 +128,8 @@ export interface Move {
     readonly statusPower?: StatusPower
     /** 基礎威力を計算する式。技データの威力を使うかは式ごとに決まり、使わない式の技は power を 0 にする */
     readonly powerFormula?: PowerFormulaId
+    /** 発数と発ごとの威力を決める式。持つ技は power・powerFormula・conditionalPower を使わない */
+    readonly hitPowerFormula?: HitPowerFormulaId
     /** 条件を満たすと技威力そのものが変わる */
     readonly conditionalPower?: ConditionalPower
     /** 条件を満たすと【1】威力補正が掛かる */
@@ -128,6 +137,8 @@ export interface Move {
     readonly ignoresBurn?: boolean
     /** 相手の壁を解除してから当たるため、リフレクターやひかりのかべの軽減を受けない */
     readonly ignoresScreens?: boolean
+    /** おやこあいの 2 発目が乗らない。 */
+    readonly ignoresParentalBond?: boolean
     /** ちからずくの対象になる追加効果を持つ。反動や能力低下などの確定効果は含めない */
     readonly hasSecondaryEffect?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */

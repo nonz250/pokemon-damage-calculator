@@ -198,6 +198,19 @@ describe("runCalc", () => {
         })
     })
 
+    it("範囲外のたくわえた回数は標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                stockpileCount: "4",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid stockpileCount: 4",
+            exitCode: 2,
+        })
+    })
+
     it("未登録の状態異常は標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", {
@@ -415,6 +428,50 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith("Invalid damageTakenThisTurn: -1")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("参加者をコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--party",
+                    "Unknown",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("たくわえた回数をコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--stockpile-count",
+                    "4",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid stockpileCount: 4")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })

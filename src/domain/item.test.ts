@@ -93,6 +93,7 @@ describe("getItem", () => {
     it("登録されているもちものが取得できること", () => {
         expect(getItem("Expert-Belt")).toStrictEqual({
             name: { ja: "たつじんのおび", en: "Expert Belt" },
+            flingPower: 10,
         })
     })
 
@@ -107,12 +108,14 @@ describe("getItem", () => {
     it("ふうせんが取得できること", () => {
         expect(getItem("Air-Balloon")).toStrictEqual({
             name: { ja: "ふうせん", en: "Air Balloon" },
+            flingPower: 10,
         })
     })
 
     it("ものしりメガネが取得できること", () => {
         expect(getItem("Wise-Glasses")).toStrictEqual({
             name: { ja: "ものしりメガネ", en: "Wise Glasses" },
+            flingPower: 10,
         })
     })
 
@@ -125,18 +128,21 @@ describe("getItem", () => {
     it("半減きのみが取得できること", () => {
         expect(getItem("Rindo-Berry")).toStrictEqual({
             name: { ja: "リンドのみ", en: "Rindo Berry" },
+            flingPower: 10,
         })
     })
 
     it("ホズのみが取得できること", () => {
         expect(getItem("Chilan-Berry")).toStrictEqual({
             name: { ja: "ホズのみ", en: "Chilan Berry" },
+            flingPower: 10,
         })
     })
 
     it("メトロノームが取得できること", () => {
         expect(getItem("Metronome")).toStrictEqual({
             name: { ja: "メトロノーム", en: "Metronome" },
+            flingPower: 30,
         })
     })
 })
@@ -852,5 +858,39 @@ describe("items.json のデータ整合性", () => {
             (id) => !Object.hasOwn(itemsJson, id),
         )
         expect(missing).toStrictEqual([])
+    })
+
+    const flingPowers = Object.entries(itemsJson).map(
+        ([id, item]) =>
+            [id, "flingPower" in item ? item.flingPower : undefined] as const,
+    )
+
+    it("なげつけるの威力を持たないのがノーマルジュエルだけであること", () => {
+        const missing = flingPowers
+            .filter(([, flingPower]) => flingPower === undefined)
+            .map(([id]) => id)
+        expect(missing).toStrictEqual(["Normal-Gem"])
+    })
+
+    it("なげつけるの威力ごとの件数が出典どおりであること", () => {
+        const counts = flingPowers.reduce<Record<number, number>>(
+            (counted, [, flingPower]) => {
+                if (flingPower === undefined) return counted
+                counted[flingPower] = (counted[flingPower] ?? 0) + 1
+                return counted
+            },
+            {},
+        )
+        expect(counts).toStrictEqual({
+            10: 52,
+            30: 20,
+            40: 1,
+            50: 1,
+            60: 5,
+            70: 2,
+            80: 82,
+            100: 1,
+            130: 1,
+        })
     })
 })

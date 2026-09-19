@@ -5,8 +5,20 @@ import {
     rankMultiplier,
 } from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
-import type { Power, PowerConditionId, PowerFormulaId } from "@/domain/move"
-import { toWeightHg, type WeightHg } from "@/domain/pokemon"
+import { getItem } from "@/domain/item"
+import { getMega } from "@/domain/mega"
+import type {
+    HitPowerFormulaId,
+    Power,
+    PowerConditionId,
+    PowerFormulaId,
+} from "@/domain/move"
+import {
+    getBaseStats,
+    type PokemonId,
+    toWeightHg,
+    type WeightHg,
+} from "@/domain/pokemon"
 
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
@@ -31,6 +43,14 @@ const POWER_PER_HIT_TAKEN = 50
 const HITS_TAKEN_POWER_LIMIT = 350
 /** おはかまいりの、ひんしになった手持ち 1 匹あたりの加算威力。 */
 const POWER_PER_FAINTED_ALLY = 50
+/** ふくろだたきの、参加者のこうげき種族値を割る数。 */
+const PARTY_BASE_ATTACK_DIVISOR = 10
+/** ふくろだたきの、参加者ごとの威力に足す値。 */
+const PARTY_BASE_ATTACK_OFFSET = 5
+/** はきだすの、たくわえた 1 回あたりの威力。 */
+const POWER_PER_STOCKPILE = 100
+/** はきだすが失敗する、たくわえた回数。 */
+const NO_STOCKPILE = 0
 /** まひ状態で素早さに適用する除数。 */
 const PARALYSIS_SPEED_DIVISOR = 2
 
@@ -253,4 +273,68 @@ export const getConditionalPowerModifier = (
     const rule = move.conditionalPowerModifier
     if (rule === undefined) return 1.0
     return isPowerConditionMet(rule.condition, ctx) ? rule.modifier : 1.0
+}
+
+/** ふくろだたきの、参加者 1 匹ぶんの威力。 */
+const partyHitPower = (pokemonId: PokemonId): Power => {
+    const baseStats = getBaseStats(pokemonId)
+    if (baseStats === undefined) throw new Error(`Invalid party: ${pokemonId}`)
+    return (
+        Math.floor(baseStats.a / PARTY_BASE_ATTACK_DIVISOR) +
+        PARTY_BASE_ATTACK_OFFSET
+    )
+}
+
+/** なげつけるの威力。投げられない持ち物なら undefined。 */
+const flingPower = ({ attacker }: ResolvedCombatContext): Power | undefined => {
+    const itemId = attacker.itemId
+    if (itemId === undefined) return undefined
+    // メガシンカ後もメガストーンは持ったままなので、メガシンカ後の種でも投げられない
+    const isOwnMegaStone = getMega(itemId)?.some(
+        ({ pokemonId, megaPokemonId }) =>
+            pokemonId === attacker.pokemonId ||
+            megaPokemonId === attacker.pokemonId,
+    )
+    if (isOwnMegaStone === true) return undefined
+    return getItem(itemId)?.flingPower
+}
+
+/** 発ごとの基礎威力を返す規則。空の配列は技の失敗を表す。 */
+type HitPowerRule = (ctx: ResolvedCombatContext) => readonly Power[]
+
+/** 発ごとの威力の式 ID と計算規則の対応表。 */
+const hitPowerRules = {
+    "held-item": (ctx) => {
+        const power = flingPower(ctx)
+        return power === undefined ? [] : [power]
+    },
+    "stockpile-count": ({ attackerStockpileCount }) =>
+        attackerStockpileCount === NO_STOCKPILE
+            ? []
+            : [POWER_PER_STOCKPILE * attackerStockpileCount],
+    "party-base-attack": ({ attackerParty }) =>
+        attackerParty.map(partyHitPower),
+} satisfies Record<HitPowerFormulaId, HitPowerRule>
+
+/**
+ * 発ごとの基礎威力を発の順に返す。配列の長さが発数になり、空の配列は技の失敗を表す。
+ * @throws 未定義の発ごとの威力の式が指定された場合。
+ */
+export const resolveHitPowers = (
+    ctx: ResolvedCombatContext,
+    hitCount: number,
+): readonly Power[] => {
+    const { move } = ctx
+    const formulaId = move.hitPowerFormula
+    if (formulaId === undefined) {
+        const power = resolvePower(ctx)
+        return Array.from(
+            { length: hitCount },
+            (_, hit) => power + (move.powerIncrement ?? 0) * hit,
+        )
+    }
+    const rule = lookupRule(hitPowerRules, formulaId)
+    if (rule === undefined)
+        throw new Error(`Invalid hitPowerFormula: ${formulaId}`)
+    return rule(ctx)
 }
