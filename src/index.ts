@@ -11,6 +11,7 @@ export {
     type BattleFormat,
     POKEMON_CHAMPIONS_LEVEL,
 } from "@/domain/foundation"
+export { GENDERS, type Gender } from "@/domain/gender"
 export { getItem, type ItemId, isItemId } from "@/domain/item"
 export { getMega, type Mega, megaPokemon } from "@/domain/mega"
 export { getMoves, isMoveId, type Move, type MoveId } from "@/domain/move"

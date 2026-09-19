@@ -3,6 +3,7 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
+import { isGendered } from "@/domain/gender"
 import {
     getDefenseStatKey,
     type Move,
@@ -103,12 +104,14 @@ const SUPER_LUCK_CRITICAL_STAGE = 1
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
-// ダメージ計算式の【1】威力補正の表の値。分母が 4096 なので、1.5 倍・2 倍以外は小数の倍率と一致しない
+// ダメージ計算式の【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
 const POWER_MODIFIER_1_5X = 6144 / 4096
 const POWER_MODIFIER_1_4X = 5734 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
+const POWER_MODIFIER_1_25X = 5120 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
 const POWER_MODIFIER_1_1X = 4506 / 4096
+const POWER_MODIFIER_0_75X = 3072 / 4096
 const TECHNICIAN_MAX_POWER = 60
 const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
 const POWER_MODIFIER_2X = 8192 / 4096
@@ -372,6 +375,20 @@ const abilityHooks = {
                         SUPREME_OVERLORD_MAX_FAINTED_ALLIES,
                     )
                 ] ?? 1.0,
+        },
+    },
+    Rivalry: {
+        attacker: {
+            powerModifier: ({ attacker, defender }) => {
+                if (
+                    !isGendered(attacker.gender) ||
+                    !isGendered(defender.gender)
+                )
+                    return 1.0
+                return attacker.gender === defender.gender
+                    ? POWER_MODIFIER_1_25X
+                    : POWER_MODIFIER_0_75X
+            },
         },
     },
     Aerilate: skinAbilityHooks("Flying"),
