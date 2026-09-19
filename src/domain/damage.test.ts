@@ -228,6 +228,15 @@ const asMorpekoHangry = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const csCharizard = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Charizard",
+        sp: options?.sp ?? { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+        natureId: "Timid",
+        abilityId: options?.abilityId ?? "Blaze",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -6841,6 +6850,12 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(80)
     })
 
+    it("失敗条件を持つ技は技威力そのままであること", () => {
+        expect(resolvePower(contextOf("Burn-Up", csCharizard()))).toBe(130)
+        expect(resolvePower(contextOf("Double-Shock", csPikachu()))).toBe(120)
+        expect(resolvePower(contextOf("Poltergeist", hdHippowdon()))).toBe(110)
+    })
+
     it("持ち物が無いアクロバットは2倍になること", () => {
         const ctx = contextOf("Acrobatics", hdCorviknight())
         expect(resolvePower(ctx)).toBe(110)
@@ -6935,6 +6950,15 @@ describe("getConditionalPowerModifier", () => {
 
     it("相手が持ち物を持っていなければ1.0であること", () => {
         const ctx = contextOf("Knock-Off", myTyranitar(), hdHippowdon())
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("ポルターガイストは相手が持ち物を持っていても1.0であること", () => {
+        const ctx = contextOf(
+            "Poltergeist",
+            hdHippowdon(),
+            asMetagross({ itemId: "Life-Orb" }),
+        )
         expect(getConditionalPowerModifier(ctx)).toBe(1.0)
     })
 
@@ -8648,5 +8672,84 @@ describe("calculateDamage: オーラぐるま", () => {
             67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: もえつきる", () => {
+    it("ほのおタイプのリザードンのもえつきるは通常どおりダメージを与えること", () => {
+        const actual = calculateDamage({
+            moveId: "Burn-Up",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109, 111,
+            112, 114,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ほのおタイプを失ったリザードンのもえつきるは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Burn-Up",
+            attacker: { ...csCharizard(), types: ["Flying"] },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("ほのおタイプでない使用者のもえつきるは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Burn-Up",
+            attacker: myEspathra(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+})
+
+describe("calculateDamage: でんこうそうげき", () => {
+    it("でんきタイプのピカチュウのでんこうそうげきは通常どおりダメージを与えること", () => {
+        const actual = calculateDamage({
+            moveId: "Double-Shock",
+            attacker: csPikachu(),
+            defender: asMetagross(),
+        })
+        const expected = [
+            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("でんきタイプでない使用者のでんこうそうげきは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Double-Shock",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+})
+
+describe("calculateDamage: ポルターガイスト", () => {
+    it("相手が持ち物を持っていればポルターガイストはダメージを与えること", () => {
+        const actual = calculateDamage({
+            moveId: "Poltergeist",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ itemId: "Life-Orb" }),
+        })
+        const expected = [
+            74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手が持ち物を持っていなければポルターガイストは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Poltergeist",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
     })
 })
