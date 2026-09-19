@@ -626,17 +626,15 @@ const resolveHitRolls = ({
     const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
 
-    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
-    if (move.category === "status") return [uniformRolls(0)]
-
-    if (move.failsWithoutTerrain === true && terrainId === undefined)
-        return [uniformRolls(0)]
-
+    // 成否は技のカテゴリーに依らないため、変化技の判定より前に一度だけ評価する
     if (
         move.failsUnless !== undefined &&
         !isPowerConditionMet(move.failsUnless, combatCtx)
     )
         return [uniformRolls(0)]
+
+    // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
+    if (move.category === "status") return [uniformRolls(0)]
 
     // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
     const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
