@@ -40,6 +40,7 @@ export const runConfusion = (
                 status: undefined,
                 ranks: options.ranks,
                 currentHp: options.currentHp,
+                gender: undefined,
             },
         )
         const rolls = calculateConfusionSelfDamage(target)

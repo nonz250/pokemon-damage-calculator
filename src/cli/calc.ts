@@ -8,10 +8,12 @@ import {
     calculateDamageDistribution,
     calculateDamageSummary,
     calculateKnockOut,
+    GENDERS,
     STATUS_CONDITIONS,
 } from "@/index"
 
 const STATUS_IDS_HELP = STATUS_CONDITIONS.join(", ")
+const GENDER_IDS_HELP = GENDERS.join(", ")
 
 /**
  * ja: calc の処理です。例外は投げず、出力と終了コードにして返します。
@@ -107,6 +109,14 @@ export const createCalcCommand = (): Command =>
         .option("--defender-ranks <a,b,c,d,s>", "Defender stat ranks.")
         .option("--attacker-current-hp <n>", "Attacker current HP.")
         .option("--defender-current-hp <n>", "Defender current HP.")
+        .option(
+            "--attacker-gender <gender>",
+            `Attacker gender (${GENDER_IDS_HELP}).`,
+        )
+        .option(
+            "--defender-gender <gender>",
+            `Defender gender (${GENDER_IDS_HELP}).`,
+        )
         .option("--defender-switched-in", "The defender switched in this turn.")
         .option("--defender-minimized", "The defender has used Minimize.")
         .option("--defender-protected", "The defender is protecting itself.")
@@ -114,6 +124,10 @@ export const createCalcCommand = (): Command =>
         .option(
             "--attacker-moving-after-defender",
             "The attacker moves after the defender.",
+        )
+        .option(
+            "--attacker-moving-last",
+            "The attacker moves last among the Pokemon on the field this turn.",
         )
         .option(
             "--attacker-damaged-this-turn",
