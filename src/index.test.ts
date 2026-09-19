@@ -32,6 +32,7 @@ describe("公開 API", () => {
         expect(Object.keys(api).sort()).toStrictEqual([
             "POKEMON_CHAMPIONS_LEVEL",
             "STATUS_CONDITIONS",
+            "calculateConfusionSelfDamage",
             "calculateDamage",
             "calculateDamageDistribution",
             "calculateDamageSummary",

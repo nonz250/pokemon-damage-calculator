@@ -71,8 +71,8 @@ export interface CalcOptions {
     json?: boolean
 }
 
-/** 攻撃側・防御側のそれぞれに付く、計算時点の状態のオプション。 */
-interface BattleStateOptions {
+/** 計算時点のポケモン単体の状態のオプション。 */
+export interface BattleStateOptions {
     status: string | undefined
     ranks: string | undefined
     currentHp: string | undefined
@@ -187,7 +187,11 @@ export const parsePokemonReal = (options: BuildOptions): PokemonReal => {
     return real
 }
 
-const parseBattlePokemon = (
+/**
+ * ja: 育成内容と計算時点の状態からポケモンを作ります。未指定はキーごと省きます。
+ * en: Builds the Pokémon with its battle state. Omits unset keys.
+ */
+export const parseBattlePokemon = (
     build: BuildOptions,
     state: BattleStateOptions,
 ): BattlePokemon => ({

@@ -2,6 +2,7 @@ export { type AbilityId, getAbility, isAbilityId } from "@/domain/ability"
 export type { BattlePokemon, Ranks } from "@/domain/combat-context"
 export {
     type CalculateDamageInput,
+    calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
     type DefenderTransientState,

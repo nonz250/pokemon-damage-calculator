@@ -233,7 +233,7 @@ const resolveStockpileCount = (
  * @throws 未知の状態異常が指定された場合。
  */
 const resolveStatus = (
-    side: "attacker" | "defender",
+    side: "attacker" | "defender" | "self",
     status?: StatusCondition,
 ): StatusCondition | undefined => {
     if (status !== undefined && !isStatusCondition(status))
@@ -246,7 +246,7 @@ const resolveStatus = (
  * @throws 能力ランクが整数でない、または -6 から 6 の範囲外である場合。
  */
 const resolveRank = (
-    side: "attacker" | "defender",
+    side: "attacker" | "defender" | "self",
     key: keyof Ranks,
     rank = DEFAULT_RANK,
 ): number => {
@@ -257,7 +257,7 @@ const resolveRank = (
 
 /** 指定側の能力ランクをすべて検証し、省略された能力を 0 で補う。 */
 const resolveRanks = (
-    side: "attacker" | "defender",
+    side: "attacker" | "defender" | "self",
     ranks?: Ranks,
 ): ResolvedRanks => ({
     a: resolveRank(side, "a", ranks?.a),
@@ -268,8 +268,8 @@ const resolveRanks = (
 })
 
 /** ポケモン単体の現在状態を検証し、省略された値を既定値で補う。 */
-const resolveBattlePokemon = (
-    side: "attacker" | "defender",
+export const resolveBattlePokemon = (
+    side: "attacker" | "defender" | "self",
     pokemon: BattlePokemon,
 ): ResolvedBattlePokemon => ({
     ...pokemon,
