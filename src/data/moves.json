@@ -65,7 +65,7 @@
     "power": 130,
     "accuracy": 100,
     "flags": ["contact"],
-    "failsWithoutTerrain": true
+    "failsUnless": "terrain-exists"
   },
   "Ice-Spinner": {
     "name": { "ja": "アイススピナー", "en": "Ice Spinner" },

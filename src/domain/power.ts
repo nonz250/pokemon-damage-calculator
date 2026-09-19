@@ -235,6 +235,7 @@ const powerConditionRules = {
         terrainId === "Misty-Terrain" && isGrounded(attacker),
     "terrain-changes-move-type": ({ moveTypeChangedByTerrain }) =>
         moveTypeChangedByTerrain,
+    "terrain-exists": ({ terrainId }) => terrainId !== undefined,
     // フィールドや天候でタイプが変わる技が同じ条件を持ったときに、場の状態で成否が変わらないよう素のタイプで見る
     "attacker-has-move-type": ({ attacker, baseMove }) =>
         attacker.types.includes(baseMove.type),

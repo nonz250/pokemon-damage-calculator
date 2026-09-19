@@ -351,7 +351,7 @@ describe("getMoves", () => {
     })
 
     it("アイアンローラーはフィールドが無いと失敗すること", () => {
-        expect(getMoves("Steel-Roller")?.failsWithoutTerrain).toBe(true)
+        expect(getMoves("Steel-Roller")?.failsUnless).toBe("terrain-exists")
         expect(getMoves("Steel-Roller")?.power).toBe(130)
     })
 
@@ -1318,18 +1318,16 @@ describe("moves.json のデータ整合性", () => {
         expect(actual).toStrictEqual(["Expanding-Force"])
     })
 
-    it("フィールドが無いと失敗する技が出典どおりであること", () => {
-        const actual = Object.entries(moves)
-            .filter(([, move]) => move.failsWithoutTerrain === true)
-            .map(([id]) => id)
-        expect(actual).toStrictEqual(["Steel-Roller"])
-    })
-
     it("条件を満たさないと失敗する技が出典どおりであること", () => {
         const actual = Object.entries(moves)
             .filter(([, move]) => move.failsUnless !== undefined)
             .map(([id]) => id)
-        expect(actual).toStrictEqual(["Double-Shock", "Poltergeist", "Burn-Up"])
+        expect(actual).toStrictEqual([
+            "Steel-Roller",
+            "Double-Shock",
+            "Poltergeist",
+            "Burn-Up",
+        ])
     })
 
     it("失敗条件は既知のものだけであること", () => {
