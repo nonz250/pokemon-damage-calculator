@@ -680,22 +680,16 @@ const resolveHitRolls = (
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
-        return [
-            uniformRolls(
-                typeEffectiveness === NO_EFFECT
-                    ? 0
-                    : calculateFixedDamageForHits(
-                          move.fixedDamage,
-                          {
-                              attackerCurrentHp: combatCtx.attacker.currentHp,
-                              defenderCurrentHp: combatCtx.defender.currentHp,
-                              damageTakenThisTurn:
-                                  combatCtx.attackerDamageTakenThisTurn,
-                          },
-                          hitsTwiceByParentalBond ? 2 : 1,
-                      ),
-            ),
-        ]
+        if (typeEffectiveness === NO_EFFECT) return [uniformRolls(0)]
+        return calculateFixedDamageForHits(
+            move.fixedDamage,
+            {
+                attackerCurrentHp: combatCtx.attacker.currentHp,
+                defenderCurrentHp: combatCtx.defender.currentHp,
+                damageTakenThisTurn: combatCtx.attackerDamageTakenThisTurn,
+            },
+            hitsTwiceByParentalBond ? 2 : 1,
+        ).map(uniformRolls)
     }
 
     const hitPowers = resolveHitPowers(combatCtx, hitCount)
@@ -912,30 +906,55 @@ export interface FixedDamageContext {
 }
 
 /** 固定ダメージ種別ごとのダメージ計算規則。 */
-type FixedDamageRule = (ctx: FixedDamageContext) => number
+interface FixedDamageRule {
+    /** 防御側の残り HP によって、同じ技の次のヒットの値が変わるか。 */
+    readonly dependsOnDefenderCurrentHp: boolean
+    readonly calculate: (ctx: FixedDamageContext) => number
+}
 
 /**
  * 固定ダメージの種別ごとにダメージ計算規則を対応付ける。
  */
 const fixedDamageRules = {
-    level: () => POKEMON_CHAMPIONS_LEVEL,
-    "half-remaining-hp": ({ defenderCurrentHp }) =>
-        Math.max(
-            Math.floor(defenderCurrentHp / HALF_REMAINING_HP_DIVISOR),
-            HALF_REMAINING_HP_MINIMUM,
-        ),
-    "target-remaining-hp": ({ defenderCurrentHp }) => defenderCurrentHp,
-    "main-remaining-hp": ({ attackerCurrentHp }) => attackerCurrentHp,
+    level: {
+        dependsOnDefenderCurrentHp: false,
+        calculate: () => POKEMON_CHAMPIONS_LEVEL,
+    },
+    "half-remaining-hp": {
+        dependsOnDefenderCurrentHp: true,
+        calculate: ({ defenderCurrentHp }) =>
+            Math.max(
+                Math.floor(defenderCurrentHp / HALF_REMAINING_HP_DIVISOR),
+                HALF_REMAINING_HP_MINIMUM,
+            ),
+    },
+    "target-remaining-hp": {
+        dependsOnDefenderCurrentHp: true,
+        calculate: ({ defenderCurrentHp }) => defenderCurrentHp,
+    },
+    "main-remaining-hp": {
+        dependsOnDefenderCurrentHp: false,
+        calculate: ({ attackerCurrentHp }) => attackerCurrentHp,
+    },
     // 相手の残り HP が自分以下なら技そのものが失敗する
-    "hp-difference": ({ attackerCurrentHp, defenderCurrentHp }) =>
-        Math.max(defenderCurrentHp - attackerCurrentHp, NO_FIXED_DAMAGE),
-    "double-damage-taken": ({ damageTakenThisTurn }) =>
-        damageTakenThisTurn * DOUBLE_DAMAGE_TAKEN_MULTIPLIER,
+    "hp-difference": {
+        dependsOnDefenderCurrentHp: true,
+        calculate: ({ attackerCurrentHp, defenderCurrentHp }) =>
+            Math.max(defenderCurrentHp - attackerCurrentHp, NO_FIXED_DAMAGE),
+    },
+    "double-damage-taken": {
+        dependsOnDefenderCurrentHp: false,
+        calculate: ({ damageTakenThisTurn }) =>
+            damageTakenThisTurn * DOUBLE_DAMAGE_TAKEN_MULTIPLIER,
+    },
     // 端数の扱いは出典に記述が無いため切り捨てる
-    "one-and-a-half-damage-taken": ({ damageTakenThisTurn }) =>
-        Math.floor(
-            damageTakenThisTurn * ONE_AND_A_HALF_DAMAGE_TAKEN_MULTIPLIER,
-        ),
+    "one-and-a-half-damage-taken": {
+        dependsOnDefenderCurrentHp: false,
+        calculate: ({ damageTakenThisTurn }) =>
+            Math.floor(
+                damageTakenThisTurn * ONE_AND_A_HALF_DAMAGE_TAKEN_MULTIPLIER,
+            ),
+    },
 } satisfies Record<FixedDamageId, FixedDamageRule>
 
 /**
@@ -949,28 +968,38 @@ export const calculateFixedDamage = (
     const rule = lookupRule(fixedDamageRules, fixedDamageId)
     if (rule === undefined)
         throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
-    return rule(ctx)
+    return rule.calculate(ctx)
 }
 
 /**
- * 固定ダメージをヒットごとの残り HP から再計算し、合計を返す。
+ * 固定ダメージをヒットごとに返す。
+ * 防御側の残り HP に依存しない技は、途中で倒れる見込みでも予定された全ヒットを返す。
+ * 生存効果が 1 発目を防いだときも、2 発目以降が発生するためである。
  */
 const calculateFixedDamageForHits = (
     fixedDamageId: FixedDamageId,
     ctx: FixedDamageContext,
     hitCount: number,
-): number => {
+): number[] => {
+    const rule = lookupRule(fixedDamageRules, fixedDamageId)
+    if (rule === undefined)
+        throw new Error(`Invalid fixedDamage: ${fixedDamageId}`)
+    if (rule.dependsOnDefenderCurrentHp === false)
+        return Array.from({ length: hitCount }, () => rule.calculate(ctx))
+
+    // 生存効果の適用後 HP を次のヒットへ渡す状態遷移は、現行のダメージ分布では表せない。
+    // 残り HP 依存の固定ダメージは従来どおり、元の HP から順に計算する。
     let defenderCurrentHp = ctx.defenderCurrentHp
-    let totalDamage = 0
+    const damages: number[] = []
     for (let hit = 0; hit < hitCount && defenderCurrentHp > 0; hit++) {
-        const damage = calculateFixedDamage(fixedDamageId, {
+        const damage = rule.calculate({
             ...ctx,
             defenderCurrentHp,
         })
-        totalDamage += damage
+        damages.push(damage)
         defenderCurrentHp -= damage
     }
-    return totalDamage
+    return damages
 }
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */

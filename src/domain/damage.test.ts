@@ -1219,6 +1219,19 @@ describe("calculateDamage: 固定ダメージ", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("おやこあいメガガルーラのちきゅうなげは相手の残り HP が 40 でも 2 発分の 100 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: asMegaKangaskhan(),
+            defender: { ...csPikachu(), currentHp: 40 },
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("おやこあいメガガルーラのいかりのまえばは各攻撃時の残り HP を半分にすること", () => {
         const actual = calculateDamage({
             moveId: "Super-Fang",
@@ -1229,6 +1242,16 @@ describe("calculateDamage: 固定ダメージ", () => {
             143, 143, 143, 143, 143, 143, 143, 143, 143, 143, 143, 143, 143,
             143, 143, 143,
         ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのいかりのまえばは残り HP 1 の相手に 1 であること", () => {
+        const actual = calculateDamage({
+            moveId: "Super-Fang",
+            attacker: asMegaKangaskhan(),
+            defender: { ...csPikachu(), currentHp: 1 },
+        })
+        const expected = [1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1]
         expect(actual).toStrictEqual(expected)
     })
 
@@ -8624,6 +8647,19 @@ describe("calculateDamageDistribution", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("おやこあいの固定ダメージは2発ぶんの母数を持つこと", () => {
+        const actual = calculateDamageDistribution({
+            moveId: "Seismic-Toss",
+            attacker: asMegaKangaskhan(),
+            defender: adRhyperior(),
+        })
+        const expected = {
+            outcomes: [{ damage: 100, count: 256n }],
+            total: 256n,
+        }
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("相性で無効な技の分布は0だけになること", () => {
         const actual = calculateDamageDistribution({
             moveId: "Lumina-Crash",
@@ -9424,6 +9460,15 @@ describe("calculateDamage: アナライズ", () => {
 describe("calculateKnockOutDamage: がんじょう", () => {
     const pikachuMaxHp = 112
     const sturdyPikachu = csPikachu({ abilityId: "Sturdy" })
+    // ちきゅうなげ 1 発で倒れる HP を作り、おやこあいの 2 発目まで処理されることを検証する
+    const sturdyPikachuWith40Hp = {
+        ...sturdyPikachu,
+        realStats: { ...sturdyPikachu.realStats, h: 40 },
+    }
+    const sturdyPikachuWith80Hp = {
+        ...sturdyPikachu,
+        realStats: { ...sturdyPikachu.realStats, h: 80 },
+    }
     const knockOutOf = (input: CalculateDamageInput, hp: number) =>
         calculateKnockOut(calculateKnockOutDamage(input), hp)
 
@@ -9552,6 +9597,40 @@ describe("calculateKnockOutDamage: がんじょう", () => {
             possibleHitsProbability: 1,
         })
     })
+
+    it("がんじょうはおやこあいのちきゅうなげの2発目を止めないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: sturdyPikachuWith40Hp,
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("がんじょうは1発目で倒れないおやこあいのちきゅうなげの2発目を止めないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: sturdyPikachuWith80Hp,
+                },
+                80,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
 })
 
 describe("calculateKnockOutDamage: ばけのかわ", () => {
@@ -9640,6 +9719,40 @@ describe("calculateKnockOutDamage: ばけのかわ", () => {
             guaranteedHits: 2,
             possibleHits: 1,
             possibleHitsProbability: 1 / 16,
+        })
+    })
+
+    it("ばけのかわはおやこあいのちきゅうなげの2発目を防がないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: { ...disguisedPikachu, currentHp: 40 },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ばけのかわは1発目で倒れないおやこあいのちきゅうなげの2発目を防がないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: { ...disguisedPikachu, currentHp: 60 },
+                },
+                60,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
         })
     })
 
