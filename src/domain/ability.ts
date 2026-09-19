@@ -189,6 +189,11 @@ const flagDamageModifier =
     ({ move }) =>
         move.flags?.includes(flag) === true ? modifier : 1.0
 
+const typeAttackModifier =
+    (typeId: TypeId, modifier: number): ModifierHook =>
+    ({ move }) =>
+        move.type === typeId ? modifier : 1.0
+
 const abilityHooks = {
     "Speed-Boost": {},
     Adaptability: {
@@ -382,8 +387,7 @@ const abilityHooks = {
                 move.type === "Water" ? POWER_MODIFIER_2X : 1.0,
         },
         defender: {
-            attackModifier: ({ move }) =>
-                move.type === "Fire" ? ATTACK_MODIFIER_HALF : 1.0,
+            attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
         },
     },
     Plus: { attacker: { attackModifier: alliedSpecialAttack } },
