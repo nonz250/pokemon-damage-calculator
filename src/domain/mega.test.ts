@@ -246,4 +246,48 @@ describe("megas.json のデータ整合性", () => {
             getMega("Charizardite-Y")?.map((mega) => mega.megaPokemonId),
         ).toStrictEqual(["Mega-Charizard-Y"])
     })
+
+    it("きれあじ・スカイスキン・ふゆう・はどうのぼうご・かたいツメ・ねつこうかんのメガがメガストーンから引けること", () => {
+        const stoneIds: readonly ItemId[] = [
+            "Absolite-Z",
+            "Salamencite",
+            "Garchompite-Z",
+            "Lucarionite-Z",
+            "Golisopite",
+            "Baxcalibrite",
+        ]
+
+        expect(stoneIds.map((itemId) => getMega(itemId)?.[0])).toStrictEqual([
+            {
+                pokemonId: "Absol",
+                megaPokemonId: "Mega-Absol-Z",
+                abilityId: "Sharpness",
+            },
+            {
+                pokemonId: "Salamence",
+                megaPokemonId: "Mega-Salamence",
+                abilityId: "Aerilate",
+            },
+            {
+                pokemonId: "Garchomp",
+                megaPokemonId: "Mega-Garchomp-Z",
+                abilityId: "Levitate",
+            },
+            {
+                pokemonId: "Lucario",
+                megaPokemonId: "Mega-Lucario-Z",
+                abilityId: "Aura-Guard",
+            },
+            {
+                pokemonId: "Golisopod",
+                megaPokemonId: "Mega-Golisopod",
+                abilityId: "Tough-Claws",
+            },
+            {
+                pokemonId: "Baxcalibur",
+                megaPokemonId: "Mega-Baxcalibur",
+                abilityId: "Thermal-Exchange",
+            },
+        ])
+    })
 })
