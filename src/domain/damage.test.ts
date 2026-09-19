@@ -24,11 +24,13 @@ import {
 import { uncheckedId } from "@/domain/test-helper"
 import type { WeatherId } from "@/domain/weather"
 import {
+    type CalculateDamageInput,
     calculateAD,
     calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
     calculateFixedDamage,
+    calculateKnockOutDamage,
     calculateSingleHitRolls,
     getSameTypeAttackBonus,
     getStatusPowerModifier,
@@ -43,6 +45,7 @@ import {
     resolveHitPowers,
     resolvePower,
 } from "./power"
+import { calculateKnockOut } from "./roll"
 
 interface buildOptions {
     sp?: StatsValues
@@ -9415,6 +9418,263 @@ describe("calculateDamage: アナライズ", () => {
             78, 79, 79, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90, 90, 91, 93,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateKnockOutDamage: がんじょう", () => {
+    const pikachuMaxHp = 112
+    const sturdyPikachu = csPikachu({ abilityId: "Sturdy" })
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+
+    it("とくせいが無ければ確定1発になること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu(),
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("がんじょうはHP満タンなら1発耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: sturdyPikachu,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("がんじょうは乱数16個を変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: sturdyPikachu,
+        })
+        const expected = [
+            154, 156, 159, 160, 162, 163, 166, 168, 169, 171, 172, 175, 177,
+            178, 180, 183,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("がんじょうはHPが満タンでなければ効かないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: { ...sturdyPikachu, currentHp: 111 },
+                },
+                111,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("がんじょうは一撃必殺技を0ダメージにすること", () => {
+        const actual = calculateDamage({
+            moveId: "Fissure",
+            attacker: asMetagross(),
+            defender: sturdyPikachu,
+        })
+        const expected = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("無効にした一撃必殺技では倒せないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Fissure",
+                    attacker: asMetagross(),
+                    defender: sturdyPikachu,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("がんじょうは1発目で倒れない連続技を止めないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Bullet-Seed",
+                    hits: 5,
+                    attacker: asMetagross(),
+                    defender: sturdyPikachu,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("がんじょうはおやこあいの2発目を止めないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Body-Slam",
+                    attacker: asMegaKangaskhan(),
+                    defender: sturdyPikachu,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+})
+
+describe("calculateKnockOutDamage: ばけのかわ", () => {
+    const pikachuMaxHp = 112
+    const disguisedPikachu = csPikachu({ abilityId: "Disguise" })
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+
+    it("ばけのかわは1発目を防いで2発目で倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: disguisedPikachu,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ばけのかわは乱数16個を変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: disguisedPikachu,
+        })
+        const expected = [
+            154, 156, 159, 160, 162, 163, 166, 168, 169, 171, 172, 175, 177,
+            178, 180, 183,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("皮が剥がれていれば確定1発になること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: disguisedPikachu,
+                    isDefenderDisguiseBroken: true,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ばけのかわは連続技の2発目以降を防がないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Bullet-Seed",
+                    hits: 5,
+                    attacker: asMetagross(),
+                    defender: disguisedPikachu,
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ばけのかわはおやこあいの2発目を防がないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Body-Slam",
+                    attacker: asMegaKangaskhan(),
+                    defender: { ...disguisedPikachu, currentHp: 56 },
+                },
+                56,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 1 / 16,
+        })
+    })
+
+    it("残りHPが皮の消費と同じなら皮が剥がれた時点で倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: { ...disguisedPikachu, currentHp: 14 },
+                },
+                14,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("変化技では皮が剥がれないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...disguisedPikachu, currentHp: 14 },
+                },
+                14,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
     })
 })
 
