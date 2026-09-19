@@ -467,6 +467,34 @@ describe("combat context resolution", () => {
             }),
         ).toThrow("Invalid currentHp: 0")
     })
+
+    it("指定された性別を保ち、省略された性別を undefined にする", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), gender: "male" },
+            defender: espathra(),
+        })
+
+        expect(ctx.attacker.gender).toBe("male")
+        expect(ctx.defender.gender).toBeUndefined()
+    })
+
+    it("未知の性別を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: { ...espathra(), gender: uncheckedId("unknown") },
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid attackerGender: unknown")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: { ...espathra(), gender: uncheckedId("unknown") },
+            }),
+        ).toThrow("Invalid defenderGender: unknown")
+    })
 })
 
 describe("combat context primitives", () => {
