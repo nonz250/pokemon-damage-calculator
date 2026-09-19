@@ -207,6 +207,12 @@ const abilityHooks = {
         },
         ungrounded: true,
     },
+    Eelevate: {
+        defender: {
+            immune: ({ move }) => move.type === "Ground",
+        },
+        ungrounded: true,
+    },
     "Volt-Absorb": {
         defender: {
             immune: ({ move }) => move.type === "Electric",
