@@ -290,4 +290,14 @@ describe("megas.json のデータ整合性", () => {
             },
         ])
     })
+
+    it("うなぎのぼりのメガがメガストーンから引けること", () => {
+        expect(getMega("Eelektrossite")).toStrictEqual([
+            {
+                pokemonId: "Eelektross",
+                megaPokemonId: "Mega-Eelektross",
+                abilityId: "Eelevate",
+            },
+        ])
+    })
 })
