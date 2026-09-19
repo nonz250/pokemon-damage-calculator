@@ -332,7 +332,10 @@ describe("calculateSingleHitRolls", () => {
         ])
     })
 
-    it("乱数補正が割り切れるときに1小さくならないこと", () => {
+    it("乱数の積が整数になるロールで1小さくならないこと", () => {
+        // 乱数適用前のダメージを 2150 にする入力。
+        // 2150 × 94 / 100 = 2021 とちょうど整数になり、
+        // 旧実装の Math.floor(2150 * 0.94) は 2020 を返していた。
         expect(
             calculateSingleHitRolls({
                 ...baseInput,
