@@ -299,9 +299,9 @@ describe("combat context resolution", () => {
                 moveId: "Lumina-Crash",
                 attacker: espathra(),
                 defender: espathra(),
-                attackerParty: ["Hippowdon", "Corviknight"],
+                attackerParty: ["Hippowdon", "Espathra"],
             }).attackerParty,
-        ).toStrictEqual(["Hippowdon", "Corviknight"])
+        ).toStrictEqual(["Hippowdon", "Espathra"])
         expect(
             resolveCombatContext({
                 moveId: "Lumina-Crash",
@@ -309,6 +309,17 @@ describe("combat context resolution", () => {
                 defender: espathra(),
             }).attackerParty,
         ).toStrictEqual(["Espathra"])
+    })
+
+    it("使用者を含まない参加者を拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: espathra(),
+                attackerParty: ["Hippowdon", "Corviknight"],
+            }),
+        ).toThrow("Invalid party: missing Espathra")
     })
 
     it("空の参加者と未登録の参加者を拒否する", () => {
