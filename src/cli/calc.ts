@@ -5,9 +5,9 @@ import { formatDamage } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
-    calculateDamageDistribution,
     calculateDamageSummary,
     calculateKnockOut,
+    calculateKnockOutDamage,
     GENDERS,
     STATUS_CONDITIONS,
 } from "@/index"
@@ -33,9 +33,10 @@ export const runCalc = (
         // 攻撃 1 回分で、ターンを進めるのは呼び出し側の責務。2 ターン目は
         // 残り HP などを指定して計算し直す
         const summary = calculateDamageSummary(rolls, maxHp)
-        // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布から出す
+        // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布と
+        // 防御側の生存系とくせいから出す
         const knockOut = calculateKnockOut(
-            calculateDamageDistribution(input),
+            calculateKnockOutDamage(input),
             remainingHp,
         )
         return {
@@ -136,6 +137,10 @@ export const createCalcCommand = (): Command =>
         .option(
             "--defender-damaged-this-turn",
             "The defender already took damage this turn.",
+        )
+        .option(
+            "--defender-disguise-broken",
+            "The defender's Disguise is already broken.",
         )
         .option(
             "--attacker-ranks-lowered-this-turn",
