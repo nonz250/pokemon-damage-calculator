@@ -93,6 +93,7 @@ interface AbilityHooks {
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
 const DAMAGE_MODIFIER_THREE_QUARTERS = 3072 / 4096
 const DAMAGE_MODIFIER_HALF = 2048 / 4096
+const DAMAGE_MODIFIER_2X = 8192 / 4096
 /** かんそうはだがほのお技に掛ける威力補正。 */
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
@@ -425,6 +426,14 @@ const abilityHooks = {
     "Aura-Guard": {
         defender: {
             damageModifier: flagDamageModifier("contact", DAMAGE_MODIFIER_HALF),
+        },
+    },
+    Fluffy: {
+        defender: {
+            damageModifier: ({ move }) =>
+                (move.flags?.includes("contact") === true
+                    ? DAMAGE_MODIFIER_HALF
+                    : 1.0) * (move.type === "Fire" ? DAMAGE_MODIFIER_2X : 1.0),
         },
     },
     "Mega-Sol": {
