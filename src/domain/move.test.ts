@@ -351,8 +351,30 @@ describe("getMoves", () => {
     })
 
     it("アイアンローラーはフィールドが無いと失敗すること", () => {
-        expect(getMoves("Steel-Roller")?.failsWithoutTerrain).toBe(true)
+        expect(getMoves("Steel-Roller")?.failsUnless).toBe("terrain-exists")
         expect(getMoves("Steel-Roller")?.power).toBe(130)
+    })
+
+    it("もえつきるは使用者が技のタイプを持たないと失敗すること", () => {
+        expect(getMoves("Burn-Up")?.failsUnless).toBe("attacker-has-move-type")
+        expect(getMoves("Burn-Up")?.type).toBe("Fire")
+        expect(getMoves("Burn-Up")?.power).toBe(130)
+    })
+
+    it("でんこうそうげきも使用者が技のタイプを持たないと失敗すること", () => {
+        expect(getMoves("Double-Shock")?.failsUnless).toBe(
+            "attacker-has-move-type",
+        )
+        expect(getMoves("Double-Shock")?.type).toBe("Electric")
+        expect(getMoves("Double-Shock")?.power).toBe(120)
+    })
+
+    it("ポルターガイストは相手が持ち物を持たないと失敗すること", () => {
+        expect(getMoves("Poltergeist")?.failsUnless).toBe("defender-has-item")
+        expect(getMoves("Poltergeist")?.power).toBe(110)
+        expect(
+            getMoves("Poltergeist")?.conditionalPowerModifier,
+        ).toBeUndefined()
     })
 
     it("レイジングブルはケンタロスのすがたでタイプが変わること", () => {
@@ -1296,11 +1318,27 @@ describe("moves.json のデータ整合性", () => {
         expect(actual).toStrictEqual(["Expanding-Force"])
     })
 
-    it("フィールドが無いと失敗する技が出典どおりであること", () => {
+    it("条件を満たさないと失敗する技が出典どおりであること", () => {
         const actual = Object.entries(moves)
-            .filter(([, move]) => move.failsWithoutTerrain === true)
+            .filter(([, move]) => move.failsUnless !== undefined)
             .map(([id]) => id)
-        expect(actual).toStrictEqual(["Steel-Roller"])
+        expect(actual).toStrictEqual([
+            "Steel-Roller",
+            "Double-Shock",
+            "Poltergeist",
+            "Burn-Up",
+        ])
+    })
+
+    it("失敗条件は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.failsUnless !== undefined &&
+                    !POWER_CONDITION_IDS.includes(move.failsUnless),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 
     it("使用者でタイプが変わる技が出典どおりであること", () => {
