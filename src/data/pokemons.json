@@ -3036,6 +3036,19 @@
       "s": 97
     }
   },
+  "Morpeko-Hangry-Mode": {
+    "name": { "ja": "モルペコ(はらぺこもよう)", "en": "Morpeko (Hangry Mode)" },
+    "types": ["Electric", "Dark"],
+    "weight": 3.0,
+    "baseStats": {
+      "h": 58,
+      "a": 95,
+      "b": 58,
+      "c": 70,
+      "d": 58,
+      "s": 97
+    }
+  },
   "Dragapult": {
     "name": { "ja": "ドラパルト", "en": "Dragapult" },
     "types": ["Dragon", "Ghost"],
