@@ -246,6 +246,19 @@ describe("runCalc", () => {
         })
     })
 
+    it("未知の性別は標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderGender: "unknown",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown gender: unknown",
+            exitCode: 2,
+        })
+    })
+
     it("jsonの出力が乱数と集計と確定数の3つを持つこと", () => {
         const result = runCalc("Lumina-Crash", { ...baseOptions, json: true })
 
@@ -408,6 +421,28 @@ describe("createCalcCommand", () => {
             ),
         )
         expect(process.exitCode).toBe(0)
+    })
+
+    it("性別をコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--attacker-gender",
+                    "unknown",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Unknown gender: unknown")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
     })
 
     it("ひんし数をコマンドラインから受け取ること", async () => {

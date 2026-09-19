@@ -139,6 +139,7 @@ describe("toCalculateDamageInput", () => {
         defenderProtected: true,
         defenderDefenseless: true,
         attackerMovingAfterDefender: true,
+        attackerMovingLast: true,
         attackerDamagedThisTurn: true,
         defenderDamagedThisTurn: true,
         attackerRanksLoweredThisTurn: true,
@@ -203,6 +204,7 @@ describe("toCalculateDamageInput", () => {
                 defenseless: true,
             },
             isAttackerMovingAfterDefender: true,
+            isAttackerMovingLast: true,
             isAttackerDamagedThisTurn: true,
             isDefenderDamagedThisTurn: true,
             isAttackerRanksLoweredThisTurn: true,
@@ -265,6 +267,34 @@ describe("toCalculateDamageInput", () => {
                 defenderStatus: "burn",
             }).defender.status,
         ).toBe("burn")
+    })
+
+    it("性別をポケモンに載せること", () => {
+        const input = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            attackerGender: "male",
+            defenderGender: "genderless",
+        })
+        expect(input.attacker.gender).toBe("male")
+        expect(input.defender.gender).toBe("genderless")
+    })
+
+    it("性別を指定しなければポケモンのキーごと省くこと", () => {
+        const { attacker, defender } = toCalculateDamageInput(
+            "Lumina-Crash",
+            baseOptions,
+        )
+        expect(Object.hasOwn(attacker, "gender")).toBe(false)
+        expect(Object.hasOwn(defender, "gender")).toBe(false)
+    })
+
+    it("未知の性別は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                attackerGender: "unknown",
+            }),
+        ).toThrow("Unknown gender: unknown")
     })
 
     it("登録済みの天候を載せること", () => {

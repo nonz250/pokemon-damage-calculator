@@ -9322,6 +9322,102 @@ describe("calculateDamage: そうだいしょう", () => {
     })
 })
 
+describe("calculateDamage: とうそうしん", () => {
+    const rivalryBase = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+    const rivalrySameGender = [
+        76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+    ]
+
+    it("とうそうしんは性別の入力が無ければ威力を変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Rivalry" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(rivalryBase)
+    })
+
+    it("とうそうしんは同性の相手に威力を1.25倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: {
+                ...asMetagross({ abilityId: "Rivalry" }),
+                gender: "male",
+            },
+            defender: { ...hdHippowdon(), gender: "male" },
+        })
+        expect(actual).toStrictEqual(rivalrySameGender)
+    })
+
+    it("とうそうしんは雌どうしでも威力を1.25倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: {
+                ...asMetagross({ abilityId: "Rivalry" }),
+                gender: "female",
+            },
+            defender: { ...hdHippowdon(), gender: "female" },
+        })
+        expect(actual).toStrictEqual(rivalrySameGender)
+    })
+
+    it("とうそうしんは異性の相手に威力を0.75倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: {
+                ...asMetagross({ abilityId: "Rivalry" }),
+                gender: "male",
+            },
+            defender: { ...hdHippowdon(), gender: "female" },
+        })
+        const expected = [
+            46, 46, 48, 48, 48, 49, 49, 51, 51, 51, 52, 52, 52, 54, 54, 55,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とうそうしんは相手が無性別なら威力を変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: {
+                ...asMetagross({ abilityId: "Rivalry" }),
+                gender: "male",
+            },
+            defender: { ...hdHippowdon(), gender: "genderless" },
+        })
+        expect(actual).toStrictEqual(rivalryBase)
+    })
+})
+
+describe("calculateDamage: アナライズ", () => {
+    it("アナライズは最後に行動しなければ威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Analytic" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("アナライズは最後に行動すると威力を1.3倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Analytic" }),
+            defender: hdHippowdon(),
+            isAttackerMovingLast: true,
+        })
+        const expected = [
+            78, 79, 79, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90, 90, 91, 93,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())

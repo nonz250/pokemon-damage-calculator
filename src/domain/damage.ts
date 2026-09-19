@@ -154,6 +154,8 @@ export interface CalculateDamageInput {
     defenderState?: DefenderTransientState
     /** 攻撃側が防御側より後に行動する状態。 */
     isAttackerMovingAfterDefender?: boolean
+    /** 攻撃側がこのターン場の全員の中で最後に行動する状態。相手の交代で最後になった場合も含み、場に 3 体以上いるときは自分が最後でなければ立てない */
+    isAttackerMovingLast?: boolean
     /** 攻撃側がこのターン相手の技でダメージを受けた状態。 */
     isAttackerDamagedThisTurn?: boolean
     /** 防御側がこのターン既に技のダメージを受けた状態。 */
@@ -599,6 +601,7 @@ const resolveHitRolls = ({
     isDefenderSwitchedIn,
     defenderState,
     isAttackerMovingAfterDefender,
+    isAttackerMovingLast,
     isAttackerDamagedThisTurn,
     isDefenderDamagedThisTurn,
     isAttackerRanksLoweredThisTurn,
@@ -618,6 +621,7 @@ const resolveHitRolls = ({
         defender,
         defenderSwitchedIn: isDefenderSwitchedIn === true,
         attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
+        attackerMovingLast: isAttackerMovingLast === true,
         attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
         defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
         attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,

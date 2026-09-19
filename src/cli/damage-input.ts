@@ -4,6 +4,8 @@ import {
     type BattlePokemon,
     type CalculateDamageInput,
     type DefenderTransientState,
+    GENDERS,
+    type Gender,
     isMoveId,
     isPokemonId,
     isTerrainId,
@@ -30,6 +32,7 @@ export interface CalcOptions {
     attackerStatus?: string
     attackerRanks?: string
     attackerCurrentHp?: string
+    attackerGender?: string
     defender: string
     defenderNature: string
     defenderSp: string
@@ -38,6 +41,7 @@ export interface CalcOptions {
     defenderStatus?: string
     defenderRanks?: string
     defenderCurrentHp?: string
+    defenderGender?: string
     weather?: string
     terrain?: string
     battleFormat?: string
@@ -56,6 +60,7 @@ export interface CalcOptions {
     defenderProtected?: boolean
     defenderDefenseless?: boolean
     attackerMovingAfterDefender?: boolean
+    attackerMovingLast?: boolean
     attackerDamagedThisTurn?: boolean
     defenderDamagedThisTurn?: boolean
     attackerRanksLoweredThisTurn?: boolean
@@ -71,11 +76,12 @@ export interface CalcOptions {
     json?: boolean
 }
 
-/** 計算時点のポケモン単体の状態のオプション。 */
+/** 計算時点のポケモン単体の状態と性別のオプション。 */
 export interface BattleStateOptions {
     status: string | undefined
     ranks: string | undefined
     currentHp: string | undefined
+    gender: string | undefined
 }
 
 const RANK_COUNT = 5
@@ -128,6 +134,12 @@ const parseStatus = (raw: string): StatusCondition => {
     const status = STATUS_CONDITIONS.find((id) => id === raw)
     if (status === undefined) throw new Error(`Unknown status: ${raw}`)
     return status
+}
+
+const parseGender = (raw: string): Gender => {
+    const gender = GENDERS.find((id) => id === raw)
+    if (gender === undefined) throw new Error(`Unknown gender: ${raw}`)
+    return gender
 }
 
 const parseBattleFormat = (raw: string): BattleFormat => {
@@ -201,6 +213,7 @@ export const parseBattlePokemon = (
     ...(state.currentHp !== undefined && {
         currentHp: parseInteger("currentHp", state.currentHp),
     }),
+    ...(state.gender !== undefined && { gender: parseGender(state.gender) }),
 })
 
 /**
@@ -227,6 +240,7 @@ export const toCalculateDamageInput = (
                 status: options.attackerStatus,
                 ranks: options.attackerRanks,
                 currentHp: options.attackerCurrentHp,
+                gender: options.attackerGender,
             },
         ),
         defender: parseBattlePokemon(
@@ -241,6 +255,7 @@ export const toCalculateDamageInput = (
                 status: options.defenderStatus,
                 ranks: options.defenderRanks,
                 currentHp: options.defenderCurrentHp,
+                gender: options.defenderGender,
             },
         ),
         ...(options.weather !== undefined && {
@@ -270,6 +285,9 @@ export const toCalculateDamageInput = (
         ...(defenderState !== undefined && { defenderState }),
         ...(options.attackerMovingAfterDefender === true && {
             isAttackerMovingAfterDefender: true,
+        }),
+        ...(options.attackerMovingLast === true && {
+            isAttackerMovingLast: true,
         }),
         ...(options.attackerDamagedThisTurn === true && {
             isAttackerDamagedThisTurn: true,
