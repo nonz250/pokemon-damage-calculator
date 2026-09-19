@@ -558,6 +558,83 @@ describe("calculateKnockOut: 分布", () => {
     })
 })
 
+describe("calculateKnockOut: 1 回目だけ違うダメージ", () => {
+    const luminaCrashRolls = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const luminaCrash = toDamageDistribution([luminaCrashRolls])
+    const noDamage = toDamageDistribution([[0]])
+    // カバルドンの最大 HP（種族値 108 + SP 32 + 75）
+    const hippowdonMaxHp = 215
+
+    it("1回目と2回目以降が同じなら乱数配列と同じ結果になること", () => {
+        expect(
+            calculateKnockOut(
+                { first: luminaCrash, rest: luminaCrash },
+                hippowdonMaxHp,
+            ),
+        ).toStrictEqual(calculateKnockOut(luminaCrashRolls, hippowdonMaxHp))
+    })
+
+    it("1回目が0ダメージなら1発ぶん多く掛かること", () => {
+        expect(
+            calculateKnockOut(
+                { first: noDamage, rest: luminaCrash },
+                hippowdonMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 5,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
+    it("1回目だけで倒せるなら確定1発になること", () => {
+        const lethalFirst = toDamageDistribution([[hippowdonMaxHp]])
+        expect(
+            calculateKnockOut(
+                { first: lethalFirst, rest: luminaCrash },
+                hippowdonMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回目も2回目以降も0なら上限の発数で倒せない扱いになること", () => {
+        expect(
+            calculateKnockOut(
+                { first: noDamage, rest: noDamage },
+                hippowdonMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("1回目の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { first: { outcomes: [], total: 0n }, rest: luminaCrash },
+                hippowdonMaxHp,
+            ),
+        ).toThrow("Invalid outcomes length: 0")
+    })
+
+    it("2回目以降の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { first: luminaCrash, rest: { outcomes: [], total: 0n } },
+                hippowdonMaxHp,
+            ),
+        ).toThrow("Invalid outcomes length: 0")
+    })
+})
+
 describe("calculateKnockOutProbability: 分布", () => {
     const dualWingbeatDistribution = {
         outcomes: [
@@ -664,5 +741,25 @@ describe("calculateKnockOutProbability: 分布", () => {
         expect(() =>
             calculateKnockOutProbability({ outcomes: [], total: 0n }, 215, 1),
         ).toThrow("Invalid outcomes length: 0")
+    })
+})
+
+describe("calculateKnockOutProbability: 1 回目だけ違うダメージ", () => {
+    const luminaCrashRolls = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const luminaCrash = toDamageDistribution([luminaCrashRolls])
+    const noDamage = toDamageDistribution([[0]])
+    // カバルドンの最大 HP（種族値 108 + SP 32 + 75）
+    const hippowdonMaxHp = 215
+
+    it("1回目が0ダメージなら1発ぶんずれた確率になること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { first: noDamage, rest: luminaCrash },
+                hippowdonMaxHp,
+                5,
+            ),
+        ).toBe(1 / 65536)
     })
 })
