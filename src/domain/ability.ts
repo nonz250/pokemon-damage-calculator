@@ -160,8 +160,14 @@ const alliedSpecialAttack: ModifierHook = ({
         ? ATTACK_MODIFIER_1_5X
         : 1.0
 
-const steelMovePower: PowerModifierHook = ({ move }) =>
-    move.type === "Steel" ? POWER_MODIFIER_1_5X : 1.0
+const typePowerAbilityHooks = (
+    typeId: TypeId,
+    modifier: number,
+): AbilityHooks => ({
+    attacker: {
+        powerModifier: ({ move }) => (move.type === typeId ? modifier : 1.0),
+    },
+})
 
 const flagPowerAbilityHooks = (
     flag: MoveFlag,
@@ -196,6 +202,12 @@ const abilityHooks = {
         },
     },
     Levitate: {
+        defender: {
+            immune: ({ move }) => move.type === "Ground",
+        },
+        ungrounded: true,
+    },
+    Eelevate: {
         defender: {
             immune: ({ move }) => move.type === "Ground",
         },
@@ -406,11 +418,8 @@ const abilityHooks = {
             weatherOverride: () => "Sunny",
         },
     },
-    "Steely-Spirit": {
-        attacker: {
-            powerModifier: steelMovePower,
-        },
-    },
+    "Steely-Spirit": typePowerAbilityHooks("Steel", POWER_MODIFIER_1_5X),
+    "Fire-Mane": typePowerAbilityHooks("Fire", POWER_MODIFIER_1_5X),
     Hustle: {
         attacker: {
             attackFloorModifier: ({ move }) =>

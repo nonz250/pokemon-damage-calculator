@@ -203,6 +203,32 @@ describe("isImmuneByAbility", () => {
         ).toBe(false)
     })
 
+    it("うなぎのぼりはじめん技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Eelevate",
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: build("Eelektross", "Eelevate"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("うなぎのぼりはじめん以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Eelevate",
+                resolveCombatContext({
+                    moveId: "Thunderbolt",
+                    attacker: main,
+                    defender: build("Eelektross", "Eelevate"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
     it("無効化フックを持たないとくせいは false を返すこと", () => {
         expect(isImmuneByAbility("Speed-Boost", ctx)).toBe(false)
     })
@@ -657,6 +683,10 @@ describe("forcesMaxHitsByAbility", () => {
 describe("isUngroundedByAbility", () => {
     it("ふゆうは true を返すこと", () => {
         expect(isUngroundedByAbility("Levitate")).toBe(true)
+    })
+
+    it("うなぎのぼりも true を返すこと", () => {
+        expect(isUngroundedByAbility("Eelevate")).toBe(true)
     })
 
     it("接地フラグを持たないとくせいは false を返すこと", () => {
@@ -1252,6 +1282,26 @@ describe("getAttackerPowerModifier: はがねのせいしん", () => {
 
     it("はがねのせいしんははがね以外の技を1.5倍にしないこと", () => {
         expect(getMovePowerModifier("Steely-Spirit", ctx)).toBe(1.0)
+    })
+})
+
+describe("getAttackerPowerModifier: ほのおのたてがみ", () => {
+    it("ほのおのたてがみはほのお技を1.5倍にすること", () => {
+        expect(getMovePowerModifier("Fire-Mane", moveCtx("Flamethrower"))).toBe(
+            6144 / 4096,
+        )
+    })
+
+    it("ほのおのたてがみは物理のほのお技も1.5倍にすること", () => {
+        expect(getMovePowerModifier("Fire-Mane", moveCtx("Flame-Charge"))).toBe(
+            6144 / 4096,
+        )
+    })
+
+    it("ほのおのたてがみはほのお以外の技を1.5倍にしないこと", () => {
+        expect(getMovePowerModifier("Fire-Mane", moveCtx("Hyper-Voice"))).toBe(
+            1.0,
+        )
     })
 })
 
