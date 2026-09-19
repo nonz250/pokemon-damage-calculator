@@ -297,6 +297,33 @@ const asMegaBaxcalibur = () =>
         itemId: "Baxcalibrite",
     }) as PokemonReal
 
+const csMegaPyroarFromMale = () =>
+    megaPokemon({
+        pokemonId: "Pyroar-Male",
+        sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+        natureId: "Modest",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Pyroarite",
+    }) as PokemonReal
+
+const csMegaPyroarFromFemale = () =>
+    megaPokemon({
+        pokemonId: "Pyroar-Female",
+        sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+        natureId: "Modest",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Pyroarite",
+    }) as PokemonReal
+
+const csMegaEelektross = () =>
+    megaPokemon({
+        pokemonId: "Eelektross",
+        sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+        natureId: "Modest",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Eelektrossite",
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -9035,6 +9062,91 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
         const expected = [
             156, 158, 158, 162, 164, 164, 168, 170, 170, 174, 174, 176, 180,
             180, 182, 186,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガカエンジシのほのおのたてがみがほのお技を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csMegaPyroarFromMale(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            123, 124, 126, 127, 129, 130, 132, 133, 135, 136, 138, 139, 141,
+            142, 144, 145,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガカエンジシのほのおのたてがみはほのお以外の技を1.5倍にしないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csMegaPyroarFromMale(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            82, 82, 84, 85, 85, 87, 88, 88, 90, 91, 91, 93, 94, 94, 96, 97,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メスのカエンジシからメガシンカしてもほのおのたてがみが乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csMegaPyroarFromFemale(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            123, 124, 126, 127, 129, 130, 132, 133, 135, 136, 138, 139, 141,
+            142, 144, 145,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガカエンジシのほのおのたてがみは物理のほのお技も1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flame-Charge",
+            attacker: csMegaPyroarFromMale(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            27, 27, 28, 28, 28, 28, 30, 30, 30, 30, 30, 31, 31, 31, 31, 33,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガシビルドンのうなぎのぼりがじめん技を無効にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: csMegaEelektross(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("メガシビルドンはじめん以外の技をメガシンカ後のぼうぎょで受けること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Slam",
+            attacker: hdHippowdon(),
+            defender: csMegaEelektross(),
+        })
+        const expected = [
+            43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 51,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("メガシビルドンのうなぎのぼりはエレキフィールドの威力上昇を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csMegaEelektross(),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            94, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109,
+            111, 112,
         ]
         expect(actual).toStrictEqual(expected)
     })
