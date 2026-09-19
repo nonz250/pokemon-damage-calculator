@@ -26,6 +26,7 @@ import {
     piercesProtectByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
+import type { Gender } from "@/domain/gender"
 import { getMoves, type Move, type MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
@@ -1354,6 +1355,72 @@ describe("getAttackerPowerModifier: そうだいしょう", () => {
         expect(
             getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(6)),
         ).toBe(6144 / 4096)
+    })
+})
+
+describe("getAttackerPowerModifier: とうそうしん", () => {
+    const genderedCtx = (attackerGender?: Gender, defenderGender?: Gender) =>
+        resolveCombatContext({
+            moveId: "Zen-Headbutt",
+            attacker: { ...main, gender: attackerGender },
+            defender: { ...main, gender: defenderGender },
+        })
+
+    it("同性の相手には1.25倍にすること", () => {
+        expect(
+            getMovePowerModifier("Rivalry", genderedCtx("male", "male")),
+        ).toBe(5120 / 4096)
+    })
+
+    it("雌どうしでも1.25倍にすること", () => {
+        expect(
+            getMovePowerModifier("Rivalry", genderedCtx("female", "female")),
+        ).toBe(5120 / 4096)
+    })
+
+    it("異性の相手には0.75倍にすること", () => {
+        expect(
+            getMovePowerModifier("Rivalry", genderedCtx("male", "female")),
+        ).toBe(3072 / 4096)
+    })
+
+    it("相手が無性別なら1.0倍であること", () => {
+        expect(
+            getMovePowerModifier("Rivalry", genderedCtx("male", "genderless")),
+        ).toBe(1.0)
+    })
+
+    it("自分が無性別なら1.0倍であること", () => {
+        expect(
+            getMovePowerModifier(
+                "Rivalry",
+                genderedCtx("genderless", "female"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("性別の入力が無ければ1.0倍であること", () => {
+        expect(getMovePowerModifier("Rivalry", genderedCtx())).toBe(1.0)
+    })
+})
+
+describe("getAttackerPowerModifier: アナライズ", () => {
+    const movingLastCtx = (attackerMovingLast: boolean) =>
+        resolveCombatContext({
+            moveId: "Zen-Headbutt",
+            attacker: main,
+            defender: main,
+            attackerMovingLast,
+        })
+
+    it("最後に行動するなら1.3倍にすること", () => {
+        expect(getMovePowerModifier("Analytic", movingLastCtx(true))).toBe(
+            5325 / 4096,
+        )
+    })
+
+    it("最後に行動しなければ1.0倍であること", () => {
+        expect(getMovePowerModifier("Analytic", movingLastCtx(false))).toBe(1.0)
     })
 })
 
