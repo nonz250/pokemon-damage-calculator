@@ -37,6 +37,31 @@ describe("getMoves", () => {
         expect(getMoves("Night-Shade")?.fixedDamage).toBe("level")
     })
 
+    it("カウンターは受けたダメージの2倍の固定ダメージであること", () => {
+        expect(getMoves("Counter")?.fixedDamage).toBe("double-damage-taken")
+        expect(getMoves("Counter")?.power).toBe(0)
+        expect(getMoves("Counter")?.flags).toStrictEqual(["contact"])
+    })
+
+    it("ミラーコートも受けたダメージの2倍の固定ダメージであること", () => {
+        expect(getMoves("Mirror-Coat")?.fixedDamage).toBe("double-damage-taken")
+        expect(getMoves("Mirror-Coat")?.category).toBe("special")
+    })
+
+    it("メタルバーストは受けたダメージの1.5倍の固定ダメージであること", () => {
+        expect(getMoves("Metal-Burst")?.fixedDamage).toBe(
+            "one-and-a-half-damage-taken",
+        )
+        expect(getMoves("Metal-Burst")?.type).toBe("Steel")
+    })
+
+    it("ほうふくも受けたダメージの1.5倍の固定ダメージであること", () => {
+        expect(getMoves("Comeuppance")?.fixedDamage).toBe(
+            "one-and-a-half-damage-taken",
+        )
+        expect(getMoves("Comeuppance")?.type).toBe("Dark")
+    })
+
     it("ルミナコリジョンは固定ダメージの種別を持たないこと", () => {
         expect(getMoves("Lumina-Crash")?.fixedDamage).toBeUndefined()
     })
@@ -602,7 +627,7 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// このうち固定ダメージか威力の式を持つ 18 件は実ダメージが出る。残り 7 件
+// このうち固定ダメージか威力の式を持つ 22 件は実ダメージが出る。残り 3 件
 // (MOVES_WITHOUT_POWER_RULE) はいまの計算に渡せない入力が要るため 0 になる
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
@@ -648,16 +673,11 @@ const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を
 // 別の項目で表す 4 件を除いたもの
 const SECONDARY_EFFECT_MOVE_COUNT = 127
-// いまの計算に渡せない入力(たくわえる回数・手持ち・なげつける道具の威力・
-// そのターンに受けたダメージ)が要る技
+// いまの計算に渡せない入力(たくわえる回数・手持ち・なげつける道具の威力)が要る技
 const MOVES_WITHOUT_POWER_RULE: readonly MoveId[] = [
-    "Counter",
     "Fling",
     "Spit-Up",
     "Beat-Up",
-    "Comeuppance",
-    "Mirror-Coat",
-    "Metal-Burst",
 ]
 const SLICING_MOVE_IDS: readonly MoveId[] = [
     "Aqua-Cutter",
@@ -728,6 +748,7 @@ const MINIMIZE_DOUBLED_MOVE_IDS: readonly MoveId[] = [
 const FIXED_DAMAGE_MOVE_IDS: readonly MoveId[] = [
     "Super-Fang",
     "Final-Gambit",
+    "Counter",
     "Endeavor",
     "Fissure",
     "Sheer-Cold",
@@ -735,6 +756,9 @@ const FIXED_DAMAGE_MOVE_IDS: readonly MoveId[] = [
     "Horn-Drill",
     "Night-Shade",
     "Guillotine",
+    "Comeuppance",
+    "Mirror-Coat",
+    "Metal-Burst",
 ]
 const SCREEN_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Brick-Break",

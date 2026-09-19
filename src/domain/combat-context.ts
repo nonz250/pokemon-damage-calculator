@@ -75,6 +75,8 @@ export interface CombatContext {
     readonly attackerTimesHit?: number | undefined
     /** 攻撃側の手持ちでひんしになった数。省略時は 0 */
     readonly attackerFaintedAllies?: number | undefined
+    /** 攻撃側がこのターン受けたダメージ。カウンターなら物理技の分というように、その技が反応する分だけを渡す。省略時は 0 */
+    readonly attackerDamageTakenThisTurn?: number | undefined
     readonly weatherId?: WeatherId | undefined
     readonly terrainId?: TerrainId | undefined
 }
@@ -94,6 +96,7 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly attackerConsecutiveUses: number
     readonly attackerTimesHit: number
     readonly attackerFaintedAllies: number
+    readonly attackerDamageTakenThisTurn: number
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -163,12 +166,12 @@ export const resolveConsecutiveUses = (consecutiveUses?: number): number => {
 }
 
 /**
- * 回数の入力の省略値を 0 回で補い、有効範囲であることを検証する。
- * 上限は持たない。回数による威力の頭打ちは威力を決める側が持つ。
+ * 回数と量の入力の省略値を 0 で補い、有効範囲であることを検証する。
+ * 上限は持たない。値による威力やダメージの頭打ちは使う側が持つ。
  * @throws 整数でない、または 0 未満である場合。
  */
 const resolveCount = (
-    field: "timesHit" | "faintedAllies",
+    field: "timesHit" | "faintedAllies" | "damageTakenThisTurn",
     count = MINIMUM_COUNT,
 ): number => {
     if (!Number.isInteger(count) || count < MINIMUM_COUNT)
@@ -314,6 +317,10 @@ export const resolveCombatContext = (
         attackerFaintedAllies: resolveCount(
             "faintedAllies",
             ctx.attackerFaintedAllies,
+        ),
+        attackerDamageTakenThisTurn: resolveCount(
+            "damageTakenThisTurn",
+            ctx.attackerDamageTakenThisTurn,
         ),
         attacker:
             attackerTypes === undefined
