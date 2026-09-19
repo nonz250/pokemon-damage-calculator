@@ -633,7 +633,8 @@
     "type": "Electric",
     "category": "physical",
     "power": 110,
-    "accuracy": 100
+    "accuracy": 100,
+    "typeByPokemon": { "Morpeko-Hangry-Mode": "Dark" }
   },
   "Aurora-Veil": {
     "name": { "ja": "オーロラベール", "en": "Aurora Veil" },
@@ -3940,7 +3941,12 @@
     "power": 90,
     "accuracy": 100,
     "flags": ["contact"],
-    "ignoresScreens": true
+    "ignoresScreens": true,
+    "typeByPokemon": {
+      "Paldean-Tauros-Combat-Breed": "Fighting",
+      "Paldean-Tauros-Blaze-Breed": "Fire",
+      "Paldean-Tauros-Aqua-Breed": "Water"
+    }
   },
   "Ice-Punch": {
     "name": { "ja": "れいとうパンチ", "en": "Ice Punch" },

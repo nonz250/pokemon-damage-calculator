@@ -123,6 +123,71 @@ describe("combat context resolution", () => {
         expect(ctx.moveTypeChangedByTerrain).toBe(false)
     })
 
+    it("使用者のすがた、次に特性の順で技タイプを解決する", () => {
+        const formContext = resolveCombatContext({
+            moveId: "Raging-Bull",
+            attacker: pokemon({
+                pokemonId: "Paldean-Tauros-Blaze-Breed",
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                natureId: "Adamant",
+                abilityId: "Aerilate",
+            }) as PokemonReal,
+            defender: espathra(),
+        })
+        expect(formContext.baseMove.type).toBe("Normal")
+        expect(formContext.move.type).toBe("Fire")
+        expect(formContext.moveTypeChangedByAbility).toBe(false)
+
+        const skinContext = resolveCombatContext({
+            moveId: "Raging-Bull",
+            attacker: pokemon({
+                pokemonId: "Metagross",
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                natureId: "Adamant",
+                abilityId: "Aerilate",
+            }) as PokemonReal,
+            defender: espathra(),
+        })
+        expect(skinContext.baseMove.type).toBe("Normal")
+        expect(skinContext.move.type).toBe("Flying")
+        expect(skinContext.moveTypeChangedByAbility).toBe(true)
+    })
+
+    it("オーラぐるまははらぺこもようだけあくタイプになる", () => {
+        const fullBellyContext = resolveCombatContext({
+            moveId: "Aura-Wheel",
+            attacker: pokemon({
+                pokemonId: "Morpeko",
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                natureId: "Adamant",
+                abilityId: "Hunger-Switch",
+            }) as PokemonReal,
+            defender: espathra(),
+        })
+        expect(fullBellyContext.move.type).toBe("Electric")
+
+        const hangryContext = resolveCombatContext({
+            moveId: "Aura-Wheel",
+            attacker: pokemon({
+                pokemonId: "Morpeko-Hangry-Mode",
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                natureId: "Adamant",
+                abilityId: "Hunger-Switch",
+            }) as PokemonReal,
+            defender: espathra(),
+        })
+        expect(hangryContext.move.type).toBe("Dark")
+    })
+
+    it("Object.prototype 由来の使用者 ID では技タイプが変わらない", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Raging-Bull",
+            attacker: { ...espathra(), pokemonId: uncheckedId("constructor") },
+            defender: espathra(),
+        })
+        expect(ctx.move.type).toBe("Normal")
+    })
+
     it.each([
         "Libero",
         "Protean",
