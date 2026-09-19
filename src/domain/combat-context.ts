@@ -64,6 +64,8 @@ export interface CombatContext {
     readonly attackerDamagedThisTurn?: boolean
     /** 防御側がこのターン既に技のダメージを受けた状態。 */
     readonly defenderDamagedThisTurn?: boolean
+    /** 防御側のばけのかわが既に剥がれている状態。省略時は皮が残っている */
+    readonly defenderDisguiseBroken?: boolean
     /** 攻撃側がこのターン能力を下げられた状態。 */
     readonly attackerRanksLoweredThisTurn?: boolean
     /** 攻撃側が前のターンに技を失敗した状態。動けなかった場合を含み、まもるで防がれた場合は含まない */
