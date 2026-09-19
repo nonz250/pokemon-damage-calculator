@@ -1305,6 +1305,58 @@ describe("getAttackerPowerModifier: ほのおのたてがみ", () => {
     })
 })
 
+describe("getAttackerPowerModifier: そうだいしょう", () => {
+    const faintedAlliesCtx = (attackerFaintedAllies: number) =>
+        resolveCombatContext({
+            moveId: "Zen-Headbutt",
+            attacker: main,
+            defender: main,
+            attackerFaintedAllies,
+        })
+
+    it("ひんしの味方がいなければ1.0倍であること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(0)),
+        ).toBe(1.0)
+    })
+
+    it("ひんしの味方1匹で1.1倍にすること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(1)),
+        ).toBe(4506 / 4096)
+    })
+
+    it("ひんしの味方2匹で1.2倍にすること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(2)),
+        ).toBe(4915 / 4096)
+    })
+
+    it("ひんしの味方3匹で1.3倍にすること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(3)),
+        ).toBe(5325 / 4096)
+    })
+
+    it("ひんしの味方4匹で1.4倍にすること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(4)),
+        ).toBe(5734 / 4096)
+    })
+
+    it("ひんしの味方5匹で1.5倍にすること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(5)),
+        ).toBe(6144 / 4096)
+    })
+
+    it("ひんしの味方6匹でも1.5倍で頭打ちになること", () => {
+        expect(
+            getMovePowerModifier("Supreme-Overlord", faintedAlliesCtx(6)),
+        ).toBe(6144 / 4096)
+    })
+})
+
 describe("getAllyPowerModifier", () => {
     const steelCtx = resolveCombatContext({
         moveId: "Heavy-Slam",
@@ -1423,6 +1475,33 @@ describe("getDefenderAttackModifier", () => {
 
     it("すいほうはこおり技の攻撃を下げないこと", () => {
         expect(getDefenderAttackModifier("Water-Bubble", iceCtx)).toBe(1.0)
+    })
+
+    it("たいねつはほのお技の攻撃を半分にすること", () => {
+        expect(getDefenderAttackModifier("Heatproof", fireCtx)).toBe(
+            2048 / 4096,
+        )
+    })
+
+    it("たいねつはほのお以外の技の攻撃を下げないこと", () => {
+        expect(
+            getDefenderAttackModifier("Heatproof", moveCtx("Air-Slash")),
+        ).toBe(1.0)
+    })
+
+    it("きよめのしおはゴースト技の攻撃を半分にすること", () => {
+        expect(
+            getDefenderAttackModifier(
+                "Purifying-Salt",
+                moveCtx("Phantom-Force"),
+            ),
+        ).toBe(2048 / 4096)
+    })
+
+    it("きよめのしおはゴースト以外の技の攻撃を下げないこと", () => {
+        expect(
+            getDefenderAttackModifier("Purifying-Salt", moveCtx("Liquidation")),
+        ).toBe(1.0)
     })
 })
 
@@ -1563,6 +1642,32 @@ describe("getDefenderDamageModifier: パンクロック", () => {
     it("パンクロックは接触技のとき1.0倍であること", () => {
         expect(
             getDefenderDamageModifier("Punk-Rock", moveCtx("Dragon-Claw"), 1),
+        ).toBe(1.0)
+    })
+})
+
+describe("getDefenderDamageModifier: もふもふ", () => {
+    it("もふもふは接触技のとき2048/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Fluffy", moveCtx("Zen-Headbutt"), 1),
+        ).toBe(2048 / 4096)
+    })
+
+    it("もふもふはほのお技のとき8192/4096であること", () => {
+        expect(
+            getDefenderDamageModifier("Fluffy", moveCtx("Flamethrower"), 1),
+        ).toBe(8192 / 4096)
+    })
+
+    it("もふもふは接触するほのお技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Fluffy", moveCtx("Flare-Blitz"), 1),
+        ).toBe(1.0)
+    })
+
+    it("もふもふは接触しないほのお以外の技のとき1.0倍であること", () => {
+        expect(
+            getDefenderDamageModifier("Fluffy", moveCtx("Earthquake"), 1),
         ).toBe(1.0)
     })
 })
