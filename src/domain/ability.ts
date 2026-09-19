@@ -413,6 +413,7 @@ const abilityHooks = {
         },
     },
     "Steely-Spirit": typePowerAbilityHooks("Steel", POWER_MODIFIER_1_5X),
+    "Fire-Mane": typePowerAbilityHooks("Fire", POWER_MODIFIER_1_5X),
     Hustle: {
         attacker: {
             attackFloorModifier: ({ move }) =>
