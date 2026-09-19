@@ -381,6 +381,16 @@ const abilityHooks = {
                     : 1.0,
         },
     },
+    Heatproof: {
+        defender: {
+            attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
+        },
+    },
+    "Purifying-Salt": {
+        defender: {
+            attackModifier: typeAttackModifier("Ghost", ATTACK_MODIFIER_HALF),
+        },
+    },
     "Water-Bubble": {
         attacker: {
             powerModifier: ({ move }) =>
