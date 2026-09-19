@@ -20,6 +20,7 @@ import {
 } from "@/domain/ability"
 import type {
     BattlePokemon,
+    CombatContext,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
@@ -582,24 +583,12 @@ export const calculateSingleHitRolls = ({
     })
 }
 
-/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
-const resolveHitRolls = ({
+/** 計算の入力を、戦闘ルールが共有する状態の入力に写し替える。 */
+const toCombatContext = ({
     moveId,
     attacker,
     defender,
-    weatherId,
-    terrainId,
-    battleFormat,
-    isLoneTarget,
-    screens,
-    isFriendGuarded,
-    isHelpingHand,
-    hasPlusMinusAlly,
-    hasSteelySpiritAlly,
-    isCritical,
-    criticalStage,
     isDefenderSwitchedIn,
-    defenderState,
     isAttackerMovingAfterDefender,
     isAttackerMovingLast,
     isAttackerDamagedThisTurn,
@@ -607,38 +596,57 @@ const resolveHitRolls = ({
     isAttackerRanksLoweredThisTurn,
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
-    hits,
+    hasPlusMinusAlly,
+    hasSteelySpiritAlly,
     consecutiveUses,
     timesHit,
     faintedAllies,
     damageTakenThisTurn,
     party,
     stockpileCount,
-}: CalculateDamageInput): number[][] => {
-    const combatCtx = resolveCombatContext({
-        moveId,
-        attacker,
-        defender,
-        defenderSwitchedIn: isDefenderSwitchedIn === true,
-        attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
-        attackerMovingLast: isAttackerMovingLast === true,
-        attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
-        defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
-        attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
-        attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
-        moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
-        attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
-        attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
-        attackerConsecutiveUses: consecutiveUses,
-        attackerTimesHit: timesHit,
-        attackerFaintedAllies: faintedAllies,
-        attackerDamageTakenThisTurn: damageTakenThisTurn,
-        attackerParty: party,
-        attackerStockpileCount: stockpileCount,
-        weatherId,
+    weatherId,
+    terrainId,
+}: CalculateDamageInput): CombatContext => ({
+    moveId,
+    attacker,
+    defender,
+    defenderSwitchedIn: isDefenderSwitchedIn === true,
+    attackerMovingAfterDefender: isAttackerMovingAfterDefender === true,
+    attackerMovingLast: isAttackerMovingLast === true,
+    attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
+    defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
+    attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
+    attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
+    moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
+    attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
+    attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
+    attackerConsecutiveUses: consecutiveUses,
+    attackerTimesHit: timesHit,
+    attackerFaintedAllies: faintedAllies,
+    attackerDamageTakenThisTurn: damageTakenThisTurn,
+    attackerParty: party,
+    attackerStockpileCount: stockpileCount,
+    weatherId,
+    terrainId,
+})
+
+/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
+const resolveHitRolls = (
+    combatCtx: ResolvedCombatContext,
+    {
         terrainId,
-    })
-    const { move } = combatCtx
+        battleFormat,
+        isLoneTarget,
+        screens,
+        isFriendGuarded,
+        isHelpingHand,
+        isCritical,
+        criticalStage,
+        defenderState,
+        hits,
+    }: CalculateDamageInput,
+): number[][] => {
+    const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
     const hitsTwiceByParentalBond =
         isParentalBond(attacker.abilityId) && move.ignoresParentalBond !== true
@@ -749,6 +757,11 @@ const resolveHitRolls = ({
     return [...hitRolls, secondHit]
 }
 
+const resolveHits = (input: CalculateDamageInput) => {
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    return { combatCtx, hitRolls: resolveHitRolls(combatCtx, input) }
+}
+
 /**
  * 【8】最終ダメージ =
  *     1.   攻撃側のレベル * 2 / 5 + 2 -> 切り捨て
@@ -769,7 +782,7 @@ const resolveHitRolls = ({
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
-    resolveHitRolls(input).reduce(sumRolls, uniformRolls(0))
+    resolveHits(input).hitRolls.reduce(sumRolls, uniformRolls(0))
 
 /**
  * 1 回の技で与える合計ダメージの分布を返す。
@@ -777,7 +790,7 @@ export const calculateDamage = (input: CalculateDamageInput): number[] =>
  */
 export const calculateDamageDistribution = (
     input: CalculateDamageInput,
-): DamageDistribution => toDamageDistribution(resolveHitRolls(input))
+): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
 
 /** 技が参照する能力値から、攻撃に使う値と防御に使う値を取得する。 */
 export const calculateAD = (
