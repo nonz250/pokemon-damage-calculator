@@ -11,6 +11,7 @@ import {
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
+    getDefenderSurvival,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
     ignoresBurnByAbility,
@@ -55,7 +56,11 @@ import {
     isPowerConditionMet,
     resolveHitPowers,
 } from "@/domain/power"
-import { type DamageDistribution, toDamageDistribution } from "@/domain/roll"
+import {
+    type DamageDistribution,
+    type RepeatedDamage,
+    toDamageDistribution,
+} from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
 import type { StatusCondition } from "@/domain/status-condition"
 import {
@@ -102,6 +107,8 @@ const DAMAGE_ROLL_MINIMUM_PERCENT = 85
 const DAMAGE_ROLL_PERCENT_SCALE = 100
 /** 連続技でない技に適用する攻撃回数の範囲。 */
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
+/** 攻撃が当たらなかったことを表すダメージ。 */
+const NO_DAMAGE = 0
 
 /** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */
 const roundHalfDown = (x: number) => {
@@ -161,6 +168,8 @@ export interface CalculateDamageInput {
     isAttackerDamagedThisTurn?: boolean
     /** 防御側がこのターン既に技のダメージを受けた状態。 */
     isDefenderDamagedThisTurn?: boolean
+    /** 防御側のばけのかわが既に剥がれている状態。省略時は皮が残っている */
+    isDefenderDisguiseBroken?: boolean
     /** 攻撃側がこのターン能力を下げられた状態。 */
     isAttackerRanksLoweredThisTurn?: boolean
     /** 攻撃側が前のターンに技を失敗した状態。動けなかった場合を含み、まもるで防がれた場合は含まない */
@@ -593,6 +602,7 @@ const toCombatContext = ({
     isAttackerMovingLast,
     isAttackerDamagedThisTurn,
     isDefenderDamagedThisTurn,
+    isDefenderDisguiseBroken,
     isAttackerRanksLoweredThisTurn,
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
@@ -615,6 +625,7 @@ const toCombatContext = ({
     attackerMovingLast: isAttackerMovingLast === true,
     attackerDamagedThisTurn: isAttackerDamagedThisTurn === true,
     defenderDamagedThisTurn: isDefenderDamagedThisTurn === true,
+    defenderDisguiseBroken: isDefenderDisguiseBroken === true,
     attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
     attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
     moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
@@ -792,6 +803,38 @@ export const calculateDamage = (input: CalculateDamageInput): number[] =>
 export const calculateDamageDistribution = (
     input: CalculateDamageInput,
 ): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
+
+/**
+ * 生存系の防御側特性を反映した、撃破判定に渡すダメージを返す。
+ * 乱数 16 個（calculateDamage）は変えない。防いだかどうかは何発で倒れるかの側の情報になる
+ */
+export const calculateKnockOutDamage = (
+    input: CalculateDamageInput,
+): DamageDistribution | RepeatedDamage => {
+    const { combatCtx, hitRolls } = resolveHits(input)
+    const rest = toDamageDistribution(hitRolls)
+    const [firstHitRolls, ...laterHitRolls] = hitRolls
+    const survival = getDefenderSurvival(
+        combatCtx.defender.abilityId,
+        combatCtx,
+    )
+    // 1 発目が 0 になるのは変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
+    if (
+        survival === undefined ||
+        firstHitRolls === undefined ||
+        Math.max(...firstHitRolls) === NO_DAMAGE
+    )
+        return rest
+    return {
+        first: toDamageDistribution([
+            firstHitRolls.map(
+                (roll) => Math.min(roll, survival.damageCap) + survival.hpCost,
+            ),
+            ...laterHitRolls,
+        ]),
+        rest,
+    }
+}
 
 /** 技が参照する能力値から、攻撃に使う値と防御に使う値を取得する。 */
 export const calculateAD = (

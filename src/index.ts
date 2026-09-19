@@ -5,6 +5,7 @@ export {
     calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
+    calculateKnockOutDamage,
     type DefenderTransientState,
 } from "@/domain/damage"
 export {
