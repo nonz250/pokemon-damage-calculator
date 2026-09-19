@@ -14,6 +14,8 @@ export const FIXED_DAMAGE_IDS = [
     "target-remaining-hp",
     "main-remaining-hp",
     "hp-difference",
+    "double-damage-taken",
+    "one-and-a-half-damage-taken",
 ] as const
 export type FixedDamageId = (typeof FIXED_DAMAGE_IDS)[number]
 export const MOVE_FLAGS = [

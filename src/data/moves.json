@@ -655,6 +655,7 @@
     "power": 0,
     "accuracy": 100,
     "priority": -5,
+    "fixedDamage": "double-damage-taken",
     "flags": ["contact"]
   },
   "Flamethrower": {
@@ -3358,6 +3359,7 @@
     "category": "physical",
     "power": 0,
     "accuracy": 100,
+    "fixedDamage": "one-and-a-half-damage-taken",
     "flags": ["contact"]
   },
   "Roar": {
@@ -3657,7 +3659,8 @@
     "category": "special",
     "power": 0,
     "accuracy": 100,
-    "priority": -5
+    "priority": -5,
+    "fixedDamage": "double-damage-taken"
   },
   "Reflect-Type": {
     "name": { "ja": "ミラータイプ", "en": "Reflect Type" },
@@ -3743,7 +3746,8 @@
     "type": "Steel",
     "category": "physical",
     "power": 0,
-    "accuracy": 100
+    "accuracy": 100,
+    "fixedDamage": "one-and-a-half-damage-taken"
   },
   "Meteor-Beam": {
     "name": { "ja": "メテオビーム", "en": "Meteor Beam" },

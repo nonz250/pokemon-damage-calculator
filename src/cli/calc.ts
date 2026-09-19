@@ -142,6 +142,10 @@ export const createCalcCommand = (): Command =>
             "--fainted-allies <n>",
             "Fainted Pokemon on the attacker's side.",
         )
+        .option(
+            "--damage-taken-this-turn <n>",
+            "Damage the attacker took this turn.",
+        )
         .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {
             const result = runCalc(moveId, options)
