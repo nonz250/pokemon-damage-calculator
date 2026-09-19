@@ -77,7 +77,7 @@ export interface CombatContext {
     readonly attackerFaintedAllies?: number | undefined
     /** 攻撃側がこのターン受けたダメージ。カウンターなら物理技の分というように、その技が反応する分だけを渡す。省略時は 0 */
     readonly attackerDamageTakenThisTurn?: number | undefined
-    /** ふくろだたきに参加する手持ち。使用者を含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。省略時は使用者だけ */
+    /** ふくろだたきに参加する手持ち。使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。省略時は使用者だけ */
     readonly attackerParty?: readonly PokemonId[] | undefined
     /** 攻撃側がたくわえるを使った回数。省略時は 0 */
     readonly attackerStockpileCount?: number | undefined
@@ -193,8 +193,8 @@ const resolveCount = (
 
 /**
  * ふくろだたきの参加者を検証し、省略時は使用者だけにする。
- * ひんし・状態異常の手持ちを外すのは呼び出し側の責務。
- * @throws 空である、または未登録のポケモンを含む場合。
+ * 使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。
+ * @throws 空である、未登録のポケモンを含む、または使用者を含まない場合。
  */
 const resolveParty = (
     attackerPokemonId: PokemonId,
@@ -207,6 +207,8 @@ const resolveParty = (
         if (!isPokemonId(pokemonId))
             throw new Error(`Invalid party: ${pokemonId}`)
     }
+    if (!party.includes(attackerPokemonId))
+        throw new Error(`Invalid party: missing ${attackerPokemonId}`)
     return party
 }
 
