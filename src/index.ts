@@ -5,6 +5,7 @@ export {
     calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
+    calculateKnockOutDamage,
     type DefenderTransientState,
 } from "@/domain/damage"
 export {
@@ -39,6 +40,7 @@ export {
     type DamageOutcome,
     type DamageSummary,
     type KnockOut,
+    type RepeatedDamage,
 } from "@/domain/roll"
 export type { ScreenState } from "@/domain/screen"
 export {

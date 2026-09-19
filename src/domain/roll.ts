@@ -73,6 +73,17 @@ export interface DamageDistribution {
 }
 
 /**
+ * 1 回目の攻撃だけダメージが変わる繰り返し。
+ * がんじょう・ばけのかわのように、最初の 1 回だけ防御側の効果が掛かる場合を表す
+ */
+export interface RepeatedDamage {
+    /** 1 回目の攻撃の分布。 */
+    readonly first: DamageDistribution
+    /** 2 回目以降のすべての攻撃に使う分布。 */
+    readonly rest: DamageDistribution
+}
+
+/**
  * 発ごとの乱数から、合計ダメージごとの組み合わせ数を畳み込む。
  * 16 ** 発数 通りを列挙せず、合計ダメージごとにまとめながら 1 発ずつ進める。
  */
@@ -144,12 +155,20 @@ export interface KnockOut {
     possibleHitsProbability: number
 }
 
+/** 1 回目の攻撃ぶんの発数。 */
+const FIRST_HIT_COUNT = 1
+
 /**
- * 指定ダメージを繰り返して HP を削り切るために必要な発数を求める。
+ * 1 回目と 2 回目以降のダメージを繰り返して HP を削り切るために必要な発数を求める。
  * ダメージが 0 の場合は hp / 0 が Infinity となり、最大発数で頭打ちになる。
  */
-const requiredHitCount = (damage: number, hp: number): number =>
-    Math.min(Math.ceil(hp / damage), MAXIMUM_HIT_COUNT)
+const requiredHitCount = (first: number, rest: number, hp: number): number =>
+    first >= hp
+        ? FIRST_HIT_COUNT
+        : Math.min(
+              FIRST_HIT_COUNT + Math.ceil((hp - first) / rest),
+              MAXIMUM_HIT_COUNT,
+          )
 
 /** 分布の要素数、ダメージ、組み合わせ数、合計を検証する。 */
 const validateDistribution = ({ outcomes, total }: DamageDistribution) => {
@@ -177,6 +196,19 @@ const resolveDistribution = (
     return toDamageDistribution([damage])
 }
 
+/** 乱数配列・分布・1 回目だけ違う繰り返しのどの入力も、検証済みの繰り返しに揃える。 */
+const resolveRepeatedDamage = (
+    damage: readonly number[] | DamageDistribution | RepeatedDamage,
+): RepeatedDamage => {
+    if ("first" in damage) {
+        validateDistribution(damage.first)
+        validateDistribution(damage.rest)
+        return damage
+    }
+    const distribution = resolveDistribution(damage)
+    return { first: distribution, rest: distribution }
+}
+
 /** 場合の数の比を割合にする。 */
 const probabilityOf = (favorable: bigint, total: bigint): number => {
     const divisor = Number(total)
@@ -196,13 +228,14 @@ const probabilityOf = (favorable: bigint, total: bigint): number => {
  * 場合の数は bigint で数え、最後の割り算でのみ number に変換する。
  */
 const knockOutProbabilityOf = (
-    distribution: DamageDistribution,
+    { first, rest }: RepeatedDamage,
     hp: number,
     hits: number,
 ): number => {
     let combinations = Array.from({ length: hp + 1 }, () => 0n)
     combinations[0] = 1n
     for (let hit = 0; hit < hits; hit++) {
+        const distribution = hit === 0 ? first : rest
         const next = Array.from({ length: hp + 1 }, () => 0n)
         for (let sum = 0; sum <= hp; sum++) {
             const count = combinations[sum] ?? 0n
@@ -216,7 +249,7 @@ const knockOutProbabilityOf = (
     }
     return probabilityOf(
         combinations[hp] ?? 0n,
-        distribution.total ** BigInt(hits),
+        first.total * rest.total ** BigInt(hits - FIRST_HIT_COUNT),
     )
 }
 
@@ -224,18 +257,29 @@ const knockOutProbabilityOf = (
  * ダメージ乱数配列と現在 HP から、確定数、乱数 n 発、その撃破確率を求める。
  */
 export const calculateKnockOut = (
-    damage: readonly number[] | DamageDistribution,
+    damage: readonly number[] | DamageDistribution | RepeatedDamage,
     hp: number,
 ): KnockOut => {
-    const distribution = resolveDistribution(damage)
+    const repeated = resolveRepeatedDamage(damage)
     validateHp(hp)
-    const damages = distribution.outcomes.map((outcome) => outcome.damage)
-    const possibleHits = requiredHitCount(Math.max(...damages), hp)
+    const firstDamages = repeated.first.outcomes.map(
+        (outcome) => outcome.damage,
+    )
+    const restDamages = repeated.rest.outcomes.map((outcome) => outcome.damage)
+    const possibleHits = requiredHitCount(
+        Math.max(...firstDamages),
+        Math.max(...restDamages),
+        hp,
+    )
     return {
-        guaranteedHits: requiredHitCount(Math.min(...damages), hp),
+        guaranteedHits: requiredHitCount(
+            Math.min(...firstDamages),
+            Math.min(...restDamages),
+            hp,
+        ),
         possibleHits,
         possibleHitsProbability: knockOutProbabilityOf(
-            distribution,
+            repeated,
             hp,
             possibleHits,
         ),
@@ -244,11 +288,11 @@ export const calculateKnockOut = (
 
 /** 指定した発数以内に倒せる確率 */
 export const calculateKnockOutProbability = (
-    damage: readonly number[] | DamageDistribution,
+    damage: readonly number[] | DamageDistribution | RepeatedDamage,
     hp: number,
     hits: number,
 ): number => {
-    const distribution = resolveDistribution(damage)
+    const repeated = resolveRepeatedDamage(damage)
     validateHp(hp)
     if (
         !Number.isInteger(hits) ||
@@ -256,5 +300,5 @@ export const calculateKnockOutProbability = (
         hits > MAXIMUM_HIT_COUNT
     )
         throw new Error(`Invalid hits: ${hits}`)
-    return knockOutProbabilityOf(distribution, hp, hits)
+    return knockOutProbabilityOf(repeated, hp, hits)
 }

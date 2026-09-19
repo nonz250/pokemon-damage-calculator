@@ -18,6 +18,7 @@ import {
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
+    getDefenderSurvival,
     getSniperCriticalDamageModifier,
     ignoresBurnByAbility,
     ignoresScreensByAbility,
@@ -178,6 +179,9 @@ describe("getDefenderPowerModifier", () => {
 })
 
 describe("isImmuneByAbility", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
     it("ふゆうはじめん技に対して true を返すこと", () => {
         expect(
             isImmuneByAbility(
@@ -244,6 +248,18 @@ describe("isImmuneByAbility", () => {
 
     it("defenderフックはあるが無効化フックを持たないとくせいは false を返すこと", () => {
         expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
+    })
+
+    it("がんじょうは一撃必殺技を無効にすること", () => {
+        expect(isImmuneByAbility("Sturdy", ctxOf("Fissure"))).toBe(true)
+    })
+
+    it("がんじょうは一撃必殺でない固定ダメージ技を無効にしないこと", () => {
+        expect(isImmuneByAbility("Sturdy", ctxOf("Seismic-Toss"))).toBe(false)
+    })
+
+    it("がんじょうはふつうの攻撃技を無効にしないこと", () => {
+        expect(isImmuneByAbility("Sturdy", ctxOf("Zen-Headbutt"))).toBe(false)
     })
 })
 
@@ -588,6 +604,49 @@ describe("getDefenderDamageModifier", () => {
                 1,
             ),
         ).toBe(1.0)
+    })
+})
+
+describe("getDefenderSurvival", () => {
+    const survivalCtx = (currentHp?: number, disguiseBroken?: boolean) =>
+        resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: main,
+            defender: {
+                ...main,
+                ...(currentHp !== undefined && { currentHp }),
+            },
+            ...(disguiseBroken === true && { defenderDisguiseBroken: true }),
+        })
+
+    it("がんじょうはHP満タンなら1発目のダメージに上限を掛けること", () => {
+        expect(getDefenderSurvival("Sturdy", survivalCtx())).toStrictEqual({
+            damageCap: 201,
+            hpCost: 0,
+        })
+    })
+
+    it("がんじょうはHPが減っていれば効かないこと", () => {
+        expect(getDefenderSurvival("Sturdy", survivalCtx(201))).toBe(undefined)
+    })
+
+    it("ばけのかわは1発目のダメージを0にして最大HPの1/8を消費すること", () => {
+        expect(getDefenderSurvival("Disguise", survivalCtx())).toStrictEqual({
+            damageCap: 0,
+            hpCost: 25,
+        })
+    })
+
+    it("ばけのかわは皮が剥がれていれば効かないこと", () => {
+        expect(
+            getDefenderSurvival("Disguise", survivalCtx(undefined, true)),
+        ).toBe(undefined)
+    })
+
+    it("生存効果を持たないとくせいはundefinedになること", () => {
+        expect(getDefenderSurvival("Speed-Boost", survivalCtx())).toBe(
+            undefined,
+        )
     })
 })
 

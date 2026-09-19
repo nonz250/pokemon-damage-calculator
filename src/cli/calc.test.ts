@@ -111,6 +111,28 @@ describe("runCalc", () => {
         })
     })
 
+    it("がんじょうの防御側は確定数が1発増えること", () => {
+        const parsed = JSON.parse(
+            runCalc("Zen-Headbutt", {
+                attacker: "Metagross",
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                attackerAbility: "Clear-Body",
+                defender: "Pikachu",
+                defenderNature: "Timid",
+                defenderSp: "2,0,0,32,0,32",
+                defenderAbility: "Sturdy",
+                json: true,
+            }).stdout,
+        )
+
+        expect(parsed.knockOut).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
     it("メガストーンを持たせた攻撃側がメガシンカ後で計算されること", () => {
         const absolWithAbsoliteZ: CalcOptions = {
             attacker: "Absol",
