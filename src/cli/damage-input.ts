@@ -5,10 +5,12 @@ import {
     type CalculateDamageInput,
     type DefenderTransientState,
     isMoveId,
+    isPokemonId,
     isTerrainId,
     isWeatherId,
     type MoveId,
     megaPokemon,
+    type PokemonId,
     type PokemonReal,
     pokemon,
     type Ranks,
@@ -64,6 +66,8 @@ export interface CalcOptions {
     timesHit?: string
     faintedAllies?: string
     damageTakenThisTurn?: string
+    party?: string
+    stockpileCount?: string
     json?: boolean
 }
 
@@ -104,6 +108,14 @@ export const parseRanks = (raw: string): Ranks => {
         s: parseInteger("ranks.s", parts[4] ?? ""),
     }
 }
+
+const parseParty = (raw: string): readonly PokemonId[] =>
+    raw.split(",").map((part) => {
+        const pokemonId = part.trim()
+        if (!isPokemonId(pokemonId))
+            throw new Error(`Unknown pokemon: ${pokemonId}`)
+        return pokemonId
+    })
 
 const parseCriticalStage = (raw: string): number => {
     const stage = parseInteger("criticalStage", raw)
@@ -289,6 +301,15 @@ export const toCalculateDamageInput = (
             damageTakenThisTurn: parseInteger(
                 "damageTakenThisTurn",
                 options.damageTakenThisTurn,
+            ),
+        }),
+        ...(options.party !== undefined && {
+            party: parseParty(options.party),
+        }),
+        ...(options.stockpileCount !== undefined && {
+            stockpileCount: parseInteger(
+                "stockpileCount",
+                options.stockpileCount,
             ),
         }),
     }

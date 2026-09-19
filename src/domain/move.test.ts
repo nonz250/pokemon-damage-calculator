@@ -10,6 +10,7 @@ import {
     getDefenseStatKey,
     getMoveMatchup,
     getMoves,
+    HIT_POWER_FORMULA_IDS,
     isMoveCategory,
     MOVE_FLAGS,
     type Move,
@@ -60,6 +61,21 @@ describe("getMoves", () => {
             "one-and-a-half-damage-taken",
         )
         expect(getMoves("Comeuppance")?.type).toBe("Dark")
+    })
+
+    it("なげつけるは持ち物で威力が決まること", () => {
+        expect(getMoves("Fling")?.hitPowerFormula).toBe("held-item")
+        expect(getMoves("Fling")?.power).toBe(0)
+    })
+
+    it("はきだすはたくわえた回数で威力が決まること", () => {
+        expect(getMoves("Spit-Up")?.hitPowerFormula).toBe("stockpile-count")
+        expect(getMoves("Spit-Up")?.category).toBe("special")
+    })
+
+    it("ふくろだたきは参加者のこうげき種族値で威力が決まること", () => {
+        expect(getMoves("Beat-Up")?.hitPowerFormula).toBe("party-base-attack")
+        expect(getMoves("Beat-Up")?.hits).toBeUndefined()
     })
 
     it("ルミナコリジョンは固定ダメージの種別を持たないこと", () => {
@@ -627,8 +643,7 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// このうち固定ダメージか威力の式を持つ 22 件は実ダメージが出る。残り 3 件
-// (MOVES_WITHOUT_POWER_RULE) はいまの計算に渡せない入力が要るため 0 になる
+// 25 件すべてが固定ダメージか威力の式を持ち、実ダメージが出る
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
     "Final-Gambit",
@@ -673,8 +688,7 @@ const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を
 // 別の項目で表す 4 件を除いたもの
 const SECONDARY_EFFECT_MOVE_COUNT = 127
-// いまの計算に渡せない入力(たくわえる回数・手持ち・なげつける道具の威力)が要る技
-const MOVES_WITHOUT_POWER_RULE: readonly MoveId[] = [
+const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
     "Spit-Up",
     "Beat-Up",
@@ -765,6 +779,7 @@ const SCREEN_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Psychic-Fangs",
     "Raging-Bull",
 ]
+const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = ["Fling", "Beat-Up"]
 // 効果を壁の無視と道具の威力補正で表しているので、出典が「あり(確定)」でも
 // 追加効果としては持たない
 const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
@@ -890,6 +905,17 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("発ごとの威力の式は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hitPowerFormula !== undefined &&
+                    !HIT_POWER_FORMULA_IDS.includes(move.hitPowerFormula),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
     it("固定ダメージの種別は既知のものだけであること", () => {
         const invalid = Object.entries(moves)
             .filter(
@@ -907,6 +933,16 @@ describe("moves.json のデータ整合性", () => {
         expect(
             Object.values(moves).some(
                 (move) => move.powerFormula === formulaId,
+            ),
+        ).toBe(true)
+    })
+
+    it.each(
+        HIT_POWER_FORMULA_IDS,
+    )("発ごとの威力式 %s を使う技が登録されていること", (formulaId) => {
+        expect(
+            Object.values(moves).some(
+                (move) => move.hitPowerFormula === formulaId,
             ),
         ).toBe(true)
     })
@@ -930,6 +966,16 @@ describe("moves.json のデータ整合性", () => {
                     move.powerFormula !== undefined &&
                     !usesMovePower[move.powerFormula] &&
                     move.power !== 0,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("発ごとの威力の式を持つ技は威力が0であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hitPowerFormula !== undefined && move.power !== 0,
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
@@ -1091,6 +1137,21 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("発ごとの威力の式を持つ技が他の威力や発数の規則を持たないこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hitPowerFormula !== undefined &&
+                    (move.hits !== undefined ||
+                        move.powerIncrement !== undefined ||
+                        move.powerFormula !== undefined ||
+                        move.conditionalPower !== undefined ||
+                        move.fixedDamage !== undefined),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
     it("攻撃技で威力が0なら威力の式か固定ダメージを持つこと", () => {
         const invalid = Object.entries(moves)
             .filter(
@@ -1098,10 +1159,11 @@ describe("moves.json のデータ整合性", () => {
                     move.category !== "status" &&
                     move.power === 0 &&
                     move.powerFormula === undefined &&
+                    move.hitPowerFormula === undefined &&
                     move.fixedDamage === undefined,
             )
             .map(([id]) => id)
-        expect(invalid).toStrictEqual(MOVES_WITHOUT_POWER_RULE)
+        expect(invalid).toStrictEqual([])
     })
 
     it("切る技が出典どおりであること", () => {
@@ -1144,6 +1206,20 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.fixedDamage !== undefined)
             .map(([id]) => id)
         expect(actual).toStrictEqual(FIXED_DAMAGE_MOVE_IDS)
+    })
+
+    it("発ごとの威力の式を持つ技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.hitPowerFormula !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(HIT_POWER_FORMULA_MOVE_IDS)
+    })
+
+    it("おやこあいが乗らない技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.ignoresParentalBond === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(PARENTAL_BOND_IGNORING_MOVE_IDS)
     })
 
     it("壁を無視する技が出典どおりであること", () => {

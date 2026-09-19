@@ -5,7 +5,7 @@ import {
 } from "@/domain/ability"
 import { isGrounded } from "@/domain/grounded"
 import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
-import type { PokemonReal } from "@/domain/pokemon"
+import { isPokemonId, type PokemonId, type PokemonReal } from "@/domain/pokemon"
 import {
     isStatusCondition,
     type StatusCondition,
@@ -77,6 +77,10 @@ export interface CombatContext {
     readonly attackerFaintedAllies?: number | undefined
     /** 攻撃側がこのターン受けたダメージ。カウンターなら物理技の分というように、その技が反応する分だけを渡す。省略時は 0 */
     readonly attackerDamageTakenThisTurn?: number | undefined
+    /** ふくろだたきに参加する手持ち。使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。省略時は使用者だけ */
+    readonly attackerParty?: readonly PokemonId[] | undefined
+    /** 攻撃側がたくわえるを使った回数。省略時は 0 */
+    readonly attackerStockpileCount?: number | undefined
     readonly weatherId?: WeatherId | undefined
     readonly terrainId?: TerrainId | undefined
 }
@@ -97,6 +101,8 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly attackerTimesHit: number
     readonly attackerFaintedAllies: number
     readonly attackerDamageTakenThisTurn: number
+    readonly attackerParty: readonly PokemonId[]
+    readonly attackerStockpileCount: number
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -119,6 +125,12 @@ const MINIMUM_CURRENT_HP = 1
 const MINIMUM_CONSECUTIVE_USES = 1
 /** 戦闘中に数える回数として有効な最小値。 */
 const MINIMUM_COUNT = 0
+/** ふくろだたきの参加者の人数の最小値。上限は持たない */
+const MINIMUM_PARTY_SIZE = 1
+/** たくわえた回数の最小値。 */
+const MINIMUM_STOCKPILE_COUNT = 0
+/** たくわえた回数の最大値。 */
+const MAXIMUM_STOCKPILE_COUNT = 3
 /** 能力ランクとして有効な最小段階。 */
 const MINIMUM_RANK = -6
 /** 能力ランクとして有効な最大段階。 */
@@ -177,6 +189,43 @@ const resolveCount = (
     if (!Number.isInteger(count) || count < MINIMUM_COUNT)
         throw new Error(`Invalid ${field}: ${count}`)
     return count
+}
+
+/**
+ * ふくろだたきの参加者を検証し、省略時は使用者だけにする。
+ * 使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。
+ * @throws 空である、未登録のポケモンを含む、または使用者を含まない場合。
+ */
+const resolveParty = (
+    attackerPokemonId: PokemonId,
+    party?: readonly PokemonId[],
+): readonly PokemonId[] => {
+    if (party === undefined) return [attackerPokemonId]
+    if (party.length < MINIMUM_PARTY_SIZE)
+        throw new Error(`Invalid party length: ${party.length}`)
+    for (const pokemonId of party) {
+        if (!isPokemonId(pokemonId))
+            throw new Error(`Invalid party: ${pokemonId}`)
+    }
+    if (!party.includes(attackerPokemonId))
+        throw new Error(`Invalid party: missing ${attackerPokemonId}`)
+    return party
+}
+
+/**
+ * たくわえた回数の省略値を 0 で補い、有効範囲であることを検証する。
+ * @throws 整数でない、または 0 から 3 の範囲外である場合。
+ */
+const resolveStockpileCount = (
+    stockpileCount = MINIMUM_STOCKPILE_COUNT,
+): number => {
+    if (
+        !Number.isInteger(stockpileCount) ||
+        stockpileCount < MINIMUM_STOCKPILE_COUNT ||
+        stockpileCount > MAXIMUM_STOCKPILE_COUNT
+    )
+        throw new Error(`Invalid stockpileCount: ${stockpileCount}`)
+    return stockpileCount
 }
 
 /**
@@ -321,6 +370,10 @@ export const resolveCombatContext = (
         attackerDamageTakenThisTurn: resolveCount(
             "damageTakenThisTurn",
             ctx.attackerDamageTakenThisTurn,
+        ),
+        attackerParty: resolveParty(ctx.attacker.pokemonId, ctx.attackerParty),
+        attackerStockpileCount: resolveStockpileCount(
+            ctx.attackerStockpileCount,
         ),
         attacker:
             attackerTypes === undefined
