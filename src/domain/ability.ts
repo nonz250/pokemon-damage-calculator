@@ -93,6 +93,7 @@ interface AbilityHooks {
 // pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
 const DAMAGE_MODIFIER_THREE_QUARTERS = 3072 / 4096
 const DAMAGE_MODIFIER_HALF = 2048 / 4096
+const DAMAGE_MODIFIER_2X = 8192 / 4096
 /** かんそうはだがほのお技に掛ける威力補正。 */
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
@@ -102,13 +103,27 @@ const SUPER_LUCK_CRITICAL_STAGE = 1
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 
-// pokewiki【1】威力補正の表の値。5325/4096 と 4915/4096 は 1.3 と 1.2 に一致しない
+// pokewiki【1】威力補正の表の値。分母が 4096 なので、1.5 倍・2 倍以外は小数の倍率と一致しない
 const POWER_MODIFIER_1_5X = 6144 / 4096
+const POWER_MODIFIER_1_4X = 5734 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
+const POWER_MODIFIER_1_1X = 4506 / 4096
 const TECHNICIAN_MAX_POWER = 60
 const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
 const POWER_MODIFIER_2X = 8192 / 4096
+/** そうだいしょうの威力補正。ひんしになった味方の数で引く */
+const SUPREME_OVERLORD_POWER_MODIFIERS = [
+    1.0,
+    POWER_MODIFIER_1_1X,
+    POWER_MODIFIER_1_2X,
+    POWER_MODIFIER_1_3X,
+    POWER_MODIFIER_1_4X,
+    POWER_MODIFIER_1_5X,
+]
+/** そうだいしょうが数えるひんしの味方の上限。これを超えても威力は上がらない */
+const SUPREME_OVERLORD_MAX_FAINTED_ALLIES =
+    SUPREME_OVERLORD_POWER_MODIFIERS.length - 1
 
 // pokewiki【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
 const ATTACK_MODIFIER_1_5X = 6144 / 4096
@@ -188,6 +203,11 @@ const flagDamageModifier =
     (flag: MoveFlag, modifier: number): DamageModifierHook =>
     ({ move }) =>
         move.flags?.includes(flag) === true ? modifier : 1.0
+
+const typeAttackModifier =
+    (typeId: TypeId, modifier: number): ModifierHook =>
+    ({ move }) =>
+        move.type === typeId ? modifier : 1.0
 
 const abilityHooks = {
     "Speed-Boost": {},
@@ -343,6 +363,17 @@ const abilityHooks = {
                     : 1.0,
         },
     },
+    "Supreme-Overlord": {
+        attacker: {
+            powerModifier: ({ attackerFaintedAllies }) =>
+                SUPREME_OVERLORD_POWER_MODIFIERS[
+                    Math.min(
+                        attackerFaintedAllies,
+                        SUPREME_OVERLORD_MAX_FAINTED_ALLIES,
+                    )
+                ] ?? 1.0,
+        },
+    },
     Aerilate: skinAbilityHooks("Flying"),
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
@@ -376,14 +407,23 @@ const abilityHooks = {
                     : 1.0,
         },
     },
+    Heatproof: {
+        defender: {
+            attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
+        },
+    },
+    "Purifying-Salt": {
+        defender: {
+            attackModifier: typeAttackModifier("Ghost", ATTACK_MODIFIER_HALF),
+        },
+    },
     "Water-Bubble": {
         attacker: {
             powerModifier: ({ move }) =>
                 move.type === "Water" ? POWER_MODIFIER_2X : 1.0,
         },
         defender: {
-            attackModifier: ({ move }) =>
-                move.type === "Fire" ? ATTACK_MODIFIER_HALF : 1.0,
+            attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
         },
     },
     Plus: { attacker: { attackModifier: alliedSpecialAttack } },
@@ -411,6 +451,14 @@ const abilityHooks = {
     "Aura-Guard": {
         defender: {
             damageModifier: flagDamageModifier("contact", DAMAGE_MODIFIER_HALF),
+        },
+    },
+    Fluffy: {
+        defender: {
+            damageModifier: ({ move }) =>
+                (move.flags?.includes("contact") === true
+                    ? DAMAGE_MODIFIER_HALF
+                    : 1.0) * (move.type === "Fire" ? DAMAGE_MODIFIER_2X : 1.0),
         },
     },
     "Mega-Sol": {
