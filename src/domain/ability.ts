@@ -5,6 +5,7 @@ import type {
 } from "@/domain/combat-context"
 import { isGendered } from "@/domain/gender"
 import {
+    type FixedDamageId,
     getDefenseStatKey,
     type Move,
     type MoveFlag,
@@ -46,6 +47,17 @@ type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
 type IgnoresBurnHook = (ctx: AbilityContext) => boolean
+/**
+ * 撃破判定で 1 発目だけに掛かる、防御側の生存効果。
+ * ダメージ補正の倍率では「HP を 1 残す」を表せないので別に持つ
+ */
+export interface Survival {
+    /** 1 発目に受けるダメージの上限。 */
+    readonly damageCap: number
+    /** 生存と引き換えに減る HP。撃破判定では 1 回目の使用のダメージとして数える */
+    readonly hpCost: number
+}
+type SurvivalHook = (ctx: AbilityContext) => Survival | undefined
 interface MoveTypeChange {
     typeId: TypeId
 }
@@ -79,6 +91,7 @@ interface DefenderHooks {
     damageModifier?: DamageModifierHook
     immune?: ImmunityHook
     blocksCritical?: ImmunityHook
+    survival?: SurvivalHook
 }
 
 interface AbilityHooks {
@@ -103,6 +116,16 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
+/** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
+const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
+/** がんじょうが残す HP。 */
+const STURDY_REMAINING_HP = 1
+/** ばけのかわが 1 発目に通すダメージ。 */
+const DISGUISE_DAMAGE_CAP = 0
+/** HP を消費しない生存効果の消費量。 */
+const NO_HP_COST = 0
+/** ばけのかわが消費する最大 HP の分母。 */
+const DISGUISE_HP_COST_DENOMINATOR = 8
 
 // ダメージ計算式の【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
 const POWER_MODIFIER_1_5X = 6144 / 4096
@@ -317,6 +340,33 @@ const abilityHooks = {
                 const maxHp = defender.realStats.h
                 return defender.currentHp === maxHp ? DAMAGE_MODIFIER_HALF : 1.0
             },
+        },
+    },
+    Sturdy: {
+        defender: {
+            immune: ({ move }) =>
+                move.fixedDamage === ONE_HIT_KNOCK_OUT_FIXED_DAMAGE,
+            survival: ({ defender }) =>
+                defender.currentHp === defender.realStats.h
+                    ? {
+                          damageCap: defender.currentHp - STURDY_REMAINING_HP,
+                          hpCost: NO_HP_COST,
+                      }
+                    : undefined,
+        },
+    },
+    Disguise: {
+        defender: {
+            survival: ({ defender, defenderDisguiseBroken }) =>
+                defenderDisguiseBroken === true
+                    ? undefined
+                    : {
+                          damageCap: DISGUISE_DAMAGE_CAP,
+                          hpCost: Math.floor(
+                              defender.realStats.h /
+                                  DISGUISE_HP_COST_DENOMINATOR,
+                          ),
+                      },
         },
     },
     Blaze: pinchAbilityHooks("Fire"),
@@ -657,6 +707,15 @@ export const getDefenderDamageModifier = (
               ctx,
               typeEffectiveness,
           ) ?? 1.0)
+
+/** 防御側特性による、撃破判定の 1 発目の生存効果を取得する。 */
+export const getDefenderSurvival = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): Survival | undefined => {
+    if (abilityId === undefined) return undefined
+    return getAbilityHooks(abilityId)?.defender?.survival?.(ctx)
+}
 
 /** 攻撃側特性によるタイプ一致補正値を取得する。 */
 export const getAttackerStabValue = (
