@@ -1137,6 +1137,21 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("発ごとの威力の式を持つ技が他の威力や発数の規則を持たないこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.hitPowerFormula !== undefined &&
+                    (move.hits !== undefined ||
+                        move.powerIncrement !== undefined ||
+                        move.powerFormula !== undefined ||
+                        move.conditionalPower !== undefined ||
+                        move.fixedDamage !== undefined),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
     it("攻撃技で威力が0なら威力の式か固定ダメージを持つこと", () => {
         const invalid = Object.entries(moves)
             .filter(
