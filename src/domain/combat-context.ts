@@ -1,4 +1,5 @@
 import {
+    applyWeightHgByAbility,
     getAttackerMoveTypeChange,
     getAttackerTypes,
     getAttackerWeatherOverride,
@@ -380,6 +381,7 @@ export const resolveCombatContext = (
     } = resolveEffectiveMove(weatherContext, baseMove)
     const attacker = resolveBattlePokemon("attacker", ctx.attacker)
     const attackerTypes = getAttackerTypes(attacker.abilityId, move)
+    const defender = resolveBattlePokemon("defender", ctx.defender)
 
     return {
         ...weatherContext,
@@ -404,11 +406,21 @@ export const resolveCombatContext = (
         attackerStockpileCount: resolveStockpileCount(
             ctx.attackerStockpileCount,
         ),
-        attacker:
-            attackerTypes === undefined
-                ? attacker
-                : { ...attacker, types: attackerTypes },
-        defender: resolveBattlePokemon("defender", ctx.defender),
+        attacker: {
+            ...attacker,
+            weightHg: applyWeightHgByAbility(
+                attacker.abilityId,
+                attacker.weightHg,
+            ),
+            ...(attackerTypes !== undefined && { types: attackerTypes }),
+        },
+        defender: {
+            ...defender,
+            weightHg: applyWeightHgByAbility(
+                defender.abilityId,
+                defender.weightHg,
+            ),
+        },
         [resolvedCombatContextBrand]: true,
     }
 }
