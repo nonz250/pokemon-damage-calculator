@@ -625,6 +625,8 @@ const resolveHitRolls = ({
     })
     const { move } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
+    const hitsTwiceByParentalBond =
+        isParentalBond(attacker.abilityId) && move.ignoresParentalBond !== true
 
     // 成否は技のカテゴリーに依らないため、変化技の判定より前に一度だけ評価する
     if (
@@ -656,7 +658,7 @@ const resolveHitRolls = ({
                               damageTakenThisTurn:
                                   combatCtx.attackerDamageTakenThisTurn,
                           },
-                          isParentalBond(attacker.abilityId) ? 2 : 1,
+                          hitsTwiceByParentalBond ? 2 : 1,
                       ),
             ),
         ]
@@ -720,13 +722,7 @@ const resolveHitRolls = ({
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (
-        isMultiHitMove ||
-        move.ignoresParentalBond === true ||
-        spreadHit ||
-        !isParentalBond(attacker.abilityId)
-    )
-        return hitRolls
+    if (isMultiHitMove || spreadHit || !hitsTwiceByParentalBond) return hitRolls
 
     // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
     const secondHit = calculateSingleHitRolls({
