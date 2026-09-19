@@ -9152,6 +9152,176 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
     })
 })
 
+describe("calculateDamage: たいねつ・きよめのしお", () => {
+    it("たいねつはほのお技の攻撃を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Heatproof" }),
+        })
+        const expected = [
+            33, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 37, 39, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("たいねつはほのお以外の技の攻撃を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Air-Slash",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Heatproof" }),
+        })
+        const expected = [
+            55, 55, 57, 57, 58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きよめのしおはゴースト技の攻撃を半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Phantom-Force",
+            attacker: asBasculegion(),
+            defender: hdHippowdon({ abilityId: "Purifying-Salt" }),
+        })
+        const expected = [
+            28, 28, 30, 30, 30, 30, 30, 31, 31, 31, 31, 33, 33, 33, 33, 34,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きよめのしおはゴースト以外の技の攻撃を下げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Liquidation",
+            attacker: asBasculegion(),
+            defender: hdHippowdon({ abilityId: "Purifying-Salt" }),
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: もふもふ", () => {
+    it("もふもふは接触技のダメージを半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            30, 30, 30, 31, 31, 32, 32, 33, 33, 33, 33, 34, 34, 35, 35, 36,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もふもふはほのお技のダメージを2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            134, 134, 138, 138, 140, 140, 144, 144, 146, 146, 150, 150, 152,
+            152, 156, 158,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もふもふは接触するほのお技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flare-Blitz",
+            attacker: asTaurosBlaze(),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            79, 81, 81, 82, 84, 84, 85, 85, 87, 88, 88, 90, 91, 91, 93, 94,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もふもふは接触しないほのお以外の技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: そうだいしょう", () => {
+    it("そうだいしょうはひんしの味方の入力が無ければ威力を上げないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Supreme-Overlord" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("そうだいしょうはひんしの味方1匹で威力を1.1倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Supreme-Overlord" }),
+            defender: hdHippowdon(),
+            faintedAllies: 1,
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("そうだいしょうはひんしの味方2匹で威力を1.2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Supreme-Overlord" }),
+            defender: hdHippowdon(),
+            faintedAllies: 2,
+        })
+        const expected = [
+            73, 73, 75, 76, 76, 78, 78, 79, 79, 81, 82, 82, 84, 84, 85, 87,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("そうだいしょうはひんしの味方5匹で威力を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Supreme-Overlord" }),
+            defender: hdHippowdon(),
+            faintedAllies: 5,
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("そうだいしょうはひんしの味方6匹でも1.5倍で頭打ちになること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Supreme-Overlord" }),
+            defender: hdHippowdon(),
+            faintedAllies: 6,
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())
