@@ -8753,3 +8753,108 @@ describe("calculateDamage: ポルターガイスト", () => {
         expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
     })
 })
+
+describe("calculateDamage: おやこあいが乗らない技", () => {
+    it("おやこあいメガガルーラのいのちがけは自分の残り HP 1 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182, 182,
+            182, 182, 182,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("現在 HP を指定したおやこあいのいのちがけもその値 1 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Final-Gambit",
+            attacker: { ...asMegaKangaskhan(), currentHp: 100 },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのがむしゃらは HP の差 1 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...asMegaKangaskhan(), currentHp: 50 },
+            defender: { ...hdHippowdon(), currentHp: 215 },
+        })
+        const expected = [
+            165, 165, 165, 165, 165, 165, 165, 165, 165, 165, 165, 165, 165,
+            165, 165, 165,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのじわれは相手の残り HP と同値であること", () => {
+        const actual = calculateDamage({
+            moveId: "Fissure",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            215, 215, 215, 215, 215, 215, 215, 215, 215, 215, 215, 215, 215,
+            215, 215, 215,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのだいばくはつは 1 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Explosion",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            162, 165, 166, 168, 169, 172, 174, 175, 178, 180, 181, 183, 186,
+            187, 189, 192,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのじばくも 1 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Self-Destruct",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            130, 132, 133, 135, 136, 138, 139, 141, 142, 144, 145, 147, 148,
+            150, 151, 154,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのソーラービームは 1 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            54, 54, 54, 56, 56, 56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("おやこあいメガガルーラのちきゅうなげは対象外でないので 2 発分であること", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100,
+            100, 100, 100,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})

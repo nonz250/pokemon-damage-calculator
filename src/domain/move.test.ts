@@ -825,7 +825,29 @@ const SCREEN_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Psychic-Fangs",
     "Raging-Bull",
 ]
-const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = ["Fling", "Beat-Up"]
+const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = [
+    "Dig",
+    "Final-Gambit",
+    "Electro-Shot",
+    "Endeavor",
+    "Sky-Attack",
+    "Phantom-Force",
+    "Self-Destruct",
+    "Fissure",
+    "Sheer-Cold",
+    "Fly",
+    "Solar-Beam",
+    "Solar-Blade",
+    "Explosion",
+    "Dive",
+    "Horn-Drill",
+    "Bounce",
+    "Fling",
+    "Guillotine",
+    "Beat-Up",
+    "Future-Sight",
+    "Meteor-Beam",
+]
 // 効果を壁の無視と道具の威力補正で表しているので、出典が「あり(確定)」でも
 // 追加効果としては持たない
 const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
