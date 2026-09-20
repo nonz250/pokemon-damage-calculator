@@ -64,6 +64,7 @@ interface MoveTypeChange {
     typeId: TypeId
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
+type RemovesContactHook = () => boolean
 type WeatherHook = () => WeatherId
 type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
 type WeightHook = (weightHg: WeightHg) => WeightHg
@@ -71,6 +72,7 @@ type WeightHook = (weightHg: WeightHg) => WeightHg
 interface AttackerHooks {
     weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
+    removesContact?: RemovesContactHook
     types?: AttackerTypesHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
@@ -417,6 +419,11 @@ const abilityHooks = {
     "Piercing-Drill": {
         attacker: {
             piercesProtect: piercesProtectOnContact,
+        },
+    },
+    "Long-Reach": {
+        attacker: {
+            removesContact: () => true,
         },
     },
     "Strong-Jaw": flagPowerAbilityHooks("bite", POWER_MODIFIER_1_5X),
@@ -840,6 +847,14 @@ export const ignoresAbilitiesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.ignoresAbilities?.() ?? false
+}
+
+/** 攻撃側特性が使う技から接触の旗を外すか判定する。 */
+export const removesContactByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.attacker?.removesContact?.() ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
