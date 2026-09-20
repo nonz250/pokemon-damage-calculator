@@ -9865,6 +9865,116 @@ describe("calculateDamage: 体重を変えるとくせい", () => {
     })
 })
 
+describe("calculateDamage: かたやぶり", () => {
+    it("かたやぶりはふゆうの無効を貫いて当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: adRhyperior({ abilityId: "Levitate" }),
+        })
+        const expected = [
+            102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114,
+            116, 116, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりは防御側のぼうぎょ補正を無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Fur-Coat" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりは防御側のこうげき補正を無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Thick-Fat" }),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりは防御側の威力補正を無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Dry-Skin" }),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりは防御側のダメージ補正を無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりはシェルアーマーを無視して急所になること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Shell-Armor" }),
+            isCritical: true,
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("防御側のかたやぶりは何も無視しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Tough-Claws" }),
+            defender: hdHippowdon({ abilityId: "Mold-Breaker" }),
+        })
+        const expected = [
+            78, 79, 79, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90, 90, 91, 93,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateKnockOutDamage: かたやぶり", () => {
+    const pikachuMaxHp = 112
+
+    it("かたやぶりはがんじょうを無視して1発で倒せること", () => {
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage({
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+                    defender: csPikachu({ abilityId: "Sturdy" }),
+                }),
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())
