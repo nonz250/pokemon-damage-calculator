@@ -10212,6 +10212,76 @@ describe("calculateDamage: てんねん", () => {
     })
 })
 
+describe("calculateDamage: どしょく・でんきエンジン", () => {
+    it("どしょくはじめん技を無効にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ abilityId: "Earth-Eater" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("どしょくはじめん以外の技を変えないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Body-Slam",
+                attacker: hdHippowdon(),
+                defender: asMetagross({ abilityId: "Earth-Eater" }),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Body-Slam",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+            }),
+        )
+    })
+
+    it("どしょくは接地したままなのでエレキフィールドの威力上昇を受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                attacker: csPikachu({ abilityId: "Earth-Eater" }),
+                defender: hdCorviknight(),
+                terrainId: "Electric-Terrain",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                attacker: csPikachu(),
+                defender: hdCorviknight(),
+                terrainId: "Electric-Terrain",
+            }),
+        )
+    })
+
+    it("でんきエンジンはでんき技を無効にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: asMetagross({ abilityId: "Motor-Drive" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("でんきエンジンはでんき以外の技を変えないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: csPikachu(),
+                defender: asMetagross({ abilityId: "Motor-Drive" }),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: csPikachu(),
+                defender: asMetagross(),
+            }),
+        )
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())
