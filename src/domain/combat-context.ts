@@ -359,8 +359,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     // 接触を読むフックはすべてこの実効技を見るので、ここで外すと もふもふ・はどうのぼうご に一括で効く
     const reachMove =
         removesContactByAbility(ctx.attacker.abilityId) &&
-        flags !== undefined &&
-        flags.includes("contact")
+        flags?.includes("contact")
             ? {
                   ...typedMove,
                   flags: flags.filter((flag) => flag !== "contact"),
