@@ -28,6 +28,7 @@ import {
     isImmuneByAbility,
     isUngroundedByAbility,
     piercesProtectByAbility,
+    removesContactByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { Gender } from "@/domain/gender"
@@ -836,6 +837,24 @@ describe("ignoresAbilitiesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(ignoresAbilitiesByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("removesContactByAbility", () => {
+    it("えんかくは接触の旗を外すこと", () => {
+        expect(removesContactByAbility("Long-Reach")).toBe(true)
+    })
+
+    it("接触を外さないとくせいは false を返すこと", () => {
+        expect(removesContactByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは false を返すこと", () => {
+        expect(removesContactByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdは false を返すこと", () => {
+        expect(removesContactByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

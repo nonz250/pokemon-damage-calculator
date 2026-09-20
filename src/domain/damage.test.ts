@@ -10333,6 +10333,46 @@ describe("calculateDamage: うるおいボイス", () => {
     })
 })
 
+describe("calculateDamage: えんかく", () => {
+    it("えんかくの接触技はもふもふの半減を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Long-Reach" }),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("えんかくの接触技ははどうのぼうごの半減を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Long-Reach" }),
+            defender: csMegaLucarioZ(),
+        })
+        const expected = [
+            103, 105, 106, 108, 108, 109, 111, 112, 114, 115, 115, 117, 118,
+            120, 121, 123,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("えんかくは非接触技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psycho-Cut",
+            attacker: asMetagross({ abilityId: "Long-Reach" }),
+            defender: csMegaLucarioZ(),
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())
