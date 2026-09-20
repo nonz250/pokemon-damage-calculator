@@ -338,7 +338,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const terrainTypeId =
         baseMove.changesTypeByTerrain === true &&
         ctx.terrainId !== undefined &&
-        isGrounded(ctx.attacker)
+        isGrounded(ctx.attacker, ctx.attacker.abilityId)
             ? getTerrainTypeId(ctx.terrainId)
             : undefined
     const moveTypeChangedByTerrain = terrainTypeId !== undefined
@@ -357,7 +357,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const move =
         typedMove.hitsAllFoesOnPsychicTerrain === true &&
         ctx.terrainId === "Psychic-Terrain" &&
-        isGrounded(ctx.attacker)
+        isGrounded(ctx.attacker, ctx.attacker.abilityId)
             ? { ...typedMove, range: TERRAIN_WIDENED_RANGE }
             : typedMove
     return {
