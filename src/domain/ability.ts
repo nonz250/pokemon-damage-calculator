@@ -116,6 +116,11 @@ interface AbilityHooks {
     ungrounded?: boolean
     /** 戦闘中のおもさを書き換える。攻守のどちらで持っても同じに効くので側のフックに分けない */
     weightHg?: WeightHook
+    /**
+     * 相手が担う役割の能力ランクを無視する。攻撃側なら防御に使う能力値、防御側なら攻撃に使う能力値。
+     * 役割で決まるので、イカサマのように相手のこうげきを使う技では自分のランクも無視される
+     */
+    ignoresOpponentRanks?: boolean
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -599,6 +604,9 @@ const abilityHooks = {
             ignoresAbilities: () => true,
         },
     },
+    Unaware: {
+        ignoresOpponentRanks: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -838,6 +846,14 @@ export const applyWeightHgByAbility = (
 ): WeightHg => {
     if (abilityId === undefined) return weightHg
     return getAbilityHooks(abilityId)?.weightHg?.(weightHg) ?? weightHg
+}
+
+/** 特性が相手の担う役割の能力ランクを無視するか判定する。 */
+export const ignoresOpponentRanksByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.ignoresOpponentRanks === true
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */
