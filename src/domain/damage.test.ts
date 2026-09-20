@@ -471,6 +471,20 @@ describe("resolveCombatStats", () => {
         ).toStrictEqual({ attack: 121, defense: 80 })
     })
 
+    it("急所でもてんねんは相手の役割のランクを無視すること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Zen-Headbutt",
+            attacker: { ...asMetagross(), ranks: { a: 2 } },
+            defender: hdHippowdon({ abilityId: "Unaware" }),
+        })
+
+        expect(
+            resolveCombatStats(ctx, {
+                isCriticalHit: true,
+            }),
+        ).toStrictEqual({ attack: 205, defense: 154 })
+    })
+
     it("天候による防御補正を解決すること", () => {
         const ctx = resolveCombatContext({
             moveId: "Lumina-Crash",
@@ -10011,6 +10025,178 @@ describe("calculateKnockOutDamage: かたやぶり", () => {
             possibleHits: 1,
             possibleHitsProbability: 1,
         })
+    })
+})
+
+describe("calculateDamage: てんねん", () => {
+    it("相手のぼうぎょランクは通常どおり効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: { ...hdHippowdon(), ranks: { b: 2 } },
+        })
+        const expected = [
+            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんは相手のぼうぎょランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Unaware" }),
+            defender: { ...hdHippowdon(), ranks: { b: 2 } },
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手のこうげきランクは通常どおり効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: { ...asMetagross(), ranks: { a: 2 } },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135, 136, 138,
+            139, 141, 142,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんは受けるとき相手のこうげきランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: { ...asMetagross(), ranks: { a: 2 } },
+            defender: hdHippowdon({ abilityId: "Unaware" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんは自分のこうげきランクを無視しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: {
+                ...asMetagross({ abilityId: "Unaware" }),
+                ranks: { a: 2 },
+            },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135, 136, 138,
+            139, 141, 142,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ボディプレスは攻撃側のぼうぎょランクが効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: { ...hdCorviknight(), ranks: { b: 2 } },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            55, 55, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんはボディプレスの攻撃側のぼうぎょランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: { ...hdCorviknight(), ranks: { b: 2 } },
+            defender: hdHippowdon({ abilityId: "Unaware" }),
+        })
+        const expected = [
+            28, 28, 28, 29, 29, 29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("イカサマは相手のこうげきランクとぼうぎょランクが効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: { ...asMetagross(), ranks: { a: 2, b: 2 } },
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんがイカサマを使うと相手のこうげきランクは参照してぼうぎょランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon({ abilityId: "Unaware" }),
+            defender: { ...asMetagross(), ranks: { a: 2, b: 2 } },
+        })
+        const expected = [
+            196, 198, 200, 204, 206, 208, 210, 212, 214, 218, 220, 222, 224,
+            226, 228, 232,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんがイカサマを受けると自分のこうげきランクを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: hdHippowdon(),
+            defender: {
+                ...asMetagross({ abilityId: "Unaware" }),
+                ranks: { a: 2, b: 2 },
+            },
+        })
+        const expected = [
+            50, 50, 52, 52, 52, 54, 54, 54, 54, 56, 56, 56, 58, 58, 58, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("下がったこうげきランクは通常どおり効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: { ...asMetagross(), ranks: { a: -2 } },
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("てんねんは下がったランクも無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: { ...asMetagross(), ranks: { a: -2 } },
+            defender: hdHippowdon({ abilityId: "Unaware" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりの技を受けるとてんねんが無視されること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: {
+                ...asMetagross({ abilityId: "Mold-Breaker" }),
+                ranks: { a: 2 },
+            },
+            defender: hdHippowdon({ abilityId: "Unaware" }),
+        })
+        const expected = [
+            120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135, 136, 138,
+            139, 141, 142,
+        ]
+        expect(actual).toStrictEqual(expected)
     })
 })
 
