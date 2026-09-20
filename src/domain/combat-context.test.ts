@@ -235,6 +235,35 @@ describe("combat context resolution", () => {
         expect(ctx.defender.types).toStrictEqual(espathra().types)
     })
 
+    it("えんかくは実効技から接触の旗を外す", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Zen-Headbutt",
+            attacker: { ...espathra(), abilityId: "Long-Reach" },
+            defender: espathra(),
+        })
+        expect(ctx.baseMove.flags).toContain("contact")
+        expect(ctx.move.flags).not.toContain("contact")
+    })
+
+    it("えんかくは接触以外の旗を残す", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Drain-Punch",
+            attacker: { ...espathra(), abilityId: "Long-Reach" },
+            defender: espathra(),
+        })
+        expect(ctx.move.flags).toContain("punch")
+        expect(ctx.move.flags).not.toContain("contact")
+    })
+
+    it("えんかくは接触しない技の旗を変えない", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Psycho-Cut",
+            attacker: { ...espathra(), abilityId: "Long-Reach" },
+            defender: espathra(),
+        })
+        expect(ctx.move.flags).toStrictEqual(ctx.baseMove.flags)
+    })
+
     it("うるおいボイスは音の技をみずタイプにする", () => {
         const ctx = resolveCombatContext({
             moveId: "Hyper-Voice",
