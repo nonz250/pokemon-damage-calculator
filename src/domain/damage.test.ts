@@ -9952,6 +9952,19 @@ describe("calculateDamage: かたやぶり", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("かたやぶりで無視した相手はフィールドに接地している扱いになること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: adRhyperior({ abilityId: "Levitate" }),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateKnockOutDamage: かたやぶり", () => {
