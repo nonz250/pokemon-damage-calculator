@@ -487,6 +487,15 @@ const abilityHooks = {
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
     Dragonize: skinAbilityHooks("Dragon"),
+    "Liquid-Voice": {
+        attacker: {
+            // スカイスキン系と違い、タイプが変わっても威力補正は乗らない
+            moveType: (move) =>
+                move.flags?.includes("sound") === true
+                    ? { typeId: "Water" }
+                    : undefined,
+        },
+    },
     Libero: { attacker: { types: becomesMoveType } },
     Protean: { attacker: { types: becomesMoveType } },
     Guts: {
