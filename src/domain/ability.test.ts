@@ -1318,6 +1318,33 @@ describe("getAttackerMoveTypeChange", () => {
             ),
         ).toBeUndefined()
     })
+
+    it("うるおいボイスは音の技をみずタイプに変えること", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Liquid-Voice",
+                getMoves("Hyper-Voice") as Move,
+            ),
+        ).toStrictEqual({ typeId: "Water" })
+    })
+
+    it("うるおいボイスはノーマル以外の音の技もみずタイプに変えること", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Liquid-Voice",
+                getMoves("Bug-Buzz") as Move,
+            ),
+        ).toStrictEqual({ typeId: "Water" })
+    })
+
+    it("うるおいボイスは音でない技のタイプを変えないこと", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Liquid-Voice",
+                getMoves("Flamethrower") as Move,
+            ),
+        ).toBeUndefined()
+    })
 })
 
 describe("getAttackerAttackModifier: 攻撃を上げるとくせい", () => {

@@ -10282,6 +10282,57 @@ describe("calculateDamage: どしょく・でんきエンジン", () => {
     })
 })
 
+describe("calculateDamage: うるおいボイス", () => {
+    it("うるおいボイスでなければハイパーボイスはノーマルのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("うるおいボイスは音の技をみずタイプにすること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csCharizard({ abilityId: "Liquid-Voice" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("うるおいボイスは音でない技のタイプを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Liquid-Voice" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("みずタイプの使用者はうるおいボイスでタイプ一致になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: asBasculegion({ abilityId: "Liquid-Voice" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            74, 74, 78, 78, 78, 80, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())
