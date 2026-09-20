@@ -48,6 +48,7 @@ type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
 type IgnoresBurnHook = (ctx: AbilityContext) => boolean
+type IgnoresAbilitiesHook = () => boolean
 /**
  * 撃破判定で 1 発目だけに掛かる、防御側の生存効果。
  * ダメージ補正の倍率では「HP を 1 残す」を表せないので別に持つ
@@ -83,8 +84,17 @@ interface AttackerHooks {
     ignoresScreens?: IgnoresScreensHook
     piercesProtect?: PiercesProtectHook
     ignoresBurn?: IgnoresBurnHook
+    /**
+     * 防御側のとくせいを無視して技を出す。天候や場の威力補正のように場全体に効くとくせいは、
+     * 防御側のフックではなく素のとくせいを読む段階に置くことで無視の対象から外す
+     */
+    ignoresAbilities?: IgnoresAbilitiesHook
 }
 
+/**
+ * 防御側のとくせいのフック。かたやぶりの技からは 1 つも見えないので、アクセサには
+ * `ctx.effectiveDefenderAbilityId` を渡す（`defender.abilityId` ではない）
+ */
 interface DefenderHooks {
     powerModifier?: PowerModifierHook
     /** 攻撃側の こうげき / とくこう に掛かる。防御側の特性が相手の攻撃を下げる場合に使う */
@@ -584,6 +594,11 @@ const abilityHooks = {
                 MINIMUM_WEIGHT_HG,
             ),
     },
+    "Mold-Breaker": {
+        attacker: {
+            ignoresAbilities: () => true,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -789,6 +804,14 @@ export const ignoresBurnByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.ignoresBurn?.(ctx) ?? false
+}
+
+/** 攻撃側特性が防御側のとくせいを無視するか判定する。 */
+export const ignoresAbilitiesByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.attacker?.ignoresAbilities?.() ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
