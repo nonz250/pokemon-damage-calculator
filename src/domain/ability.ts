@@ -326,6 +326,17 @@ const abilityHooks = {
             immune: ({ move }) => move.flags?.includes("bullet") === true,
         },
     },
+    "Earth-Eater": {
+        defender: {
+            // じめん技を無効にするが、ふゆうと違い接地判定は変えない
+            immune: ({ move }) => move.type === "Ground",
+        },
+    },
+    "Motor-Drive": {
+        defender: {
+            immune: ({ move }) => move.type === "Electric",
+        },
+    },
     Scrappy: {
         attacker: {
             typeMatchup: ({ move, matchup }) =>
