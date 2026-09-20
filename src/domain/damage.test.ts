@@ -8331,6 +8331,20 @@ describe("calculateDamage: ライジングボルト", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("かたやぶりでふゆうを無視した相手はライジングボルトの威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Rising-Voltage",
+            attacker: csPikachu({ abilityId: "Mold-Breaker" }),
+            defender: asMetagross({ abilityId: "Levitate" }),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109, 111,
+            112, 114,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateDamage: だいちのはどう", () => {
@@ -9962,6 +9976,18 @@ describe("calculateDamage: かたやぶり", () => {
         })
         const expected = [
             50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりは相手のおもさを変えるとくせいを無視すること", () => {
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight({ abilityId: "Heavy-Metal" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
         ]
         expect(actual).toStrictEqual(expected)
     })
