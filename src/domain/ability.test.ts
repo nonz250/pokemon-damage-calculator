@@ -21,6 +21,7 @@ import {
     getDefenderPowerModifier,
     getDefenderSurvival,
     getSniperCriticalDamageModifier,
+    ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresScreensByAbility,
     isImmuneByAbility,
@@ -760,6 +761,24 @@ describe("isUngroundedByAbility", () => {
 
     it("未登録のabilityIdは false を返すこと", () => {
         expect(isUngroundedByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("ignoresAbilitiesByAbility", () => {
+    it("かたやぶりは防御側のとくせいを無視すること", () => {
+        expect(ignoresAbilitiesByAbility("Mold-Breaker")).toBe(true)
+    })
+
+    it("無視しないとくせいはfalseを返すこと", () => {
+        expect(ignoresAbilitiesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(ignoresAbilitiesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(ignoresAbilitiesByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
