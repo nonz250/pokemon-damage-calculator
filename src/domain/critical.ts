@@ -25,7 +25,7 @@ export const getCriticalRate = (
     ctx: CriticalContext,
     criticalStage = 0,
 ): number => {
-    if (blocksCriticalByAbility(ctx.defender.abilityId, ctx))
+    if (blocksCriticalByAbility(ctx.effectiveDefenderAbilityId, ctx))
         return NO_CRITICAL_RATE
     return criticalRate(
         (ctx.move.criticalStage ?? 0) +
