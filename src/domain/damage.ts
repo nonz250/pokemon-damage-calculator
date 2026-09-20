@@ -396,7 +396,8 @@ export const resolvePowerModifiers = (
                 ? getTerrainAttackerPowerModifier(terrainId, move.type)
                 : 1.0,
         defenderTerrain:
-            terrainId !== undefined && isGrounded(defender)
+            terrainId !== undefined &&
+            isGrounded(defender, effectiveDefenderAbilityId)
                 ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
                 : 1.0,
         helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
