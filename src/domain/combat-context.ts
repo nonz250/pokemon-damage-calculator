@@ -5,6 +5,7 @@ import {
     getAttackerTypes,
     getAttackerWeatherOverride,
     ignoresAbilitiesByAbility,
+    removesContactByAbility,
 } from "@/domain/ability"
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
@@ -317,7 +318,7 @@ export const resolveBattlePokemon = (
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 
-/** 使用者のすがた、天候・フィールド、次に攻撃側特性の順で技の実効タイプと範囲を解決する。 */
+/** 使用者のすがた、天候・フィールド、次に攻撃側特性の順で技の実効タイプ・旗・範囲を解決する。 */
 const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     // Object.prototype 由来のキー("constructor" など)を使用者として拾わないため
     const formTypeId =
@@ -354,12 +355,23 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const typedMove = moveTypeChangedByAbility
         ? { ...terrainMove, type: abilityChange.typeId }
         : terrainMove
+    const flags = typedMove.flags
+    // 接触を読むフックはすべてこの実効技を見るので、ここで外すと もふもふ・はどうのぼうご に一括で効く
+    const reachMove =
+        removesContactByAbility(ctx.attacker.abilityId) &&
+        flags !== undefined &&
+        flags.includes("contact")
+            ? {
+                  ...typedMove,
+                  flags: flags.filter((flag) => flag !== "contact"),
+              }
+            : typedMove
     const move =
-        typedMove.hitsAllFoesOnPsychicTerrain === true &&
+        reachMove.hitsAllFoesOnPsychicTerrain === true &&
         ctx.terrainId === "Psychic-Terrain" &&
         isGrounded(ctx.attacker, ctx.attacker.abilityId)
-            ? { ...typedMove, range: TERRAIN_WIDENED_RANGE }
-            : typedMove
+            ? { ...reachMove, range: TERRAIN_WIDENED_RANGE }
+            : reachMove
     return {
         move,
         moveTypeChangedByWeather,
