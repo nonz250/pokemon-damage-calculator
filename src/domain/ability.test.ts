@@ -253,6 +253,58 @@ describe("isImmuneByAbility", () => {
         expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
     })
 
+    it("どしょくはじめん技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Earth-Eater",
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: build("Metagross", "Earth-Eater"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("どしょくはじめん以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Earth-Eater",
+                resolveCombatContext({
+                    moveId: "Body-Slam",
+                    attacker: main,
+                    defender: build("Metagross", "Earth-Eater"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
+    it("でんきエンジンはでんき技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Motor-Drive",
+                resolveCombatContext({
+                    moveId: "Thunderbolt",
+                    attacker: main,
+                    defender: build("Metagross", "Motor-Drive"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("でんきエンジンはでんき以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Motor-Drive",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: build("Metagross", "Motor-Drive"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
     it("がんじょうは一撃必殺技を無効にすること", () => {
         expect(isImmuneByAbility("Sturdy", ctxOf("Fissure"))).toBe(true)
     })
@@ -750,6 +802,10 @@ describe("isUngroundedByAbility", () => {
 
     it("うなぎのぼりも true を返すこと", () => {
         expect(isUngroundedByAbility("Eelevate")).toBe(true)
+    })
+
+    it("どしょくはじめん技を無効にしても false を返すこと", () => {
+        expect(isUngroundedByAbility("Earth-Eater")).toBe(false)
     })
 
     it("接地フラグを持たないとくせいは false を返すこと", () => {
