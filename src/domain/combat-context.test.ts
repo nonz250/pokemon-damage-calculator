@@ -235,6 +235,17 @@ describe("combat context resolution", () => {
         expect(ctx.defender.types).toStrictEqual(espathra().types)
     })
 
+    it("うるおいボイスは音の技をみずタイプにする", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Hyper-Voice",
+            attacker: { ...espathra(), abilityId: "Liquid-Voice" },
+            defender: espathra(),
+        })
+        expect(ctx.baseMove.type).toBe("Normal")
+        expect(ctx.move.type).toBe("Water")
+        expect(ctx.moveTypeChangedByAbility).toBe(true)
+    })
+
     it("未知の天候 ID を拒否する", () => {
         expect(() =>
             resolveCombatContext({
