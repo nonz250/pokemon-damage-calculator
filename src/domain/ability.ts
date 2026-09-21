@@ -146,7 +146,10 @@ interface AbilityHooks {
     negatesItem?: boolean
     /** 自分が発動させたきのみの効果を 2 倍にする。増やし方はきのみ側が決める */
     doublesBerryEffect?: boolean
-    /** 爆発する技を失敗させる。攻守のどちらが持っても場全体に効くので側のフックに分けない */
+    /**
+     * 爆発する技を失敗させる。攻守のどちらが持っても効くので側のフックに分けない。
+     * ノーてんきと違いかたやぶりで消えるので、防御側は実効とくせいを読む
+     */
     blocksExplosiveMoves?: boolean
 }
 
