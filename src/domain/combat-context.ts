@@ -498,10 +498,6 @@ export const resolveCombatContext = (
         },
         defender: {
             ...defender,
-            weightHg: applyWeightHgByAbility(
-                effectiveDefenderAbilityId,
-                defender.weightHg,
-            ),
             // ぎたいは技を受ける前にタイプが変わっているので、かたやぶりの技でも元のタイプに戻らない
             types: applyTerrainTypesByAbility(
                 defender.abilityId,
