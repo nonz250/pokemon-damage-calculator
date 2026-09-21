@@ -11302,3 +11302,46 @@ describe("calculateDamage: フェアリーオーラ", () => {
         expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
     })
 })
+
+describe("calculateDamage: じゅうでん状態", () => {
+    it("じゅうでん状態でなければ10まんボルトはそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうでん状態はでんき技の威力を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            isAttackerCharged: true,
+        })
+        const expected = [
+            152, 152, 156, 156, 158, 162, 162, 164, 164, 168, 170, 170, 174,
+            174, 176, 180,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうでん状態でもでんき技でなければ変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            isAttackerCharged: true,
+        })
+        const expected = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+})
