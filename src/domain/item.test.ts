@@ -1041,6 +1041,14 @@ describe("items.json のデータ整合性", () => {
         expect(duplicated).toStrictEqual([])
     })
 
+    it("英語名が重複しないこと", () => {
+        const names = Object.values(itemsJson).map(({ name }) => name.en)
+        const duplicated = names.filter(
+            (name, index) => names.indexOf(name) !== index,
+        )
+        expect(duplicated).toStrictEqual([])
+    })
+
     it("規則から自明でないメガストーンのIDが規則どおりに作られていること", () => {
         const missing = MEGA_STONE_IDS.filter(
             (id) => !Object.hasOwn(itemsJson, id),
