@@ -10630,6 +10630,18 @@ describe("calculateConfusionSelfDamage", () => {
 })
 
 describe("calculateDamage: 素早さ補正特性", () => {
+    it("素早さ補正特性が無ければジャイロボールの威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon(),
+            defender: csPikachu(),
+        })
+        const expected = [
+            25, 25, 25, 25, 26, 26, 26, 27, 27, 27, 28, 28, 28, 28, 29, 29,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("すいすいで上がった相手の素早さでジャイロボールの威力が下がること", () => {
         const actual = calculateDamage({
             moveId: "Gyro-Ball",
