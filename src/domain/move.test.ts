@@ -746,7 +746,7 @@ const MIN_HIT_COUNT = 1
 const RAISED_CRITICAL_STAGE = 1
 const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を別の項目で
-// 表す 4 件と ちからずく の対象外 11 件を除き、対象と分かった 11 件を足したもの
+// 表す 4 件と ちからずく の対象外 11 件を除き、対象に入れた 11 件（うち 9 件は推定）を足したもの
 const SECONDARY_EFFECT_MOVE_COUNT = 127
 const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
@@ -890,7 +890,9 @@ const SHEER_FORCE_EXCLUDED_MOVE_IDS: readonly MoveId[] = [
     "Infestation",
 ]
 // 効果が技の主目的だが、出典が ちからずく の対象としているので追加効果として持つ。
-// キラースピン・サイコノイズ・しおづけ は出典に記載が無く、対象のまま据え置く
+// キラースピン・サイコノイズ・しおづけ は出典に記載が無く、対象のまま据え置く。
+// かげぬい は とらわれ の技だが、出典が個別に対象としており、hasSecondaryEffect の
+// 「とらわれは含めない」の例外として持つ
 const PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS: readonly MoveId[] = [
     "Spirit-Shackle",
     "Stone-Axe",
