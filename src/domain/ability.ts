@@ -146,6 +146,8 @@ interface AbilityHooks {
     negatesItem?: boolean
     /** 自分が発動させたきのみの効果を 2 倍にする。増やし方はきのみ側が決める */
     doublesBerryEffect?: boolean
+    /** 爆発する技を失敗させる。攻守のどちらが持っても場全体に効くので側のフックに分けない */
+    blocksExplosiveMoves?: boolean
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -701,6 +703,9 @@ const abilityHooks = {
     Ripen: {
         doublesBerryEffect: true,
     },
+    Damp: {
+        blocksExplosiveMoves: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -989,6 +994,14 @@ export const doublesBerryEffectByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.doublesBerryEffect === true
+}
+
+/** とくせいが爆発する技を失敗させるか判定する。 */
+export const blocksExplosiveMovesByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.blocksExplosiveMoves === true
 }
 
 /** 特性が相手の担う役割の能力ランクを無視するか判定する。 */

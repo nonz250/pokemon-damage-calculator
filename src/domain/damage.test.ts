@@ -11105,3 +11105,68 @@ describe("calculateDamage: じゅくせい", () => {
         expect(actual).toStrictEqual(flamethrowerQuarteredByRipen)
     })
 })
+
+describe("calculateDamage: しめりけ", () => {
+    it("相手のしめりけでだいばくはつが失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Explosion",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon({ abilityId: "Damp" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("自分のしめりけでもだいばくはつが失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Explosion",
+            attacker: asMegaKangaskhan({ abilityId: "Damp" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("かたやぶりならしめりけの相手にもだいばくはつが成功すること", () => {
+        const actual = calculateDamage({
+            moveId: "Explosion",
+            attacker: asMegaKangaskhan({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Damp" }),
+        })
+        const expected = [
+            162, 165, 166, 168, 169, 172, 174, 175, 178, 180, 181, 183, 186,
+            187, 189, 192,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("しめりけの相手にはじばくも失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Self-Destruct",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon({ abilityId: "Damp" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("しめりけの相手にはミストバーストも失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Misty-Explosion",
+            attacker: myEspathra(),
+            defender: hdHippowdon({ abilityId: "Damp" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("爆発しない技はしめりけの影響を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon({ abilityId: "Damp" }),
+        })
+        const expected = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMegaKangaskhan(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+})

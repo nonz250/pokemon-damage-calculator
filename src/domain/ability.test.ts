@@ -4,6 +4,7 @@ import {
     type AbilityId,
     applyWeightHgByAbility,
     blocksCriticalByAbility,
+    blocksExplosiveMovesByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -1062,6 +1063,26 @@ describe("doublesBerryEffectByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(doublesBerryEffectByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("blocksExplosiveMovesByAbility", () => {
+    it("しめりけは爆発する技を失敗させること", () => {
+        expect(blocksExplosiveMovesByAbility("Damp")).toBe(true)
+    })
+
+    it("爆発する技の旗を持たないとくせいはfalseを返すこと", () => {
+        expect(blocksExplosiveMovesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(blocksExplosiveMovesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(blocksExplosiveMovesByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
     })
 })
 

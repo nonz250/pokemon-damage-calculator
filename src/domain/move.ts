@@ -28,6 +28,7 @@ export const MOVE_FLAGS = [
     "punch",
     "slicing",
     "recoil",
+    "explosive",
 ] as const
 export type MoveFlag = (typeof MOVE_FLAGS)[number]
 export const MOVE_RANGES = ["all-foes", "all-adjacent"] as const
