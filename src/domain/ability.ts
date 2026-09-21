@@ -118,6 +118,8 @@ interface AbilityHooks {
     ungrounded?: boolean
     /** 戦闘中のおもさを書き換える。攻守のどちらで持っても同じに効くので側のフックに分けない */
     weightHg?: WeightHook
+    /** 場の天気の効果を無くす。攻守のどちらで持っても場全体に効くので側のフックに分けない */
+    negatesWeather?: boolean
     /**
      * 相手が担う役割の能力ランクを無視する。攻撃側なら防御に使う能力値、防御側なら攻撃に使う能力値。
      * 役割で決まるので、イカサマのように相手のこうげきを使う技では自分のランクも無視される
@@ -634,6 +636,9 @@ const abilityHooks = {
     Unaware: {
         ignoresOpponentRanks: true,
     },
+    "Cloud-Nine": {
+        negatesWeather: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -881,6 +886,14 @@ export const applyWeightHgByAbility = (
 ): WeightHg => {
     if (abilityId === undefined) return weightHg
     return getAbilityHooks(abilityId)?.weightHg?.(weightHg) ?? weightHg
+}
+
+/** とくせいが場の天気の効果を無くすか判定する。 */
+export const negatesWeatherByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.negatesWeather === true
 }
 
 /** 特性が相手の担う役割の能力ランクを無視するか判定する。 */

@@ -133,6 +133,7 @@ describe("toCalculateDamageInput", () => {
         helpingHand: true,
         plusMinusAlly: true,
         steelySpiritAlly: true,
+        weatherNegated: true,
         critical: true,
         defenderSwitchedIn: true,
         defenderMinimized: true,
@@ -197,6 +198,7 @@ describe("toCalculateDamageInput", () => {
             isHelpingHand: true,
             hasPlusMinusAlly: true,
             hasSteelySpiritAlly: true,
+            isWeatherNegated: true,
             isCritical: true,
             isDefenderSwitchedIn: true,
             defenderState: {

@@ -10373,6 +10373,167 @@ describe("calculateDamage: えんかく", () => {
     })
 })
 
+describe("calculateDamage: 天候を無くすとくせい", () => {
+    it("晴れはほのお技のダメージを上げること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            100, 100, 102, 103, 105, 106, 106, 108, 109, 111, 112, 112, 114,
+            115, 117, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("攻撃側のノーてんきは晴れのほのお強化を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Cloud-Nine" }),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("防御側のノーてんきも晴れのほのお強化を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Cloud-Nine" }),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("雨はほのお技のダメージを下げること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        const expected = [
+            33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37, 37, 37, 39,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーてんきは雨のほのお弱化も消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Cloud-Nine" }),
+            weatherId: "Rain",
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すなあらしはいわタイプの特防を上げること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: myTyranitar(),
+            weatherId: "Sandstorm",
+        })
+        const expected = [
+            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーてんきはすなあらしのいわの特防上昇を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: myEspathra(),
+            defender: myTyranitar({ abilityId: "Cloud-Nine" }),
+            weatherId: "Sandstorm",
+        })
+        const expected = [
+            17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19, 19, 19, 20, 20, 20,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ゆきはこおりタイプの防御を上げること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdAvalugg(),
+            weatherId: "Snow",
+        })
+        const expected = [
+            28, 28, 30, 30, 30, 30, 30, 31, 31, 31, 31, 33, 33, 33, 33, 34,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("攻撃側のノーてんきはゆきのこおりの防御上昇を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Cloud-Nine" }),
+            defender: hdAvalugg(),
+            weatherId: "Snow",
+        })
+        const expected = [
+            42, 42, 42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("場の第三者のノーてんきも晴れのほのお強化を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+            isWeatherNegated: true,
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("場の第三者のノーてんきはメガソーラーの晴れも消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Mega-Sol" }),
+            defender: hdHippowdon(),
+            isWeatherNegated: true,
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーてんきの雨ではソーラービームが半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: csCharizard({ abilityId: "Cloud-Nine" }),
+            defender: hdHippowdon(),
+            weatherId: "Rain",
+        })
+        const expected = [
+            118, 120, 120, 122, 124, 126, 126, 128, 130, 130, 132, 134, 134,
+            136, 138, 140,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())

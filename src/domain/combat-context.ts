@@ -5,6 +5,7 @@ import {
     getAttackerTypes,
     getAttackerWeatherOverride,
     ignoresAbilitiesByAbility,
+    negatesWeatherByAbility,
     removesContactByAbility,
 } from "@/domain/ability"
 import { type Gender, isGender } from "@/domain/gender"
@@ -97,6 +98,8 @@ export interface CombatContext {
     readonly attackerParty?: readonly PokemonId[] | undefined
     /** 攻撃側がたくわえるを使った回数。省略時は 0 */
     readonly attackerStockpileCount?: number | undefined
+    /** 攻守以外の場のポケモンが天候の効果を無くすとくせいを持つ状態。ダブルの味方や対象外の相手は判定しないので入力で受け取る。攻守のノーてんきは自分で判定する */
+    readonly weatherEffectsNegated?: boolean
     readonly weatherId?: WeatherId | undefined
     readonly terrainId?: TerrainId | undefined
 }
@@ -127,6 +130,8 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly defender: ResolvedBattlePokemon
     /** この技から見える防御側のとくせい。かたやぶりなら undefined。場全体に効くとくせいは defender.abilityId で判定する */
     readonly effectiveDefenderAbilityId: AbilityId | undefined
+    /** メガソーラーの上書きとノーてんきの打ち消しを反映した天候。入力の weatherId と違うことがある */
+    readonly weatherId?: WeatherId | undefined
     readonly [resolvedCombatContextBrand]: true
 }
 
@@ -393,8 +398,14 @@ export const resolveCombatContext = (
     if (ctx.terrainId !== undefined && !isTerrainId(ctx.terrainId))
         throw new Error(`Invalid terrainId: ${ctx.terrainId}`)
 
-    const weatherId =
-        getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId
+    // 場全体に効くとくせいなので、かたやぶりの effectiveDefenderAbilityId ではなく防御側の素のとくせいを読む
+    const weatherNegated =
+        ctx.weatherEffectsNegated === true ||
+        negatesWeatherByAbility(ctx.attacker.abilityId) ||
+        negatesWeatherByAbility(ctx.defender.abilityId)
+    const weatherId = weatherNegated
+        ? undefined
+        : (getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId)
     const weatherContext = { ...ctx, weatherId }
 
     const {
