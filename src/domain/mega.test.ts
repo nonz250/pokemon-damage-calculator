@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import itemsJson from "@/data/items.json"
 import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
 import { getAbility } from "@/domain/ability"
@@ -145,6 +146,10 @@ describe("megaPokemon", () => {
 // 「メガストーンと元のポケモンの組」だけが 83 になる
 const REGISTERED_MEGA_STONE_COUNT = 81
 const REGISTERED_MEGA_COUNT = 83
+const MEGA_FORM_ID_SEGMENT = "Mega-"
+const MEGA_STONE_FLING_POWER = 80
+// メガストーンと同じなげつける威力 80 を持つが、石ではないもちもの（せんせいのツメ）
+const NON_MEGA_STONE_ITEM_IDS = ["Quick-Claw"]
 
 describe("megas.json のデータ整合性", () => {
     // domain の Mega は ID が JSON のキーの union なので、JSON 由来の string を代入できない
@@ -186,11 +191,36 @@ describe("megas.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("pokemons.json のメガ姿が megas.json の宣言と一致すること", () => {
+        const declared = all.map(([, mega]) => mega.megaPokemonId)
+        const registered = Object.keys(pokemons).filter((id) =>
+            id.includes(MEGA_FORM_ID_SEGMENT),
+        )
+        expect([...new Set(declared)].sort()).toStrictEqual(registered.sort())
+    })
+
     it("メガストーンが items.json に存在すること", () => {
         const invalid = Object.keys(megas).filter(
             (id) => getItem(uncheckedId(id)) === undefined,
         )
         expect(invalid).toStrictEqual([])
+    })
+
+    it("なげつける威力 80 のもちものがせんせいのツメを除いて megas.json のキーと一致すること", () => {
+        const fling80Ids = Object.entries(itemsJson)
+            .filter(
+                ([, item]) =>
+                    "flingPower" in item &&
+                    item.flingPower === MEGA_STONE_FLING_POWER,
+            )
+            .map(([id]) => id)
+        expect(
+            NON_MEGA_STONE_ITEM_IDS.filter((id) => !fling80Ids.includes(id)),
+        ).toStrictEqual([])
+        const stones = fling80Ids.filter(
+            (id) => !NON_MEGA_STONE_ITEM_IDS.includes(id),
+        )
+        expect(stones.sort()).toStrictEqual(Object.keys(megas).sort())
     })
 
     it("メガシンカ後のとくせいが abilities.json に存在すること", () => {
