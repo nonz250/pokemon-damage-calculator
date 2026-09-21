@@ -5745,6 +5745,19 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
         expect(actual).toStrictEqual(expected)
     })
 
+    it("すてみバンギラスのとびひざげりは1.2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "High-Jump-Kick",
+            attacker: myTyranitar({ abilityId: "Reckless" }),
+            defender: adRhyperior({ abilityId: "Solid-Rock" }),
+        })
+        const expected = [
+            117, 118, 120, 120, 121, 123, 124, 126, 127, 129, 130, 132, 133,
+            135, 136, 138,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("かたいツメバンギラスのドラゴンクローは1.3倍になること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
@@ -5777,6 +5790,18 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
         })
         const expected = [
             78, 80, 80, 82, 82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちからずくクエスパトラのぶきみなじゅもんは1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Eerie-Spell",
+            attacker: myEspathra({ abilityId: "Sheer-Force" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69,
         ]
         expect(actual).toStrictEqual(expected)
     })
