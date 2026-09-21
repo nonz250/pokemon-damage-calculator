@@ -107,7 +107,8 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Aqua-Tail": {
     "name": { "ja": "アクアテール", "en": "Aqua Tail" },
@@ -416,8 +417,7 @@
     "type": "Water",
     "category": "special",
     "power": 35,
-    "accuracy": 85,
-    "hasSecondaryEffect": true
+    "accuracy": 85
   },
   "Fake-Tears": {
     "name": { "ja": "うそなき", "en": "Fake Tears" },
@@ -441,15 +441,15 @@
     "power": 90,
     "accuracy": 100,
     "flags": ["sound"],
-    "range": "all-adjacent"
+    "range": "all-adjacent",
+    "hasSecondaryEffect": true
   },
   "Smack-Down": {
     "name": { "ja": "うちおとす", "en": "Smack Down" },
     "type": "Rock",
     "category": "physical",
     "power": 50,
-    "accuracy": 100,
-    "hasSecondaryEffect": true
+    "accuracy": 100
   },
   "Wood-Hammer": {
     "name": { "ja": "ウッドハンマー", "en": "Wood Hammer" },
@@ -551,7 +551,8 @@
     "category": "special",
     "power": 130,
     "accuracy": 100,
-    "ignoresParentalBond": true
+    "ignoresParentalBond": true,
+    "hasSecondaryEffect": true
   },
   "Tailwind": {
     "name": { "ja": "おいかぜ", "en": "Tailwind" },
@@ -637,6 +638,7 @@
     "category": "physical",
     "power": 110,
     "accuracy": 100,
+    "hasSecondaryEffect": true,
     "typeByPokemon": { "Morpeko-Hangry-Mode": "Dark" }
   },
   "Aurora-Veil": {
@@ -986,7 +988,8 @@
     "category": "physical",
     "power": 50,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Tickle": {
     "name": { "ja": "くすぐる", "en": "Tickle" },
@@ -1011,8 +1014,7 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact", "bite"],
-    "hasSecondaryEffect": true
+    "flags": ["contact", "bite"]
   },
   "Grassy-Glide": {
     "name": { "ja": "グラススライダー", "en": "Grassy Glide" },
@@ -1125,7 +1127,8 @@
     "category": "physical",
     "power": 50,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Frost-Breath": {
     "name": { "ja": "こおりのいぶき", "en": "Frost Breath" },
@@ -1523,8 +1526,7 @@
     "category": "physical",
     "power": 15,
     "accuracy": 85,
-    "flags": ["contact"],
-    "hasSecondaryEffect": true
+    "flags": ["contact"]
   },
   "Gyro-Ball": {
     "name": { "ja": "ジャイロボール", "en": "Gyro Ball" },
@@ -1717,8 +1719,7 @@
     "type": "Ground",
     "category": "physical",
     "power": 35,
-    "accuracy": 85,
-    "hasSecondaryEffect": true
+    "accuracy": 85
   },
   "Speed-Swap": {
     "name": { "ja": "スピードスワップ", "en": "Speed Swap" },
@@ -2255,8 +2256,7 @@
     "power": 60,
     "accuracy": 90,
     "priority": -6,
-    "flags": ["contact"],
-    "hasSecondaryEffect": true
+    "flags": ["contact"]
   },
   "Tri-Attack": {
     "name": { "ja": "トライアタック", "en": "Tri Attack" },
@@ -2272,8 +2272,7 @@
     "category": "physical",
     "power": 35,
     "accuracy": 100,
-    "flags": ["contact"],
-    "hasSecondaryEffect": true
+    "flags": ["contact"]
   },
   "Trick": {
     "name": { "ja": "トリック", "en": "Trick" },
@@ -2534,8 +2533,7 @@
     "power": 60,
     "accuracy": 90,
     "priority": -6,
-    "flags": ["contact"],
-    "hasSecondaryEffect": true
+    "flags": ["contact"]
   },
   "Drum-Beating": {
     "name": { "ja": "ドラムアタック", "en": "Drum Beating" },
@@ -2612,7 +2610,8 @@
     "category": "physical",
     "power": 50,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Sunny-Day": {
     "name": { "ja": "にほんばれ", "en": "Sunny Day" },
@@ -2935,7 +2934,8 @@
     "category": "physical",
     "power": 90,
     "accuracy": 90,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "hasSecondaryEffect": true
   },
   "Bullet-Punch": {
     "name": { "ja": "バレットパンチ", "en": "Bullet Punch" },
@@ -3160,7 +3160,8 @@
     "category": "special",
     "power": 80,
     "accuracy": 100,
-    "flags": ["sound"]
+    "flags": ["sound"],
+    "hasSecondaryEffect": true
   },
   "Beat-Up": {
     "name": { "ja": "ふくろだたき", "en": "Beat Up" },
@@ -3235,7 +3236,8 @@
     "category": "special",
     "power": 80,
     "accuracy": 100,
-    "flags": ["sound"]
+    "flags": ["sound"],
+    "hasSecondaryEffect": true
   },
   "Flare-Blitz": {
     "name": { "ja": "フレアドライブ", "en": "Flare Blitz" },
@@ -3433,8 +3435,7 @@
     "type": "Fire",
     "category": "special",
     "power": 35,
-    "accuracy": 85,
-    "hasSecondaryEffect": true
+    "accuracy": 85
   },
   "Fire-Fang": {
     "name": { "ja": "ほのおのキバ", "en": "Fire Fang" },
@@ -3517,8 +3518,7 @@
     "category": "physical",
     "power": 15,
     "accuracy": 90,
-    "flags": ["contact"],
-    "hasSecondaryEffect": true
+    "flags": ["contact"]
   },
   "Spikes": {
     "name": { "ja": "まきびし", "en": "Spikes" },
@@ -3571,8 +3571,7 @@
     "category": "special",
     "power": 20,
     "accuracy": 100,
-    "flags": ["contact"],
-    "hasSecondaryEffect": true
+    "flags": ["contact"]
   },
   "Copycat": {
     "name": { "ja": "まねっこ", "en": "Copycat" },
@@ -3784,7 +3783,8 @@
     "category": "special",
     "power": 120,
     "accuracy": 90,
-    "ignoresParentalBond": true
+    "ignoresParentalBond": true,
+    "hasSecondaryEffect": true
   },
   "Attract": {
     "name": { "ja": "メロメロ", "en": "Attract" },

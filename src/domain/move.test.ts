@@ -592,6 +592,14 @@ describe("getMoves", () => {
         expect(getMoves("Dragon-Claw")?.hasSecondaryEffect).toBeUndefined()
     })
 
+    it("うたかたのアリアは追加効果を持つこと", () => {
+        expect(getMoves("Sparkling-Aria")?.hasSecondaryEffect).toBe(true)
+    })
+
+    it("ぶきみなじゅもんは追加効果を持つこと", () => {
+        expect(getMoves("Eerie-Spell")?.hasSecondaryEffect).toBe(true)
+    })
+
     it("ウェザーボールは弾の技であること", () => {
         expect(getMoves("Weather-Ball")?.flags).toStrictEqual(["bullet"])
     })
@@ -737,8 +745,8 @@ const SPREAD_STATUS_MOVE_IDS = [
 const MIN_HIT_COUNT = 1
 const RAISED_CRITICAL_STAGE = 1
 const GUARANTEED_CRITICAL_STAGE = 3
-// 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を
-// 別の項目で表す 4 件を除いたもの
+// 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を別の項目で
+// 表す 4 件と ちからずく の対象外 11 件を除き、対象と分かった 11 件を足したもの
 const SECONDARY_EFFECT_MOVE_COUNT = 127
 const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
@@ -862,28 +870,47 @@ const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
     "Knock-Off",
     "Raging-Bull",
 ]
-// 効果が技の主目的(バインド・強制交代・設置・拘束)だが、出典が一律
-// 「あり(確定)」なので出典どおり持つ。ちからずくの対象を出典で確定したら動く
-const PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS: readonly MoveId[] = [
+// バインド・着地・強制交代・とらわれの効果は、出典が「あり(確定)」でも ちからずく の
+// 対象外なので追加効果として持たない。個別に記載があるのは くらいつく・ともえなげ・
+// ドラゴンテール で、残りは分類からの推定
+const SHEER_FORCE_EXCLUDED_MOVE_IDS: readonly MoveId[] = [
     "Whirlpool",
     "Smack-Down",
-    "Spirit-Shackle",
-    "Stone-Axe",
-    "Mortal-Spin",
     "Jaw-Lock",
-    "Psychic-Noise",
-    "Salt-Cure",
-    "Throat-Chop",
     "Bind",
     "Sand-Tomb",
     "Circle-Throw",
     "Snap-Trap",
     "Dragon-Tail",
-    "Ceaseless-Edge",
     "Fire-Spin",
     "Wrap",
     "Infestation",
+]
+// 効果が技の主目的だが、出典が ちからずく の対象としているので追加効果として持つ。
+// キラースピン・サイコノイズ・しおづけ は出典に記載が無く、対象のまま据え置く
+const PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS: readonly MoveId[] = [
+    "Spirit-Shackle",
+    "Stone-Axe",
+    "Mortal-Spin",
+    "Psychic-Noise",
+    "Salt-Cure",
+    "Throat-Chop",
+    "Ceaseless-Edge",
     "Syrup-Bomb",
+]
+// 自分の能力上昇も ちからずく の対象になるという出典の規則文からの推定で、技名の
+// 記載は無い。出典が個別に否定したらここから外す。スケイルショットは出典が未確定、
+// とどめばりは出典に記載が無いので入れない
+const SELF_RANK_RAISING_MOVE_IDS: readonly MoveId[] = [
+    "Aqua-Step",
+    "Electro-Shot",
+    "Aura-Wheel",
+    "Trailblaze",
+    "Rapid-Spin",
+    "Flame-Charge",
+    "Psyshield-Bash",
+    "Torch-Song",
+    "Meteor-Beam",
 ]
 const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
     "Self-Destruct",
@@ -1410,8 +1437,22 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("ちからずくの対象外の技が追加効果を持たないこと", () => {
+        const invalid = SHEER_FORCE_EXCLUDED_MOVE_IDS.filter(
+            (id) => moves[id]?.hasSecondaryEffect !== undefined,
+        )
+        expect(invalid).toStrictEqual([])
+    })
+
     it("効果が技の主目的でも出典どおり追加効果として持つこと", () => {
         const invalid = PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS.filter(
+            (id) => moves[id]?.hasSecondaryEffect !== true,
+        )
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("推定でちからずくの対象とした技が追加効果を持つこと", () => {
+        const invalid = SELF_RANK_RAISING_MOVE_IDS.filter(
             (id) => moves[id]?.hasSecondaryEffect !== true,
         )
         expect(invalid).toStrictEqual([])
