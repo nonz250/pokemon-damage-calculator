@@ -11236,3 +11236,69 @@ describe("calculateDamage: きんちょうかん", () => {
         expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
     })
 })
+
+describe("calculateDamage: フェアリーオーラ", () => {
+    const dazzlingGleamWithFairyAura = [
+        52, 53, 53, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60, 60, 61, 62,
+    ]
+
+    it("フェアリーオーラを持たなければマジカルシャインはそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("攻撃側のフェアリーオーラはフェアリー技の威力を5448/4096倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: "Fairy-Aura" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("防御側のフェアリーオーラも攻撃側のフェアリー技に掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("フェアリーオーラはフェアリー技でなければ掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Fairy-Aura" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フェアリーオーラはかたやぶりでも消えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("フェアリーオーラは両方が持っていても累積しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: "Fairy-Aura" }),
+            defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+})

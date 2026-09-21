@@ -22,6 +22,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
+    getFieldPowerModifier,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
     guaranteesCriticalByAbility,
@@ -2035,6 +2036,53 @@ describe("getAllyPowerModifier", () => {
                 attackerHasSteelySpiritAlly: false,
             }),
         ).toBe(1.0)
+    })
+})
+
+describe("getFieldPowerModifier", () => {
+    it("攻撃側のフェアリーオーラはフェアリー技を5448/4096倍にすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Fairy-Aura"),
+            defender: build("Espathra", "Speed-Boost"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(5448 / 4096)
+    })
+
+    it("防御側のフェアリーオーラもフェアリー技を5448/4096倍にすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Speed-Boost"),
+            defender: build("Espathra", "Fairy-Aura"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(5448 / 4096)
+    })
+
+    it("両方がフェアリーオーラでも5448/4096倍のままであること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Fairy-Aura"),
+            defender: build("Espathra", "Fairy-Aura"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(5448 / 4096)
+    })
+
+    it("フェアリー技でなければ1.0倍であること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: build("Espathra", "Fairy-Aura"),
+            defender: build("Espathra", "Speed-Boost"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("どちらも持たなければ1.0倍であること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Speed-Boost"),
+            defender: build("Espathra", "Speed-Boost"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(1.0)
     })
 })
 

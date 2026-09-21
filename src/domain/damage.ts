@@ -13,6 +13,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
+    getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
     ignoresBurnByAbility,
@@ -329,6 +330,7 @@ export const resolveDefenderEffects = (
 export interface PowerModifiers {
     attackerAbility: number
     allyAbility: number
+    fieldAbility?: number
     defenderAbility: number
     attackerItem: number
     attackerTerrain: number
@@ -374,6 +376,7 @@ export interface ResolvedDamageState {
 const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
     power.allyAbility *
+    (power.fieldAbility ?? 1.0) *
     power.defenderAbility *
     power.attackerItem *
     power.attackerTerrain *
@@ -396,6 +399,7 @@ export const resolvePowerModifiers = (
             abilityInput,
         ),
         allyAbility: getAllyPowerModifier(ctx),
+        fieldAbility: getFieldPowerModifier(ctx),
         defenderAbility: getDefenderPowerModifier(
             effectiveDefenderAbilityId,
             ctx,
