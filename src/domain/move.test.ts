@@ -777,8 +777,7 @@ const SLICING_MOVE_IDS: readonly MoveId[] = [
     "Bitter-Blade",
     "Leaf-Blade",
 ]
-// すてみ の対象。与えたダメージの割合で自傷する技と、外したときに自傷する技が入る。
-// 次ターン行動不能・使用後の自傷・自滅は出典が対象外としている
+// 与えたダメージの割合で自傷する反動技。すてみ の対象
 const RECOIL_MOVE_IDS: readonly MoveId[] = [
     "Wave-Crash",
     "Wood-Hammer",
