@@ -27,6 +27,7 @@ import {
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    negatesWeatherByAbility,
     piercesProtectByAbility,
     removesContactByAbility,
 } from "@/domain/ability"
@@ -913,6 +914,28 @@ describe("applyWeightHgByAbility", () => {
 
     it("未登録のabilityIdはそのままの値を返すこと", () => {
         expect(applyWeightHgByAbility(uncheckedId("Unknown"), 750)).toBe(750)
+    })
+})
+
+describe("negatesWeatherByAbility", () => {
+    it("ノーてんきは天気の効果を無くすこと", () => {
+        expect(negatesWeatherByAbility("Cloud-Nine")).toBe(true)
+    })
+
+    it("天気を変えるとくせいは天気の効果を無くさないこと", () => {
+        expect(negatesWeatherByAbility("Mega-Sol")).toBe(false)
+    })
+
+    it("天気の旗を持たないとくせいはfalseを返すこと", () => {
+        expect(negatesWeatherByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(negatesWeatherByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(negatesWeatherByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
