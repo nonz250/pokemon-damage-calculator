@@ -1,8 +1,10 @@
 import {
+    type AbilityId,
     applyWeightHgByAbility,
     getAttackerMoveTypeChange,
     getAttackerTypes,
     getAttackerWeatherOverride,
+    ignoresAbilitiesByAbility,
 } from "@/domain/ability"
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
@@ -122,6 +124,8 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly defenderWeightHg: WeightHg
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
+    /** この技から見える防御側のとくせい。かたやぶりなら undefined。場全体に効くとくせいは defender.abilityId で判定する */
+    readonly effectiveDefenderAbilityId: AbilityId | undefined
     readonly [resolvedCombatContextBrand]: true
 }
 
@@ -334,7 +338,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const terrainTypeId =
         baseMove.changesTypeByTerrain === true &&
         ctx.terrainId !== undefined &&
-        isGrounded(ctx.attacker)
+        isGrounded(ctx.attacker, ctx.attacker.abilityId)
             ? getTerrainTypeId(ctx.terrainId)
             : undefined
     const moveTypeChangedByTerrain = terrainTypeId !== undefined
@@ -353,7 +357,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const move =
         typedMove.hitsAllFoesOnPsychicTerrain === true &&
         ctx.terrainId === "Psychic-Terrain" &&
-        isGrounded(ctx.attacker)
+        isGrounded(ctx.attacker, ctx.attacker.abilityId)
             ? { ...typedMove, range: TERRAIN_WIDENED_RANGE }
             : typedMove
     return {
@@ -391,6 +395,11 @@ export const resolveCombatContext = (
     const attacker = resolveBattlePokemon("attacker", ctx.attacker)
     const attackerTypes = getAttackerTypes(attacker.abilityId, move)
     const defender = resolveBattlePokemon("defender", ctx.defender)
+    const effectiveDefenderAbilityId = ignoresAbilitiesByAbility(
+        attacker.abilityId,
+    )
+        ? undefined
+        : defender.abilityId
 
     return {
         ...weatherContext,
@@ -420,7 +429,7 @@ export const resolveCombatContext = (
             attacker.weightHg,
         ),
         defenderWeightHg: applyWeightHgByAbility(
-            defender.abilityId,
+            effectiveDefenderAbilityId,
             defender.weightHg,
         ),
         attacker:
@@ -428,6 +437,7 @@ export const resolveCombatContext = (
                 ? attacker
                 : { ...attacker, types: attackerTypes },
         defender,
+        effectiveDefenderAbilityId,
         [resolvedCombatContextBrand]: true,
     }
 }

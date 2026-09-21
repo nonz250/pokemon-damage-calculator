@@ -19,30 +19,44 @@ const build = (
 
 describe("isGrounded", () => {
     it("ひこうタイプでもふゆうでもふうせんでもなければ接地していること", () => {
-        expect(isGrounded(build("Espathra", "Speed-Boost"))).toBe(true)
+        expect(
+            isGrounded(build("Espathra", "Speed-Boost"), "Speed-Boost"),
+        ).toBe(true)
     })
 
     it("1つめのタイプがひこうなら接地していないこと", () => {
-        expect(isGrounded(build("Corviknight", "Pressure"))).toBe(false)
+        expect(isGrounded(build("Corviknight", "Pressure"), "Pressure")).toBe(
+            false,
+        )
     })
 
     it("2つめのタイプがひこうでも接地していないこと", () => {
-        expect(isGrounded(build("Farfetchd", "Speed-Boost"))).toBe(false)
+        expect(
+            isGrounded(build("Farfetchd", "Speed-Boost"), "Speed-Boost"),
+        ).toBe(false)
     })
 
     it("ふゆうは接地していないこと", () => {
-        expect(isGrounded(build("Rhyperior", "Levitate"))).toBe(false)
+        expect(isGrounded(build("Rhyperior", "Levitate"), "Levitate")).toBe(
+            false,
+        )
     })
 
     it("ふうせんは接地していないこと", () => {
         expect(
-            isGrounded(build("Rhyperior", "Lightning-Rod", "Air-Balloon")),
+            isGrounded(
+                build("Rhyperior", "Lightning-Rod", "Air-Balloon"),
+                "Lightning-Rod",
+            ),
         ).toBe(false)
     })
 
     it("接地に関係しないもちものでは接地したままであること", () => {
         expect(
-            isGrounded(build("Rhyperior", "Lightning-Rod", "Life-Orb")),
+            isGrounded(
+                build("Rhyperior", "Lightning-Rod", "Life-Orb"),
+                "Lightning-Rod",
+            ),
         ).toBe(true)
     })
 })

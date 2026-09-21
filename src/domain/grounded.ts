@@ -1,9 +1,17 @@
 // タイプ・とくせい・もちものを横断するため、ability.ts に置くと item.ts 経由で循環参照になる
-import { isUngroundedByAbility } from "@/domain/ability"
+import { type AbilityId, isUngroundedByAbility } from "@/domain/ability"
 import { isUngroundedByItem } from "@/domain/item"
 import type { PokemonReal } from "@/domain/pokemon"
 
-export const isGrounded = (pokemon: PokemonReal): boolean =>
+/**
+ * 接地しているか判定する。第 2 引数はこの技から見えているとくせいで、攻撃側は自分の abilityId、
+ * 防御側は ctx.effectiveDefenderAbilityId を渡す。既定値を持たせないのは、かたやぶりが
+ * 無視を表して渡す undefined でも既定値が発動し、本人のとくせいに戻ってしまうため
+ */
+export const isGrounded = (
+    pokemon: PokemonReal,
+    visibleAbilityId: AbilityId | undefined,
+): boolean =>
     !pokemon.types.includes("Flying") &&
-    !isUngroundedByAbility(pokemon.abilityId) &&
+    !isUngroundedByAbility(visibleAbilityId) &&
     !isUngroundedByItem(pokemon.itemId)
