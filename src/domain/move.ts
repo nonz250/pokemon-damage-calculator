@@ -28,6 +28,8 @@ export const MOVE_FLAGS = [
     "punch",
     "slicing",
     "recoil",
+    // 外したときに自傷する。すてみの対象だが、反動ではないのでいしあたまでは防げない
+    "crash",
     "explosive",
 ] as const
 export type MoveFlag = (typeof MOVE_FLAGS)[number]
@@ -143,8 +145,12 @@ export interface Move {
     readonly ignoresScreens?: boolean
     /** おやこあいの 2 発目が乗らない。 */
     readonly ignoresParentalBond?: boolean
-    /** ちからずくの対象になる追加効果を持つ。反動や能力低下などの確定効果は含めない */
-    readonly hasSecondaryEffect?: boolean
+    /**
+     * ちからずくの対象。追加効果の有無そのものではなく、ちからずくの裁定を表す。
+     * 自分の能力上昇は含め、反動・自分の能力低下と、バインド・着地・強制交代・
+     * とらわれは含めない
+     */
+    readonly sheerForceEligible?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     readonly hitsMinimized?: boolean
     /** 使用者のすがたで変わるタイプ。該当が無ければ type のまま */

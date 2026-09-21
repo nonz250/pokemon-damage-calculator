@@ -302,14 +302,19 @@ const typePowerAbilityHooks = (
 })
 
 const flagPowerAbilityHooks = (
-    flag: MoveFlag,
+    flag: MoveFlag | readonly MoveFlag[],
     modifier: number,
-): AbilityHooks => ({
-    attacker: {
-        powerModifier: ({ move }) =>
-            move.flags?.includes(flag) === true ? modifier : 1.0,
-    },
-})
+): AbilityHooks => {
+    const flags = typeof flag === "string" ? [flag] : flag
+    return {
+        attacker: {
+            powerModifier: ({ move }) =>
+                move.flags?.some((id) => flags.includes(id)) === true
+                    ? modifier
+                    : 1.0,
+        },
+    }
+}
 
 const reducedSuperEffectiveDamage: DamageModifierHook = (
     _ctx,
@@ -499,7 +504,8 @@ const abilityHooks = {
     },
     "Strong-Jaw": flagPowerAbilityHooks("bite", POWER_MODIFIER_1_5X),
     "Mega-Launcher": flagPowerAbilityHooks("pulse", POWER_MODIFIER_1_5X),
-    Reckless: flagPowerAbilityHooks("recoil", POWER_MODIFIER_1_2X),
+    // すてみは反動技に加えて、外したときに自傷する技にも掛かる
+    Reckless: flagPowerAbilityHooks(["recoil", "crash"], POWER_MODIFIER_1_2X),
     "Iron-Fist": flagPowerAbilityHooks("punch", POWER_MODIFIER_1_2X),
     "Tough-Claws": flagPowerAbilityHooks("contact", POWER_MODIFIER_1_3X),
     Sharpness: flagPowerAbilityHooks("slicing", POWER_MODIFIER_1_5X),
@@ -518,7 +524,7 @@ const abilityHooks = {
     "Sheer-Force": {
         attacker: {
             powerModifier: ({ move }) =>
-                move.hasSecondaryEffect === true ? POWER_MODIFIER_1_3X : 1.0,
+                move.sheerForceEligible === true ? POWER_MODIFIER_1_3X : 1.0,
         },
     },
     "Sand-Force": {
