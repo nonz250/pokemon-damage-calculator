@@ -249,7 +249,7 @@ describe("combat context resolution", () => {
             moveId: "Dragon-Claw",
             attacker: { ...espathra(), abilityId: "Libero" },
             defender: espathra(),
-            attackerTypeAlreadyChanged: true,
+            attackerLiberoOrProteanUsed: true,
         })
         expect(ctx.attacker.types).toStrictEqual(espathra().types)
     })
@@ -270,7 +270,7 @@ describe("combat context resolution", () => {
             attacker: { ...espathra(), abilityId: "Mimicry" },
             defender: espathra(),
             terrainId: "Electric-Terrain",
-            attackerTypeAlreadyChanged: true,
+            attackerLiberoOrProteanUsed: true,
         })
         expect(ctx.attacker.types).toStrictEqual(["Electric"])
     })

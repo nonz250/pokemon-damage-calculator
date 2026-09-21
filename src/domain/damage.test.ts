@@ -11415,6 +11415,9 @@ describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", ()
     const grassKnotBase = [
         48, 48, 50, 50, 50, 52, 52, 52, 52, 54, 54, 54, 56, 56, 56, 58,
     ]
+    const grassKnotStabOnGrassyTerrain = [
+        92, 92, 96, 96, 96, 98, 98, 102, 102, 102, 104, 104, 104, 108, 108, 110,
+    ]
 
     it("発動済みの入力が無ければリベロは技のタイプになること", () => {
         const actual = calculateDamage({
@@ -11430,7 +11433,7 @@ describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", ()
             moveId: "Grass-Knot",
             attacker: hdCorviknight({ abilityId: "Libero" }),
             defender: hdHippowdon(),
-            isAttackerTypeAlreadyChanged: true,
+            isAttackerLiberoOrProteanUsed: true,
         })
         expect(actual).toStrictEqual(grassKnotBase)
     })
@@ -11440,7 +11443,7 @@ describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", ()
             moveId: "Grass-Knot",
             attacker: hdCorviknight({ abilityId: "Protean" }),
             defender: hdHippowdon(),
-            isAttackerTypeAlreadyChanged: true,
+            isAttackerLiberoOrProteanUsed: true,
         })
         expect(actual).toStrictEqual(grassKnotBase)
     })
@@ -11450,18 +11453,18 @@ describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", ()
             moveId: "Grass-Knot",
             attacker: hdCorviknight(),
             defender: hdHippowdon(),
-            isAttackerTypeAlreadyChanged: true,
+            isAttackerLiberoOrProteanUsed: true,
         })
         expect(actual).toStrictEqual(grassKnotBase)
     })
 
-    it("発動済みならグラスフィールドの威力補正も乗らないこと", () => {
+    it("発動済みで飛行タイプのままなら接地せずグラスフィールドの威力補正が乗らないこと", () => {
         const actual = calculateDamage({
             moveId: "Grass-Knot",
             attacker: hdCorviknight({ abilityId: "Libero" }),
             defender: hdHippowdon(),
             terrainId: "Grassy-Terrain",
-            isAttackerTypeAlreadyChanged: true,
+            isAttackerLiberoOrProteanUsed: true,
         })
         expect(actual).toStrictEqual(grassKnotBase)
     })
@@ -11474,8 +11477,22 @@ describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", ()
                 types: ["Grass"] as PokemonReal["types"],
             },
             defender: hdHippowdon(),
-            isAttackerTypeAlreadyChanged: true,
+            isAttackerLiberoOrProteanUsed: true,
         })
         expect(actual).toStrictEqual(grassKnotStab)
+    })
+
+    it("発動済みでもくさタイプへ差し替えてあれば接地してグラスフィールドの威力補正が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: {
+                ...hdCorviknight({ abilityId: "Libero" }),
+                types: ["Grass"] as PokemonReal["types"],
+            },
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+            isAttackerLiberoOrProteanUsed: true,
+        })
+        expect(actual).toStrictEqual(grassKnotStabOnGrassyTerrain)
     })
 })

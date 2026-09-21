@@ -148,7 +148,7 @@ describe("toCalculateDamageInput", () => {
         attackerMoveFailedLastTurn: true,
         moveAlreadyUsedThisTurn: true,
         attackerCharged: true,
-        attackerTypeAlreadyChanged: true,
+        attackerLiberoOrProteanUsed: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -217,7 +217,7 @@ describe("toCalculateDamageInput", () => {
             isAttackerMoveFailedLastTurn: true,
             isMoveAlreadyUsedThisTurn: true,
             isAttackerCharged: true,
-            isAttackerTypeAlreadyChanged: true,
+            isAttackerLiberoOrProteanUsed: true,
         })
     })
 
@@ -346,8 +346,8 @@ describe("toCalculateDamageInput", () => {
         expect(
             toCalculateDamageInput("Lumina-Crash", {
                 ...baseOptions,
-                attackerTypeAlreadyChanged: true,
-            }).isAttackerTypeAlreadyChanged,
+                attackerLiberoOrProteanUsed: true,
+            }).isAttackerLiberoOrProteanUsed,
         ).toBe(true)
     })
 
@@ -355,7 +355,7 @@ describe("toCalculateDamageInput", () => {
         expect(
             Object.hasOwn(
                 toCalculateDamageInput("Lumina-Crash", baseOptions),
-                "isAttackerTypeAlreadyChanged",
+                "isAttackerLiberoOrProteanUsed",
             ),
         ).toBe(false)
     })
