@@ -235,12 +235,42 @@ describe("combat context resolution", () => {
         expect(ctx.defender.types).toStrictEqual(espathra().types)
     })
 
+    it("発動済みの入力が無ければリベロは攻撃側のタイプを差し替えること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: { ...espathra(), abilityId: "Libero" },
+            defender: espathra(),
+        })
+        expect(ctx.attacker.types).toStrictEqual(["Dragon"])
+    })
+
+    it("発動済みならリベロは攻撃側のタイプを差し替えないこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: { ...espathra(), abilityId: "Libero" },
+            defender: espathra(),
+            attackerLiberoOrProteanUsed: true,
+        })
+        expect(ctx.attacker.types).toStrictEqual(espathra().types)
+    })
+
     it("ぎたいは攻撃側をフィールドのタイプにすること", () => {
         const ctx = resolveCombatContext({
             moveId: "Dragon-Claw",
             attacker: { ...espathra(), abilityId: "Mimicry" },
             defender: espathra(),
             terrainId: "Electric-Terrain",
+        })
+        expect(ctx.attacker.types).toStrictEqual(["Electric"])
+    })
+
+    it("発動済みの入力はぎたいのタイプ変更を止めないこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: { ...espathra(), abilityId: "Mimicry" },
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+            attackerLiberoOrProteanUsed: true,
         })
         expect(ctx.attacker.types).toStrictEqual(["Electric"])
     })
