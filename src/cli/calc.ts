@@ -170,6 +170,10 @@ export const createCalcCommand = (): Command =>
             "--attacker-charged",
             "The attacker is Charged (Electromorphosis or the move Charge).",
         )
+        .option(
+            "--attacker-libero-or-protean-used",
+            "The attacker already used Libero or Protean since it switched in. Types stay as built.",
+        )
         .option("--hits <n>", "Hit count of a multi hit move.")
         .option("--consecutive-uses <n>", "Times the move was used in a row.")
         .option("--times-hit <n>", "Times the attacker was hit this battle.")

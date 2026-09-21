@@ -67,7 +67,18 @@ interface MoveTypeChange {
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 type RemovesContactHook = () => boolean
 type WeatherHook = () => WeatherId
-type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
+/**
+ * 攻撃側のタイプを差し替える段で とくせい が読む状態。「登場ごとに 1 回」はフック全体の
+ * 性質ではなくリベロ・へんげんじざい固有のルールなので、判定はとくせい側に置く
+ */
+export interface AttackerTypesInput {
+    readonly move: Move
+    /** この登場でリベロ・へんげんじざいが発動済み。他のとくせいのタイプ変更は止めない */
+    readonly liberoOrProteanUsed: boolean
+}
+type AttackerTypesHook = (
+    input: AttackerTypesInput,
+) => readonly TypeId[] | undefined
 type WeightHook = (weightHg: WeightHg) => WeightHg
 type FieldPowerModifierHook = (move: Move) => number
 type TerrainTypesHook = (terrainId: TerrainId) => readonly TypeId[] | undefined
@@ -265,7 +276,9 @@ const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
 const piercesProtectOnContact: PredicateHook = ({ move }) =>
     move.flags?.includes("contact") === true
 
-const becomesMoveType: AttackerTypesHook = (move) => [move.type]
+// 登場するたび 1 回だけなので、発動済みの入力では差し替えない
+const becomesMoveType: AttackerTypesHook = ({ move, liberoOrProteanUsed }) =>
+    liberoOrProteanUsed ? undefined : [move.type]
 
 // 情報源の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
 const doubledPhysicalAttack: ModifierHook = ({ move }) =>
@@ -817,18 +830,17 @@ export const getAttackerMoveTypeChange = (
 }
 
 /**
- * 攻撃側のタイプを技タイプへ変える特性による、解決後のタイプを取得する。
+ * 攻撃側のタイプを差し替える特性による、解決後のタイプを取得する。
  *
- * 「場に出てから一度だけ」の発動履歴は追跡せず、特性を持つ限り常に発動する。
- * 未発動の状態は特性を外した入力で、発動済みの状態は変更後のタイプを持つ入力で表す。
+ * 発動済みかどうかをどう読むかはとくせいごとに違うので、入力をそのままフックへ渡す。
  */
 export const getAttackerTypes = (
     abilityId: AbilityId | undefined,
-    move: Move,
+    input: AttackerTypesInput,
 ): readonly TypeId[] | undefined =>
     abilityId === undefined
         ? undefined
-        : getAbilityHooks(abilityId)?.attacker?.types?.(move)
+        : getAbilityHooks(abilityId)?.attacker?.types?.(input)
 
 /** 攻撃側特性が天候を差し替える場合、その実効天候を取得する。 */
 export const getAttackerWeatherOverride = (
