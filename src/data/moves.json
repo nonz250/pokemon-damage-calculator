@@ -1500,6 +1500,7 @@
     "category": "physical",
     "power": 200,
     "accuracy": 100,
+    "flags": ["explosive"],
     "range": "all-adjacent",
     "ignoresParentalBond": true
   },
@@ -1846,6 +1847,7 @@
     "category": "physical",
     "power": 250,
     "accuracy": 100,
+    "flags": ["explosive"],
     "range": "all-adjacent",
     "ignoresParentalBond": true
   },
@@ -3637,6 +3639,7 @@
     "category": "special",
     "power": 100,
     "accuracy": 100,
+    "flags": ["explosive"],
     "range": "all-adjacent",
     "conditionalPowerModifier": {
       "condition": "attacker-on-misty-terrain",

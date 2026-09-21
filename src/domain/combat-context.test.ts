@@ -665,6 +665,43 @@ describe("combat context resolution", () => {
             }),
         ).toThrow("Invalid defenderConsumedItem: holding Life-Orb")
     })
+
+    it("ぶきようは持ち物を持っていても実効の持ち物を undefined にすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Klutz", itemId: "Life-Orb" },
+            defender: espathra(),
+        })
+        expect(ctx.attacker.effectiveItemId).toBeUndefined()
+        expect(ctx.attacker.itemId).toBe("Life-Orb")
+    })
+
+    it("ぶきようでなければ実効の持ち物は itemId のままであること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), itemId: "Life-Orb" },
+            defender: espathra(),
+        })
+        expect(ctx.attacker.effectiveItemId).toBe("Life-Orb")
+    })
+
+    it("防御側がぶきようなら実効の持ち物を undefined にすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: { ...espathra(), abilityId: "Klutz", itemId: "Life-Orb" },
+        })
+        expect(ctx.defender.effectiveItemId).toBeUndefined()
+    })
+
+    it("ぶきようで実効の持ち物が消えても、かるわざの consumedItem とは混ざらないこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Klutz", itemId: "Life-Orb" },
+            defender: espathra(),
+        })
+        expect(ctx.attacker.consumedItem).toBe(false)
+    })
 })
 
 describe("combat context primitives", () => {

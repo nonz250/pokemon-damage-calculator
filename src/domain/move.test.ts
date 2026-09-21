@@ -633,6 +633,12 @@ describe("getMoves", () => {
     it("プロトタイプ由来の技はundefinedを返すこと", () => {
         expect(getMoves(uncheckedId("constructor"))).toBe(undefined)
     })
+
+    it("じばく・だいばくはつ・ミストバーストは爆発する技であること", () => {
+        expect(getMoves("Self-Destruct")?.flags).toStrictEqual(["explosive"])
+        expect(getMoves("Explosion")?.flags).toStrictEqual(["explosive"])
+        expect(getMoves("Misty-Explosion")?.flags).toStrictEqual(["explosive"])
+    })
 })
 
 describe("getMoveMatchup", () => {
@@ -878,6 +884,11 @@ const PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS: readonly MoveId[] = [
     "Wrap",
     "Infestation",
     "Syrup-Bomb",
+]
+const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
+    "Self-Destruct",
+    "Explosion",
+    "Misty-Explosion",
 ]
 
 describe("moves.json のデータ整合性", () => {
@@ -1240,6 +1251,10 @@ describe("moves.json のデータ整合性", () => {
 
     it("反動技が与えたダメージの割合で傷つく技だけであること", () => {
         expect(idsWithFlag("recoil")).toStrictEqual(RECOIL_MOVE_IDS)
+    })
+
+    it("爆発する技が出典どおりであること", () => {
+        expect(idsWithFlag("explosive")).toStrictEqual(EXPLOSIVE_MOVE_IDS)
     })
 
     it("うっぷんばらしが接触技でないこと", () => {

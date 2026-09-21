@@ -4,6 +4,8 @@ import {
     type AbilityId,
     applyWeightHgByAbility,
     blocksCriticalByAbility,
+    blocksExplosiveMovesByAbility,
+    doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
     getAllyPowerModifier,
@@ -30,6 +32,7 @@ import {
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    negatesItemByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
     removesContactByAbility,
@@ -1024,6 +1027,62 @@ describe("negatesWeatherByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(negatesWeatherByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("negatesItemByAbility", () => {
+    it("ぶきようはもちものの効果を無くすこと", () => {
+        expect(negatesItemByAbility("Klutz")).toBe(true)
+    })
+
+    it("もちものの旗を持たないとくせいはfalseを返すこと", () => {
+        expect(negatesItemByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(negatesItemByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(negatesItemByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("doublesBerryEffectByAbility", () => {
+    it("じゅくせいはきのみの効果を2倍にすること", () => {
+        expect(doublesBerryEffectByAbility("Ripen")).toBe(true)
+    })
+
+    it("きのみの旗を持たないとくせいはfalseを返すこと", () => {
+        expect(doublesBerryEffectByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(doublesBerryEffectByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(doublesBerryEffectByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("blocksExplosiveMovesByAbility", () => {
+    it("しめりけは爆発する技を失敗させること", () => {
+        expect(blocksExplosiveMovesByAbility("Damp")).toBe(true)
+    })
+
+    it("爆発する技の旗を持たないとくせいはfalseを返すこと", () => {
+        expect(blocksExplosiveMovesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(blocksExplosiveMovesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(blocksExplosiveMovesByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
     })
 })
 
