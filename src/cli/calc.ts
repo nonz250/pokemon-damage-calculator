@@ -166,6 +166,10 @@ export const createCalcCommand = (): Command =>
             "--move-already-used-this-turn",
             "Another Pokemon already used this move this turn.",
         )
+        .option(
+            "--attacker-charged",
+            "The attacker is Charged (Electromorphosis or the move Charge).",
+        )
         .option("--hits <n>", "Hit count of a multi hit move.")
         .option("--consecutive-uses <n>", "Times the move was used in a row.")
         .option("--times-hit <n>", "Times the attacker was hit this battle.")

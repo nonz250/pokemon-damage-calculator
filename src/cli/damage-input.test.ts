@@ -147,6 +147,7 @@ describe("toCalculateDamageInput", () => {
         attackerRanksLoweredThisTurn: true,
         attackerMoveFailedLastTurn: true,
         moveAlreadyUsedThisTurn: true,
+        attackerCharged: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -214,6 +215,7 @@ describe("toCalculateDamageInput", () => {
             isAttackerRanksLoweredThisTurn: true,
             isAttackerMoveFailedLastTurn: true,
             isMoveAlreadyUsedThisTurn: true,
+            isAttackerCharged: true,
         })
     })
 
@@ -318,6 +320,24 @@ describe("toCalculateDamageInput", () => {
         )
         expect(Object.hasOwn(attacker, "consumedItem")).toBe(false)
         expect(Object.hasOwn(defender, "consumedItem")).toBe(false)
+    })
+
+    it("じゅうでん状態をisAttackerChargedに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                attackerCharged: true,
+            }).isAttackerCharged,
+        ).toBe(true)
+    })
+
+    it("じゅうでん状態を指定しなければisAttackerChargedのキーを持たないこと", () => {
+        expect(
+            Object.hasOwn(
+                toCalculateDamageInput("Lumina-Crash", baseOptions),
+                "isAttackerCharged",
+            ),
+        ).toBe(false)
     })
 
     it("登録済みの天候を載せること", () => {

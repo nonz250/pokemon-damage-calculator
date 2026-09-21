@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import abilitiesJson from "@/data/abilities.json"
 import {
     type AbilityId,
+    applyTerrainTypesByAbility,
     applyWeightHgByAbility,
     blocksCriticalByAbility,
     blocksExplosiveMovesByAbility,
@@ -22,6 +23,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
+    getFieldPowerModifier,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
     guaranteesCriticalByAbility,
@@ -33,6 +35,7 @@ import {
     isImmuneByAbility,
     isUngroundedByAbility,
     negatesItemByAbility,
+    negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
     removesContactByAbility,
@@ -1008,6 +1011,76 @@ describe("applyWeightHgByAbility", () => {
     })
 })
 
+describe("applyTerrainTypesByAbility", () => {
+    it("ぎたいはエレキフィールドででんきタイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                "Mimicry",
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Electric"])
+    })
+
+    it("ぎたいはグラスフィールドでくさタイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility("Mimicry", ["Ground"], "Grassy-Terrain"),
+        ).toStrictEqual(["Grass"])
+    })
+
+    it("ぎたいはミストフィールドでフェアリータイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility("Mimicry", ["Ground"], "Misty-Terrain"),
+        ).toStrictEqual(["Fairy"])
+    })
+
+    it("ぎたいはサイコフィールドでエスパータイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                "Mimicry",
+                ["Ground"],
+                "Psychic-Terrain",
+            ),
+        ).toStrictEqual(["Psychic"])
+    })
+
+    it("フィールドが無ければ元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility("Mimicry", ["Ground"], undefined),
+        ).toStrictEqual(["Ground"])
+    })
+
+    it("フィールドのタイプを変える旗を持たないとくせいは元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                "Speed-Boost",
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Ground"])
+    })
+
+    it("abilityIdがundefinedのときは元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                undefined,
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Ground"])
+    })
+
+    it("未登録のabilityIdは元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                uncheckedId("Unknown"),
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Ground"])
+    })
+})
+
 describe("negatesWeatherByAbility", () => {
     it("ノーてんきは天気の効果を無くすこと", () => {
         expect(negatesWeatherByAbility("Cloud-Nine")).toBe(true)
@@ -1081,6 +1154,26 @@ describe("blocksExplosiveMovesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(blocksExplosiveMovesByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
+    })
+})
+
+describe("negatesOpponentBerriesByAbility", () => {
+    it("きんちょうかんは相手のきのみの発動を止めること", () => {
+        expect(negatesOpponentBerriesByAbility("Unnerve")).toBe(true)
+    })
+
+    it("きのみを止める旗を持たないとくせいはfalseを返すこと", () => {
+        expect(negatesOpponentBerriesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(negatesOpponentBerriesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(negatesOpponentBerriesByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
     })
@@ -2014,6 +2107,53 @@ describe("getAllyPowerModifier", () => {
                 attackerHasSteelySpiritAlly: false,
             }),
         ).toBe(1.0)
+    })
+})
+
+describe("getFieldPowerModifier", () => {
+    it("攻撃側のフェアリーオーラはフェアリー技を5448/4096倍にすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Fairy-Aura"),
+            defender: build("Espathra", "Speed-Boost"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(5448 / 4096)
+    })
+
+    it("防御側のフェアリーオーラもフェアリー技を5448/4096倍にすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Speed-Boost"),
+            defender: build("Espathra", "Fairy-Aura"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(5448 / 4096)
+    })
+
+    it("両方がフェアリーオーラでも5448/4096倍のままであること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Fairy-Aura"),
+            defender: build("Espathra", "Fairy-Aura"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(5448 / 4096)
+    })
+
+    it("フェアリー技でなければ1.0倍であること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: build("Espathra", "Fairy-Aura"),
+            defender: build("Espathra", "Speed-Boost"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("どちらも持たなければ1.0倍であること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dazzling-Gleam",
+            attacker: build("Espathra", "Speed-Boost"),
+            defender: build("Espathra", "Speed-Boost"),
+        })
+        expect(getFieldPowerModifier(ctx)).toBe(1.0)
     })
 })
 

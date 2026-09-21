@@ -11170,3 +11170,240 @@ describe("calculateDamage: しめりけ", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: きんちょうかん", () => {
+    const flamethrowerBerryBlockedByUnnerve = [
+        150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170, 170,
+        174, 176,
+    ]
+
+    it("オッカのみは効果抜群のほのお技のダメージを0.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ itemId: "Occa-Berry" }),
+        })
+        const expected = [
+            75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 84, 84, 85, 85, 87, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きんちょうかんは相手のオッカのみを発動させないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Unnerve" }),
+            defender: asMetagross({ itemId: "Occa-Berry" }),
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+
+    it("防御側のきんちょうかんは攻撃側のもちものに効かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ itemId: "Life-Orb" }),
+            defender: asMetagross({ abilityId: "Unnerve" }),
+        })
+        const expected = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ itemId: "Life-Orb" }),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きんちょうかんはじゅくせいより先に効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Unnerve" }),
+            defender: asMetagross({
+                abilityId: "Ripen",
+                itemId: "Occa-Berry",
+            }),
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+
+    it("防御側のかたやぶりは攻撃側のきんちょうかんを消さないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Unnerve" }),
+            defender: asMetagross({
+                abilityId: "Mold-Breaker",
+                itemId: "Occa-Berry",
+            }),
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+})
+
+describe("calculateDamage: フェアリーオーラ", () => {
+    const dazzlingGleamWithFairyAura = [
+        52, 53, 53, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60, 60, 61, 62,
+    ]
+
+    it("フェアリーオーラを持たなければマジカルシャインはそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("攻撃側のフェアリーオーラはフェアリー技の威力を5448/4096倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: "Fairy-Aura" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("防御側のフェアリーオーラも攻撃側のフェアリー技に掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard(),
+            defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("フェアリーオーラはフェアリー技でなければ掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Fairy-Aura" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フェアリーオーラはかたやぶりでも消えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: "Mold-Breaker" }),
+            defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("フェアリーオーラは両方が持っていても累積しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: "Fairy-Aura" }),
+            defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+})
+
+describe("calculateDamage: じゅうでん状態", () => {
+    it("じゅうでん状態でなければ10まんボルトはそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうでん状態はでんき技の威力を2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            isAttackerCharged: true,
+        })
+        const expected = [
+            152, 152, 156, 156, 158, 162, 162, 164, 164, 168, 170, 170, 174,
+            174, 176, 180,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうでん状態でもでんき技でなければ変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            isAttackerCharged: true,
+        })
+        const expected = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: ぎたい", () => {
+    const earthquakeUnaffectedByMimicry = [
+        102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116,
+        116, 120,
+    ]
+    const earthquakeAgainstFairyDefender = [
+        51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60,
+    ]
+
+    it("フィールドがあってもぎたいでなければじめん技はそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(earthquakeUnaffectedByMimicry)
+    })
+
+    it("ぎたいは攻撃側をフィールドのタイプにしてタイプ一致を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mimicry" }),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぎたいは防御側をフィールドのタイプにして相性を等倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ abilityId: "Mimicry" }),
+            terrainId: "Misty-Terrain",
+        })
+        expect(actual).toStrictEqual(earthquakeAgainstFairyDefender)
+    })
+
+    it("フィールドが無ければぎたいは元のタイプのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mimicry" }),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(earthquakeUnaffectedByMimicry)
+    })
+
+    it("かたやぶりでも防御側のぎたいは元のタイプに戻らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: asMetagross({ abilityId: "Mimicry" }),
+            terrainId: "Misty-Terrain",
+        })
+        expect(actual).toStrictEqual(earthquakeAgainstFairyDefender)
+    })
+})
