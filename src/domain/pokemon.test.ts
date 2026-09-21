@@ -112,13 +112,15 @@ describe("toWeightHg", () => {
     })
 })
 
-// 通常種 270 + メガシンカ 82 + ネイティオ 1 + はらぺこもようのモルペコ 1。
+// 使用可能リストの通常種 270 + リスト外 2 + メガシンカ 82。
 // ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
 // はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している
 const REGISTERED_POKEMON_COUNT = 354
+const USABLE_LIST_POKEMON_COUNT = 270
+const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
-const PRESERVED_POKEMON_IDS = ["Xatu"]
+const OFF_LIST_POKEMON_IDS = ["Xatu", "Morpeko-Hangry-Mode"]
 const FORM_POKEMON_IDS = [
     "Alolan-Raichu",
     "Female-Basculegion",
@@ -150,12 +152,21 @@ describe("pokemons.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
-    it("登録件数が通常種とメガシンカと据え置き分の合計であること", () => {
+    it("登録件数が pokemons.json の全件であること", () => {
         expect(Object.keys(pokemonsJson)).toHaveLength(REGISTERED_POKEMON_COUNT)
     })
 
-    it("使用可能リストに無い据え置きのポケモンが残っていること", () => {
-        const missing = PRESERVED_POKEMON_IDS.filter(
+    it("メガ姿とリスト外を除いた登録数が使用可能リストの件数と一致すること", () => {
+        const listed = Object.keys(pokemonsJson).filter(
+            (id) =>
+                !id.includes(MEGA_FORM_ID_SEGMENT) &&
+                !OFF_LIST_POKEMON_IDS.includes(id),
+        )
+        expect(listed).toHaveLength(USABLE_LIST_POKEMON_COUNT)
+    })
+
+    it("使用可能リスト外として数えるポケモンがすべて登録されていること", () => {
+        const missing = OFF_LIST_POKEMON_IDS.filter(
             (id) => !Object.hasOwn(pokemonsJson, id),
         )
         expect(missing).toStrictEqual([])
