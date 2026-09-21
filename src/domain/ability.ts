@@ -11,6 +11,7 @@ import {
     type MoveFlag,
     type Power,
 } from "@/domain/move"
+import type { WeightHg } from "@/domain/pokemon"
 import { GRASSY_TERRAIN_ID } from "@/domain/terrain"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
@@ -64,6 +65,7 @@ interface MoveTypeChange {
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 type WeatherHook = () => WeatherId
 type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
+type WeightHook = (weightHg: WeightHg) => WeightHg
 
 interface AttackerHooks {
     weatherOverride?: WeatherHook
@@ -102,6 +104,8 @@ interface AbilityHooks {
      * このフラグ自体はじめん技の無効化を与えない。無効化は defender.immune で別に宣言する
      */
     ungrounded?: boolean
+    /** 戦闘中のおもさを書き換える。攻守のどちらで持っても同じに効くので側のフックに分けない */
+    weightHg?: WeightHook
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -116,6 +120,12 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
+/** ヘビーメタルがおもさに掛ける倍率。 */
+const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
+/** ライトメタルがおもさを割る数。 */
+const LIGHT_METAL_WEIGHT_DIVISOR = 2
+/** 戦闘中のおもさの最小値（0.1kg）。 */
+const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
 const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
 /** がんじょうが残す HP。 */
@@ -564,6 +574,16 @@ const abilityHooks = {
                 defenderSwitchedIn ? ATTACK_MODIFIER_2X : 1.0,
         },
     },
+    "Heavy-Metal": {
+        weightHg: (weightHg) => weightHg * HEAVY_METAL_WEIGHT_MULTIPLIER,
+    },
+    "Light-Metal": {
+        weightHg: (weightHg) =>
+            Math.max(
+                Math.floor(weightHg / LIGHT_METAL_WEIGHT_DIVISOR),
+                MINIMUM_WEIGHT_HG,
+            ),
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -786,6 +806,15 @@ export const isUngroundedByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.ungrounded === true
+}
+
+/** とくせいによる戦闘中のおもさを取得する。 */
+export const applyWeightHgByAbility = (
+    abilityId: AbilityId | undefined,
+    weightHg: WeightHg,
+): WeightHg => {
+    if (abilityId === undefined) return weightHg
+    return getAbilityHooks(abilityId)?.weightHg?.(weightHg) ?? weightHg
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */

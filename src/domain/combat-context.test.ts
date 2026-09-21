@@ -540,3 +540,50 @@ describe("combat context primitives", () => {
         )
     })
 })
+
+describe("resolveCombatContext: 戦闘中のおもさ", () => {
+    it("とくせいが無ければ素のおもさをそのまま解決する", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: espathra(),
+        })
+
+        expect(ctx.attackerWeightHg).toBe(900)
+        expect(ctx.defenderWeightHg).toBe(900)
+    })
+
+    it("ヘビーメタルとライトメタルを攻守それぞれに反映する", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Heavy-Metal" },
+            defender: { ...espathra(), abilityId: "Light-Metal" },
+        })
+
+        expect(ctx.attackerWeightHg).toBe(1800)
+        expect(ctx.defenderWeightHg).toBe(450)
+    })
+
+    it("素のおもさはポケモンに残す", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Heavy-Metal" },
+            defender: { ...espathra(), abilityId: "Light-Metal" },
+        })
+
+        expect(ctx.attacker.weightHg).toBe(900)
+        expect(ctx.defender.weightHg).toBe(900)
+    })
+
+    it("解決し直してもおもさが二重に変わらない", () => {
+        const once = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Heavy-Metal" },
+            defender: { ...espathra(), abilityId: "Light-Metal" },
+        })
+        const twice = resolveCombatContext(once)
+
+        expect(twice.attackerWeightHg).toBe(once.attackerWeightHg)
+        expect(twice.defenderWeightHg).toBe(once.defenderWeightHg)
+    })
+})

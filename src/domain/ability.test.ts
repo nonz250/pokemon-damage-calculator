@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import abilitiesJson from "@/data/abilities.json"
 import {
     type AbilityId,
+    applyWeightHgByAbility,
     blocksCriticalByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -759,6 +760,44 @@ describe("isUngroundedByAbility", () => {
 
     it("未登録のabilityIdは false を返すこと", () => {
         expect(isUngroundedByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("applyWeightHgByAbility", () => {
+    it("ヘビーメタルはおもさを2倍にすること", () => {
+        expect(applyWeightHgByAbility("Heavy-Metal", 750)).toBe(1500)
+    })
+
+    it("ヘビーメタルは重いポケモンでも上限なく2倍にすること", () => {
+        expect(applyWeightHgByAbility("Heavy-Metal", 5500)).toBe(11000)
+    })
+
+    it("ライトメタルはおもさを半分にすること", () => {
+        expect(applyWeightHgByAbility("Light-Metal", 750)).toBe(375)
+    })
+
+    it("ライトメタルは割り切れるおもさも半分にすること", () => {
+        expect(applyWeightHgByAbility("Light-Metal", 3000)).toBe(1500)
+    })
+
+    it("ライトメタルの半分は0.1kg単位で切り捨てること", () => {
+        expect(applyWeightHgByAbility("Light-Metal", 3)).toBe(1)
+    })
+
+    it("ライトメタルでも0.1kgを下回らないこと", () => {
+        expect(applyWeightHgByAbility("Light-Metal", 1)).toBe(1)
+    })
+
+    it("おもさを変えないとくせいはそのままの値を返すこと", () => {
+        expect(applyWeightHgByAbility("Speed-Boost", 750)).toBe(750)
+    })
+
+    it("abilityIdがundefinedのときはそのままの値を返すこと", () => {
+        expect(applyWeightHgByAbility(undefined, 750)).toBe(750)
+    })
+
+    it("未登録のabilityIdはそのままの値を返すこと", () => {
+        expect(applyWeightHgByAbility(uncheckedId("Unknown"), 750)).toBe(750)
     })
 })
 

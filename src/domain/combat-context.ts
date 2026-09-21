@@ -1,4 +1,5 @@
 import {
+    applyWeightHgByAbility,
     getAttackerMoveTypeChange,
     getAttackerTypes,
     getAttackerWeatherOverride,
@@ -6,7 +7,12 @@ import {
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
 import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
-import { isPokemonId, type PokemonId, type PokemonReal } from "@/domain/pokemon"
+import {
+    isPokemonId,
+    type PokemonId,
+    type PokemonReal,
+    type WeightHg,
+} from "@/domain/pokemon"
 import {
     isStatusCondition,
     type StatusCondition,
@@ -110,6 +116,10 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly attackerDamageTakenThisTurn: number
     readonly attackerParty: readonly PokemonId[]
     readonly attackerStockpileCount: number
+    /** とくせいを反映した攻撃側の戦闘中のおもさ。素のおもさは attacker.weightHg に残る */
+    readonly attackerWeightHg: WeightHg
+    /** とくせいを反映した防御側の戦闘中のおもさ。素のおもさは defender.weightHg に残る */
+    readonly defenderWeightHg: WeightHg
     readonly attacker: ResolvedBattlePokemon
     readonly defender: ResolvedBattlePokemon
     readonly [resolvedCombatContextBrand]: true
@@ -380,6 +390,7 @@ export const resolveCombatContext = (
     } = resolveEffectiveMove(weatherContext, baseMove)
     const attacker = resolveBattlePokemon("attacker", ctx.attacker)
     const attackerTypes = getAttackerTypes(attacker.abilityId, move)
+    const defender = resolveBattlePokemon("defender", ctx.defender)
 
     return {
         ...weatherContext,
@@ -404,11 +415,19 @@ export const resolveCombatContext = (
         attackerStockpileCount: resolveStockpileCount(
             ctx.attackerStockpileCount,
         ),
+        attackerWeightHg: applyWeightHgByAbility(
+            attacker.abilityId,
+            attacker.weightHg,
+        ),
+        defenderWeightHg: applyWeightHgByAbility(
+            defender.abilityId,
+            defender.weightHg,
+        ),
         attacker:
             attackerTypes === undefined
                 ? attacker
                 : { ...attacker, types: attackerTypes },
-        defender: resolveBattlePokemon("defender", ctx.defender),
+        defender,
         [resolvedCombatContextBrand]: true,
     }
 }

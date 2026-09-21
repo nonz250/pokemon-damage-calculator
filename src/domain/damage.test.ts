@@ -9791,6 +9791,80 @@ describe("calculateKnockOutDamage: ばけのかわ", () => {
     })
 })
 
+describe("calculateDamage: 体重を変えるとくせい", () => {
+    it("体重を変えるとくせいが無ければけたぐりは素の体重で決まること", () => {
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            attacker: asMetagross(),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ヘビーメタルの相手はけたぐりの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            attacker: asMetagross(),
+            defender: hdCorviknight({ abilityId: "Heavy-Metal" }),
+        })
+        const expected = [
+            56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ライトメタルの相手はけたぐりの威力が下がること", () => {
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            attacker: asMetagross(),
+            defender: hdCorviknight({ abilityId: "Light-Metal" }),
+        })
+        const expected = [
+            34, 34, 34, 35, 35, 36, 36, 36, 37, 37, 38, 38, 38, 39, 39, 40,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("体重を変えるとくせいが無ければヘビーボンバーは素の体重比で決まること", () => {
+        const actual = calculateDamage({
+            moveId: "Heavy-Slam",
+            attacker: asMetagross(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ヘビーメタルの自分はヘビーボンバーの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Heavy-Slam",
+            attacker: asMetagross({ abilityId: "Heavy-Metal" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ライトメタルの相手はヘビーボンバーの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Heavy-Slam",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ abilityId: "Light-Metal" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())
