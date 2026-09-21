@@ -173,13 +173,13 @@ const powerFormulaRules = {
                 ?.power ?? MINIMUM_SPEED_RATIO_POWER
         )
     },
-    "target-weight-tiers": (_power, { defender }) =>
+    "target-weight-tiers": (_power, { defenderWeightHg }) =>
         WEIGHT_POWER_TIERS.find(
-            ({ minWeightHg }) => defender.weightHg >= minWeightHg,
+            ({ minWeightHg }) => defenderWeightHg >= minWeightHg,
         )?.power ?? MINIMUM_WEIGHT_POWER,
-    "weight-ratio-tiers": (_power, { attacker, defender }) =>
+    "weight-ratio-tiers": (_power, { attackerWeightHg, defenderWeightHg }) =>
         WEIGHT_RATIO_POWER_TIERS.find(
-            ({ minRatio }) => attacker.weightHg >= defender.weightHg * minRatio,
+            ({ minRatio }) => attackerWeightHg >= defenderWeightHg * minRatio,
         )?.power ?? MINIMUM_WEIGHT_RATIO_POWER,
     "raised-rank-total": (power, { attacker }) =>
         power + POWER_PER_RAISED_RANK * sumRaisedRanks(attacker.ranks),
