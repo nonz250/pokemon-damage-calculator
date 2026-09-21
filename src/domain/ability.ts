@@ -524,7 +524,7 @@ const abilityHooks = {
     "Sheer-Force": {
         attacker: {
             powerModifier: ({ move }) =>
-                move.hasSecondaryEffect === true ? POWER_MODIFIER_1_3X : 1.0,
+                move.sheerForceEligible === true ? POWER_MODIFIER_1_3X : 1.0,
         },
     },
     "Sand-Force": {

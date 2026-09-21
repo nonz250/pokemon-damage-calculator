@@ -146,10 +146,11 @@ export interface Move {
     /** おやこあいの 2 発目が乗らない。 */
     readonly ignoresParentalBond?: boolean
     /**
-     * ちからずくの対象になる追加効果を持つ。自分の能力上昇は含め、反動・自分の能力低下と、
-     * バインド・着地・強制交代・とらわれは含めない
+     * ちからずくの対象。追加効果の有無そのものではなく、ちからずくの裁定を表す。
+     * 自分の能力上昇は含め、反動・自分の能力低下と、バインド・着地・強制交代・
+     * とらわれは含めない
      */
-    readonly hasSecondaryEffect?: boolean
+    readonly sheerForceEligible?: boolean
     /** 必中の効果は持たない。命中率が未実装のため、ちいさくなる状態への威力2倍だけを表す */
     readonly hitsMinimized?: boolean
     /** 使用者のすがたで変わるタイプ。該当が無ければ type のまま */
