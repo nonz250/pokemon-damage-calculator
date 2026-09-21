@@ -11047,3 +11047,61 @@ describe("calculateDamage: ぶきよう", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: じゅくせい", () => {
+    const flamethrowerNoBerry = [
+        150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170, 170,
+        174, 176,
+    ]
+    const flamethrowerQuarteredByRipen = [
+        37, 37, 38, 38, 39, 39, 39, 40, 40, 41, 42, 42, 42, 42, 43, 44,
+    ]
+
+    it("きのみを持たないメタグロスへのかえんほうしゃはそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(flamethrowerNoBerry)
+    })
+
+    it("オッカのみは効果抜群のほのお技のダメージを0.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ itemId: "Occa-Berry" }),
+        })
+        const expected = [
+            75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 84, 84, 85, 85, 87, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅくせいはオッカのみのダメージ補正を0.25倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ abilityId: "Ripen", itemId: "Occa-Berry" }),
+        })
+        expect(actual).toStrictEqual(flamethrowerQuarteredByRipen)
+    })
+
+    it("じゅくせいでもきのみが無ければ何も起きないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ abilityId: "Ripen" }),
+        })
+        expect(actual).toStrictEqual(flamethrowerNoBerry)
+    })
+
+    it("じゅくせいはかたやぶりでも0.25倍のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Mold-Breaker" }),
+            defender: asMetagross({ abilityId: "Ripen", itemId: "Occa-Berry" }),
+        })
+        expect(actual).toStrictEqual(flamethrowerQuarteredByRipen)
+    })
+})
