@@ -21,9 +21,11 @@ import {
     getDefenderPowerModifier,
     getDefenderSurvival,
     getSniperCriticalDamageModifier,
+    getSpeedModifierByAbility,
     ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
+    ignoresParalysisByAbility,
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
@@ -936,6 +938,141 @@ describe("negatesWeatherByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(negatesWeatherByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("getSpeedModifierByAbility", () => {
+    const baseInput = {
+        weatherId: undefined,
+        terrainId: undefined,
+        status: undefined,
+        consumedItem: false,
+    }
+
+    it("あめのすいすいは2倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Swift-Swim", {
+                ...baseInput,
+                weatherId: "Rain",
+            }),
+        ).toBe(2.0)
+    })
+
+    it("天気が無いすいすいは等倍のままであること", () => {
+        expect(getSpeedModifierByAbility("Swift-Swim", baseInput)).toBe(1.0)
+    })
+
+    it("にほんばれのすいすいは等倍のままであること", () => {
+        expect(
+            getSpeedModifierByAbility("Swift-Swim", {
+                ...baseInput,
+                weatherId: "Sunny",
+            }),
+        ).toBe(1.0)
+    })
+
+    it("すなあらしのすなかきは2倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Sand-Rush", {
+                ...baseInput,
+                weatherId: "Sandstorm",
+            }),
+        ).toBe(2.0)
+    })
+
+    it("にほんばれのようりょくそは2倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Chlorophyll", {
+                ...baseInput,
+                weatherId: "Sunny",
+            }),
+        ).toBe(2.0)
+    })
+
+    it("ゆきのゆきかきは2倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Slush-Rush", {
+                ...baseInput,
+                weatherId: "Snow",
+            }),
+        ).toBe(2.0)
+    })
+
+    it("エレキフィールドのサーフテールは2倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Surge-Surfer", {
+                ...baseInput,
+                terrainId: "Electric-Terrain",
+            }),
+        ).toBe(2.0)
+    })
+
+    it("グラスフィールドのサーフテールは等倍のままであること", () => {
+        expect(
+            getSpeedModifierByAbility("Surge-Surfer", {
+                ...baseInput,
+                terrainId: "Grassy-Terrain",
+            }),
+        ).toBe(1.0)
+    })
+
+    it("状態異常のはやあしは1.5倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Quick-Feet", {
+                ...baseInput,
+                status: "paralysis",
+            }),
+        ).toBe(1.5)
+    })
+
+    it("まひ以外の状態異常でもはやあしは1.5倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Quick-Feet", {
+                ...baseInput,
+                status: "burn",
+            }),
+        ).toBe(1.5)
+    })
+
+    it("状態異常が無いはやあしは等倍のままであること", () => {
+        expect(getSpeedModifierByAbility("Quick-Feet", baseInput)).toBe(1.0)
+    })
+
+    it("abilityIdがundefinedのときは等倍を返すこと", () => {
+        expect(getSpeedModifierByAbility(undefined, baseInput)).toBe(1.0)
+    })
+
+    it("素早さのフックを持たないとくせいは等倍を返すこと", () => {
+        expect(
+            getSpeedModifierByAbility("Speed-Boost", {
+                ...baseInput,
+                weatherId: "Rain",
+            }),
+        ).toBe(1.0)
+    })
+
+    it("未登録のabilityIdは等倍を返すこと", () => {
+        expect(
+            getSpeedModifierByAbility(uncheckedId("Unknown"), baseInput),
+        ).toBe(1.0)
+    })
+})
+
+describe("ignoresParalysisByAbility", () => {
+    it("はやあしはまひの半減を無視すること", () => {
+        expect(ignoresParalysisByAbility("Quick-Feet")).toBe(true)
+    })
+
+    it("素早さの旗を持たないとくせいは無視しないこと", () => {
+        expect(ignoresParalysisByAbility("Swift-Swim")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは無視しないこと", () => {
+        expect(ignoresParalysisByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdは無視しないこと", () => {
+        expect(ignoresParalysisByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
