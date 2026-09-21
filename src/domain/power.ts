@@ -116,8 +116,9 @@ const attackerSpeedOf = (ctx: ResolvedCombatContext): number =>
         terrainId: ctx.terrainId,
     })
 
+// 素早さを変えるとくせいはかたやぶりの対象外なので、effectiveDefenderAbilityId ではなく素のとくせいを読む
 const defenderSpeedOf = (ctx: ResolvedCombatContext): number =>
-    resolveSpeed(ctx.defender, ctx.effectiveDefenderAbilityId, {
+    resolveSpeed(ctx.defender, ctx.defender.abilityId, {
         weatherId: ctx.weatherId,
         terrainId: ctx.terrainId,
     })

@@ -10668,7 +10668,7 @@ describe("calculateDamage: 素早さ補正特性", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("かたやぶりは相手のすいすいを消すこと", () => {
+    it("かたやぶりでも相手のすいすいが消えないこと", () => {
         const actual = calculateDamage({
             moveId: "Gyro-Ball",
             attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
@@ -10676,7 +10676,22 @@ describe("calculateDamage: 素早さ補正特性", () => {
             weatherId: "Rain",
         })
         const expected = [
-            25, 25, 25, 25, 26, 26, 26, 27, 27, 27, 28, 28, 28, 28, 29, 29,
+            48, 49, 50, 50, 51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 56, 57,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりでも相手のはやあしのまひ無視が消えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: {
+                ...csPikachu({ abilityId: "Quick-Feet" }),
+                status: "paralysis",
+            },
+        })
+        const expected = [
+            36, 37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43,
         ]
         expect(actual).toStrictEqual(expected)
     })
