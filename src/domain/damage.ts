@@ -31,7 +31,11 @@ import {
     resolveCombatContext,
 } from "@/domain/combat-context"
 import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
-import { type BattleFormat, POKEMON_CHAMPIONS_LEVEL } from "@/domain/foundation"
+import {
+    type BattleFormat,
+    POKEMON_CHAMPIONS_LEVEL,
+    roundHalfDown,
+} from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
     FIRST_HIT_INDEX,
@@ -112,12 +116,6 @@ const SINGLE_HIT_RANGE = { min: 1, max: 1 }
 const NO_DAMAGE = 0
 /** てんねんが無視したランク。補正が 1.0 になる段階 */
 const IGNORED_RANK = 0
-
-/** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */
-const roundHalfDown = (x: number) => {
-    const floor = Math.floor(x)
-    return x - floor > 0.5 ? floor + 1 : floor
-}
 
 /**
  * 固定ダメージなど、乱数によらないダメージを 16 通りのロールとして返す。

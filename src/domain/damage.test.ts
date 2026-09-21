@@ -10628,3 +10628,178 @@ describe("calculateConfusionSelfDamage", () => {
         ).toThrow("Invalid selfRanks.a: 7")
     })
 })
+
+describe("calculateDamage: 素早さ補正特性", () => {
+    it("素早さ補正特性が無ければジャイロボールの威力が変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon(),
+            defender: csPikachu(),
+        })
+        const expected = [
+            25, 25, 25, 25, 26, 26, 26, 27, 27, 27, 28, 28, 28, 28, 29, 29,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すいすいで上がった相手の素早さでジャイロボールの威力が下がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon(),
+            defender: csPikachu({ abilityId: "Swift-Swim" }),
+            weatherId: "Rain",
+        })
+        const expected = [
+            48, 49, 50, 50, 51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 56, 57,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すなかきで上がった自分の素早さでジャイロボールの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon({ abilityId: "Sand-Rush" }),
+            defender: csPikachu(),
+            weatherId: "Sandstorm",
+        })
+        const expected = [
+            13, 13, 13, 13, 13, 13, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりでも相手のすいすいが消えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: csPikachu({ abilityId: "Swift-Swim" }),
+            weatherId: "Rain",
+        })
+        const expected = [
+            48, 49, 50, 50, 51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 56, 57,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりでも相手のはやあしのまひ無視が消えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: {
+                ...csPikachu({ abilityId: "Quick-Feet" }),
+                status: "paralysis",
+            },
+        })
+        const expected = [
+            36, 37, 37, 38, 38, 39, 39, 40, 40, 40, 41, 41, 42, 42, 43, 43,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("にほんばれのようりょくそでエレキボールの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Chlorophyll" }),
+            defender: hdCorviknight(),
+            weatherId: "Sunny",
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("すなかきで上がった相手の素早さでエレキボールの威力が下がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ abilityId: "Sand-Rush" }),
+            weatherId: "Sandstorm",
+        })
+        const expected = [
+            36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("まひした攻撃側のエレキボールは素早さが半分になること（対照）", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: { ...csPikachu(), status: "paralysis" },
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("はやあしはまひでも素早さを半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: {
+                ...csPikachu({ abilityId: "Quick-Feet" }),
+                status: "paralysis",
+            },
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            68, 72, 72, 72, 72, 74, 74, 74, 78, 78, 78, 78, 80, 80, 80, 84,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("天候が無いようりょくそは発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Chlorophyll" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ノーてんきはすいすいを打ち消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Swift-Swim" }),
+            defender: hdCorviknight({ abilityId: "Cloud-Nine" }),
+            weatherId: "Rain",
+        })
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("道具が無くなったかるわざでエレキボールの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: {
+                ...csPikachu({ abilityId: "Unburden" }),
+                consumedItem: true,
+            },
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("道具を消費していないかるわざは発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Unburden" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
