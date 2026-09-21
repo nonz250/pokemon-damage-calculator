@@ -4,6 +4,7 @@ import {
     type AbilityId,
     applyWeightHgByAbility,
     blocksCriticalByAbility,
+    doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
     getAllyPowerModifier,
@@ -1043,6 +1044,24 @@ describe("negatesItemByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(negatesItemByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("doublesBerryEffectByAbility", () => {
+    it("じゅくせいはきのみの効果を2倍にすること", () => {
+        expect(doublesBerryEffectByAbility("Ripen")).toBe(true)
+    })
+
+    it("きのみの旗を持たないとくせいはfalseを返すこと", () => {
+        expect(doublesBerryEffectByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(doublesBerryEffectByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(doublesBerryEffectByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

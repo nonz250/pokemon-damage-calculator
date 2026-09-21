@@ -1,5 +1,9 @@
 import itemsJson from "@/data/items.json"
-import { type AbilityId, negatesItemByAbility } from "@/domain/ability"
+import {
+    type AbilityId,
+    doublesBerryEffectByAbility,
+    negatesItemByAbility,
+} from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
 import type { Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
@@ -65,6 +69,8 @@ const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
 const NORMAL_GEM_MODIFIER = 5325 / 4096
 /** 半減きのみが受ける技に掛ける【7】ダメージ補正。 */
 const RESIST_BERRY_MODIFIER = 2048 / 4096
+/** じゅくせいが効いた半減きのみのダメージ補正。効果 2 倍は半減の重ねがけではなく受けるダメージ 1/4 */
+const RIPENED_RESIST_BERRY_MODIFIER = 1024 / 4096
 // pokewiki【1】威力補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
 const METRONOME_POWER_MODIFIERS: readonly number[] = [
     4096 / 4096,
@@ -96,16 +102,26 @@ const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
 })
 
 /**
+ * きのみの持ち主のとくせいを反映した、半減きのみのダメージ補正を取得する。
+ * 渡すのはきのみの持ち主自身のとくせい（`defender.abilityId`）で、実効防御側とくせいではない。
+ * じゅくせいは自分のきのみの効き方を変えるだけなので、かたやぶりの技でも消えない
+ */
+const resistBerryModifier = (abilityId: AbilityId | undefined): number =>
+    doublesBerryEffectByAbility(abilityId)
+        ? RIPENED_RESIST_BERRY_MODIFIER
+        : RESIST_BERRY_MODIFIER
+
+/**
  * 指定タイプの技を効果抜群で受けたときに半減するきのみのフックを生成する。
  * 1 発目で消費されるため、連続技やおやこあいの 2 発目以降には乗らない。
  */
 const resistBerryHooks = (typeId: TypeId): ItemHooks => ({
     defender: {
-        damageModifier: ({ move }, typeEffectiveness, hitIndex) =>
+        damageModifier: ({ move, defender }, typeEffectiveness, hitIndex) =>
             hitIndex === FIRST_HIT_INDEX &&
             move.type === typeId &&
             typeEffectiveness > 1.0
-                ? RESIST_BERRY_MODIFIER
+                ? resistBerryModifier(defender.abilityId)
                 : 1.0,
     },
 })
@@ -194,9 +210,13 @@ const itemHooks = {
     // ホズのみだけ効果抜群の条件が無い。ノーマルは効果抜群にならないため
     "Chilan-Berry": {
         defender: {
-            damageModifier: ({ move }, _typeEffectiveness, hitIndex) =>
+            damageModifier: (
+                { move, defender },
+                _typeEffectiveness,
+                hitIndex,
+            ) =>
                 hitIndex === FIRST_HIT_INDEX && move.type === "Normal"
-                    ? RESIST_BERRY_MODIFIER
+                    ? resistBerryModifier(defender.abilityId)
                     : 1.0,
         },
     },
