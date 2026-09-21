@@ -687,7 +687,7 @@
     "category": "physical",
     "power": 120,
     "accuracy": 90,
-    "flags": ["contact"],
+    "flags": ["contact", "recoil"],
     "hasSecondaryEffect": true
   },
   "Shadow-Sneak": {
@@ -1348,7 +1348,7 @@
     "category": "physical",
     "power": 100,
     "accuracy": 95,
-    "flags": ["contact"],
+    "flags": ["contact", "recoil"],
     "hitsMinimized": true
   },
   "Jet-Punch": {
@@ -2247,7 +2247,7 @@
     "category": "physical",
     "power": 130,
     "accuracy": 90,
-    "flags": ["contact"]
+    "flags": ["contact", "recoil"]
   },
   "Circle-Throw": {
     "name": { "ja": "ともえなげ", "en": "Circle Throw" },
