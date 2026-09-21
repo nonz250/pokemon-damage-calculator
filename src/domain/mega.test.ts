@@ -4,7 +4,7 @@ import pokemonsJson from "@/data/pokemons.json"
 import { getAbility } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
-import { getMega, type Megas, megaPokemon } from "@/domain/mega"
+import { getMega, megaPokemon } from "@/domain/mega"
 import { type Build, pokemon, type StatPoints } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 
@@ -147,7 +147,11 @@ const REGISTERED_MEGA_STONE_COUNT = 81
 const REGISTERED_MEGA_COUNT = 83
 
 describe("megas.json のデータ整合性", () => {
-    const megas = megasJson as unknown as Megas
+    // domain の Mega は ID が JSON のキーの union なので、JSON 由来の string を代入できない
+    const megas: Record<
+        string,
+        { pokemonId: string; megaPokemonId: string; abilityId: string }[]
+    > = megasJson
     const pokemons: Record<string, unknown> = pokemonsJson
     const all = Object.entries(megas).flatMap(([itemId, list]) =>
         list.map((mega) => [itemId, mega] as const),
@@ -191,7 +195,10 @@ describe("megas.json のデータ整合性", () => {
 
     it("メガシンカ後のとくせいが abilities.json に存在すること", () => {
         const invalid = all
-            .filter(([, mega]) => getAbility(mega.abilityId) === undefined)
+            .filter(
+                ([, mega]) =>
+                    getAbility(uncheckedId(mega.abilityId)) === undefined,
+            )
             .map(([itemId]) => itemId)
         expect(invalid).toStrictEqual([])
     })
