@@ -1582,6 +1582,12 @@ describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () =>
         )
     })
 
+    it("すてみは外したときに自傷する技も1.2倍にすること", () => {
+        expect(
+            getMovePowerModifier("Reckless", moveCtx("High-Jump-Kick")),
+        ).toBe(4915 / 4096)
+    })
+
     it("かたいツメは接触技を1.3倍にすること", () => {
         expect(
             getMovePowerModifier("Tough-Claws", moveCtx("Dragon-Claw")),
@@ -1652,6 +1658,18 @@ describe("getAttackerPowerModifier: ちからずく", () => {
         expect(
             getMovePowerModifier("Sheer-Force", moveCtx("Hyper-Voice")),
         ).toBe(1.0)
+    })
+
+    it("自分の能力が上がる技も1.3倍にすること", () => {
+        expect(
+            getMovePowerModifier("Sheer-Force", moveCtx("Flame-Charge")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("対象外のバインド技を1.0倍にすること", () => {
+        expect(getMovePowerModifier("Sheer-Force", moveCtx("Fire-Spin"))).toBe(
+            1.0,
+        )
     })
 })
 
