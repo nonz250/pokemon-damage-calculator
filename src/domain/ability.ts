@@ -13,7 +13,11 @@ import {
 } from "@/domain/move"
 import type { WeightHg } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
-import { GRASSY_TERRAIN_ID, type TerrainId } from "@/domain/terrain"
+import {
+    GRASSY_TERRAIN_ID,
+    getTerrainTypeId,
+    type TerrainId,
+} from "@/domain/terrain"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 
@@ -66,6 +70,7 @@ type WeatherHook = () => WeatherId
 type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
 type WeightHook = (weightHg: WeightHg) => WeightHg
 type FieldPowerModifierHook = (move: Move) => number
+type TerrainTypesHook = (terrainId: TerrainId) => readonly TypeId[] | undefined
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -156,6 +161,8 @@ interface AbilityHooks {
     negatesOpponentBerries?: boolean
     /** 場の全員の技に掛かる【1】威力補正。攻守のどちらで持っても場全体に効くので側のフックに分けない */
     fieldPowerModifier?: FieldPowerModifierHook
+    /** フィールドで変わる戦闘中のタイプ。攻守のどちらで持っても同じに効くので側のフックに分けない */
+    terrainTypes?: TerrainTypesHook
 }
 
 // pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -722,6 +729,13 @@ const abilityHooks = {
         fieldPowerModifier: (move) =>
             move.type === "Fairy" ? POWER_MODIFIER_1_33X : 1.0,
     },
+    Mimicry: {
+        // フィールドの威力補正と違い、出典に地面にいる条件はない
+        terrainTypes: (terrainId) => {
+            const typeId = getTerrainTypeId(terrainId)
+            return typeId === undefined ? undefined : [typeId]
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -989,6 +1003,16 @@ export const applyWeightHgByAbility = (
 ): WeightHg => {
     if (abilityId === undefined) return weightHg
     return getAbilityHooks(abilityId)?.weightHg?.(weightHg) ?? weightHg
+}
+
+/** とくせいによるフィールド依存の戦闘中のタイプを取得する。フィールドが無ければ元のタイプのまま。 */
+export const applyTerrainTypesByAbility = (
+    abilityId: AbilityId | undefined,
+    types: readonly TypeId[],
+    terrainId: TerrainId | undefined,
+): readonly TypeId[] => {
+    if (abilityId === undefined || terrainId === undefined) return types
+    return getAbilityHooks(abilityId)?.terrainTypes?.(terrainId) ?? types
 }
 
 /** とくせいによる素早さの倍率を取得する。 */

@@ -11345,3 +11345,65 @@ describe("calculateDamage: じゅうでん状態", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: ぎたい", () => {
+    const earthquakeUnaffectedByMimicry = [
+        102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116,
+        116, 120,
+    ]
+    const earthquakeAgainstFairyDefender = [
+        51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57, 57, 57, 58, 58, 60,
+    ]
+
+    it("フィールドがあってもぎたいでなければじめん技はそのままのダメージであること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(earthquakeUnaffectedByMimicry)
+    })
+
+    it("ぎたいは攻撃側をフィールドのタイプにしてタイプ一致を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mimicry" }),
+            defender: asMetagross(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぎたいは防御側をフィールドのタイプにして相性を等倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ abilityId: "Mimicry" }),
+            terrainId: "Misty-Terrain",
+        })
+        expect(actual).toStrictEqual(earthquakeAgainstFairyDefender)
+    })
+
+    it("フィールドが無ければぎたいは元のタイプのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mimicry" }),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(earthquakeUnaffectedByMimicry)
+    })
+
+    it("かたやぶりでも防御側のぎたいは元のタイプに戻らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: asMetagross({ abilityId: "Mimicry" }),
+            terrainId: "Misty-Terrain",
+        })
+        expect(actual).toStrictEqual(earthquakeAgainstFairyDefender)
+    })
+})

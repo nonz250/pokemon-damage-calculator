@@ -1,5 +1,6 @@
 import {
     type AbilityId,
+    applyTerrainTypesByAbility,
     applyWeightHgByAbility,
     getAttackerMoveTypeChange,
     getAttackerTypes,
@@ -481,11 +482,23 @@ export const resolveCombatContext = (
             effectiveDefenderAbilityId,
             defender.weightHg,
         ),
-        attacker:
-            attackerTypes === undefined
-                ? attacker
-                : { ...attacker, types: attackerTypes },
-        defender,
+        attacker: {
+            ...attacker,
+            types: applyTerrainTypesByAbility(
+                attacker.abilityId,
+                attackerTypes ?? attacker.types,
+                ctx.terrainId,
+            ),
+        },
+        defender: {
+            ...defender,
+            // ぎたいは技を受ける前にタイプが変わっているので、かたやぶりの技でも元のタイプに戻らない
+            types: applyTerrainTypesByAbility(
+                defender.abilityId,
+                defender.types,
+                ctx.terrainId,
+            ),
+        },
         effectiveDefenderAbilityId,
         [resolvedCombatContextBrand]: true,
     }
