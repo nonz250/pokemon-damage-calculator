@@ -45,6 +45,7 @@ type ValueHook = (ctx: AbilityContext) => number
 type ImmunityHook = (ctx: AbilityContext) => boolean
 type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
+type GuaranteesCriticalHook = (ctx: AbilityContext) => boolean
 type MaxHitsHook = (ctx: AbilityContext) => boolean
 type IgnoresScreensHook = (ctx: AbilityContext) => boolean
 type PiercesProtectHook = (ctx: AbilityContext) => boolean
@@ -93,6 +94,7 @@ interface AttackerHooks {
     damageModifier?: DamageModifierHook
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
+    guaranteesCritical?: GuaranteesCriticalHook
     forcesMaxHits?: MaxHitsHook
     ignoresScreens?: IgnoresScreensHook
     piercesProtect?: PiercesProtectHook
@@ -154,6 +156,7 @@ const DAMAGE_MODIFIER_2X = 8192 / 4096
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
+const POISONED_STATUSES: StatusCondition[] = ["poison", "badly-poisoned"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
@@ -390,6 +393,13 @@ const abilityHooks = {
     "Battle-Armor": {
         defender: {
             blocksCritical: () => true,
+        },
+    },
+    Merciless: {
+        attacker: {
+            guaranteesCritical: ({ defender }) =>
+                defender.status !== undefined &&
+                POISONED_STATUSES.includes(defender.status),
         },
     },
     "Skill-Link": {
@@ -974,6 +984,17 @@ export const blocksCriticalByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.defender?.blocksCritical?.(ctx) ?? false
+}
+
+/** 攻撃側特性がその攻撃を確定急所にするか判定する。 */
+export const guaranteesCriticalByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.attacker?.guaranteesCritical?.(ctx) ?? false
+    )
 }
 
 /** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */
