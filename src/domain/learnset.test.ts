@@ -3,6 +3,8 @@ import learnsetsJson from "@/data/learnsets.json"
 import megasJson from "@/data/megas.json"
 import movesJson from "@/data/moves.json"
 import pokemonsJson from "@/data/pokemons.json"
+import { getLearnset } from "@/domain/learnset"
+import { uncheckedId } from "@/domain/test-helper"
 
 const learnsets: Record<string, string[]> = learnsetsJson
 
@@ -50,6 +52,30 @@ const PIDGEOT_UNLEARNABLE_MOVE_IDS = [
     "Surf",
     "Thunderbolt",
 ]
+
+describe("getLearnset", () => {
+    it("メタモンの習得技が取得できること", () => {
+        expect(getLearnset("Ditto")).toStrictEqual(["Transform"])
+    })
+
+    it("使用可能リスト外の種は undefined を返すこと", () => {
+        expect(getLearnset("Xatu")).toBe(undefined)
+    })
+
+    it("存在しない種は undefined を返すこと", () => {
+        expect(getLearnset(uncheckedId("Unknown"))).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のキーは undefined を返すこと", () => {
+        expect(getLearnset(uncheckedId("constructor"))).toBe(undefined)
+    })
+
+    it("習得技は読み込み時に凍結され、書き換えられないこと", () => {
+        const mutableLearnset = getLearnset("Ditto") as unknown as string[]
+        expect(() => mutableLearnset.push("Tackle")).toThrow(TypeError)
+        expect(getLearnset("Ditto")).toStrictEqual(["Transform"])
+    })
+})
 
 describe("learnsets.json のデータ整合性", () => {
     const pokemons: Record<string, unknown> = pokemonsJson
