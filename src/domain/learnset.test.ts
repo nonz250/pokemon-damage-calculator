@@ -4,6 +4,7 @@ import megasJson from "@/data/megas.json"
 import movesJson from "@/data/moves.json"
 import pokemonsJson from "@/data/pokemons.json"
 import { getLearnset } from "@/domain/learnset"
+import type { Moves } from "@/domain/move"
 import { uncheckedId } from "@/domain/test-helper"
 
 const learnsets: Record<string, string[]> = learnsetsJson
@@ -79,10 +80,7 @@ describe("getLearnset", () => {
 
 describe("learnsets.json のデータ整合性", () => {
     const pokemons: Record<string, unknown> = pokemonsJson
-    const moves = movesJson as unknown as Record<
-        string,
-        { typeByPokemon?: Record<string, string> }
-    >
+    const moves = movesJson as unknown as Moves
     const megas: Record<
         string,
         { pokemonId: string; megaPokemonId: string }[]
