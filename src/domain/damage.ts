@@ -1,5 +1,6 @@
 import {
     type AbilityId,
+    blocksExplosiveMovesByAbility,
     forcesMaxHitsByAbility,
     getAllyPowerModifier,
     getAttackerAttackFloorModifier,
@@ -687,6 +688,8 @@ const resolveHitRolls = (
     )
         return [uniformRolls(0)]
 
+    if (isExplosiveMoveBlocked(combatCtx)) return [uniformRolls(0)]
+
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
     if (move.category === "status") return [uniformRolls(0)]
 
@@ -879,6 +882,12 @@ export const resolveHitCount = (
     if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
     return hits ?? min
 }
+
+const isExplosiveMoveBlocked = (ctx: ResolvedCombatContext): boolean =>
+    ctx.move.flags?.includes("explosive") === true &&
+    // かたやぶりの技には効かないので、場全体に効くとくせいでもノーてんきと違い実効とくせいを読む
+    (blocksExplosiveMovesByAbility(ctx.attacker.abilityId) ||
+        blocksExplosiveMovesByAbility(ctx.effectiveDefenderAbilityId))
 
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
