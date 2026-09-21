@@ -139,4 +139,14 @@ describe("resolveSpeed", () => {
         })
         expect(resolveSpeed(attacker, "Quick-Feet", noField)).toBe(100)
     })
+
+    it("ランク補正で奇数になった値にも1.5倍の五捨五超入が効くこと", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon("Quick-Feet"),
+            ranks: { s: -2 },
+            status: "paralysis",
+        })
+        // 67 をランク補正で 33 に切り捨ててから 1.5 倍し、49.5 を切り捨てる
+        expect(resolveSpeed(attacker, "Quick-Feet", noField)).toBe(49)
+    })
 })
