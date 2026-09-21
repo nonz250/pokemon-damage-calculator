@@ -41,14 +41,10 @@ type DamageModifierHook = (
     typeEffectiveness: number,
 ) => number
 type ValueHook = (ctx: AbilityContext) => number
-// immune と typeMatchup は最終的な相性そのものを決めるフック
-type ImmunityHook = (ctx: AbilityContext) => boolean
 type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
-type MaxHitsHook = (ctx: AbilityContext) => boolean
-type IgnoresScreensHook = (ctx: AbilityContext) => boolean
-type PiercesProtectHook = (ctx: AbilityContext) => boolean
-type IgnoresBurnHook = (ctx: AbilityContext) => boolean
+/** 戦闘状態から真偽を返すフック。何を判定するかはプロパティ名が示す */
+type PredicateHook = (ctx: AbilityContext) => boolean
 type IgnoresAbilitiesHook = () => boolean
 /**
  * 撃破判定で 1 発目だけに掛かる、防御側の生存効果。
@@ -93,10 +89,11 @@ interface AttackerHooks {
     damageModifier?: DamageModifierHook
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
-    forcesMaxHits?: MaxHitsHook
-    ignoresScreens?: IgnoresScreensHook
-    piercesProtect?: PiercesProtectHook
-    ignoresBurn?: IgnoresBurnHook
+    guaranteesCritical?: PredicateHook
+    forcesMaxHits?: PredicateHook
+    ignoresScreens?: PredicateHook
+    piercesProtect?: PredicateHook
+    ignoresBurn?: PredicateHook
     /**
      * 防御側のとくせいを無視して技を出す。天候や場の威力補正のように場全体に効くとくせいは、
      * 防御側のフックではなく素のとくせいを読む段階に置くことで無視の対象から外す
@@ -114,8 +111,9 @@ interface DefenderHooks {
     attackModifier?: ModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: DamageModifierHook
-    immune?: ImmunityHook
-    blocksCritical?: ImmunityHook
+    /** typeMatchup と並び、最終的な相性そのものを決めるフック。 */
+    immune?: PredicateHook
+    blocksCritical?: PredicateHook
     survival?: SurvivalHook
 }
 
@@ -154,6 +152,7 @@ const DAMAGE_MODIFIER_2X = 8192 / 4096
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
 const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
+const POISONED_STATUSES: StatusCondition[] = ["poison", "badly-poisoned"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
@@ -241,7 +240,7 @@ const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
     },
 })
 
-const piercesProtectOnContact: PiercesProtectHook = ({ move }) =>
+const piercesProtectOnContact: PredicateHook = ({ move }) =>
     move.flags?.includes("contact") === true
 
 const becomesMoveType: AttackerTypesHook = (move) => [move.type]
@@ -390,6 +389,13 @@ const abilityHooks = {
     "Battle-Armor": {
         defender: {
             blocksCritical: () => true,
+        },
+    },
+    Merciless: {
+        attacker: {
+            guaranteesCritical: ({ defender }) =>
+                defender.status !== undefined &&
+                POISONED_STATUSES.includes(defender.status),
         },
     },
     "Skill-Link": {
@@ -974,6 +980,17 @@ export const blocksCriticalByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.defender?.blocksCritical?.(ctx) ?? false
+}
+
+/** 攻撃側特性がその攻撃を確定急所にするか判定する。 */
+export const guaranteesCriticalByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.attacker?.guaranteesCritical?.(ctx) ?? false
+    )
 }
 
 /** 攻撃側特性による単一タイプ相性の書き換えを適用する。 */

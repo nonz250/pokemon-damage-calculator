@@ -10803,3 +10803,60 @@ describe("calculateDamage: 素早さ補正特性", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: ひとでなし", () => {
+    const criticalRolls = [
+        91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108,
+    ]
+    const nonCriticalRolls = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+
+    it("どく状態の相手にはisCriticalの指定が無くても急所になること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: { ...hdHippowdon(), status: "poison" },
+        })
+        expect(actual).toStrictEqual(criticalRolls)
+    })
+
+    it("もうどく状態の相手にも急所になること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: { ...hdHippowdon(), status: "badly-poisoned" },
+        })
+        expect(actual).toStrictEqual(criticalRolls)
+    })
+
+    it("シェルアーマーの相手には急所にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: {
+                ...hdHippowdon({ abilityId: "Shell-Armor" }),
+                status: "poison",
+            },
+        })
+        expect(actual).toStrictEqual(nonCriticalRolls)
+    })
+
+    it("状態異常が無ければ発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(nonCriticalRolls)
+    })
+
+    it("どく以外の状態異常では発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: { ...hdHippowdon(), status: "burn" },
+        })
+        expect(actual).toStrictEqual(nonCriticalRolls)
+    })
+})
