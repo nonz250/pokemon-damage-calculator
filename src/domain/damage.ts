@@ -13,6 +13,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
+    getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
     ignoresBurnByAbility,
@@ -99,6 +100,8 @@ const MODIFIER_SCALE = 4096
 const FRIEND_GUARD_MODIFIER = 3072 / 4096
 /** てだすけを受けた技に掛ける威力補正。 */
 const HELPING_HAND_MODIFIER = 1.5
+/** じゅうでん状態のでんき技に掛ける【1】威力補正。 */
+const CHARGED_POWER_MODIFIER = 8192 / 4096
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
 /** まもるを貫通する技が受けるダメージ補正。 */
@@ -180,6 +183,8 @@ export interface CalculateDamageInput {
     isAttackerMoveFailedLastTurn?: boolean
     /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
     isMoveAlreadyUsedThisTurn?: boolean
+    /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になる */
+    isAttackerCharged?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
     /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
@@ -329,6 +334,7 @@ export const resolveDefenderEffects = (
 export interface PowerModifiers {
     attackerAbility: number
     allyAbility: number
+    fieldAbility?: number
     defenderAbility: number
     attackerItem: number
     attackerTerrain: number
@@ -336,6 +342,7 @@ export interface PowerModifiers {
     helpingHand?: number
     statusPower?: number
     conditionalPower?: number
+    charged?: number
 }
 
 export interface FinalDamageModifiers {
@@ -374,20 +381,29 @@ export interface ResolvedDamageState {
 const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
     power.allyAbility *
+    (power.fieldAbility ?? 1.0) *
     power.defenderAbility *
     power.attackerItem *
     power.attackerTerrain *
     power.defenderTerrain *
     (power.helpingHand ?? 1.0) *
     (power.statusPower ?? 1.0) *
-    (power.conditionalPower ?? 1.0)
+    (power.conditionalPower ?? 1.0) *
+    (power.charged ?? 1.0)
 
 /** 発ごとの技威力と場の状態から、【1】威力補正だけを解決する。 */
 export const resolvePowerModifiers = (
     ctx: ResolvedCombatContext,
     { power, terrainId, isHelpingHand }: ResolvePowerModifiersInput,
 ): PowerModifiers => {
-    const { moveId, move, attacker, defender, effectiveDefenderAbilityId } = ctx
+    const {
+        moveId,
+        move,
+        attacker,
+        defender,
+        effectiveDefenderAbilityId,
+        attackerCharged,
+    } = ctx
     const abilityInput = { power }
     return {
         attackerAbility: getAttackerPowerModifier(
@@ -396,6 +412,7 @@ export const resolvePowerModifiers = (
             abilityInput,
         ),
         allyAbility: getAllyPowerModifier(ctx),
+        fieldAbility: getFieldPowerModifier(ctx),
         defenderAbility: getDefenderPowerModifier(
             effectiveDefenderAbilityId,
             ctx,
@@ -421,6 +438,10 @@ export const resolvePowerModifiers = (
             defender.status,
         ),
         conditionalPower: getConditionalPowerModifier(ctx),
+        charged:
+            attackerCharged === true && move.type === "Electric"
+                ? CHARGED_POWER_MODIFIER
+                : 1.0,
     }
 }
 
@@ -623,6 +644,7 @@ const toCombatContext = ({
     isAttackerRanksLoweredThisTurn,
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
+    isAttackerCharged,
     hasPlusMinusAlly,
     hasSteelySpiritAlly,
     consecutiveUses,
@@ -647,6 +669,7 @@ const toCombatContext = ({
     attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
     attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
     moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
+    attackerCharged: isAttackerCharged === true,
     attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
     attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
     attackerConsecutiveUses: consecutiveUses,

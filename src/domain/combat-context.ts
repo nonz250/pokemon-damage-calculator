@@ -1,5 +1,6 @@
 import {
     type AbilityId,
+    applyTerrainTypesByAbility,
     applyWeightHgByAbility,
     getAttackerMoveTypeChange,
     getAttackerTypes,
@@ -88,6 +89,8 @@ export interface CombatContext {
     readonly attackerMoveFailedLastTurn?: boolean
     /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
     readonly moveAlreadyUsedThisTurn?: boolean
+    /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になるので、とくせいではなく状態で持つ */
+    readonly attackerCharged?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
     readonly attackerHasPlusMinusAlly?: boolean
     /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */
@@ -479,11 +482,23 @@ export const resolveCombatContext = (
             effectiveDefenderAbilityId,
             defender.weightHg,
         ),
-        attacker:
-            attackerTypes === undefined
-                ? attacker
-                : { ...attacker, types: attackerTypes },
-        defender,
+        attacker: {
+            ...attacker,
+            types: applyTerrainTypesByAbility(
+                attacker.abilityId,
+                attackerTypes ?? attacker.types,
+                ctx.terrainId,
+            ),
+        },
+        defender: {
+            ...defender,
+            // ぎたいは技を受ける前にタイプが変わっているので、かたやぶりの技でも元のタイプに戻らない
+            types: applyTerrainTypesByAbility(
+                defender.abilityId,
+                defender.types,
+                ctx.terrainId,
+            ),
+        },
         effectiveDefenderAbilityId,
         [resolvedCombatContextBrand]: true,
     }

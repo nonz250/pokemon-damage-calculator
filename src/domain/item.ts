@@ -3,6 +3,7 @@ import {
     type AbilityId,
     doublesBerryEffectByAbility,
     negatesItemByAbility,
+    negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
 import type { Move } from "@/domain/move"
@@ -102,14 +103,18 @@ const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
 })
 
 /**
- * きのみの持ち主のとくせいを反映した、半減きのみのダメージ補正を取得する。
- * 渡すのはきのみの持ち主自身のとくせい（`defender.abilityId`）で、実効防御側とくせいではない。
- * じゅくせいは自分のきのみの効き方を変えるだけなので、かたやぶりの技でも消えない
+ * きのみの持ち主と相手のとくせいを反映した、半減きのみのダメージ補正を取得する。
+ * 持ち主は防御側で、攻撃側の きんちょうかん で発動しなくなり、持ち主の じゅくせい で 1/4 になる。
+ * どちらも素のとくせいを読む。かたやぶりは自分が技を出すときだけ相手のとくせいを無視するので、
+ * 防御側のかたやぶりでは攻撃側の きんちょうかん は消えない。
+ * きのみの効き方を変える判定はこの関数に集める
  */
-const resistBerryModifier = (abilityId: AbilityId | undefined): number =>
-    doublesBerryEffectByAbility(abilityId)
+const resistBerryModifier = (ctx: ItemContext): number => {
+    if (negatesOpponentBerriesByAbility(ctx.attacker.abilityId)) return 1.0
+    return doublesBerryEffectByAbility(ctx.defender.abilityId)
         ? RIPENED_RESIST_BERRY_MODIFIER
         : RESIST_BERRY_MODIFIER
+}
 
 /**
  * 指定タイプの技を効果抜群で受けたときに半減するきのみのフックを生成する。
@@ -117,11 +122,11 @@ const resistBerryModifier = (abilityId: AbilityId | undefined): number =>
  */
 const resistBerryHooks = (typeId: TypeId): ItemHooks => ({
     defender: {
-        damageModifier: ({ move, defender }, typeEffectiveness, hitIndex) =>
+        damageModifier: (ctx, typeEffectiveness, hitIndex) =>
             hitIndex === FIRST_HIT_INDEX &&
-            move.type === typeId &&
+            ctx.move.type === typeId &&
             typeEffectiveness > 1.0
-                ? resistBerryModifier(defender.abilityId)
+                ? resistBerryModifier(ctx)
                 : 1.0,
     },
 })
@@ -210,13 +215,9 @@ const itemHooks = {
     // ホズのみだけ効果抜群の条件が無い。ノーマルは効果抜群にならないため
     "Chilan-Berry": {
         defender: {
-            damageModifier: (
-                { move, defender },
-                _typeEffectiveness,
-                hitIndex,
-            ) =>
-                hitIndex === FIRST_HIT_INDEX && move.type === "Normal"
-                    ? resistBerryModifier(defender.abilityId)
+            damageModifier: (ctx, _typeEffectiveness, hitIndex) =>
+                hitIndex === FIRST_HIT_INDEX && ctx.move.type === "Normal"
+                    ? resistBerryModifier(ctx)
                     : 1.0,
         },
     },
