@@ -142,6 +142,15 @@ interface AbilityHooks {
      * 役割で決まるので、イカサマのように相手のこうげきを使う技では自分のランクも無視される
      */
     ignoresOpponentRanks?: boolean
+    /** 自分のもちものの効果を無くす。メガシンカは戦闘状態より前に解決するので効かない */
+    negatesItem?: boolean
+    /** 自分が発動させたきのみの効果を 2 倍にする。増やし方はきのみ側が決める */
+    doublesBerryEffect?: boolean
+    /**
+     * 爆発する技を失敗させる。攻守のどちらが持っても効くので側のフックに分けない。
+     * ノーてんきと違いかたやぶりで消えるので、防御側は実効とくせいを読む
+     */
+    blocksExplosiveMoves?: boolean
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -691,6 +700,15 @@ const abilityHooks = {
     "Cloud-Nine": {
         negatesWeather: true,
     },
+    Klutz: {
+        negatesItem: true,
+    },
+    Ripen: {
+        doublesBerryEffect: true,
+    },
+    Damp: {
+        blocksExplosiveMoves: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -963,6 +981,30 @@ export const negatesWeatherByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.negatesWeather === true
+}
+
+/** とくせいが自分のもちものの効果を無くすか判定する。 */
+export const negatesItemByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.negatesItem === true
+}
+
+/** とくせいが自分の発動させたきのみの効果を 2 倍にするか判定する。 */
+export const doublesBerryEffectByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.doublesBerryEffect === true
+}
+
+/** とくせいが爆発する技を失敗させるか判定する。 */
+export const blocksExplosiveMovesByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.blocksExplosiveMoves === true
 }
 
 /** 特性が相手の担う役割の能力ランクを無視するか判定する。 */

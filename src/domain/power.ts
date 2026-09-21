@@ -292,7 +292,7 @@ const partyHitPower = (pokemonId: PokemonId): Power => {
 
 /** なげつけるの威力。投げられない持ち物なら undefined。 */
 const flingPower = ({ attacker }: ResolvedCombatContext): Power | undefined => {
-    const itemId = attacker.itemId
+    const itemId = attacker.effectiveItemId
     if (itemId === undefined) return undefined
     // メガシンカ後もメガストーンは持ったままなので、メガシンカ後の種でも投げられない
     const isOwnMegaStone = getMega(itemId)?.some(

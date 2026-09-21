@@ -13,6 +13,7 @@ import {
     isImmuneByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
+    resolveEffectiveItemId,
     TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -32,6 +33,13 @@ const main = pokemon({
     abilityId: "Speed-Boost",
 }) as PokemonReal
 
+const mainWithRipen = pokemon({
+    pokemonId: "Espathra",
+    sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+    natureId: "Timid",
+    abilityId: "Ripen",
+}) as PokemonReal
+
 const targetEspathra = pokemon({
     pokemonId: "Espathra",
     sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
@@ -44,6 +52,13 @@ const targetHippowdon = pokemon({
     sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
     natureId: "Impish",
     abilityId: "Sand-Stream",
+}) as PokemonReal
+
+const targetRipenHippowdon = pokemon({
+    pokemonId: "Hippowdon",
+    sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+    natureId: "Impish",
+    abilityId: "Ripen",
 }) as PokemonReal
 
 const targetBasculegion = pokemon({
@@ -344,6 +359,81 @@ describe("getDefenderItemDamageModifier", () => {
                 0,
             ),
         ).toBe(1.0)
+    })
+
+    it("じゅくせいはイトケのみのダメージ補正を0.25倍にすること", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: main,
+                    defender: targetRipenHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(1024 / 4096)
+    })
+
+    it("じゅくせいはホズのみのダメージ補正も0.25倍にすること", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Chilan-Berry",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: targetRipenHippowdon,
+                }),
+                1,
+                0,
+            ),
+        ).toBe(1024 / 4096)
+    })
+
+    it("じゅくせいでも2発目以降のイトケのみは1.0倍のままであること", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: main,
+                    defender: targetRipenHippowdon,
+                }),
+                2,
+                1,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("じゅくせいでもタイプが違う抜群の技には乗らないこと", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Energy-Ball",
+                    attacker: main,
+                    defender: targetRipenHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("じゅくせいは攻撃側が持っていても効果が2倍にならないこと", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: mainWithRipen,
+                    defender: targetHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(2048 / 4096)
     })
 })
 
@@ -715,6 +805,30 @@ describe("isUngroundedByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("resolveEffectiveItemId", () => {
+    it("ぶきようはもちものをundefinedにすること", () => {
+        expect(resolveEffectiveItemId("Klutz", "Life-Orb")).toBe(undefined)
+    })
+
+    it("もちものの効果を無くさないとくせいはitemIdをそのまま返すこと", () => {
+        expect(resolveEffectiveItemId("Speed-Boost", "Life-Orb")).toBe(
+            "Life-Orb",
+        )
+    })
+
+    it("ぶきようで持ち物を持たないときもundefinedのままであること", () => {
+        expect(resolveEffectiveItemId("Klutz", undefined)).toBe(undefined)
+    })
+
+    it("abilityIdがundefinedのときはitemIdをそのまま返すこと", () => {
+        expect(resolveEffectiveItemId(undefined, "Life-Orb")).toBe("Life-Orb")
+    })
+
+    it("ぶきようはメガストーンもundefinedにすること", () => {
+        expect(resolveEffectiveItemId("Klutz", "Metagrossite")).toBe(undefined)
     })
 })
 
