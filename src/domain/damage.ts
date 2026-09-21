@@ -146,6 +146,8 @@ export interface CalculateDamageInput {
     attacker: BattlePokemon
     defender: BattlePokemon
     weatherId?: WeatherId | undefined
+    /** 攻守以外の場のポケモンが天候の効果を無くすとくせいを持つ状態。攻守のノーてんきは自分で判定する */
+    isWeatherNegated?: boolean
     terrainId?: TerrainId
     battleFormat?: BattleFormat
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
@@ -627,6 +629,7 @@ const toCombatContext = ({
     damageTakenThisTurn,
     party,
     stockpileCount,
+    isWeatherNegated,
     weatherId,
     terrainId,
 }: CalculateDamageInput): CombatContext => ({
@@ -650,6 +653,7 @@ const toCombatContext = ({
     attackerDamageTakenThisTurn: damageTakenThisTurn,
     attackerParty: party,
     attackerStockpileCount: stockpileCount,
+    weatherEffectsNegated: isWeatherNegated === true,
     weatherId,
     terrainId,
 })
