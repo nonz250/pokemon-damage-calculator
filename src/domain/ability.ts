@@ -793,13 +793,8 @@ export const getAllyPowerModifier = (ctx: AbilityContext): number =>
         ? POWER_MODIFIER_1_5X
         : 1.0
 
-const fieldPowerModifierOf = (
-    abilityId: AbilityId | undefined,
-    move: Move,
-): number => {
-    if (abilityId === undefined) return 1.0
-    return getAbilityHooks(abilityId)?.fieldPowerModifier?.(move) ?? 1.0
-}
+const fieldPowerModifierOf = (abilityId: AbilityId, move: Move): number =>
+    getAbilityHooks(abilityId)?.fieldPowerModifier?.(move) ?? 1.0
 
 /**
  * 場に出ているとくせいによる【1】威力補正を取得する。

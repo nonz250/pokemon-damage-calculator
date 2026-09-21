@@ -147,6 +147,7 @@ describe("toCalculateDamageInput", () => {
         attackerRanksLoweredThisTurn: true,
         attackerMoveFailedLastTurn: true,
         moveAlreadyUsedThisTurn: true,
+        attackerCharged: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -214,6 +215,7 @@ describe("toCalculateDamageInput", () => {
             isAttackerRanksLoweredThisTurn: true,
             isAttackerMoveFailedLastTurn: true,
             isMoveAlreadyUsedThisTurn: true,
+            isAttackerCharged: true,
         })
     })
 
