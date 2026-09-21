@@ -624,6 +624,47 @@ describe("combat context resolution", () => {
             }),
         ).toThrow("Invalid defenderGender: unknown")
     })
+
+    it("持ち物が無くなった状態の省略時は false、明示時はそのまま解決する", () => {
+        const omitted = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: espathra(),
+        })
+        expect(omitted.attacker.consumedItem).toBe(false)
+
+        const consumed = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), consumedItem: true },
+            defender: espathra(),
+        })
+        expect(consumed.attacker.consumedItem).toBe(true)
+    })
+
+    it("持ち物が無くなった状態なのにもちものを持っていれば拒否する", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: {
+                    ...espathra(),
+                    consumedItem: true,
+                    itemId: "Life-Orb",
+                },
+                defender: espathra(),
+            }),
+        ).toThrow("Invalid attackerConsumedItem: holding Life-Orb")
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: {
+                    ...espathra(),
+                    consumedItem: true,
+                    itemId: "Life-Orb",
+                },
+            }),
+        ).toThrow("Invalid defenderConsumedItem: holding Life-Orb")
+    })
 })
 
 describe("combat context primitives", () => {

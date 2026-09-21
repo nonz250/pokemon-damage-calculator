@@ -48,6 +48,8 @@ export interface BattlePokemon extends PokemonReal {
     readonly status?: StatusCondition | undefined
     /** 省略した能力は 0。 */
     readonly ranks?: Ranks | undefined
+    /** 持っていた道具が無くなった状態。持ち物なしで登場した場合は該当しない */
+    readonly consumedItem?: boolean | undefined
     /** 省略時は性別不明。 */
     readonly gender?: Gender | undefined
 }
@@ -56,6 +58,7 @@ export interface BattlePokemon extends PokemonReal {
 export interface ResolvedBattlePokemon extends BattlePokemon {
     readonly currentHp: number
     readonly ranks: ResolvedRanks
+    readonly consumedItem: boolean
     readonly [resolvedBattlePokemonBrand]: true
 }
 
@@ -282,6 +285,23 @@ const resolveGender = (
 }
 
 /**
+ * 持っていた道具が無くなったかを検証し、省略時は未消費にする。
+ * @throws 道具が無くなった状態なのに もちもの を持っている場合。
+ */
+const resolveConsumedItem = (
+    side: "attacker" | "defender" | "self",
+    pokemon: BattlePokemon,
+): boolean => {
+    if (pokemon.consumedItem !== true) return false
+    // かるわざは新しい道具を持つと解除されるので、両方が立つ状態はない
+    if (pokemon.itemId !== undefined)
+        throw new Error(
+            `Invalid ${side}ConsumedItem: holding ${pokemon.itemId}`,
+        )
+    return true
+}
+
+/**
  * 指定側の能力ランクを 1 つ検証し、省略時は 0 で補う。
  * @throws 能力ランクが整数でない、または -6 から 6 の範囲外である場合。
  */
@@ -315,6 +335,7 @@ export const resolveBattlePokemon = (
     ...pokemon,
     status: resolveStatus(side, pokemon.status),
     ranks: resolveRanks(side, pokemon.ranks),
+    consumedItem: resolveConsumedItem(side, pokemon),
     currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
     gender: resolveGender(side, pokemon.gender),
     [resolvedBattlePokemonBrand]: true,
