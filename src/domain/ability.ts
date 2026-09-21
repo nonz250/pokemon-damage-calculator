@@ -12,7 +12,8 @@ import {
     type Power,
 } from "@/domain/move"
 import type { WeightHg } from "@/domain/pokemon"
-import { GRASSY_TERRAIN_ID } from "@/domain/terrain"
+import type { StatusCondition } from "@/domain/status-condition"
+import { GRASSY_TERRAIN_ID, type TerrainId } from "@/domain/terrain"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 
@@ -69,6 +70,16 @@ type WeatherHook = () => WeatherId
 type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
 type WeightHook = (weightHg: WeightHg) => WeightHg
 
+/** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
+export interface SpeedModifierInput {
+    readonly weatherId: WeatherId | undefined
+    readonly terrainId: TerrainId | undefined
+    readonly status: StatusCondition | undefined
+    /** 持っていた道具が無くなっている状態。 */
+    readonly consumedItem: boolean
+}
+type SpeedModifierHook = (input: SpeedModifierInput) => number
+
 interface AttackerHooks {
     weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
@@ -118,6 +129,13 @@ interface AbilityHooks {
     ungrounded?: boolean
     /** 戦闘中のおもさを書き換える。攻守のどちらで持っても同じに効くので側のフックに分けない */
     weightHg?: WeightHook
+    /**
+     * 素早さに掛ける倍率。攻守のどちらで持っても同じに効くので側のフックに分けない。
+     * 技を使う場面に限らないので、他のフックと違い戦闘状態ではなく専用の入力を受け取る
+     */
+    speedModifier?: SpeedModifierHook
+    /** まひの素早さ半減を無視する。 */
+    ignoresParalysis?: boolean
     /** 場の天気の効果を無くす。攻守のどちらで持っても場全体に効くので側のフックに分けない */
     negatesWeather?: boolean
     /**
@@ -143,6 +161,9 @@ const PINCH_HP_DENOMINATOR = 3
 const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
 /** ライトメタルがおもさを割る数。 */
 const LIGHT_METAL_WEIGHT_DIVISOR = 2
+/** 素早さに掛ける倍率。ダメージ式の補正表と掛かる段階が違うので分けて持つ */
+const SPEED_MODIFIER_2X = 8192 / 4096
+const SPEED_MODIFIER_1_5X = 6144 / 4096
 /** 戦闘中のおもさの最小値（0.1kg）。 */
 const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
@@ -203,6 +224,12 @@ const pinchAbilityHooks = (moveType: TypeId): AbilityHooks => ({
                 : 1.0
         },
     },
+})
+
+/** 指定した天候のとき素早さが 2 倍になるとくせいのフックを生成する。 */
+const weatherSpeedAbilityHooks = (weatherId: WeatherId): AbilityHooks => ({
+    speedModifier: (input) =>
+        input.weatherId === weatherId ? SPEED_MODIFIER_2X : 1.0,
 })
 
 const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
@@ -628,6 +655,20 @@ const abilityHooks = {
                 MINIMUM_WEIGHT_HG,
             ),
     },
+    "Swift-Swim": weatherSpeedAbilityHooks("Rain"),
+    "Sand-Rush": weatherSpeedAbilityHooks("Sandstorm"),
+    Chlorophyll: weatherSpeedAbilityHooks("Sunny"),
+    "Slush-Rush": weatherSpeedAbilityHooks("Snow"),
+    "Surge-Surfer": {
+        // フィールドの威力補正と違い、出典に地面にいる条件はない
+        speedModifier: ({ terrainId }) =>
+            terrainId === "Electric-Terrain" ? SPEED_MODIFIER_2X : 1.0,
+    },
+    "Quick-Feet": {
+        speedModifier: ({ status }) =>
+            status === undefined ? 1.0 : SPEED_MODIFIER_1_5X,
+        ignoresParalysis: true,
+    },
     "Mold-Breaker": {
         attacker: {
             ignoresAbilities: () => true,
@@ -886,6 +927,23 @@ export const applyWeightHgByAbility = (
 ): WeightHg => {
     if (abilityId === undefined) return weightHg
     return getAbilityHooks(abilityId)?.weightHg?.(weightHg) ?? weightHg
+}
+
+/** とくせいによる素早さの倍率を取得する。 */
+export const getSpeedModifierByAbility = (
+    abilityId: AbilityId | undefined,
+    input: SpeedModifierInput,
+): number => {
+    if (abilityId === undefined) return 1.0
+    return getAbilityHooks(abilityId)?.speedModifier?.(input) ?? 1.0
+}
+
+/** とくせいがまひの素早さ半減を無視するか判定する。 */
+export const ignoresParalysisByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.ignoresParalysis === true
 }
 
 /** とくせいが場の天気の効果を無くすか判定する。 */

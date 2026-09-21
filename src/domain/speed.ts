@@ -1,8 +1,13 @@
-import type { AbilityId } from "@/domain/ability"
+import {
+    type AbilityId,
+    getSpeedModifierByAbility,
+    ignoresParalysisByAbility,
+} from "@/domain/ability"
 import {
     type ResolvedBattlePokemon,
     rankMultiplier,
 } from "@/domain/combat-context"
+import { roundHalfDown } from "@/domain/foundation"
 import type { TerrainId } from "@/domain/terrain"
 import type { WeatherId } from "@/domain/weather"
 
@@ -22,14 +27,23 @@ export interface SpeedField {
  */
 export const resolveSpeed = (
     pokemon: ResolvedBattlePokemon,
-    _visibleAbilityId: AbilityId | undefined,
-    _field: SpeedField,
+    visibleAbilityId: AbilityId | undefined,
+    field: SpeedField,
 ): number => {
     const ranked = Math.floor(
         pokemon.realStats.s * rankMultiplier(pokemon.ranks.s),
     )
-    // まひの半減はランク補正を切り捨てたあとに掛ける。切り捨てが 2 回入るので順序で 1 ずれる
-    return pokemon.status === "paralysis"
-        ? Math.floor(ranked / PARALYSIS_SPEED_DIVISOR)
-        : ranked
+    const modified = roundHalfDown(
+        ranked *
+            getSpeedModifierByAbility(visibleAbilityId, {
+                ...field,
+                status: pokemon.status,
+                consumedItem: pokemon.consumedItem,
+            }),
+    )
+    // まひの半減はランク補正ととくせいの倍率を丸めたあとに掛ける。丸めが重なるので順序で 1 ずれる
+    return pokemon.status === "paralysis" &&
+        !ignoresParalysisByAbility(visibleAbilityId)
+        ? Math.floor(modified / PARALYSIS_SPEED_DIVISOR)
+        : modified
 }
