@@ -40,6 +40,13 @@ const mainWithRipen = pokemon({
     abilityId: "Ripen",
 }) as PokemonReal
 
+const unnerveMain = pokemon({
+    pokemonId: "Espathra",
+    sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+    natureId: "Timid",
+    abilityId: "Unnerve",
+}) as PokemonReal
+
 const targetEspathra = pokemon({
     pokemonId: "Espathra",
     sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
@@ -59,6 +66,13 @@ const targetRipenHippowdon = pokemon({
     sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
     natureId: "Impish",
     abilityId: "Ripen",
+}) as PokemonReal
+
+const targetUnnerveHippowdon = pokemon({
+    pokemonId: "Hippowdon",
+    sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+    natureId: "Impish",
+    abilityId: "Unnerve",
 }) as PokemonReal
 
 const targetBasculegion = pokemon({
@@ -429,6 +443,66 @@ describe("getDefenderItemDamageModifier", () => {
                     moveId: "Wave-Crash",
                     attacker: mainWithRipen,
                     defender: targetHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(2048 / 4096)
+    })
+
+    it("きんちょうかんは相手のイトケのみを発動させないこと", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: unnerveMain,
+                    defender: targetHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("きんちょうかんは相手のホズのみも発動させないこと", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Chilan-Berry",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: unnerveMain,
+                    defender: targetHippowdon,
+                }),
+                1,
+                0,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("きんちょうかんはじゅくせいより先に効くこと", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: unnerveMain,
+                    defender: targetRipenHippowdon,
+                }),
+                2,
+                0,
+            ),
+        ).toBe(1.0)
+    })
+
+    it("防御側のきんちょうかんは自分のイトケのみに効かないこと", () => {
+        expect(
+            getDefenderItemDamageModifier(
+                "Passho-Berry",
+                resolveCombatContext({
+                    moveId: "Wave-Crash",
+                    attacker: main,
+                    defender: targetUnnerveHippowdon,
                 }),
                 2,
                 0,

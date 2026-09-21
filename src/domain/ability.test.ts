@@ -33,6 +33,7 @@ import {
     isImmuneByAbility,
     isUngroundedByAbility,
     negatesItemByAbility,
+    negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
     removesContactByAbility,
@@ -1081,6 +1082,26 @@ describe("blocksExplosiveMovesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(blocksExplosiveMovesByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
+    })
+})
+
+describe("negatesOpponentBerriesByAbility", () => {
+    it("きんちょうかんは相手のきのみの発動を止めること", () => {
+        expect(negatesOpponentBerriesByAbility("Unnerve")).toBe(true)
+    })
+
+    it("きのみを止める旗を持たないとくせいはfalseを返すこと", () => {
+        expect(negatesOpponentBerriesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(negatesOpponentBerriesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(negatesOpponentBerriesByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
     })
