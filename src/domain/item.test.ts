@@ -13,6 +13,7 @@ import {
     isImmuneByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
+    resolveEffectiveItemId,
     TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -715,6 +716,30 @@ describe("isUngroundedByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("resolveEffectiveItemId", () => {
+    it("ぶきようはもちものをundefinedにすること", () => {
+        expect(resolveEffectiveItemId("Klutz", "Life-Orb")).toBe(undefined)
+    })
+
+    it("もちものの効果を無くさないとくせいはitemIdをそのまま返すこと", () => {
+        expect(resolveEffectiveItemId("Speed-Boost", "Life-Orb")).toBe(
+            "Life-Orb",
+        )
+    })
+
+    it("ぶきようで持ち物を持たないときもundefinedのままであること", () => {
+        expect(resolveEffectiveItemId("Klutz", undefined)).toBe(undefined)
+    })
+
+    it("abilityIdがundefinedのときはitemIdをそのまま返すこと", () => {
+        expect(resolveEffectiveItemId(undefined, "Life-Orb")).toBe("Life-Orb")
+    })
+
+    it("ぶきようはメガストーンもundefinedにすること", () => {
+        expect(resolveEffectiveItemId("Klutz", "Metagrossite")).toBe(undefined)
     })
 })
 

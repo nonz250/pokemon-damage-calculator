@@ -30,6 +30,7 @@ import {
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    negatesItemByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
     removesContactByAbility,
@@ -1024,6 +1025,24 @@ describe("negatesWeatherByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(negatesWeatherByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("negatesItemByAbility", () => {
+    it("ぶきようはもちものの効果を無くすこと", () => {
+        expect(negatesItemByAbility("Klutz")).toBe(true)
+    })
+
+    it("もちものの旗を持たないとくせいはfalseを返すこと", () => {
+        expect(negatesItemByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(negatesItemByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(negatesItemByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

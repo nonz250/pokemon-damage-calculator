@@ -10,6 +10,7 @@ import {
 } from "@/domain/ability"
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
+import { type ItemId, resolveEffectiveItemId } from "@/domain/item"
 import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
 import {
     isPokemonId,
@@ -59,6 +60,8 @@ export interface ResolvedBattlePokemon extends BattlePokemon {
     readonly currentHp: number
     readonly ranks: ResolvedRanks
     readonly consumedItem: boolean
+    /** ぶきようで効果が消えたあとの、フックが働くもちもの。持っているかどうかは itemId を読む */
+    readonly effectiveItemId: ItemId | undefined
     readonly [resolvedBattlePokemonBrand]: true
 }
 
@@ -338,6 +341,7 @@ export const resolveBattlePokemon = (
     consumedItem: resolveConsumedItem(side, pokemon),
     currentHp: resolveCurrentHp(pokemon.realStats.h, pokemon.currentHp),
     gender: resolveGender(side, pokemon.gender),
+    effectiveItemId: resolveEffectiveItemId(pokemon.abilityId, pokemon.itemId),
     [resolvedBattlePokemonBrand]: true,
 })
 

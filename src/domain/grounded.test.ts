@@ -59,4 +59,14 @@ describe("isGrounded", () => {
             ),
         ).toBe(true)
     })
+
+    it("ぶきようでもふうせんの効果は消えて接地していること", () => {
+        expect(
+            isGrounded(build("Rhyperior", "Klutz", "Air-Balloon"), "Klutz"),
+        ).toBe(true)
+    })
+
+    it("ぶきようは1つめのタイプがひこうなら接地していないこと", () => {
+        expect(isGrounded(build("Corviknight", "Klutz"), "Klutz")).toBe(false)
+    })
 })

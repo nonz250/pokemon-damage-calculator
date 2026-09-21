@@ -92,6 +92,16 @@ describe("getCriticalRate", () => {
         ).toBe(1 / 8)
     })
 
+    it("ぶきようはピントレンズの急所ランク上昇を消すこと", () => {
+        expect(
+            rateOf(
+                "Lumina-Crash",
+                build("Espathra", "Klutz", "Scope-Lens"),
+                espathra,
+            ),
+        ).toBe(1 / 24)
+    })
+
     it("技ととくせいの急所ランクは加算されること", () => {
         expect(
             rateOf("Psycho-Cut", build("Espathra", "Super-Luck"), espathra),

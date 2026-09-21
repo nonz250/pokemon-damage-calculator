@@ -242,7 +242,7 @@ export const resolveCombatStats = (
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
         getDefenderAttackModifier(effectiveDefenderAbilityId, ctx) *
-        getAttackerItemAttackModifier(attacker.itemId, ctx)
+        getAttackerItemAttackModifier(attacker.effectiveItemId, ctx)
     const attack = Math.max(
         roundHalfDown(flooredAttack * attackModifier),
         LOWER_LIMIT,
@@ -266,7 +266,7 @@ export const resolveCombatStats = (
         : rankedDefense
     const defenseModifier =
         getDefenderDefenseModifier(effectiveDefenderAbilityId, ctx) *
-        getDefenderItemDefenseModifier(defender.itemId, ctx)
+        getDefenderItemDefenseModifier(defender.effectiveItemId, ctx)
     const defense = Math.max(
         roundHalfDown(baseDefense * defenseModifier),
         LOWER_LIMIT,
@@ -400,7 +400,10 @@ export const resolvePowerModifiers = (
             ctx,
             abilityInput,
         ),
-        attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
+        attackerItem: getAttackerItemPowerModifier(
+            attacker.effectiveItemId,
+            ctx,
+        ),
         attackerTerrain:
             terrainId !== undefined && isGrounded(attacker, attacker.abilityId)
                 ? getTerrainAttackerPowerModifier(terrainId, move.type)
@@ -523,13 +526,13 @@ export const resolveDamageModifiers = (
                 typeEffectiveness,
             ),
             attackerItem: getAttackerItemDamageModifier(
-                attacker.itemId,
+                attacker.effectiveItemId,
                 ctx,
                 typeEffectiveness,
             ),
             // 発ごとに変わる。ここでは 1 発目を解決し、calculateDamage が 2 発目以降を解決し直す
             defenderItem: getDefenderItemDamageModifier(
-                defender.itemId,
+                defender.effectiveItemId,
                 ctx,
                 typeEffectiveness,
                 FIRST_HIT_INDEX,
@@ -747,7 +750,7 @@ const resolveHitRolls = (
             finalDamage: {
                 ...modifiers.finalDamage,
                 defenderItem: getDefenderItemDamageModifier(
-                    combatCtx.defender.itemId,
+                    combatCtx.defender.effectiveItemId,
                     combatCtx,
                     typeEffectiveness,
                     hitIndex,

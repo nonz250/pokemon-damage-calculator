@@ -34,7 +34,7 @@ export const getCriticalRate = (
     return criticalRate(
         (ctx.move.criticalStage ?? 0) +
             getAttackerCriticalStage(ctx.attacker.abilityId, ctx) +
-            getAttackerItemCriticalStage(ctx.attacker.itemId, ctx) +
+            getAttackerItemCriticalStage(ctx.attacker.effectiveItemId, ctx) +
             criticalStage,
     )
 }
