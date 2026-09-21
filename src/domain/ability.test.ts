@@ -28,6 +28,7 @@ import {
     isImmuneByAbility,
     isUngroundedByAbility,
     piercesProtectByAbility,
+    removesContactByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { Gender } from "@/domain/gender"
@@ -251,6 +252,58 @@ describe("isImmuneByAbility", () => {
 
     it("defenderフックはあるが無効化フックを持たないとくせいは false を返すこと", () => {
         expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
+    })
+
+    it("どしょくはじめん技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Earth-Eater",
+                resolveCombatContext({
+                    moveId: "Earthquake",
+                    attacker: main,
+                    defender: build("Metagross", "Earth-Eater"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("どしょくはじめん以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Earth-Eater",
+                resolveCombatContext({
+                    moveId: "Body-Slam",
+                    attacker: main,
+                    defender: build("Metagross", "Earth-Eater"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
+    it("でんきエンジンはでんき技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Motor-Drive",
+                resolveCombatContext({
+                    moveId: "Thunderbolt",
+                    attacker: main,
+                    defender: build("Metagross", "Motor-Drive"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("でんきエンジンはでんき以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Motor-Drive",
+                resolveCombatContext({
+                    moveId: "Hyper-Voice",
+                    attacker: main,
+                    defender: build("Metagross", "Motor-Drive"),
+                }),
+            ),
+        ).toBe(false)
     })
 
     it("がんじょうは一撃必殺技を無効にすること", () => {
@@ -752,6 +805,10 @@ describe("isUngroundedByAbility", () => {
         expect(isUngroundedByAbility("Eelevate")).toBe(true)
     })
 
+    it("どしょくはじめん技を無効にしても false を返すこと", () => {
+        expect(isUngroundedByAbility("Earth-Eater")).toBe(false)
+    })
+
     it("接地フラグを持たないとくせいは false を返すこと", () => {
         expect(isUngroundedByAbility("Speed-Boost")).toBe(false)
     })
@@ -780,6 +837,24 @@ describe("ignoresAbilitiesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(ignoresAbilitiesByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("removesContactByAbility", () => {
+    it("えんかくは接触の旗を外すこと", () => {
+        expect(removesContactByAbility("Long-Reach")).toBe(true)
+    })
+
+    it("接触を外さないとくせいは false を返すこと", () => {
+        expect(removesContactByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは false を返すこと", () => {
+        expect(removesContactByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdは false を返すこと", () => {
+        expect(removesContactByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
@@ -1259,6 +1334,33 @@ describe("getAttackerMoveTypeChange", () => {
             getAttackerMoveTypeChange(
                 uncheckedId("Unknown"),
                 getMoves("Hyper-Voice") as Move,
+            ),
+        ).toBeUndefined()
+    })
+
+    it("うるおいボイスは音の技をみずタイプに変えること", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Liquid-Voice",
+                getMoves("Hyper-Voice") as Move,
+            ),
+        ).toStrictEqual({ typeId: "Water" })
+    })
+
+    it("うるおいボイスはノーマル以外の音の技もみずタイプに変えること", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Liquid-Voice",
+                getMoves("Bug-Buzz") as Move,
+            ),
+        ).toStrictEqual({ typeId: "Water" })
+    })
+
+    it("うるおいボイスは音でない技のタイプを変えないこと", () => {
+        expect(
+            getAttackerMoveTypeChange(
+                "Liquid-Voice",
+                getMoves("Flamethrower") as Move,
             ),
         ).toBeUndefined()
     })
