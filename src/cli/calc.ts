@@ -83,6 +83,10 @@ export const createCalcCommand = (): Command =>
         .option("--defender-ability <abilityId>", "Defender ability ID.")
         .option("--defender-item <itemId>", "Defender item ID.")
         .option("--weather <weatherId>", "Weather ID.")
+        .option(
+            "--weather-negated",
+            "Another Pokemon on the field negates weather effects.",
+        )
         .option("--terrain <terrainId>", "Terrain ID.")
         .option("--battle-format <format>", "singles or doubles.")
         .option("--lone-target", "The defender is the only Pokemon in range.")

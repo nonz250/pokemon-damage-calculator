@@ -43,6 +43,7 @@ export interface CalcOptions {
     defenderCurrentHp?: string
     defenderGender?: string
     weather?: string
+    weatherNegated?: boolean
     terrain?: string
     battleFormat?: string
     loneTarget?: boolean
@@ -262,6 +263,7 @@ export const toCalculateDamageInput = (
         ...(options.weather !== undefined && {
             weatherId: parseWeatherId(options.weather),
         }),
+        ...(options.weatherNegated === true && { isWeatherNegated: true }),
         ...(options.terrain !== undefined && {
             terrainId: parseTerrainId(options.terrain),
         }),
