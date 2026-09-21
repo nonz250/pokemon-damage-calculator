@@ -11,9 +11,9 @@ import { NO_EFFECT } from "@/domain/type"
 export const getFinalTypeEffectiveness = (
     ctx: ResolvedCombatContext,
 ): number => {
-    const { move, attacker, defender } = ctx
+    const { move, attacker, defender, effectiveDefenderAbilityId } = ctx
     if (isImmuneByItem(defender.itemId, ctx)) return NO_EFFECT
-    if (isImmuneByAbility(defender.abilityId, ctx)) return NO_EFFECT
+    if (isImmuneByAbility(effectiveDefenderAbilityId, ctx)) return NO_EFFECT
 
     // 複合タイプの片方だけが無効のとき、積を書き換えると残り半分の耐性まで消える
     return defender.types.reduce(

@@ -214,7 +214,8 @@ export const resolveCombatStats = (
     ctx: ResolvedCombatContext,
     { isCriticalHit }: ResolveCombatStatsInput,
 ): ResolvedCombatStats => {
-    const { move, attacker, defender, weatherId } = ctx
+    const { move, attacker, defender, weatherId, effectiveDefenderAbilityId } =
+        ctx
     const ad = calculateAD(move, attacker, defender)
     const attackStat = getAttackStatRef(move)
     const defenseStatKey = getDefenseStatKey(move)
@@ -232,7 +233,7 @@ export const resolveCombatStats = (
     )
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
-        getDefenderAttackModifier(defender.abilityId, ctx) *
+        getDefenderAttackModifier(effectiveDefenderAbilityId, ctx) *
         getAttackerItemAttackModifier(attacker.itemId, ctx)
     const attack = Math.max(
         roundHalfDown(flooredAttack * attackModifier),
@@ -254,7 +255,7 @@ export const resolveCombatStats = (
           )
         : rankedDefense
     const defenseModifier =
-        getDefenderDefenseModifier(defender.abilityId, ctx) *
+        getDefenderDefenseModifier(effectiveDefenderAbilityId, ctx) *
         getDefenderItemDefenseModifier(defender.itemId, ctx)
     const defense = Math.max(
         roundHalfDown(baseDefense * defenseModifier),
@@ -375,7 +376,7 @@ export const resolvePowerModifiers = (
     ctx: ResolvedCombatContext,
     { power, terrainId, isHelpingHand }: ResolvePowerModifiersInput,
 ): PowerModifiers => {
-    const { moveId, move, attacker, defender } = ctx
+    const { moveId, move, attacker, defender, effectiveDefenderAbilityId } = ctx
     const abilityInput = { power }
     return {
         attackerAbility: getAttackerPowerModifier(
@@ -385,17 +386,18 @@ export const resolvePowerModifiers = (
         ),
         allyAbility: getAllyPowerModifier(ctx),
         defenderAbility: getDefenderPowerModifier(
-            defender.abilityId,
+            effectiveDefenderAbilityId,
             ctx,
             abilityInput,
         ),
         attackerItem: getAttackerItemPowerModifier(attacker.itemId, ctx),
         attackerTerrain:
-            terrainId !== undefined && isGrounded(attacker)
+            terrainId !== undefined && isGrounded(attacker, attacker.abilityId)
                 ? getTerrainAttackerPowerModifier(terrainId, move.type)
                 : 1.0,
         defenderTerrain:
-            terrainId !== undefined && isGrounded(defender)
+            terrainId !== undefined &&
+            isGrounded(defender, effectiveDefenderAbilityId)
                 ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
                 : 1.0,
         helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
@@ -451,7 +453,8 @@ export const resolveDamageModifiers = (
         defenderEffects,
     }: ResolveDamageModifiersInput,
 ): ResolvedDamageState => {
-    const { move, attacker, defender, weatherId } = ctx
+    const { move, attacker, defender, weatherId, effectiveDefenderAbilityId } =
+        ctx
     const weatherWeaken = weatherId
         ? getWeatherWeaken(weatherId, move.type)
         : 1.0
@@ -505,7 +508,7 @@ export const resolveDamageModifiers = (
                 typeEffectiveness,
             ),
             defenderAbility: getDefenderDamageModifier(
-                defender.abilityId,
+                effectiveDefenderAbilityId,
                 ctx,
                 typeEffectiveness,
             ),
@@ -809,7 +812,7 @@ export const calculateKnockOutDamage = (
     const rest = toDamageDistribution(hitRolls)
     const [firstHitRolls, ...laterHitRolls] = hitRolls
     const survival = getDefenderSurvival(
-        combatCtx.defender.abilityId,
+        combatCtx.effectiveDefenderAbilityId,
         combatCtx,
     )
     // 1 発目が 0 になるのは変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
