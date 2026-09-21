@@ -241,6 +241,14 @@ describe("pokemons.json のデータ整合性", () => {
         )
         expect(duplicated).toStrictEqual([])
     })
+
+    it("英語名が重複しないこと", () => {
+        const names = Object.values(pokemonsJson).map(({ name }) => name.en)
+        const duplicated = names.filter(
+            (name, index) => names.indexOf(name) !== index,
+        )
+        expect(duplicated).toStrictEqual([])
+    })
 })
 
 describe("能力ポイントの検証", () => {
