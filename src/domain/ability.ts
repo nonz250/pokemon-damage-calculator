@@ -819,14 +819,14 @@ export const getAttackerMoveTypeChange = (
 /**
  * 攻撃側のタイプを技タイプへ変える特性による、解決後のタイプを取得する。
  *
- * 「場に出てから一度だけ」の発動履歴は追跡せず、特性を持つ限り常に発動する。
- * 未発動の状態は特性を外した入力で、発動済みの状態は変更後のタイプを持つ入力で表す。
+ * 登場するたび 1 回だけ発動するので、発動済みの入力では差し替えない。
  */
 export const getAttackerTypes = (
     abilityId: AbilityId | undefined,
     move: Move,
+    typeAlreadyChanged: boolean,
 ): readonly TypeId[] | undefined =>
-    abilityId === undefined
+    abilityId === undefined || typeAlreadyChanged
         ? undefined
         : getAbilityHooks(abilityId)?.attacker?.types?.(move)
 

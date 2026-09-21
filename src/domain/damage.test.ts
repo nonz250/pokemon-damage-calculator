@@ -11407,3 +11407,75 @@ describe("calculateDamage: ぎたい", () => {
         expect(actual).toStrictEqual(earthquakeAgainstFairyDefender)
     })
 })
+
+describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", () => {
+    const grassKnotStab = [
+        72, 72, 74, 74, 74, 78, 78, 78, 78, 80, 80, 80, 84, 84, 84, 86,
+    ]
+    const grassKnotBase = [
+        48, 48, 50, 50, 50, 52, 52, 52, 52, 54, 54, 54, 56, 56, 56, 58,
+    ]
+
+    it("発動済みの入力が無ければリベロは技のタイプになること", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(grassKnotStab)
+    })
+
+    it("発動済みならリベロは技のタイプにならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+            isAttackerTypeAlreadyChanged: true,
+        })
+        expect(actual).toStrictEqual(grassKnotBase)
+    })
+
+    it("発動済みならへんげんじざいも技のタイプにならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight({ abilityId: "Protean" }),
+            defender: hdHippowdon(),
+            isAttackerTypeAlreadyChanged: true,
+        })
+        expect(actual).toStrictEqual(grassKnotBase)
+    })
+
+    it("タイプを変えるとくせいが無ければ発動済みの入力は何も変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight(),
+            defender: hdHippowdon(),
+            isAttackerTypeAlreadyChanged: true,
+        })
+        expect(actual).toStrictEqual(grassKnotBase)
+    })
+
+    it("発動済みならグラスフィールドの威力補正も乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: hdCorviknight({ abilityId: "Libero" }),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+            isAttackerTypeAlreadyChanged: true,
+        })
+        expect(actual).toStrictEqual(grassKnotBase)
+    })
+
+    it("発動済みでもタイプを差し替えた入力はそのまま使われること", () => {
+        const actual = calculateDamage({
+            moveId: "Grass-Knot",
+            attacker: {
+                ...hdCorviknight({ abilityId: "Libero" }),
+                types: ["Grass"] as PokemonReal["types"],
+            },
+            defender: hdHippowdon(),
+            isAttackerTypeAlreadyChanged: true,
+        })
+        expect(actual).toStrictEqual(grassKnotStab)
+    })
+})
