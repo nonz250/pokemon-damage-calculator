@@ -33,6 +33,7 @@ export interface CalcOptions {
     attackerRanks?: string
     attackerCurrentHp?: string
     attackerGender?: string
+    attackerConsumedItem?: boolean
     defender: string
     defenderNature: string
     defenderSp: string
@@ -42,6 +43,7 @@ export interface CalcOptions {
     defenderRanks?: string
     defenderCurrentHp?: string
     defenderGender?: string
+    defenderConsumedItem?: boolean
     weather?: string
     weatherNegated?: boolean
     terrain?: string
@@ -84,6 +86,7 @@ export interface BattleStateOptions {
     ranks: string | undefined
     currentHp: string | undefined
     gender: string | undefined
+    consumedItem: boolean | undefined
 }
 
 const RANK_COUNT = 5
@@ -216,6 +219,7 @@ export const parseBattlePokemon = (
         currentHp: parseInteger("currentHp", state.currentHp),
     }),
     ...(state.gender !== undefined && { gender: parseGender(state.gender) }),
+    ...(state.consumedItem === true && { consumedItem: true }),
 })
 
 /**
@@ -243,6 +247,7 @@ export const toCalculateDamageInput = (
                 ranks: options.attackerRanks,
                 currentHp: options.attackerCurrentHp,
                 gender: options.attackerGender,
+                consumedItem: options.attackerConsumedItem,
             },
         ),
         defender: parseBattlePokemon(
@@ -258,6 +263,7 @@ export const toCalculateDamageInput = (
                 ranks: options.defenderRanks,
                 currentHp: options.defenderCurrentHp,
                 gender: options.defenderGender,
+                consumedItem: options.defenderConsumedItem,
             },
         ),
         ...(options.weather !== undefined && {

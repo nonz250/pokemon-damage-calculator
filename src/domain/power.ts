@@ -1,8 +1,6 @@
-import {
-    type ResolvedBattlePokemon,
-    type ResolvedCombatContext,
-    type ResolvedRanks,
-    rankMultiplier,
+import type {
+    ResolvedCombatContext,
+    ResolvedRanks,
 } from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
 import { getItem } from "@/domain/item"
@@ -19,6 +17,7 @@ import {
     toWeightHg,
     type WeightHg,
 } from "@/domain/pokemon"
+import { resolveSpeed } from "@/domain/speed"
 
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
@@ -51,8 +50,6 @@ const PARTY_BASE_ATTACK_OFFSET = 5
 const POWER_PER_STOCKPILE = 100
 /** はきだすが失敗する、たくわえた回数。 */
 const NO_STOCKPILE = 0
-/** まひ状態で素早さに適用する除数。 */
-const PARALYSIS_SPEED_DIVISOR = 2
 
 /** きしかいせいなど、残り HP の段階を決めるために残り HP の割合を分割する数。 */
 const REMAINING_HP_TIER_SCALE = 48
@@ -109,25 +106,22 @@ const WEIGHT_RATIO_POWER_TIERS: readonly { minRatio: number; power: Power }[] =
 /** 自分の体重が相手のどの倍率にも届かないときの威力。 */
 const MINIMUM_WEIGHT_RATIO_POWER = 40
 
-/**
- * 素早さで威力が決まる技が比べる素早さ。
- * 実数値にランク補正を掛けて切り捨て、まひならさらに半減して切り捨てる。持ち物・特性・天候は反映しない。
- */
-const speedOf = ({
-    realStats,
-    ranks,
-    status,
-}: ResolvedBattlePokemon): number => {
-    const ranked = Math.floor(realStats.s * rankMultiplier(ranks.s))
-    // まひの半減はランク補正を切り捨てたあとに掛ける。切り捨てが 2 回入るので順序で 1 ずれる
-    return status === "paralysis"
-        ? Math.floor(ranked / PARALYSIS_SPEED_DIVISOR)
-        : ranked
-}
-
 /** 上昇している能力ランクだけの合計。下降したランクで打ち消さない。 */
 const sumRaisedRanks = (ranks: ResolvedRanks): number =>
     Object.values(ranks).reduce((total, rank) => total + Math.max(rank, 0), 0)
+
+const attackerSpeedOf = (ctx: ResolvedCombatContext): number =>
+    resolveSpeed(ctx.attacker, ctx.attacker.abilityId, {
+        weatherId: ctx.weatherId,
+        terrainId: ctx.terrainId,
+    })
+
+// 素早さを変えるとくせいはかたやぶりの対象外なので、effectiveDefenderAbilityId ではなく素のとくせいを読む
+const defenderSpeedOf = (ctx: ResolvedCombatContext): number =>
+    resolveSpeed(ctx.defender, ctx.defender.abilityId, {
+        weatherId: ctx.weatherId,
+        terrainId: ctx.terrainId,
+    })
 
 /** 技の基礎威力を戦闘状態から計算する規則。 */
 type PowerFormulaRule = (power: Power, ctx: ResolvedCombatContext) => Power
@@ -158,16 +152,16 @@ const powerFormulaRules = {
             )?.power ?? MINIMUM_REMAINING_HP_POWER
         )
     },
-    "inverse-speed-ratio": (_power, { attacker, defender }) =>
+    "inverse-speed-ratio": (_power, ctx) =>
         Math.min(
             Math.floor(
-                (INVERSE_SPEED_POWER_FACTOR * speedOf(defender)) /
-                    speedOf(attacker),
+                (INVERSE_SPEED_POWER_FACTOR * defenderSpeedOf(ctx)) /
+                    attackerSpeedOf(ctx),
             ) + 1,
             INVERSE_SPEED_POWER_LIMIT,
         ),
-    "speed-ratio-tiers": (_power, { attacker, defender }) => {
-        const ratio = speedOf(attacker) / speedOf(defender)
+    "speed-ratio-tiers": (_power, ctx) => {
+        const ratio = attackerSpeedOf(ctx) / defenderSpeedOf(ctx)
         return (
             SPEED_RATIO_POWER_TIERS.find(({ minRatio }) => ratio >= minRatio)
                 ?.power ?? MINIMUM_SPEED_RATIO_POWER

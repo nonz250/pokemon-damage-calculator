@@ -301,6 +301,25 @@ describe("toCalculateDamageInput", () => {
         ).toThrow("Unknown gender: unknown")
     })
 
+    it("道具が無くなった状態をポケモンに載せること", () => {
+        const input = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            attackerConsumedItem: true,
+            defenderConsumedItem: true,
+        })
+        expect(input.attacker.consumedItem).toBe(true)
+        expect(input.defender.consumedItem).toBe(true)
+    })
+
+    it("道具が無くなった状態を指定しなければポケモンのキーごと省くこと", () => {
+        const { attacker, defender } = toCalculateDamageInput(
+            "Lumina-Crash",
+            baseOptions,
+        )
+        expect(Object.hasOwn(attacker, "consumedItem")).toBe(false)
+        expect(Object.hasOwn(defender, "consumedItem")).toBe(false)
+    })
+
     it("登録済みの天候を載せること", () => {
         expect(
             toCalculateDamageInput("Lumina-Crash", {
