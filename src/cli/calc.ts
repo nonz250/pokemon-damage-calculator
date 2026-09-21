@@ -122,6 +122,14 @@ export const createCalcCommand = (): Command =>
             "--defender-gender <gender>",
             `Defender gender (${GENDER_IDS_HELP}).`,
         )
+        .option(
+            "--attacker-consumed-item",
+            "The attacker lost the item it was holding.",
+        )
+        .option(
+            "--defender-consumed-item",
+            "The defender lost the item it was holding.",
+        )
         .option("--defender-switched-in", "The defender switched in this turn.")
         .option("--defender-minimized", "The defender has used Minimize.")
         .option("--defender-protected", "The defender is protecting itself.")
