@@ -547,8 +547,8 @@ describe("getMoves", () => {
         expect(getMoves("Crunch")?.flags).toStrictEqual(["contact", "bite"])
     })
 
-    it("かみくだくは追加効果を持つこと", () => {
-        expect(getMoves("Crunch")?.hasSecondaryEffect).toBe(true)
+    it("かみくだくがちからずくの対象であること", () => {
+        expect(getMoves("Crunch")?.sheerForceEligible).toBe(true)
     })
 
     it("はどうだんは弾・波動の技であること", () => {
@@ -580,24 +580,24 @@ describe("getMoves", () => {
         expect(getMoves("Fake-Out")?.flags).toStrictEqual(["contact"])
     })
 
-    it("かえんほうしゃは追加効果を持つこと", () => {
-        expect(getMoves("Flamethrower")?.hasSecondaryEffect).toBe(true)
+    it("かえんほうしゃがちからずくの対象であること", () => {
+        expect(getMoves("Flamethrower")?.sheerForceEligible).toBe(true)
     })
 
-    it("ルミナコリジョンは追加効果を持つこと", () => {
-        expect(getMoves("Lumina-Crash")?.hasSecondaryEffect).toBe(true)
+    it("ルミナコリジョンがちからずくの対象であること", () => {
+        expect(getMoves("Lumina-Crash")?.sheerForceEligible).toBe(true)
     })
 
-    it("ドラゴンクローは追加効果を持たないこと", () => {
-        expect(getMoves("Dragon-Claw")?.hasSecondaryEffect).toBeUndefined()
+    it("ドラゴンクローがちからずくの対象でないこと", () => {
+        expect(getMoves("Dragon-Claw")?.sheerForceEligible).toBeUndefined()
     })
 
-    it("うたかたのアリアは追加効果を持つこと", () => {
-        expect(getMoves("Sparkling-Aria")?.hasSecondaryEffect).toBe(true)
+    it("うたかたのアリアがちからずくの対象であること", () => {
+        expect(getMoves("Sparkling-Aria")?.sheerForceEligible).toBe(true)
     })
 
-    it("ぶきみなじゅもんは追加効果を持つこと", () => {
-        expect(getMoves("Eerie-Spell")?.hasSecondaryEffect).toBe(true)
+    it("ぶきみなじゅもんがちからずくの対象であること", () => {
+        expect(getMoves("Eerie-Spell")?.sheerForceEligible).toBe(true)
     })
 
     it("ウェザーボールは弾の技であること", () => {
@@ -747,7 +747,7 @@ const RAISED_CRITICAL_STAGE = 1
 const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を別の項目で
 // 表す 4 件と ちからずく の対象外 11 件を除き、対象に入れた 11 件（うち 9 件は推定）を足したもの
-const SECONDARY_EFFECT_MOVE_COUNT = 127
+const SHEER_FORCE_MOVE_COUNT = 127
 const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
     "Spit-Up",
@@ -869,7 +869,7 @@ const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Meteor-Beam",
 ]
 // 効果を壁の無視と道具の威力補正で表しているので、出典が「あり(確定)」でも
-// 追加効果としては持たない
+// ちからずくの対象としては持たない
 const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
     "Brick-Break",
     "Psychic-Fangs",
@@ -877,7 +877,7 @@ const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
     "Raging-Bull",
 ]
 // バインド・着地・強制交代・とらわれの効果は、出典が「あり(確定)」でも ちからずく の
-// 対象外なので追加効果として持たない。個別に記載があるのは くらいつく・ともえなげ・
+// 対象外なので持たない。個別に記載があるのは くらいつく・ともえなげ・
 // ドラゴンテール で、残りは分類からの推定
 const SHEER_FORCE_EXCLUDED_MOVE_IDS: readonly MoveId[] = [
     "Whirlpool",
@@ -892,11 +892,11 @@ const SHEER_FORCE_EXCLUDED_MOVE_IDS: readonly MoveId[] = [
     "Wrap",
     "Infestation",
 ]
-// 効果が技の主目的だが、出典が ちからずく の対象としているので追加効果として持つ。
+// 効果が技の主目的だが、出典が ちからずく の対象としているので持つ。
 // キラースピン・サイコノイズ・しおづけ は出典に記載が無く、対象のまま据え置く。
-// かげぬい は とらわれ の技だが、出典が個別に対象としており、hasSecondaryEffect の
+// かげぬい は とらわれ の技だが、出典が個別に対象としており、sheerForceEligible の
 // 「とらわれは含めない」の例外として持つ
-const PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS: readonly MoveId[] = [
+const PRIMARY_EFFECT_AS_SHEER_FORCE_MOVE_IDS: readonly MoveId[] = [
     "Spirit-Shackle",
     "Stone-Axe",
     "Mortal-Spin",
@@ -1239,13 +1239,13 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
-    it("追加効果を持つのが攻撃技だけで値がtrueであること", () => {
+    it("ちからずくの対象が攻撃技だけで値がtrueであること", () => {
         const invalid = Object.entries(moves)
             .filter(
                 ([, move]) =>
-                    move.hasSecondaryEffect !== undefined &&
+                    move.sheerForceEligible !== undefined &&
                     (move.category === "status" ||
-                        move.hasSecondaryEffect !== true),
+                        move.sheerForceEligible !== true),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
@@ -1435,37 +1435,37 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
-    it("追加効果を持つ攻撃技の件数が出典どおりであること", () => {
+    it("ちからずくの対象の攻撃技の件数が出典どおりであること", () => {
         const actual = Object.values(moves).filter(
-            (move) => move.hasSecondaryEffect === true,
+            (move) => move.sheerForceEligible === true,
         )
-        expect(actual).toHaveLength(SECONDARY_EFFECT_MOVE_COUNT)
+        expect(actual).toHaveLength(SHEER_FORCE_MOVE_COUNT)
     })
 
-    it("効果を別の項目で表す技が追加効果を持たないこと", () => {
+    it("効果を別の項目で表す技がちからずくの対象でないこと", () => {
         const invalid = PRIMARY_EFFECT_MOVE_IDS.filter(
-            (id) => moves[id]?.hasSecondaryEffect !== undefined,
+            (id) => moves[id]?.sheerForceEligible !== undefined,
         )
         expect(invalid).toStrictEqual([])
     })
 
-    it("ちからずくの対象外の技が追加効果を持たないこと", () => {
+    it("ちからずくの対象外の技が対象として登録されていないこと", () => {
         const invalid = SHEER_FORCE_EXCLUDED_MOVE_IDS.filter(
-            (id) => moves[id]?.hasSecondaryEffect !== undefined,
+            (id) => moves[id]?.sheerForceEligible !== undefined,
         )
         expect(invalid).toStrictEqual([])
     })
 
-    it("効果が技の主目的でも出典どおり追加効果として持つこと", () => {
-        const invalid = PRIMARY_EFFECT_AS_SECONDARY_MOVE_IDS.filter(
-            (id) => moves[id]?.hasSecondaryEffect !== true,
+    it("効果が技の主目的でも出典どおりちからずくの対象とすること", () => {
+        const invalid = PRIMARY_EFFECT_AS_SHEER_FORCE_MOVE_IDS.filter(
+            (id) => moves[id]?.sheerForceEligible !== true,
         )
         expect(invalid).toStrictEqual([])
     })
 
-    it("推定でちからずくの対象とした技が追加効果を持つこと", () => {
+    it("推定でちからずくの対象とした技が対象として登録されていること", () => {
         const invalid = SELF_RANK_RAISING_MOVE_IDS.filter(
-            (id) => moves[id]?.hasSecondaryEffect !== true,
+            (id) => moves[id]?.sheerForceEligible !== true,
         )
         expect(invalid).toStrictEqual([])
     })
