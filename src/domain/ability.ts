@@ -65,6 +65,7 @@ type RemovesContactHook = () => boolean
 type WeatherHook = () => WeatherId
 type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
 type WeightHook = (weightHg: WeightHg) => WeightHg
+type FieldPowerModifierHook = (move: Move) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -153,6 +154,8 @@ interface AbilityHooks {
     blocksExplosiveMoves?: boolean
     /** 相手のきのみを発動させない。効くのは相手側だけなので、どちらのとくせいを渡すかは読む側が決める */
     negatesOpponentBerries?: boolean
+    /** 場の全員の技に掛かる【1】威力補正。攻守のどちらで持っても場全体に効くので側のフックに分けない */
+    fieldPowerModifier?: FieldPowerModifierHook
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -192,6 +195,7 @@ const DISGUISE_HP_COST_DENOMINATOR = 8
 const POWER_MODIFIER_1_5X = 6144 / 4096
 const POWER_MODIFIER_1_4X = 5734 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
+const POWER_MODIFIER_1_33X = 5448 / 4096
 const POWER_MODIFIER_1_25X = 5120 / 4096
 const POWER_MODIFIER_1_2X = 4915 / 4096
 const POWER_MODIFIER_1_1X = 4506 / 4096
@@ -714,6 +718,10 @@ const abilityHooks = {
     Unnerve: {
         negatesOpponentBerries: true,
     },
+    "Fairy-Aura": {
+        fieldPowerModifier: (move) =>
+            move.type === "Fairy" ? POWER_MODIFIER_1_33X : 1.0,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -770,6 +778,26 @@ export const getAllyPowerModifier = (ctx: AbilityContext): number =>
     ctx.attackerHasSteelySpiritAlly === true && ctx.move.type === "Steel"
         ? POWER_MODIFIER_1_5X
         : 1.0
+
+const fieldPowerModifierOf = (
+    abilityId: AbilityId | undefined,
+    move: Move,
+): number => {
+    if (abilityId === undefined) return 1.0
+    return getAbilityHooks(abilityId)?.fieldPowerModifier?.(move) ?? 1.0
+}
+
+/**
+ * 場に出ているとくせいによる【1】威力補正を取得する。
+ * 攻守の両方が持っていても累積しないので、掛かるものを 1 つだけ選ぶ。
+ * かたやぶりで消えないとくせいなので、実効防御側とくせいではなく素のとくせいを読む
+ */
+export const getFieldPowerModifier = (ctx: AbilityContext): number => {
+    const modifiers = [ctx.attacker.abilityId, ctx.defender.abilityId].map(
+        (abilityId) => fieldPowerModifierOf(abilityId, ctx.move),
+    )
+    return modifiers.find((modifier) => modifier !== 1.0) ?? 1.0
+}
 
 export const getAttackerMoveTypeChange = (
     abilityId: AbilityId | undefined,
