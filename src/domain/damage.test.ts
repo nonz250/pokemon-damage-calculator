@@ -11170,3 +11170,69 @@ describe("calculateDamage: しめりけ", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: きんちょうかん", () => {
+    const flamethrowerBerryBlockedByUnnerve = [
+        150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170, 170,
+        174, 176,
+    ]
+
+    it("オッカのみは効果抜群のほのお技のダメージを0.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ itemId: "Occa-Berry" }),
+        })
+        const expected = [
+            75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 84, 84, 85, 85, 87, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きんちょうかんは相手のオッカのみを発動させないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Unnerve" }),
+            defender: asMetagross({ itemId: "Occa-Berry" }),
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+
+    it("防御側のきんちょうかんは攻撃側のもちものに効かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ itemId: "Life-Orb" }),
+            defender: asMetagross({ abilityId: "Unnerve" }),
+        })
+        const expected = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ itemId: "Life-Orb" }),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("きんちょうかんはじゅくせいより先に効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Unnerve" }),
+            defender: asMetagross({
+                abilityId: "Ripen",
+                itemId: "Occa-Berry",
+            }),
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+
+    it("防御側のかたやぶりは攻撃側のきんちょうかんを消さないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Unnerve" }),
+            defender: asMetagross({
+                abilityId: "Mold-Breaker",
+                itemId: "Occa-Berry",
+            }),
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+})

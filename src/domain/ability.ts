@@ -151,6 +151,8 @@ interface AbilityHooks {
      * ノーてんきと違いかたやぶりで消えるので、防御側は実効とくせいを読む
      */
     blocksExplosiveMoves?: boolean
+    /** 相手のきのみを発動させない。効くのは相手側だけなので、どちらのとくせいを渡すかは読む側が決める */
+    negatesOpponentBerries?: boolean
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -709,6 +711,9 @@ const abilityHooks = {
     Damp: {
         blocksExplosiveMoves: true,
     },
+    Unnerve: {
+        negatesOpponentBerries: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -1005,6 +1010,14 @@ export const blocksExplosiveMovesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.blocksExplosiveMoves === true
+}
+
+/** とくせいが相手のきのみの発動を止めるか判定する。 */
+export const negatesOpponentBerriesByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.negatesOpponentBerries === true
 }
 
 /** 特性が相手の担う役割の能力ランクを無視するか判定する。 */
