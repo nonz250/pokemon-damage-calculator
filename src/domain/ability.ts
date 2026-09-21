@@ -669,6 +669,10 @@ const abilityHooks = {
             status === undefined ? 1.0 : SPEED_MODIFIER_1_5X,
         ignoresParalysis: true,
     },
+    Unburden: {
+        speedModifier: ({ consumedItem }) =>
+            consumedItem ? SPEED_MODIFIER_2X : 1.0,
+    },
     "Mold-Breaker": {
         attacker: {
             ignoresAbilities: () => true,
