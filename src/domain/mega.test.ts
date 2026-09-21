@@ -152,7 +152,7 @@ const MEGA_STONE_FLING_POWER = 80
 const NON_MEGA_STONE_ITEM_IDS = ["Quick-Claw"]
 
 describe("megas.json のデータ整合性", () => {
-    // domain の Mega は ID が JSON のキーの union なので、JSON 由来の string を代入できない
+    // domain の Mega は pokemonId / abilityId が pokemons.json / abilities.json のキーの union なので、megas.json 由来の string を代入できない
     const megas: Record<
         string,
         { pokemonId: string; megaPokemonId: string; abilityId: string }[]
