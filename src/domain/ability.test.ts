@@ -1038,6 +1038,19 @@ describe("getSpeedModifierByAbility", () => {
         expect(getSpeedModifierByAbility("Quick-Feet", baseInput)).toBe(1.0)
     })
 
+    it("道具が無くなったかるわざは2倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Unburden", {
+                ...baseInput,
+                consumedItem: true,
+            }),
+        ).toBe(2.0)
+    })
+
+    it("道具が無くなっていないかるわざは等倍のままであること", () => {
+        expect(getSpeedModifierByAbility("Unburden", baseInput)).toBe(1.0)
+    })
+
     it("abilityIdがundefinedのときは等倍を返すこと", () => {
         expect(getSpeedModifierByAbility(undefined, baseInput)).toBe(1.0)
     })

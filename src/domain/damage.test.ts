@@ -10747,4 +10747,32 @@ describe("calculateDamage: 素早さ補正特性", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("道具が無くなったかるわざでエレキボールの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: {
+                ...csPikachu({ abilityId: "Unburden" }),
+                consumedItem: true,
+            },
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("道具を消費していないかるわざは発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Unburden" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
