@@ -27,8 +27,9 @@ export const MOVE_FLAGS = [
     "pulse",
     "punch",
     "slicing",
-    // 外したときに自傷する技も含む。すてみの対象
     "recoil",
+    // 外したときに自傷する。すてみの対象だが、反動ではないのでいしあたまでは防げない
+    "crash",
     "explosive",
 ] as const
 export type MoveFlag = (typeof MOVE_FLAGS)[number]
@@ -121,7 +122,6 @@ export interface Move {
     readonly attackStat?: CombatStatRef
     /** ぼうぎょに使う能力値。省略時は技分類どおり（物理はぼうぎょ・特殊はとくぼう） */
     readonly defenseStat?: CombatStatKey
-    /** recoil は外したときに自傷する技も含む（すてみの対象） */
     readonly flags?: readonly MoveFlag[]
     /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
     readonly range?: MoveRange
