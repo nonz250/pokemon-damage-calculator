@@ -782,16 +782,19 @@ const SLICING_MOVE_IDS: readonly MoveId[] = [
 const RECOIL_MOVE_IDS: readonly MoveId[] = [
     "Wave-Crash",
     "Wood-Hammer",
-    "Axe-Kick",
-    "Supercell-Slam",
     "Double-Edge",
-    "High-Jump-Kick",
     "Light-of-Ruin",
     "Flare-Blitz",
     "Brave-Bird",
     "Volt-Tackle",
     "Head-Smash",
     "Wild-Charge",
+]
+// 外したときに最大 HP の 1/2 を受ける技。反動技ではないが すてみ の対象
+const CRASH_MOVE_IDS: readonly MoveId[] = [
+    "Axe-Kick",
+    "Supercell-Slam",
+    "High-Jump-Kick",
 ]
 const GUARANTEED_CRITICAL_MOVE_IDS: readonly MoveId[] = [
     "Frost-Breath",
@@ -1283,6 +1286,10 @@ describe("moves.json のデータ整合性", () => {
 
     it("反動技が出典どおりであること", () => {
         expect(idsWithFlag("recoil")).toStrictEqual(RECOIL_MOVE_IDS)
+    })
+
+    it("外したときに自傷する技が出典どおりであること", () => {
+        expect(idsWithFlag("crash")).toStrictEqual(CRASH_MOVE_IDS)
     })
 
     it("爆発する技が出典どおりであること", () => {
