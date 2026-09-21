@@ -22,6 +22,7 @@ import {
     getDefenderSurvival,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
+    guaranteesCriticalByAbility,
     ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
@@ -750,6 +751,91 @@ describe("blocksCriticalByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(blocksCriticalByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
+    })
+})
+
+describe("guaranteesCriticalByAbility", () => {
+    const defenderStatusCtx = (status?: StatusCondition) =>
+        resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: main,
+            defender: { ...main, status },
+        })
+
+    it("ひとでなしはどく状態の相手に対してtrueを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility(
+                "Merciless",
+                defenderStatusCtx("poison"),
+            ),
+        ).toBe(true)
+    })
+
+    it("ひとでなしはもうどく状態の相手に対してもtrueを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility(
+                "Merciless",
+                defenderStatusCtx("badly-poisoned"),
+            ),
+        ).toBe(true)
+    })
+
+    it("ひとでなしはやけど状態の相手に対してfalseを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility("Merciless", defenderStatusCtx("burn")),
+        ).toBe(false)
+    })
+
+    it("ひとでなしは状態異常が無い相手に対してfalseを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility("Merciless", defenderStatusCtx()),
+        ).toBe(false)
+    })
+
+    it("ひとでなしは攻撃側の状態異常を読まないこと", () => {
+        expect(
+            guaranteesCriticalByAbility(
+                "Merciless",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: { ...main, status: "poison" },
+                    defender: main,
+                }),
+            ),
+        ).toBe(false)
+    })
+
+    it("attackerフックはあるがguaranteesCriticalを持たないとくせいはfalseを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility(
+                "Super-Luck",
+                defenderStatusCtx("poison"),
+            ),
+        ).toBe(false)
+    })
+
+    it("guaranteesCriticalのフックを持たないとくせいはfalseを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility(
+                "Speed-Boost",
+                defenderStatusCtx("poison"),
+            ),
+        ).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility(undefined, defenderStatusCtx("poison")),
+        ).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(
+            guaranteesCriticalByAbility(
+                uncheckedId("Unknown"),
+                defenderStatusCtx("poison"),
+            ),
+        ).toBe(false)
     })
 })
 

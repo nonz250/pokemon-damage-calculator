@@ -2,6 +2,7 @@
 import {
     blocksCriticalByAbility,
     getAttackerCriticalStage,
+    guaranteesCriticalByAbility,
 } from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
 import { getAttackerItemCriticalStage } from "@/domain/item"
@@ -27,6 +28,9 @@ export const getCriticalRate = (
 ): number => {
     if (blocksCriticalByAbility(ctx.effectiveDefenderAbilityId, ctx))
         return NO_CRITICAL_RATE
+    // シェルアーマー・カブトアーマーは確定急所より優先するので、無効化の判定より後に置く
+    if (guaranteesCriticalByAbility(ctx.attacker.abilityId, ctx))
+        return GUARANTEED_CRITICAL_RATE
     return criticalRate(
         (ctx.move.criticalStage ?? 0) +
             getAttackerCriticalStage(ctx.attacker.abilityId, ctx) +
