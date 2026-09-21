@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
+import type { BattlePokemon } from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
     criticalRate,
@@ -25,8 +26,8 @@ const build = (
 
 const rateOf = (
     moveId: MoveId,
-    attacker: PokemonReal,
-    defender: PokemonReal,
+    attacker: BattlePokemon,
+    defender: BattlePokemon,
     criticalStage?: number,
 ) =>
     getCriticalRate(
@@ -162,11 +163,74 @@ describe("getCriticalRate", () => {
             rateOf("Storm-Throw", espathra, build("Espathra", "Shell-Armor")),
         ).toBe(0)
     })
+
+    it("ひとでなしはどく状態の相手に必ず急所になること", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                ...espathra,
+                status: "poison",
+            }),
+        ).toBe(1)
+    })
+
+    it("ひとでなしはもうどく状態の相手にも必ず急所になること", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                ...espathra,
+                status: "badly-poisoned",
+            }),
+        ).toBe(1)
+    })
+
+    it("ひとでなしでも状態異常が無ければ急所ランクが変わらないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Merciless"), espathra),
+        ).toBe(1 / 24)
+    })
+
+    it("ひとでなしでもどく以外の状態異常では急所ランクが変わらないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                ...espathra,
+                status: "burn",
+            }),
+        ).toBe(1 / 24)
+    })
+
+    it("ひとでなしでもシェルアーマーの相手には急所が当たらないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                ...build("Espathra", "Shell-Armor"),
+                status: "poison",
+            }),
+        ).toBe(0)
+    })
+
+    it("ひとでなしを持たない攻撃側では確定急所にならないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", espathra, { ...espathra, status: "poison" }),
+        ).toBe(1 / 24)
+    })
+
+    it("ひとでなしは入力の急所ランクと関係なく確定急所になること", () => {
+        expect(
+            rateOf(
+                "Lumina-Crash",
+                build("Espathra", "Merciless"),
+                { ...espathra, status: "poison" },
+                2,
+            ),
+        ).toBe(1)
+    })
 })
 
 describe("resolveCriticalHit", () => {
     it("確定急所は指定が無くても急所になること", () => {
         expect(resolveCriticalHit(1, undefined)).toBe(true)
+    })
+
+    it("確定急所はfalseの指定があっても急所になること", () => {
+        expect(resolveCriticalHit(1, false)).toBe(true)
     })
 
     it("急所無効は指定があっても非急所になること", () => {
