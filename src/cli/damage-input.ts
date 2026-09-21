@@ -71,7 +71,7 @@ export interface CalcOptions {
     attackerMoveFailedLastTurn?: boolean
     moveAlreadyUsedThisTurn?: boolean
     attackerCharged?: boolean
-    attackerTypeAlreadyChanged?: boolean
+    attackerLiberoOrProteanUsed?: boolean
     hits?: string
     consecutiveUses?: string
     timesHit?: string
@@ -319,8 +319,8 @@ export const toCalculateDamageInput = (
             isMoveAlreadyUsedThisTurn: true,
         }),
         ...(options.attackerCharged === true && { isAttackerCharged: true }),
-        ...(options.attackerTypeAlreadyChanged === true && {
-            isAttackerTypeAlreadyChanged: true,
+        ...(options.attackerLiberoOrProteanUsed === true && {
+            isAttackerLiberoOrProteanUsed: true,
         }),
         ...(options.hits !== undefined && {
             hits: parseInteger("hits", options.hits),
