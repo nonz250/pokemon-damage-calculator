@@ -2190,27 +2190,39 @@ describe("getAttackerTypes", () => {
     const dragonMove = getMoves("Dragon-Claw") as Move
 
     it("へんげんじざいは技のタイプだけを返すこと", () => {
-        expect(getAttackerTypes("Protean", psychicMove)).toStrictEqual([
+        expect(getAttackerTypes("Protean", psychicMove, false)).toStrictEqual([
             "Psychic",
         ])
     })
 
     it("リベロも技のタイプだけを返すこと", () => {
-        expect(getAttackerTypes("Libero", dragonMove)).toStrictEqual(["Dragon"])
+        expect(getAttackerTypes("Libero", dragonMove, false)).toStrictEqual([
+            "Dragon",
+        ])
     })
 
     it("タイプを変えるフックを持たないとくせいはundefinedを返すこと", () => {
-        expect(getAttackerTypes("Speed-Boost", psychicMove)).toBe(undefined)
+        expect(getAttackerTypes("Speed-Boost", psychicMove, false)).toBe(
+            undefined,
+        )
     })
 
     it("abilityIdがundefinedのときはundefinedを返すこと", () => {
-        expect(getAttackerTypes(undefined, psychicMove)).toBe(undefined)
+        expect(getAttackerTypes(undefined, psychicMove, false)).toBe(undefined)
     })
 
     it("未登録のabilityIdはundefinedを返すこと", () => {
-        expect(getAttackerTypes(uncheckedId("Unknown"), psychicMove)).toBe(
-            undefined,
-        )
+        expect(
+            getAttackerTypes(uncheckedId("Unknown"), psychicMove, false),
+        ).toBe(undefined)
+    })
+
+    it("発動済みのリベロはundefinedを返すこと", () => {
+        expect(getAttackerTypes("Libero", dragonMove, true)).toBe(undefined)
+    })
+
+    it("発動済みのへんげんじざいもundefinedを返すこと", () => {
+        expect(getAttackerTypes("Protean", psychicMove, true)).toBe(undefined)
     })
 })
 

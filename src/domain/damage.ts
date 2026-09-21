@@ -185,6 +185,8 @@ export interface CalculateDamageInput {
     isMoveAlreadyUsedThisTurn?: boolean
     /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になる */
     isAttackerCharged?: boolean
+    /** 攻撃側のリベロ・へんげんじざいがこの登場で発動済みの状態。省略時は未発動。前に使った技のタイプのまま戦っている状態は、attacker.types を差し替えて表すのが呼び出し側の責務 */
+    isAttackerTypeAlreadyChanged?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
     hits?: number
     /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
@@ -645,6 +647,7 @@ const toCombatContext = ({
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
     isAttackerCharged,
+    isAttackerTypeAlreadyChanged,
     hasPlusMinusAlly,
     hasSteelySpiritAlly,
     consecutiveUses,
@@ -670,6 +673,7 @@ const toCombatContext = ({
     attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
     moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
     attackerCharged: isAttackerCharged === true,
+    attackerTypeAlreadyChanged: isAttackerTypeAlreadyChanged === true,
     attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
     attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
     attackerConsecutiveUses: consecutiveUses,
