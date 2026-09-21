@@ -10492,6 +10492,33 @@ describe("calculateDamage: 天候を無くすとくせい", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("場の第三者のノーてんきも晴れのほのお強化を消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+            isWeatherNegated: true,
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("場の第三者のノーてんきはメガソーラーの晴れも消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Mega-Sol" }),
+            defender: hdHippowdon(),
+            isWeatherNegated: true,
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("ノーてんきの雨ではソーラービームが半減しないこと", () => {
         const actual = calculateDamage({
             moveId: "Solar-Beam",
