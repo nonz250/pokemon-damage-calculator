@@ -142,6 +142,8 @@ interface AbilityHooks {
      * 役割で決まるので、イカサマのように相手のこうげきを使う技では自分のランクも無視される
      */
     ignoresOpponentRanks?: boolean
+    /** 自分のもちものの効果を無くす。メガシンカは戦闘状態より前に解決するので効かない */
+    negatesItem?: boolean
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -691,6 +693,9 @@ const abilityHooks = {
     "Cloud-Nine": {
         negatesWeather: true,
     },
+    Klutz: {
+        negatesItem: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -963,6 +968,14 @@ export const negatesWeatherByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.negatesWeather === true
+}
+
+/** とくせいが自分のもちものの効果を無くすか判定する。 */
+export const negatesItemByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.negatesItem === true
 }
 
 /** 特性が相手の担う役割の能力ランクを無視するか判定する。 */

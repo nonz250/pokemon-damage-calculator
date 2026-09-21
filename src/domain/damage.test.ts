@@ -685,6 +685,26 @@ describe("resolveDamageModifiers", () => {
             finalDamage: { minimize: 8192 / 4096 },
         })
     })
+
+    it("ぶきようは防御側のもちものによる最終ダメージ補正も無くすこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({
+                abilityId: "Klutz",
+                itemId: "Rindo-Berry",
+            }),
+        })
+
+        expect(
+            resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
+                isCriticalHit: false,
+                typeEffectiveness: 2,
+                defenderEffects,
+            }).modifiers.finalDamage.defenderItem,
+        ).toBe(1)
+    })
 })
 
 describe("resolveDefenderEffects", () => {
@@ -10858,5 +10878,172 @@ describe("calculateDamage: ひとでなし", () => {
             defender: { ...hdHippowdon(), status: "burn" },
         })
         expect(actual).toStrictEqual(nonCriticalRolls)
+    })
+})
+
+describe("calculateDamage: ぶきよう", () => {
+    const baseZenHeadbutt = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+    const acrobaticsWithHeldItem = [
+        22, 22, 22, 22, 24, 24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 27,
+    ]
+
+    it("いのちのたまはZen-Headbuttのダメージを上げること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ itemId: "Life-Orb" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            78, 79, 79, 82, 82, 83, 83, 86, 86, 87, 87, 90, 90, 91, 91, 94,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはいのちのたまの最終ダメージ補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Klutz", itemId: "Life-Orb" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+
+    it("ぶきようはなげつけるを失敗させること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({ abilityId: "Klutz", itemId: "Iron-Ball" }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("ぶきようで持ち物が無ければアクロバットは2倍のままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight({ abilityId: "Klutz" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようでも持ち物を持っていればアクロバットは2倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight({
+                abilityId: "Klutz",
+                itemId: "Leftovers",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(acrobaticsWithHeldItem)
+    })
+
+    it("ぶきようはアクロバットを2倍にせず、いのちのたまも乗せないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight({
+                abilityId: "Klutz",
+                itemId: "Life-Orb",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(acrobaticsWithHeldItem)
+    })
+
+    it("でんきだまはピカチュウのとくこうを2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ itemId: "Light-Ball" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            152, 152, 156, 156, 158, 162, 162, 164, 164, 168, 170, 170, 174,
+            174, 176, 180,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはでんきだまの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ abilityId: "Klutz", itemId: "Light-Ball" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちからのハチマキは物理技の威力を1.1倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ itemId: "Muscle-Band" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはちからのハチマキの威力補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({
+                abilityId: "Klutz",
+                itemId: "Muscle-Band",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+
+    it("相手がぶきようでも持ち物を持っていればポルターガイストは成功すること", () => {
+        const actual = calculateDamage({
+            moveId: "Poltergeist",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ abilityId: "Klutz", itemId: "Life-Orb" }),
+        })
+        const expected = [
+            74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようは防御側のきのみの効果も無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Energy-Ball",
+            attacker: myEspathra(),
+            defender: hdHippowdon({
+                abilityId: "Klutz",
+                itemId: "Rindo-Berry",
+            }),
+        })
+        const expected = [
+            68, 68, 68, 70, 70, 72, 72, 72, 74, 74, 76, 76, 76, 78, 78, 80,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはふうせんの無効化も接地判定も消すこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior({
+                abilityId: "Klutz",
+                itemId: "Air-Balloon",
+            }),
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
     })
 })

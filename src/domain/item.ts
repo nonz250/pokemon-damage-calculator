@@ -1,4 +1,5 @@
 import itemsJson from "@/data/items.json"
+import { type AbilityId, negatesItemByAbility } from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
 import type { Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
@@ -352,3 +353,12 @@ export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
     if (itemId === undefined) return false
     return getItemHooks(itemId)?.ungrounded === true
 }
+
+/**
+ * ぶきようで効果が消えたあとの、フックが働くもちものを取得する。
+ * 「持っているか」だけを見る判定（アクロバット・ポルターガイスト）は itemId を読む
+ */
+export const resolveEffectiveItemId = (
+    abilityId: AbilityId | undefined,
+    itemId: ItemId | undefined,
+): ItemId | undefined => (negatesItemByAbility(abilityId) ? undefined : itemId)

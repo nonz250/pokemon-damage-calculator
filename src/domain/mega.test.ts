@@ -126,6 +126,18 @@ describe("megaPokemon", () => {
             undefined,
         )
     })
+
+    it("ぶきようでもメガストーンを持っていればメガシンカできること", () => {
+        const actual = megaPokemon({
+            pokemonId: "Metagross",
+            sp,
+            natureId: "Adamant",
+            abilityId: "Klutz",
+            itemId: "Metagrossite",
+        })
+        expect(actual?.pokemonId).toBe("Mega-Metagross")
+        expect(actual?.abilityId).not.toBe("Klutz")
+    })
 })
 
 // メガストーンは 81 個、メガシンカ後の姿は 82 種。ニャオニクスナイトは雌雄で
