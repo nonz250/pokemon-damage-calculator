@@ -10212,6 +10212,167 @@ describe("calculateDamage: てんねん", () => {
     })
 })
 
+describe("calculateDamage: どしょく・でんきエンジン", () => {
+    it("どしょくはじめん技を無効にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ abilityId: "Earth-Eater" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("どしょくはじめん以外の技を変えないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Body-Slam",
+                attacker: hdHippowdon(),
+                defender: asMetagross({ abilityId: "Earth-Eater" }),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Body-Slam",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+            }),
+        )
+    })
+
+    it("どしょくは接地したままなのでエレキフィールドの威力上昇を受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                attacker: csPikachu({ abilityId: "Earth-Eater" }),
+                defender: hdCorviknight(),
+                terrainId: "Electric-Terrain",
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Thunderbolt",
+                attacker: csPikachu(),
+                defender: hdCorviknight(),
+                terrainId: "Electric-Terrain",
+            }),
+        )
+    })
+
+    it("でんきエンジンはでんき技を無効にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: asMetagross({ abilityId: "Motor-Drive" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("でんきエンジンはでんき以外の技を変えないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: csPikachu(),
+                defender: asMetagross({ abilityId: "Motor-Drive" }),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Hyper-Voice",
+                attacker: csPikachu(),
+                defender: asMetagross(),
+            }),
+        )
+    })
+})
+
+describe("calculateDamage: うるおいボイス", () => {
+    it("うるおいボイスでなければハイパーボイスはノーマルのままであること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("うるおいボイスは音の技をみずタイプにすること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: csCharizard({ abilityId: "Liquid-Voice" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("うるおいボイスは音でない技のタイプを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Liquid-Voice" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("みずタイプの使用者はうるおいボイスでタイプ一致になること", () => {
+        const actual = calculateDamage({
+            moveId: "Hyper-Voice",
+            attacker: asBasculegion({ abilityId: "Liquid-Voice" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            74, 74, 78, 78, 78, 80, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: えんかく", () => {
+    it("えんかくの接触技はもふもふの半減を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Long-Reach" }),
+            defender: hdHippowdon({ abilityId: "Fluffy" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("えんかくの接触技ははどうのぼうごの半減を受けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Long-Reach" }),
+            defender: csMegaLucarioZ(),
+        })
+        const expected = [
+            103, 105, 106, 108, 108, 109, 111, 112, 114, 115, 115, 117, 118,
+            120, 121, 123,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("えんかくは非接触技のダメージを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psycho-Cut",
+            attacker: asMetagross({ abilityId: "Long-Reach" }),
+            defender: csMegaLucarioZ(),
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateConfusionSelfDamage", () => {
     it("こんらんの自傷が威力40のタイプなし物理攻撃になること", () => {
         const actual = calculateConfusionSelfDamage(hdHippowdon())

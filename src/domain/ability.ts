@@ -64,6 +64,7 @@ interface MoveTypeChange {
     typeId: TypeId
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
+type RemovesContactHook = () => boolean
 type WeatherHook = () => WeatherId
 type AttackerTypesHook = (move: Move) => readonly TypeId[] | undefined
 type WeightHook = (weightHg: WeightHg) => WeightHg
@@ -71,6 +72,7 @@ type WeightHook = (weightHg: WeightHg) => WeightHg
 interface AttackerHooks {
     weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
+    removesContact?: RemovesContactHook
     types?: AttackerTypesHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
@@ -326,6 +328,17 @@ const abilityHooks = {
             immune: ({ move }) => move.flags?.includes("bullet") === true,
         },
     },
+    "Earth-Eater": {
+        defender: {
+            // じめん技を無効にするが、ふゆうと違い接地判定は変えない
+            immune: ({ move }) => move.type === "Ground",
+        },
+    },
+    "Motor-Drive": {
+        defender: {
+            immune: ({ move }) => move.type === "Electric",
+        },
+    },
     Scrappy: {
         attacker: {
             typeMatchup: ({ move, matchup }) =>
@@ -408,6 +421,11 @@ const abilityHooks = {
             piercesProtect: piercesProtectOnContact,
         },
     },
+    "Long-Reach": {
+        attacker: {
+            removesContact: () => true,
+        },
+    },
     "Strong-Jaw": flagPowerAbilityHooks("bite", POWER_MODIFIER_1_5X),
     "Mega-Launcher": flagPowerAbilityHooks("pulse", POWER_MODIFIER_1_5X),
     Reckless: flagPowerAbilityHooks("recoil", POWER_MODIFIER_1_2X),
@@ -476,6 +494,15 @@ const abilityHooks = {
     Pixilate: skinAbilityHooks("Fairy"),
     Refrigerate: skinAbilityHooks("Ice"),
     Dragonize: skinAbilityHooks("Dragon"),
+    "Liquid-Voice": {
+        attacker: {
+            // スカイスキン系と違い、タイプが変わっても威力補正は乗らない
+            moveType: (move) =>
+                move.flags?.includes("sound") === true
+                    ? { typeId: "Water" }
+                    : undefined,
+        },
+    },
     Libero: { attacker: { types: becomesMoveType } },
     Protean: { attacker: { types: becomesMoveType } },
     Guts: {
@@ -820,6 +847,14 @@ export const ignoresAbilitiesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.ignoresAbilities?.() ?? false
+}
+
+/** 攻撃側特性が使う技から接触の旗を外すか判定する。 */
+export const removesContactByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.attacker?.removesContact?.() ?? false
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
