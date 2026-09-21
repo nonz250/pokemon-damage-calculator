@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import abilitiesJson from "@/data/abilities.json"
 import {
     type AbilityId,
+    applyTerrainTypesByAbility,
     applyWeightHgByAbility,
     blocksCriticalByAbility,
     blocksExplosiveMovesByAbility,
@@ -1007,6 +1008,76 @@ describe("applyWeightHgByAbility", () => {
 
     it("未登録のabilityIdはそのままの値を返すこと", () => {
         expect(applyWeightHgByAbility(uncheckedId("Unknown"), 750)).toBe(750)
+    })
+})
+
+describe("applyTerrainTypesByAbility", () => {
+    it("ぎたいはエレキフィールドででんきタイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                "Mimicry",
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Electric"])
+    })
+
+    it("ぎたいはグラスフィールドでくさタイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility("Mimicry", ["Ground"], "Grassy-Terrain"),
+        ).toStrictEqual(["Grass"])
+    })
+
+    it("ぎたいはミストフィールドでフェアリータイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility("Mimicry", ["Ground"], "Misty-Terrain"),
+        ).toStrictEqual(["Fairy"])
+    })
+
+    it("ぎたいはサイコフィールドでエスパータイプになること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                "Mimicry",
+                ["Ground"],
+                "Psychic-Terrain",
+            ),
+        ).toStrictEqual(["Psychic"])
+    })
+
+    it("フィールドが無ければ元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility("Mimicry", ["Ground"], undefined),
+        ).toStrictEqual(["Ground"])
+    })
+
+    it("フィールドのタイプを変える旗を持たないとくせいは元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                "Speed-Boost",
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Ground"])
+    })
+
+    it("abilityIdがundefinedのときは元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                undefined,
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Ground"])
+    })
+
+    it("未登録のabilityIdは元のタイプのままであること", () => {
+        expect(
+            applyTerrainTypesByAbility(
+                uncheckedId("Unknown"),
+                ["Ground"],
+                "Electric-Terrain",
+            ),
+        ).toStrictEqual(["Ground"])
     })
 })
 

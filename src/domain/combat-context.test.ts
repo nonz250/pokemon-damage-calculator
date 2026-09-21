@@ -235,6 +235,45 @@ describe("combat context resolution", () => {
         expect(ctx.defender.types).toStrictEqual(espathra().types)
     })
 
+    it("ぎたいは攻撃側をフィールドのタイプにすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: { ...espathra(), abilityId: "Mimicry" },
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(ctx.attacker.types).toStrictEqual(["Electric"])
+    })
+
+    it("ぎたいは防御側をフィールドのタイプにすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: espathra(),
+            defender: { ...espathra(), abilityId: "Mimicry" },
+            terrainId: "Misty-Terrain",
+        })
+        expect(ctx.defender.types).toStrictEqual(["Fairy"])
+    })
+
+    it("かたやぶりでも防御側のぎたいは元のタイプに戻らないこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: { ...espathra(), abilityId: "Mold-Breaker" },
+            defender: { ...espathra(), abilityId: "Mimicry" },
+            terrainId: "Misty-Terrain",
+        })
+        expect(ctx.defender.types).toStrictEqual(["Fairy"])
+    })
+
+    it("フィールドが無ければぎたいは元のタイプのままであること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Dragon-Claw",
+            attacker: espathra(),
+            defender: { ...espathra(), abilityId: "Mimicry" },
+        })
+        expect(ctx.defender.types).toStrictEqual(espathra().types)
+    })
+
     it("えんかくは実効技から接触の旗を外す", () => {
         const ctx = resolveCombatContext({
             moveId: "Zen-Headbutt",
