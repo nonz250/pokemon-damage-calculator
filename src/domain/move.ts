@@ -27,6 +27,7 @@ export const MOVE_FLAGS = [
     "pulse",
     "punch",
     "slicing",
+    // 外したときに自傷する技も含む。すてみの対象
     "recoil",
     "explosive",
 ] as const

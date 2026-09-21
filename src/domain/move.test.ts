@@ -777,12 +777,15 @@ const SLICING_MOVE_IDS: readonly MoveId[] = [
     "Bitter-Blade",
     "Leaf-Blade",
 ]
-// 与えたダメージの割合で自分も傷つく技だけ。次ターン行動不能・外したときの
-// 自傷・使用後の自傷・自滅は、すてみの対象かどうかが出典から決まらない
+// すてみ の対象。与えたダメージの割合で自傷する技と、外したときに自傷する技が入る。
+// 次ターン行動不能・使用後の自傷・自滅は出典が対象外としている
 const RECOIL_MOVE_IDS: readonly MoveId[] = [
     "Wave-Crash",
     "Wood-Hammer",
+    "Axe-Kick",
+    "Supercell-Slam",
     "Double-Edge",
+    "High-Jump-Kick",
     "Light-of-Ruin",
     "Flare-Blitz",
     "Brave-Bird",
@@ -1276,7 +1279,7 @@ describe("moves.json のデータ整合性", () => {
         expect(idsWithFlag("slicing")).toStrictEqual(SLICING_MOVE_IDS)
     })
 
-    it("反動技が与えたダメージの割合で傷つく技だけであること", () => {
+    it("反動技が出典どおりであること", () => {
         expect(idsWithFlag("recoil")).toStrictEqual(RECOIL_MOVE_IDS)
     })
 
