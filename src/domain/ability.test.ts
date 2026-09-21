@@ -23,6 +23,7 @@ import {
     getSniperCriticalDamageModifier,
     ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
+    ignoresOpponentRanksByAbility,
     ignoresScreensByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
@@ -779,6 +780,26 @@ describe("ignoresAbilitiesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(ignoresAbilitiesByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("ignoresOpponentRanksByAbility", () => {
+    it("てんねんは相手の役割のランクを無視すること", () => {
+        expect(ignoresOpponentRanksByAbility("Unaware")).toBe(true)
+    })
+
+    it("ランクを無視しないとくせいはfalseを返すこと", () => {
+        expect(ignoresOpponentRanksByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(ignoresOpponentRanksByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(ignoresOpponentRanksByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
     })
 })
 

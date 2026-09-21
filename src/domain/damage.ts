@@ -15,6 +15,7 @@ import {
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
     ignoresBurnByAbility,
+    ignoresOpponentRanksByAbility,
     ignoresScreensByAbility,
     isParentalBond,
     piercesProtectByAbility,
@@ -109,6 +110,8 @@ const DAMAGE_ROLL_PERCENT_SCALE = 100
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
 /** 攻撃が当たらなかったことを表すダメージ。 */
 const NO_DAMAGE = 0
+/** てんねんが無視したランク。補正が 1.0 になる段階 */
+const IGNORED_RANK = 0
 
 /** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */
 const roundHalfDown = (x: number) => {
@@ -222,7 +225,12 @@ export const resolveCombatStats = (
 
     // 能力ランク補正: 技が参照する能力値のランクを使う（急所時は不利ランクを無視）
     const attackRankOwner = attackStat.side === "attacker" ? attacker : defender
-    const attackRankRaw = attackRankOwner.ranks[attackStat.key]
+    // 無視するのは相手が担う役割のランク。攻撃に使う能力値は防御側から見た相手の役割なので、防御側のてんねんで消える
+    const attackRankRaw = ignoresOpponentRanksByAbility(
+        effectiveDefenderAbilityId,
+    )
+        ? IGNORED_RANK
+        : attackRankOwner.ranks[attackStat.key]
     const attackRank = isCriticalHit
         ? Math.max(attackRankRaw, 0)
         : attackRankRaw
@@ -241,7 +249,9 @@ export const resolveCombatStats = (
     )
 
     // 能力ランク補正: 技が参照する能力値のランクを使う（急所時は有利ランクを無視）
-    const defenseRankRaw = defender.ranks[defenseStatKey]
+    const defenseRankRaw = ignoresOpponentRanksByAbility(attacker.abilityId)
+        ? IGNORED_RANK
+        : defender.ranks[defenseStatKey]
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
