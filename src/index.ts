@@ -8,6 +8,7 @@ export {
     calculateKnockOutDamage,
     type DefenderTransientState,
 } from "@/domain/damage"
+export { DATA_VERSION, type DataVersion } from "@/domain/data-version"
 export {
     type BattleFormat,
     POKEMON_CHAMPIONS_LEVEL,
