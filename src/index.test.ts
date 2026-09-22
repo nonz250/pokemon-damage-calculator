@@ -44,6 +44,7 @@ describe("公開 API", () => {
             "createBuild",
             "getAbility",
             "getItem",
+            "getLearnset",
             "getMega",
             "getMoves",
             "getNatureModifiers",
