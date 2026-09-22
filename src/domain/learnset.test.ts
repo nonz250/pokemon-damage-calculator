@@ -1,0 +1,188 @@
+import { describe, expect, it } from "vitest"
+import learnsetsJson from "@/data/learnsets.json"
+import megasJson from "@/data/megas.json"
+import movesJson from "@/data/moves.json"
+import pokemonsJson from "@/data/pokemons.json"
+import { getLearnset } from "@/domain/learnset"
+import type { Moves } from "@/domain/move"
+import { uncheckedId } from "@/domain/test-helper"
+
+const learnsets: Record<string, string[]> = learnsetsJson
+
+// ネイティオは M-C の使用可能リストに無く、習得技のデータが存在しない
+const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
+const TOTAL_LEARNED_MOVE_COUNT = 21872
+// はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない
+const UNLEARNED_MOVE_IDS = ["Pound"]
+const PIDGEOT_LEARNSET = [
+    "Aerial-Ace",
+    "Agility",
+    "Air-Slash",
+    "Attract",
+    "Brave-Bird",
+    "Dual-Wingbeat",
+    "Endure",
+    "Facade",
+    "Feather-Dance",
+    "Fly",
+    "Giga-Impact",
+    "Heat-Wave",
+    "Hurricane",
+    "Hyper-Beam",
+    "Protect",
+    "Quick-Attack",
+    "Rain-Dance",
+    "Rest",
+    "Roost",
+    "Round",
+    "Sky-Attack",
+    "Sleep-Talk",
+    "Snore",
+    "Steel-Wing",
+    "Substitute",
+    "Sunny-Day",
+    "Tailwind",
+    "Thief",
+    "U-turn",
+    "Uproar",
+    "Whirlwind",
+]
+const PIDGEOT_UNLEARNABLE_MOVE_IDS = [
+    "Earthquake",
+    "Psychic",
+    "Surf",
+    "Thunderbolt",
+]
+
+describe("getLearnset", () => {
+    it("メタモンの習得技が取得できること", () => {
+        expect(getLearnset("Ditto")).toStrictEqual(["Transform"])
+    })
+
+    it("使用可能リスト外の種は undefined を返すこと", () => {
+        expect(getLearnset("Xatu")).toBe(undefined)
+    })
+
+    it("存在しない種は undefined を返すこと", () => {
+        expect(getLearnset(uncheckedId("Unknown"))).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のキーは undefined を返すこと", () => {
+        expect(getLearnset(uncheckedId("constructor"))).toBe(undefined)
+    })
+
+    it("習得技は読み込み時に凍結され、書き換えられないこと", () => {
+        const mutableLearnset = getLearnset("Ditto") as unknown as string[]
+        expect(() => mutableLearnset.push("Tackle")).toThrow(TypeError)
+        expect(getLearnset("Ditto")).toStrictEqual(["Transform"])
+    })
+})
+
+describe("learnsets.json のデータ整合性", () => {
+    const pokemons: Record<string, unknown> = pokemonsJson
+    const moves = movesJson as unknown as Moves
+    const megas: Record<
+        string,
+        { pokemonId: string; megaPokemonId: string }[]
+    > = megasJson
+    const learnedMoveIds = new Set(Object.values(learnsets).flat())
+
+    it("習得技を持つ種が、習得技を持たない種を除いた pokemons.json の全件と並び順まで一致すること", () => {
+        const expected = Object.keys(pokemons).filter(
+            (id) => !POKEMON_IDS_WITHOUT_LEARNSET.includes(id),
+        )
+        expect(Object.keys(learnsets)).toStrictEqual(expected)
+    })
+
+    it("習得技の総数が配置したファイルの件数と一致すること", () => {
+        const total = Object.values(learnsets).reduce(
+            (sum, list) => sum + list.length,
+            0,
+        )
+        expect(total).toBe(TOTAL_LEARNED_MOVE_COUNT)
+    })
+
+    it("すべての技 ID が moves.json に存在すること", () => {
+        const invalid = [...learnedMoveIds].filter(
+            (id) => !Object.hasOwn(moves, id),
+        )
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("どの種も覚えない技が既知の一覧と一致すること", () => {
+        const unlearned = Object.keys(moves)
+            .filter((id) => !learnedMoveIds.has(id))
+            .sort()
+        expect(unlearned).toStrictEqual(UNLEARNED_MOVE_IDS)
+    })
+
+    it("1 種の中で同じ技が重複しないこと", () => {
+        const invalid = Object.entries(learnsets)
+            .filter(([, list]) => new Set(list).size !== list.length)
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("技 ID が昇順に並んでいること", () => {
+        const invalid = Object.entries(learnsets)
+            .filter(([, list]) => list.join() !== [...list].sort().join())
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("習得技が 0 件の種が無いこと", () => {
+        const invalid = Object.entries(learnsets)
+            .filter(([, list]) => list.length === 0)
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    // カエンジシは雌雄の 2 件が同じメガを指すので、この比較は雌雄の習得技が一致することも兼ねる
+    it("メガの習得技が変身前と一致すること", () => {
+        const invalid = Object.values(megas)
+            .flat()
+            .filter(({ pokemonId, megaPokemonId }) => {
+                const before = learnsets[pokemonId]
+                const after = learnsets[megaPokemonId]
+                return (
+                    before === undefined ||
+                    after === undefined ||
+                    JSON.stringify(before) !== JSON.stringify(after)
+                )
+            })
+            .map(({ megaPokemonId }) => megaPokemonId)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("使用者でタイプが変わる技を、その使用者が習得していること", () => {
+        const invalid = Object.entries(moves).flatMap(([moveId, move]) =>
+            Object.keys(move.typeByPokemon ?? {})
+                .filter(
+                    (pokemonId) =>
+                        !POKEMON_IDS_WITHOUT_LEARNSET.includes(pokemonId) &&
+                        !(learnsets[pokemonId] ?? []).includes(moveId),
+                )
+                .map((pokemonId) => `${moveId}:${pokemonId}`),
+        )
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("はらぺこもようのモルペコの習得技がまんぷくもようと一致すること", () => {
+        expect(learnsets["Morpeko-Hangry-Mode"]).toStrictEqual(
+            learnsets.Morpeko,
+        )
+    })
+})
+
+describe("情報源からの抜き取り", () => {
+    it("ピジョットの習得技が情報源と一致すること", () => {
+        expect(learnsets.Pidgeot).toStrictEqual(PIDGEOT_LEARNSET)
+    })
+
+    it("ピジョットが覚えない技を持たないこと", () => {
+        const invalid = PIDGEOT_UNLEARNABLE_MOVE_IDS.filter((moveId) =>
+            (learnsets.Pidgeot ?? []).includes(moveId),
+        )
+        expect(invalid).toStrictEqual([])
+    })
+})
