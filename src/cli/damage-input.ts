@@ -34,6 +34,8 @@ export interface CalcOptions {
     attackerCurrentHp?: string
     attackerGender?: string
     attackerConsumedItem?: boolean
+    attackerIngrained?: boolean
+    attackerMagnetRisen?: boolean
     defender: string
     defenderNature: string
     defenderSp: string
@@ -44,9 +46,12 @@ export interface CalcOptions {
     defenderCurrentHp?: string
     defenderGender?: string
     defenderConsumedItem?: boolean
+    defenderIngrained?: boolean
+    defenderMagnetRisen?: boolean
     weather?: string
     weatherNegated?: boolean
     terrain?: string
+    gravity?: boolean
     battleFormat?: string
     loneTarget?: boolean
     reflect?: boolean
@@ -89,6 +94,8 @@ export interface BattleStateOptions {
     currentHp: string | undefined
     gender: string | undefined
     consumedItem: boolean | undefined
+    ingrained: boolean | undefined
+    magnetRisen: boolean | undefined
 }
 
 const RANK_COUNT = 5
@@ -222,6 +229,8 @@ export const parseBattlePokemon = (
     }),
     ...(state.gender !== undefined && { gender: parseGender(state.gender) }),
     ...(state.consumedItem === true && { consumedItem: true }),
+    ...(state.ingrained === true && { ingrained: true }),
+    ...(state.magnetRisen === true && { magnetRisen: true }),
 })
 
 /**
@@ -250,6 +259,8 @@ export const toCalculateDamageInput = (
                 currentHp: options.attackerCurrentHp,
                 gender: options.attackerGender,
                 consumedItem: options.attackerConsumedItem,
+                ingrained: options.attackerIngrained,
+                magnetRisen: options.attackerMagnetRisen,
             },
         ),
         defender: parseBattlePokemon(
@@ -266,6 +277,8 @@ export const toCalculateDamageInput = (
                 currentHp: options.defenderCurrentHp,
                 gender: options.defenderGender,
                 consumedItem: options.defenderConsumedItem,
+                ingrained: options.defenderIngrained,
+                magnetRisen: options.defenderMagnetRisen,
             },
         ),
         ...(options.weather !== undefined && {
@@ -275,6 +288,7 @@ export const toCalculateDamageInput = (
         ...(options.terrain !== undefined && {
             terrainId: parseTerrainId(options.terrain),
         }),
+        ...(options.gravity === true && { isGravity: true }),
         ...(options.battleFormat !== undefined && {
             battleFormat: parseBattleFormat(options.battleFormat),
         }),
