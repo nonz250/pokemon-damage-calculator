@@ -32,6 +32,7 @@ import {
     ignoresOpponentRanksByAbility,
     ignoresParalysisByAbility,
     ignoresScreensByAbility,
+    ignoresSubstituteByAbility,
     invertsRankChangesByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
@@ -1313,6 +1314,30 @@ describe("ignoresScreensByAbility", () => {
 
     it("存在しないとくせいは無視しないこと", () => {
         expect(ignoresScreensByAbility(uncheckedId("Unknown"), ctx)).toBe(false)
+    })
+})
+
+describe("ignoresSubstituteByAbility", () => {
+    it("すりぬけはみがわりを無視すること", () => {
+        expect(ignoresSubstituteByAbility("Infiltrator", ctx)).toBe(true)
+    })
+
+    it("abilityIdがundefinedのときは無視しないこと", () => {
+        expect(ignoresSubstituteByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("フックを持たないとくせいは無視しないこと", () => {
+        expect(ignoresSubstituteByAbility("Speed-Boost", ctx)).toBe(false)
+    })
+
+    it("別のフックを持つとくせいは無視しないこと", () => {
+        expect(ignoresSubstituteByAbility("Skill-Link", ctx)).toBe(false)
+    })
+
+    it("存在しないとくせいは無視しないこと", () => {
+        expect(ignoresSubstituteByAbility(uncheckedId("Unknown"), ctx)).toBe(
+            false,
+        )
     })
 })
 

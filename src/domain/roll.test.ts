@@ -763,3 +763,437 @@ describe("calculateKnockOutProbability: 1 回目だけ違うダメージ", () =>
         ).toBe(1 / 65536)
     })
 })
+
+describe("calculateKnockOut: 発ごとのダメージ", () => {
+    const luminaCrashRolls = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const dualWingbeatHitRolls = [
+        20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+    ]
+    const luminaCrash = toDamageDistribution([luminaCrashRolls])
+    const dualWingbeatHit = toDamageDistribution([dualWingbeatHitRolls])
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("発ごとに分けてもダブルウイングの分布と同じ確定数になること", () => {
+        expect(
+            calculateKnockOut({ hits: [dualWingbeatHit, dualWingbeatHit] }, 44),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 127 / 256,
+        })
+    })
+
+    it("発ごとに分けてもダブルウイングの分布と同じ確率になること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [dualWingbeatHit, dualWingbeatHit] },
+                130,
+                3,
+            ),
+        ).toBe(5284187 / 8388608)
+    })
+
+    it("本体が最初に受ける発だけ別の分布を使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    firstBodyHits: [hitOf(4), hitOf(4)],
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回目の使用の2発目と2回目以降の使用には本体への最初の発の分布を使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    firstBodyHits: [hitOf(4), hitOf(4)],
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが無ければ本体への最初の発の組み合わせ数が違ってもよいこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [luminaCrash],
+                    firstBodyHits: [toDamageDistribution([[0]])],
+                },
+                215,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 5,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
+    it("発が無い入力は例外になること", () => {
+        expect(() => calculateKnockOut({ hits: [] }, 215)).toThrow(
+            "Invalid hits length: 0",
+        )
+    })
+
+    it("発が上限の10を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: Array.from({ length: 11 }, () => luminaCrash) },
+                215,
+            ),
+        ).toThrow("Invalid hits length: 11")
+    })
+
+    it("発が上限の10ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: Array.from({ length: 10 }, () => luminaCrash) },
+                215,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("本体への最初の発の数が発の数と違うと例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [luminaCrash, luminaCrash],
+                    firstBodyHits: [luminaCrash],
+                },
+                215,
+            ),
+        ).toThrow("Invalid firstBodyHits length: 1")
+    })
+
+    it("発の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [{ outcomes: [], total: 0n }] }, 215),
+        ).toThrow("Invalid outcomes length: 0")
+    })
+
+    it("発の配列に穴があると例外になること", () => {
+        expect(() => calculateKnockOut({ hits: new Array(2) }, 215)).toThrow(
+            TypeError,
+        )
+    })
+
+    it("本体への最初の発の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [luminaCrash],
+                    firstBodyHits: [
+                        {
+                            outcomes: [{ damage: -1, count: 1n }],
+                            total: 1n,
+                        },
+                    ],
+                },
+                215,
+            ),
+        ).toThrow("Invalid damage: -1")
+    })
+
+    it("発ごとの入力は確率を求めるときも検証すること", () => {
+        expect(() =>
+            calculateKnockOutProbability({ hits: [] }, 215, 1),
+        ).toThrow("Invalid hits length: 0")
+    })
+})
+
+describe("calculateKnockOut: みがわり", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("壊れた発の余りは本体に及ばないこと", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(30)], substituteHp: 10 }, 20),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回で壊れないみがわりは次の使用も攻撃を受けること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(10)], substituteHp: 25 }, 20),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 5,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("連続技はみがわりが壊れた後の発が本体に当たること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10), hitOf(10), hitOf(10)], substituteHp: 15 },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("連続技でも壊れた発の余りは本体に及ばないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10), hitOf(10), hitOf(10)], substituteHp: 15 },
+                12,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが壊れる使用が乱数で決まるときの確定数を求めること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [toDamageDistribution([[5, 10]])], substituteHp: 10 },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 2,
+            possibleHitsProbability: 1 / 4,
+        })
+    })
+
+    it("みがわりが壊れる使用が乱数で決まるときの確率を求めること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [toDamageDistribution([[5, 10]])], substituteHp: 10 },
+                10,
+                3,
+            ),
+        ).toBe(3 / 4)
+    })
+
+    it("みがわりが壊れた後に本体が最初に受ける発で別の分布を使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(30)],
+                    firstBodyHits: [hitOf(3)],
+                    substituteHp: 10,
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが使用の途中で壊れると次の発に本体への最初の発の分布を使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(5)],
+                    firstBodyHits: [hitOf(1), hitOf(20)],
+                    substituteHp: 10,
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりの残りHPが上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(999)], substituteHp: 999 }, 1),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりの残りHPが0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(30)], substituteHp: 0 }, 30),
+        ).toThrow("Invalid substituteHp: 0")
+    })
+
+    it("みがわりの残りHPが1なら例外にならないこと", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(30)], substituteHp: 1 }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("整数でないみがわりの残りHPは例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(30)], substituteHp: 1.5 }, 30),
+        ).toThrow("Invalid substituteHp: 1.5")
+    })
+
+    it("みがわりの残りHPが上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(30)], substituteHp: 1000 }, 30),
+        ).toThrow("Invalid substituteHp: 1000")
+    })
+
+    it("みがわりがあると本体への最初の発の組み合わせ数が違えば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [toDamageDistribution([[30, 30]])],
+                    firstBodyHits: [hitOf(3)],
+                    substituteHp: 10,
+                },
+                30,
+            ),
+        ).toThrow("Invalid firstBodyHits total: 1")
+    })
+})
+
+describe("calculateKnockOut: こらえる", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("こらえるは1回目の使用をHP1で耐えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], endured: true }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるは2回目以降の使用には効かないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], endured: true },
+                30,
+                2,
+            ),
+        ).toBe(1)
+    })
+
+    it("こらえるは1回目の使用のすべての発でHP1を残すこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(20), hitOf(20)], endured: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("HP1でこらえると1回目の使用で受けるダメージが0になること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(5)], endured: true },
+                1,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("こらえた後はHP1が残り次の使用の1ダメージで倒れること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(1)],
+                    firstBodyHits: [hitOf(50)],
+                    endured: true,
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるはみがわりが壊れた後の発もHP1で止めること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10), hitOf(10)],
+                    substituteHp: 15,
+                    endured: true,
+                },
+                5,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるは本体が最初に受ける発の分布にも効くこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(50)],
+                    firstBodyHits: [hitOf(40)],
+                    endured: true,
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるはみがわりには効かないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10)], substituteHp: 10, endured: true },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるが明示的にfalseなら1回目の使用で倒れること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], endured: false }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+})

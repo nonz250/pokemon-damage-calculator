@@ -45,7 +45,7 @@ import {
     resolveHitPowers,
     resolvePower,
 } from "./power"
-import { calculateKnockOut } from "./roll"
+import { calculateKnockOut, calculateKnockOutProbability } from "./roll"
 
 interface buildOptions {
     sp?: StatsValues
@@ -2821,6 +2821,43 @@ describe("calculateDamage: ふくろだたき", () => {
                 party: [],
             }),
         ).toThrow("Invalid party length: 0")
+    })
+
+    it("参加者が7匹のふくろだたきは例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: [
+                    "Hippowdon",
+                    "Corviknight",
+                    "Espathra",
+                    "Pikachu",
+                    "Metagross",
+                    "Scizor",
+                    "Tyranitar",
+                ],
+            }),
+        ).toThrow("Invalid party length: 7")
+    })
+
+    it("参加者が6匹のふくろだたきは例外にならないこと", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: [
+                    "Hippowdon",
+                    "Corviknight",
+                    "Espathra",
+                    "Pikachu",
+                    "Metagross",
+                    "Scizor",
+                ],
+            }),
+        ).not.toThrow()
     })
 
     it("使用者を含まない参加者は例外になること", () => {
@@ -10200,6 +10237,474 @@ describe("calculateKnockOutDamage: かたやぶり", () => {
             possibleHits: 1,
             possibleHitsProbability: 1,
         })
+    })
+})
+
+describe("calculateKnockOutDamage: みがわり", () => {
+    const pikachuMaxHp = 112
+    const pikachuHpBehindSubstitute = 84
+    const hippowdonHpBehindSubstitute = 162
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+    const knockOutProbabilityOf = (
+        input: CalculateDamageInput,
+        hp: number,
+        hits: number,
+    ) => calculateKnockOutProbability(calculateKnockOutDamage(input), hp, hits)
+    const pikachuBehindSubstitute: CalculateDamageInput = {
+        moveId: "Zen-Headbutt",
+        attacker: asMetagross(),
+        defender: { ...csPikachu(), currentHp: pikachuHpBehindSubstitute },
+        defenderState: { substitute: true },
+    }
+    const hippowdonBehindSubstitute: CalculateDamageInput = {
+        moveId: "Lumina-Crash",
+        attacker: myEspathra(),
+        defender: { ...hdHippowdon(), currentHp: hippowdonHpBehindSubstitute },
+        defenderState: { substitute: true },
+    }
+
+    it("みがわりは単発技を受け止め壊れた余りは本体に及ばないこと", () => {
+        expect(
+            knockOutOf(pikachuBehindSubstitute, pikachuHpBehindSubstitute),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりがあると1回目の使用では倒せないこと", () => {
+        expect(
+            knockOutProbabilityOf(
+                pikachuBehindSubstitute,
+                pikachuHpBehindSubstitute,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("1回で壊れないみがわりは次の使用も攻撃を受けること", () => {
+        expect(
+            knockOutOf(hippowdonBehindSubstitute, hippowdonHpBehindSubstitute),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 4,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
+    it("みがわりの残りHPを指定できること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...hippowdonBehindSubstitute,
+                    defenderState: { substitute: true, substituteHp: 10 },
+                },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 4,
+            possibleHitsProbability: 1 / 4096,
+        })
+    })
+
+    it("受け取ったみがわりは最大HPの1/4を超える残りHPでも計算できること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...hippowdonBehindSubstitute,
+                    defenderState: { substitute: true, substituteHp: 60 },
+                },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 5,
+            possibleHitsProbability: 1 / 4096,
+        })
+    })
+
+    it("連続技はみがわりが壊れた後の発が本体に当たること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Icicle-Spear",
+                    hits: 5,
+                    attacker: asMetagross(),
+                    defender: { ...hdCorviknight(), currentHp: 30 },
+                    defenderState: { substitute: true },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 213 / 2048,
+        })
+    })
+
+    it("みがわりが次の使用の途中で壊れると残りの発が本体に当たること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Dual-Wingbeat",
+                    attacker: asScizor({ abilityId: "Light-Metal" }),
+                    defender: { ...hdHippowdon(), currentHp: 64 },
+                    defenderState: { substitute: true },
+                },
+                64,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 3,
+            possibleHitsProbability: 3249 / 4096,
+        })
+    })
+
+    it("音の技はみがわりを無視して本体に当たること", () => {
+        expect(
+            knockOutOf(
+                { ...hippowdonBehindSubstitute, moveId: "Hyper-Voice" },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 5,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("すりぬけはみがわりを無視して本体に当たること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...hippowdonBehindSubstitute,
+                    attacker: myEspathra({ abilityId: "Infiltrator" }),
+                },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 3,
+            possibleHitsProbability: 1 / 4096,
+        })
+    })
+
+    it("みがわり中はばけのかわが剥がれず壊れた後に剥がれること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...pikachuBehindSubstitute,
+                    defender: {
+                        ...csPikachu({ abilityId: "Disguise" }),
+                        currentHp: pikachuHpBehindSubstitute,
+                    },
+                },
+                pikachuHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("連続技でみがわりが壊れると次の発でばけのかわが剥がれること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Bullet-Seed",
+                    hits: 4,
+                    attacker: asMetagross(),
+                    defender: {
+                        ...csPikachu({ abilityId: "Disguise" }),
+                        currentHp: 99,
+                    },
+                    defenderState: { substitute: true },
+                },
+                99,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりを無視する攻撃ではばけのかわが1発目で剥がれること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Hyper-Voice",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...csPikachu({ abilityId: "Disguise" }),
+                        currentHp: pikachuHpBehindSubstitute,
+                    },
+                    defenderState: { substitute: true },
+                },
+                pikachuHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 2,
+            possibleHitsProbability: 1 / 16,
+        })
+    })
+
+    it("がんじょうはみがわりが壊れた後に本体が最初に受ける発に効くこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...pikachuBehindSubstitute,
+                    defender: csPikachu({ abilityId: "Sturdy" }),
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりは乱数16個を変えないこと", () => {
+        const actual = calculateDamage(pikachuBehindSubstitute)
+        const expected = [
+            154, 156, 159, 160, 162, 163, 166, 168, 169, 171, 172, 175, 177,
+            178, 180, 183,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateKnockOutDamage: こらえる", () => {
+    const pikachuMaxHp = 112
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+    const knockOutProbabilityOf = (
+        input: CalculateDamageInput,
+        hp: number,
+        hits: number,
+    ) => calculateKnockOutProbability(calculateKnockOutDamage(input), hp, hits)
+    const pikachuEnduring: CalculateDamageInput = {
+        moveId: "Zen-Headbutt",
+        attacker: asMetagross(),
+        defender: csPikachu(),
+        defenderState: { endured: true },
+    }
+
+    it("こらえるは単発技をHP1で耐えること", () => {
+        expect(knockOutOf(pikachuEnduring, pikachuMaxHp)).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるは2回目以降の使用には効かないこと", () => {
+        expect(knockOutProbabilityOf(pikachuEnduring, pikachuMaxHp, 2)).toBe(1)
+    })
+
+    it("こらえるは連続技のすべての発でHP1を残すこと", () => {
+        expect(
+            knockOutOf(
+                { ...pikachuEnduring, moveId: "Bullet-Seed", hits: 5 },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるはHPが満タンでなくても効くこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...pikachuEnduring,
+                    defender: { ...csPikachu(), currentHp: 50 },
+                },
+                50,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるとがんじょうが重なっても連続技をHP1で耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...pikachuEnduring,
+                    moveId: "Bullet-Seed",
+                    hits: 5,
+                    defender: csPikachu({ abilityId: "Sturdy" }),
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるは乱数16個を変えないこと", () => {
+        const actual = calculateDamage(pikachuEnduring)
+        const expected = [
+            154, 156, 159, 160, 162, 163, 166, 168, 169, 171, 172, 175, 177,
+            178, 180, 183,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こらえるはみがわりが壊れた後の発もHP1で止めること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Icicle-Spear",
+                    hits: 5,
+                    attacker: asMetagross(),
+                    defender: { ...hdCorviknight(), currentHp: 30 },
+                    defenderState: { substitute: true, endured: true },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるとばけのかわの消費でもそのターンは倒れないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...pikachuEnduring,
+                    defender: {
+                        ...csPikachu({ abilityId: "Disguise" }),
+                        currentHp: 14,
+                    },
+                },
+                14,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+})
+
+describe("calculateKnockOutDamage: みがわり・こらえるの入力", () => {
+    const pikachuMaxHp = 112
+    const espathraMaxHp = 202
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+    const zenHeadbuttOnPikachu: CalculateDamageInput = {
+        moveId: "Zen-Headbutt",
+        attacker: asMetagross(),
+        defender: csPikachu(),
+    }
+
+    it("みがわりが無いのに残りHPを渡すと例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage({
+                ...zenHeadbuttOnPikachu,
+                defenderState: { substituteHp: 10 },
+            }),
+        ).toThrow("Invalid substituteHp: no substitute")
+    })
+
+    it("みがわりの残りHPが上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage({
+                ...zenHeadbuttOnPikachu,
+                defenderState: { substitute: true, substituteHp: 1000 },
+            }),
+        ).toThrow("Invalid substituteHp: 1000")
+    })
+
+    it("みがわりの残りHPが0は例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage({
+                ...zenHeadbuttOnPikachu,
+                defenderState: { substitute: true, substituteHp: 0 },
+            }),
+        ).toThrow("Invalid substituteHp: 0")
+    })
+
+    it("みがわりの残りHPが1なら例外にならないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...zenHeadbuttOnPikachu,
+                    defenderState: { substitute: true, substituteHp: 1 },
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("整数でないみがわりの残りHPは例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage({
+                ...zenHeadbuttOnPikachu,
+                defenderState: { substitute: true, substituteHp: 1.5 },
+            }),
+        ).toThrow("Invalid substituteHp: 1.5")
+    })
+
+    it("みがわりの残りHPの既定値は最大HPの1/4の切り捨てであること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: myEspathra(),
+                    defenderState: { substitute: true },
+                },
+                espathraMaxHp,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 6,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりを無視する攻撃でもみがわりの残りHPを検証すること", () => {
+        expect(() =>
+            calculateKnockOutDamage({
+                moveId: "Hyper-Voice",
+                attacker: myEspathra(),
+                defender: csPikachu(),
+                defenderState: { substitute: true, substituteHp: 1000 },
+            }),
+        ).toThrow("Invalid substituteHp: 1000")
+    })
+
+    it("みがわりとこらえるの明示的なfalseは無指定と一致すること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...zenHeadbuttOnPikachu,
+                    defenderState: { substitute: false, endured: false },
+                },
+                pikachuMaxHp,
+            ),
+        ).toStrictEqual(knockOutOf(zenHeadbuttOnPikachu, pikachuMaxHp))
     })
 })
 

@@ -67,6 +67,9 @@ export interface CalcOptions {
     defenderMinimized?: boolean
     defenderProtected?: boolean
     defenderDefenseless?: boolean
+    defenderSubstitute?: boolean
+    defenderSubstituteHp?: string
+    defenderEndured?: boolean
     attackerMovingAfterDefender?: boolean
     attackerMovingLast?: boolean
     attackerDamagedThisTurn?: boolean
@@ -193,6 +196,14 @@ const toDefenderState = (
         ...(options.defenderMinimized === true && { minimized: true }),
         ...(options.defenderProtected === true && { protected: true }),
         ...(options.defenderDefenseless === true && { defenseless: true }),
+        ...(options.defenderSubstitute === true && { substitute: true }),
+        ...(options.defenderSubstituteHp !== undefined && {
+            substituteHp: parseInteger(
+                "substituteHp",
+                options.defenderSubstituteHp,
+            ),
+        }),
+        ...(options.defenderEndured === true && { endured: true }),
     }
     return Object.keys(state).length === 0 ? undefined : state
 }
