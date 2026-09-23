@@ -7383,6 +7383,16 @@ describe("resolvePower: 能力ランク依存", () => {
         )
         expect(resolvePower(ctx)).toBe(expected)
     })
+
+    it("発動したシードで上がったランクもアシストパワーに数えること", () => {
+        const ctx = contextOf(
+            "Stored-Power",
+            myEspathra({ itemId: "Psychic-Seed" }),
+            hdHippowdon(),
+            { terrainId: "Psychic-Terrain" },
+        )
+        expect(resolvePower(ctx)).toBe(40)
+    })
 })
 
 describe("resolvePower: 残り HP の段階依存", () => {
@@ -11889,5 +11899,187 @@ describe("calculateDamage: くろいてっきゅう・こだわりスカーフ",
             }),
         })
         expect(actual).toStrictEqual(groundedEarthquake)
+    })
+})
+
+describe("calculateDamage: シード", () => {
+    const raisedDefenseZenHeadbutt = [
+        42, 42, 42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49,
+    ]
+    const baseZenHeadbutt = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+    const zero = Array.from({ length: 16 }, () => 0)
+
+    it("エレキフィールドではエレキシードを持つ防御側のぼうぎょが1段階上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ itemId: "Electric-Seed" }),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(raisedDefenseZenHeadbutt)
+    })
+
+    it("サイコフィールドではサイコシードを持つ防御側のとくぼうが1段階上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ itemId: "Psychic-Seed" }),
+            terrainId: "Psychic-Terrain",
+        })
+        const expected = [
+            102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114,
+            116, 116, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("対応しないフィールドではシードが発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ itemId: "Electric-Seed" }),
+            terrainId: "Grassy-Terrain",
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+
+    it("ぶきようではシードが発動しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({
+                abilityId: "Klutz",
+                itemId: "Electric-Seed",
+            }),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+
+    it("発動後の状態を入力するとエレキシードの発動と同じダメージになること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: { ...hdHippowdon(), consumedItem: true, ranks: { b: 1 } },
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(raisedDefenseZenHeadbutt)
+    })
+
+    it("上がる能力がすでに+6ならシードは発動せずはたきおとすが1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: {
+                ...hdHippowdon({ itemId: "Electric-Seed" }),
+                ranks: { b: 6 },
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            18, 18, 19, 19, 19, 19, 19, 19, 19, 21, 21, 21, 21, 21, 21, 22,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぼうぎょ+5ならシードで+6まで上がって消費され、はたきおとすが1.5倍にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: {
+                ...hdHippowdon({ itemId: "Electric-Seed" }),
+                ranks: { b: 5 },
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            13, 13, 13, 13, 13, 13, 15, 15, 15, 15, 15, 15, 15, 15, 15, 16,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("シードの消費でかるわざが発動しエレキボールの威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({
+                abilityId: "Unburden",
+                itemId: "Psychic-Seed",
+            }),
+            defender: hdCorviknight(),
+            terrainId: "Psychic-Terrain",
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("エレキシードで上がった攻撃側のぼうぎょがボディプレスに乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdCorviknight({ itemId: "Electric-Seed" }),
+            defender: hdHippowdon(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("シードを消費したアクロバットは威力が2倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Acrobatics",
+            attacker: hdCorviknight({ itemId: "Grassy-Seed" }),
+            defender: hdHippowdon(),
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 52,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("シードを消費した相手へのポルターガイストは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Poltergeist",
+            attacker: hdHippowdon(),
+            defender: asMetagross({ itemId: "Misty-Seed" }),
+            terrainId: "Misty-Terrain",
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("シードを消費したなげつけるは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Fling",
+            attacker: asScizor({
+                abilityId: "Light-Metal",
+                itemId: "Electric-Seed",
+            }),
+            defender: hdHippowdon(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("あまのじゃくの防御側はエレキシードでぼうぎょが1段階下がること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({
+                abilityId: "Contrary",
+                itemId: "Electric-Seed",
+            }),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
     })
 })

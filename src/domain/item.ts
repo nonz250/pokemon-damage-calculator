@@ -5,9 +5,10 @@ import {
     negatesItemByAbility,
     negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
-import type { ResolvedCombatContext } from "@/domain/combat-context"
+import type { Ranks, ResolvedCombatContext } from "@/domain/combat-context"
 import type { Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
+import type { TerrainId } from "@/domain/terrain"
 import type { TypeId } from "@/domain/type"
 
 export type ItemId = keyof typeof itemsJson
@@ -55,6 +56,14 @@ interface ItemHooks {
     grounded?: boolean
     /** 素早さに掛ける倍率。攻守のどちらで持っても同じに効くので側のフックに分けない */
     speedModifier?: number
+    /**
+     * このフィールドで能力ランクを上げ、消費される。攻守どちらの側でも発動するのでフックにしない。
+     * 持ち物が無くなることがアクロバットやかるわざに効くので、補正ではなく戦闘状態の解決で発動させる
+     */
+    terrainRankBoost?: {
+        readonly terrainId: TerrainId
+        readonly rankKey: keyof Ranks
+    }
 }
 
 /** 1 回の技の最初の 1 発を表す hitIndex。 */
@@ -238,6 +247,18 @@ const itemHooks = {
                 METRONOME_MAX_POWER_MODIFIER,
         },
     },
+    "Electric-Seed": {
+        terrainRankBoost: { terrainId: "Electric-Terrain", rankKey: "b" },
+    },
+    "Grassy-Seed": {
+        terrainRankBoost: { terrainId: "Grassy-Terrain", rankKey: "b" },
+    },
+    "Psychic-Seed": {
+        terrainRankBoost: { terrainId: "Psychic-Terrain", rankKey: "d" },
+    },
+    "Misty-Seed": {
+        terrainRankBoost: { terrainId: "Misty-Terrain", rankKey: "d" },
+    },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
 const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
@@ -386,6 +407,16 @@ export const isGroundedByItem = (itemId: ItemId | undefined): boolean => {
 export const getSpeedModifierByItem = (itemId: ItemId | undefined): number => {
     if (itemId === undefined) return 1.0
     return getItemHooks(itemId)?.speedModifier ?? 1.0
+}
+
+/** このフィールドでもちものが上げる能力を取得する。上げなければ undefined。 */
+export const getTerrainBoostedRankKeyByItem = (
+    itemId: ItemId | undefined,
+    terrainId: TerrainId | undefined,
+): keyof Ranks | undefined => {
+    if (itemId === undefined || terrainId === undefined) return undefined
+    const boost = getItemHooks(itemId)?.terrainRankBoost
+    return boost?.terrainId === terrainId ? boost.rankKey : undefined
 }
 
 /**
