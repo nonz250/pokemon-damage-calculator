@@ -88,6 +88,7 @@ export const createCalcCommand = (): Command =>
             "Another Pokemon on the field negates weather effects.",
         )
         .option("--terrain <terrainId>", "Terrain ID.")
+        .option("--gravity", "Gravity is in effect on the field.")
         .option("--battle-format <format>", "singles or doubles.")
         .option("--lone-target", "The defender is the only Pokemon in range.")
         .option("--reflect", "Reflect is up on the defender side.")
@@ -129,6 +130,16 @@ export const createCalcCommand = (): Command =>
         .option(
             "--defender-consumed-item",
             "The defender lost the item it was holding.",
+        )
+        .option("--attacker-ingrained", "The attacker is rooted with Ingrain.")
+        .option("--defender-ingrained", "The defender is rooted with Ingrain.")
+        .option(
+            "--attacker-magnet-risen",
+            "The attacker is levitating with Magnet Rise.",
+        )
+        .option(
+            "--defender-magnet-risen",
+            "The defender is levitating with Magnet Rise.",
         )
         .option("--defender-switched-in", "The defender switched in this turn.")
         .option("--defender-minimized", "The defender has used Minimize.")

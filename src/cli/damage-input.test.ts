@@ -162,6 +162,11 @@ describe("toCalculateDamageInput", () => {
         attackerLiberoOrProteanUsed: true,
         attackerConsumedItem: true,
         defenderConsumedItem: true,
+        attackerIngrained: true,
+        defenderIngrained: true,
+        attackerMagnetRisen: true,
+        defenderMagnetRisen: true,
+        gravity: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -204,8 +209,19 @@ describe("toCalculateDamageInput", () => {
             toCalculateDamageInput("Lumina-Crash", allTrueOptions),
         ).toStrictEqual({
             ...base,
-            attacker: { ...base.attacker, consumedItem: true },
-            defender: { ...base.defender, consumedItem: true },
+            attacker: {
+                ...base.attacker,
+                consumedItem: true,
+                ingrained: true,
+                magnetRisen: true,
+            },
+            defender: {
+                ...base.defender,
+                consumedItem: true,
+                ingrained: true,
+                magnetRisen: true,
+            },
+            isGravity: true,
             isLoneTarget: true,
             screens: {
                 isReflect: true,
@@ -353,6 +369,41 @@ describe("toCalculateDamageInput", () => {
         expect(Object.hasOwn(defender, "consumedItem")).toBe(false)
     })
 
+    it("攻撃側のねをはると防御側のでんじふゆうをそれぞれのポケモンに載せること", () => {
+        const { attacker, defender } = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            attackerIngrained: true,
+            defenderMagnetRisen: true,
+        })
+        expect(attacker.ingrained).toBe(true)
+        expect(Object.hasOwn(attacker, "magnetRisen")).toBe(false)
+        expect(defender.magnetRisen).toBe(true)
+        expect(Object.hasOwn(defender, "ingrained")).toBe(false)
+    })
+
+    it("攻撃側のでんじふゆうと防御側のねをはるをそれぞれのポケモンに載せること", () => {
+        const { attacker, defender } = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            attackerMagnetRisen: true,
+            defenderIngrained: true,
+        })
+        expect(attacker.magnetRisen).toBe(true)
+        expect(Object.hasOwn(attacker, "ingrained")).toBe(false)
+        expect(defender.ingrained).toBe(true)
+        expect(Object.hasOwn(defender, "magnetRisen")).toBe(false)
+    })
+
+    it("ねをはるとでんじふゆうを指定しなければポケモンのキーごと省くこと", () => {
+        const { attacker, defender } = toCalculateDamageInput(
+            "Lumina-Crash",
+            baseOptions,
+        )
+        for (const key of ["ingrained", "magnetRisen"]) {
+            expect(Object.hasOwn(attacker, key)).toBe(false)
+            expect(Object.hasOwn(defender, key)).toBe(false)
+        }
+    })
+
     it("じゅうでん状態をisAttackerChargedに載せること", () => {
         expect(
             toCalculateDamageInput("Lumina-Crash", {
@@ -405,6 +456,24 @@ describe("toCalculateDamageInput", () => {
                 terrain: "Grassy-Terrain",
             }).terrainId,
         ).toBe("Grassy-Terrain")
+    })
+
+    it("じゅうりょくをisGravityに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                gravity: true,
+            }).isGravity,
+        ).toBe(true)
+    })
+
+    it("じゅうりょくを指定しなければisGravityのキーを持たないこと", () => {
+        expect(
+            Object.hasOwn(
+                toCalculateDamageInput("Lumina-Crash", baseOptions),
+                "isGravity",
+            ),
+        ).toBe(false)
     })
 
     it("対戦形式を載せること", () => {
