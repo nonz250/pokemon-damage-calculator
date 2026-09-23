@@ -174,8 +174,10 @@ const MINIMUM_CURRENT_HP = 1
 const MINIMUM_CONSECUTIVE_USES = 1
 /** 戦闘中に数える回数として有効な最小値。 */
 const MINIMUM_COUNT = 0
-/** ふくろだたきの参加者の人数の最小値。上限は持たない */
+/** ふくろだたきの参加者の人数の最小値。 */
 const MINIMUM_PARTY_SIZE = 1
+/** ふくろだたきの参加者の人数の最大値。手持ちは 6 匹まで */
+const MAXIMUM_PARTY_SIZE = 6
 /** たくわえた回数の最小値。 */
 const MINIMUM_STOCKPILE_COUNT = 0
 /** たくわえた回数の最大値。 */
@@ -245,14 +247,14 @@ const resolveCount = (
 /**
  * ふくろだたきの参加者を検証し、省略時は使用者だけにする。
  * 使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。
- * @throws 空である、未登録のポケモンを含む、または使用者を含まない場合。
+ * @throws 空である、6 匹を超える、未登録のポケモンを含む、または使用者を含まない場合。
  */
 const resolveParty = (
     attackerPokemonId: PokemonId,
     party?: readonly PokemonId[],
 ): readonly PokemonId[] => {
     if (party === undefined) return [attackerPokemonId]
-    if (party.length < MINIMUM_PARTY_SIZE)
+    if (party.length < MINIMUM_PARTY_SIZE || party.length > MAXIMUM_PARTY_SIZE)
         throw new Error(`Invalid party length: ${party.length}`)
     for (const pokemonId of party) {
         if (!isPokemonId(pokemonId))

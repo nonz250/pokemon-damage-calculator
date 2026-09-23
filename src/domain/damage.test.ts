@@ -2823,6 +2823,43 @@ describe("calculateDamage: ふくろだたき", () => {
         ).toThrow("Invalid party length: 0")
     })
 
+    it("参加者が7匹のふくろだたきは例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: [
+                    "Hippowdon",
+                    "Corviknight",
+                    "Espathra",
+                    "Pikachu",
+                    "Metagross",
+                    "Scizor",
+                    "Tyranitar",
+                ],
+            }),
+        ).toThrow("Invalid party length: 7")
+    })
+
+    it("参加者が6匹のふくろだたきは例外にならないこと", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Beat-Up",
+                attacker: hdHippowdon(),
+                defender: asMetagross(),
+                party: [
+                    "Hippowdon",
+                    "Corviknight",
+                    "Espathra",
+                    "Pikachu",
+                    "Metagross",
+                    "Scizor",
+                ],
+            }),
+        ).not.toThrow()
+    })
+
     it("使用者を含まない参加者は例外になること", () => {
         expect(() =>
             calculateDamage({
