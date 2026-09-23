@@ -10,6 +10,7 @@ import {
     getDefenderItemDamageModifier,
     getItem,
     getSpeedModifierByItem,
+    getTerrainBoostedRankKeyByItem,
     type ItemId,
     isGroundedByItem,
     isUngroundedByItem,
@@ -881,6 +882,41 @@ describe("resolveEffectiveItemId", () => {
 
     it("ぶきようはメガストーンもundefinedにすること", () => {
         expect(resolveEffectiveItemId("Klutz", "Metagrossite")).toBe(undefined)
+    })
+})
+
+describe("getTerrainBoostedRankKeyByItem", () => {
+    it.each([
+        ["Electric-Seed", "Electric-Terrain", "b"],
+        ["Grassy-Seed", "Grassy-Terrain", "b"],
+        ["Psychic-Seed", "Psychic-Terrain", "d"],
+        ["Misty-Seed", "Misty-Terrain", "d"],
+    ] as const)("%sは%sで%sを上げること", (itemId, terrainId, rankKey) => {
+        expect(getTerrainBoostedRankKeyByItem(itemId, terrainId)).toBe(rankKey)
+    })
+
+    it("対応しないフィールドでは上げないこと", () => {
+        expect(
+            getTerrainBoostedRankKeyByItem("Electric-Seed", "Psychic-Terrain"),
+        ).toBe(undefined)
+    })
+
+    it("フィールドが無ければ上げないこと", () => {
+        expect(getTerrainBoostedRankKeyByItem("Electric-Seed", undefined)).toBe(
+            undefined,
+        )
+    })
+
+    it("フィールドで能力を上げないもちものはundefinedを返すこと", () => {
+        expect(
+            getTerrainBoostedRankKeyByItem("Life-Orb", "Electric-Terrain"),
+        ).toBe(undefined)
+    })
+
+    it("itemIdがundefinedのときはundefinedを返すこと", () => {
+        expect(
+            getTerrainBoostedRankKeyByItem(undefined, "Electric-Terrain"),
+        ).toBe(undefined)
     })
 })
 
