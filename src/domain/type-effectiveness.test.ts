@@ -182,3 +182,86 @@ describe("getFinalTypeEffectiveness: じゅうりょく・ねをはる・でん�
         ).toBe(2)
     })
 })
+
+describe("getFinalTypeEffectiveness: くろいてっきゅう", () => {
+    it("くろいてっきゅうだけで接地したひこう・はがねへのじしんは等倍になること", () => {
+        expect(
+            effectivenessOf(
+                "Earthquake",
+                build("Corviknight", "Pressure", "Iron-Ball"),
+            ),
+        ).toBe(1)
+    })
+
+    it("くろいてっきゅうだけで接地したむし・ひこうへのじしんも等倍になること", () => {
+        expect(
+            effectivenessOf(
+                "Earthquake",
+                build("Vivillon", "Speed-Boost", "Iron-Ball"),
+            ),
+        ).toBe(1)
+    })
+
+    it("じゅうりょくならくろいてっきゅうを持つひこう・はがねへのじしんはひこうの相性だけを等倍にすること", () => {
+        expect(
+            effectivenessUnderGravity(
+                "Earthquake",
+                build("Corviknight", "Pressure", "Iron-Ball"),
+            ),
+        ).toBe(2)
+    })
+
+    it("ねをはるならくろいてっきゅうを持つひこう・はがねへのじしんはひこうの相性だけを等倍にすること", () => {
+        expect(
+            effectivenessOf("Earthquake", {
+                ...build("Corviknight", "Pressure", "Iron-Ball"),
+                ingrained: true,
+            }),
+        ).toBe(2)
+    })
+
+    it("くろいてっきゅうを持つふゆうにはじしんが相性表どおりに当たること", () => {
+        expect(
+            effectivenessOf(
+                "Earthquake",
+                build("Rhyperior", "Levitate", "Iron-Ball"),
+            ),
+        ).toBe(2)
+    })
+
+    it("くろいてっきゅうを持つでんじふゆうにはじしんが相性表どおりに当たること", () => {
+        expect(
+            effectivenessOf("Earthquake", {
+                ...build("Rhyperior", "Lightning-Rod", "Iron-Ball"),
+                magnetRisen: true,
+            }),
+        ).toBe(2)
+    })
+
+    it("ぶきようならくろいてっきゅうを持つひこうタイプにじしんが当たらないこと", () => {
+        expect(
+            effectivenessOf(
+                "Earthquake",
+                build("Corviknight", "Klutz", "Iron-Ball"),
+            ),
+        ).toBe(0)
+    })
+
+    it("くろいてっきゅうを持つひこうタイプへのでんき技の相性は変わらないこと", () => {
+        expect(
+            effectivenessOf(
+                "Thunderbolt",
+                build("Corviknight", "Pressure", "Iron-Ball"),
+            ),
+        ).toBe(2)
+    })
+
+    it("くろいてっきゅうを持つひこうタイプでもどしょくはじしんを無効にすること", () => {
+        expect(
+            effectivenessOf(
+                "Earthquake",
+                build("Corviknight", "Earth-Eater", "Iron-Ball"),
+            ),
+        ).toBe(0)
+    })
+})

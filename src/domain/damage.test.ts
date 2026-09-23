@@ -11835,4 +11835,62 @@ describe("calculateDamage: くろいてっきゅう・こだわりスカーフ",
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("くろいてっきゅうだけで接地したアーマーガアにはじしんが等倍で当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight({ itemId: "Iron-Ball" }),
+        })
+        const expected = [
+            54, 55, 55, 56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくならくろいてっきゅうを持つアーマーガアへのじしんにはがねの相性が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight({ itemId: "Iron-Ball" }),
+            isGravity: true,
+        })
+        const expected = [
+            108, 110, 110, 112, 112, 114, 116, 116, 118, 120, 120, 122, 124,
+            124, 126, 128,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くろいてっきゅうを持てばでんじふゆうのドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: {
+                ...adRhyperior({ itemId: "Iron-Ball" }),
+                magnetRisen: true,
+            },
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くろいてっきゅうを持てばふゆうのドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior({
+                abilityId: "Levitate",
+                itemId: "Iron-Ball",
+            }),
+        })
+        const expected = [
+            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
+            114, 116, 118,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })

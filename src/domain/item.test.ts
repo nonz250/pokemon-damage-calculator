@@ -11,6 +11,7 @@ import {
     getItem,
     getSpeedModifierByItem,
     type ItemId,
+    isGroundedByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
     resolveEffectiveItemId,
@@ -804,6 +805,32 @@ describe("isUngroundedByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("isGroundedByItem", () => {
+    it("くろいてっきゅうは true を返すこと", () => {
+        expect(isGroundedByItem("Iron-Ball")).toBe(true)
+    })
+
+    it("ふうせんは false を返すこと", () => {
+        expect(isGroundedByItem("Air-Balloon")).toBe(false)
+    })
+
+    it("接地フラグを持たないもちものは false を返すこと", () => {
+        expect(isGroundedByItem("Choice-Scarf")).toBe(false)
+    })
+
+    it("itemIdがundefinedのときは false を返すこと", () => {
+        expect(isGroundedByItem(undefined)).toBe(false)
+    })
+
+    it("プロトタイプ由来のitemIdは false を返すこと", () => {
+        expect(isGroundedByItem(uncheckedId("constructor"))).toBe(false)
+    })
+
+    it("未登録のitemIdは false を返すこと", () => {
+        expect(isGroundedByItem(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

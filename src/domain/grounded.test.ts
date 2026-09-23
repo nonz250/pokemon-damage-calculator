@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
-import { isGrounded } from "@/domain/grounded"
+import { isGrounded, isGroundedByState } from "@/domain/grounded"
 import type { ItemId } from "@/domain/item"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 
@@ -142,5 +142,74 @@ describe("isGrounded", () => {
                 false,
             ),
         ).toBe(true)
+    })
+
+    it("くろいてっきゅうならひこうタイプでも接地していること", () => {
+        expect(
+            isGrounded(
+                build("Corviknight", "Pressure", "Iron-Ball"),
+                "Pressure",
+                false,
+            ),
+        ).toBe(true)
+    })
+
+    it("くろいてっきゅうならふゆうでも接地していること", () => {
+        expect(
+            isGrounded(
+                build("Rhyperior", "Levitate", "Iron-Ball"),
+                "Levitate",
+                false,
+            ),
+        ).toBe(true)
+    })
+
+    it("くろいてっきゅうならでんじふゆうでも接地していること", () => {
+        expect(
+            isGrounded(
+                {
+                    ...build("Rhyperior", "Lightning-Rod", "Iron-Ball"),
+                    magnetRisen: true,
+                },
+                "Lightning-Rod",
+                false,
+            ),
+        ).toBe(true)
+    })
+
+    it("ぶきようならくろいてっきゅうを持つひこうタイプも接地していないこと", () => {
+        expect(
+            isGrounded(
+                build("Corviknight", "Klutz", "Iron-Ball"),
+                "Klutz",
+                false,
+            ),
+        ).toBe(false)
+    })
+})
+
+describe("isGroundedByState", () => {
+    it("じゅうりょくなら状態で接地していること", () => {
+        expect(isGroundedByState(build("Corviknight", "Pressure"), true)).toBe(
+            true,
+        )
+    })
+
+    it("ねをはるなら状態で接地していること", () => {
+        expect(
+            isGroundedByState(
+                { ...build("Corviknight", "Pressure"), ingrained: true },
+                false,
+            ),
+        ).toBe(true)
+    })
+
+    it("くろいてっきゅうだけでは状態で接地していないこと", () => {
+        expect(
+            isGroundedByState(
+                build("Corviknight", "Pressure", "Iron-Ball"),
+                false,
+            ),
+        ).toBe(false)
     })
 })
