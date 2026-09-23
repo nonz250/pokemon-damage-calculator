@@ -42,6 +42,7 @@ export {
     type DamageOutcome,
     type DamageSummary,
     type KnockOut,
+    type KnockOutDamage,
     type RepeatedDamage,
 } from "@/domain/roll"
 export type { ScreenState } from "@/domain/screen"
