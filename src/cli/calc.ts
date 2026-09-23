@@ -34,7 +34,7 @@ export const runCalc = (
         // 残り HP などを指定して計算し直す
         const summary = calculateDamageSummary(rolls, maxHp)
         // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布と
-        // 防御側の生存系とくせいから出す
+        // 防御側の生存系とくせい・みがわり・こらえるから出す
         const knockOut = calculateKnockOut(
             calculateKnockOutDamage(input),
             remainingHp,
@@ -151,6 +151,15 @@ export const createCalcCommand = (): Command =>
         .option("--defender-minimized", "The defender has used Minimize.")
         .option("--defender-protected", "The defender is protecting itself.")
         .option("--defender-defenseless", "The defender just used Glaive Rush.")
+        .option(
+            "--defender-substitute",
+            "The defender is behind a substitute. Pass the HP left after making it with --defender-current-hp.",
+        )
+        .option(
+            "--defender-substitute-hp <n>",
+            "Remaining HP of the defender's substitute. Defaults to one the defender just made. For one passed by Shed Tail or Baton Pass, give the HP it had.",
+        )
+        .option("--defender-endured", "The defender used Endure this turn.")
         .option(
             "--attacker-moving-after-defender",
             "The attacker moves after the defender.",
