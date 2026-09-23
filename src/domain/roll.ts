@@ -484,7 +484,7 @@ export const calculateKnockOut = (
     }
 }
 
-/** 指定した発数以内に倒せる確率 */
+/** 指定した回数の使用以内に倒せる確率。hits は使用の回数で、KnockOutDamage の hits（1 回の使用の中の発）とは別 */
 export const calculateKnockOutProbability = (
     damage:
         | readonly number[]
