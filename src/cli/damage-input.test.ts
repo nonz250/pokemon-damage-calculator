@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { BuildOptions } from "@/cli/build"
+import { createCalcCommand } from "@/cli/calc"
 import {
     type CalcOptions,
     parsePokemonReal,
@@ -112,6 +113,15 @@ describe("parsePokemonReal", () => {
     })
 })
 
+/** 出力の形を切り替えるだけで計算の入力ではないので、真偽のオプションの総覧から外す */
+const OUTPUT_FORMAT_OPTION = "json" satisfies keyof CalcOptions
+
+type BooleanOptionKey = {
+    [K in keyof CalcOptions]-?: NonNullable<CalcOptions[K]> extends boolean
+        ? K
+        : never
+}[keyof CalcOptions]
+
 describe("toCalculateDamageInput", () => {
     const baseOptions: CalcOptions = {
         attacker: "Espathra",
@@ -123,7 +133,8 @@ describe("toCalculateDamageInput", () => {
         defenderSp: "32,0,2,0,32,0",
         defenderAbility: "Sand-Stream",
     }
-    const allTrueOptions: CalcOptions = {
+    const allTrueOptions: CalcOptions &
+        Record<Exclude<BooleanOptionKey, typeof OUTPUT_FORMAT_OPTION>, true> = {
         ...baseOptions,
         loneTarget: true,
         reflect: true,
@@ -149,6 +160,8 @@ describe("toCalculateDamageInput", () => {
         moveAlreadyUsedThisTurn: true,
         attackerCharged: true,
         attackerLiberoOrProteanUsed: true,
+        attackerConsumedItem: true,
+        defenderConsumedItem: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -186,10 +199,13 @@ describe("toCalculateDamageInput", () => {
     })
 
     it("真偽のオプションをすべてtrueで載せること", () => {
+        const base = toCalculateDamageInput("Lumina-Crash", baseOptions)
         expect(
             toCalculateDamageInput("Lumina-Crash", allTrueOptions),
         ).toStrictEqual({
-            ...toCalculateDamageInput("Lumina-Crash", baseOptions),
+            ...base,
+            attacker: { ...base.attacker, consumedItem: true },
+            defender: { ...base.defender, consumedItem: true },
             isLoneTarget: true,
             screens: {
                 isReflect: true,
@@ -219,6 +235,19 @@ describe("toCalculateDamageInput", () => {
             isAttackerCharged: true,
             isAttackerLiberoOrProteanUsed: true,
         })
+    })
+
+    it("calcに登録した真偽のフラグが総覧のキーと一致すること", () => {
+        const registered = createCalcCommand()
+            .options.filter((option) => option.isBoolean())
+            .map((option) => option.attributeName())
+            .filter((name) => name !== OUTPUT_FORMAT_OPTION)
+            .sort()
+        const listed = Object.entries(allTrueOptions)
+            .filter(([, value]) => value === true)
+            .map(([key]) => key)
+            .sort()
+        expect(registered).toStrictEqual(listed)
     })
 
     it("壁のオプションをscreensにまとめること", () => {
