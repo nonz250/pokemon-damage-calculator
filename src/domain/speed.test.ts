@@ -1,8 +1,18 @@
 import { describe, expect, it } from "vitest"
-import type { AbilityId } from "@/domain/ability"
-import { resolveBattlePokemon } from "@/domain/combat-context"
+import abilitiesJson from "@/data/abilities.json"
+import itemsJson from "@/data/items.json"
+import terrainsJson from "@/data/terrains.json"
+import weathersJson from "@/data/weathers.json"
+import { type AbilityId, getSpeedModifierByAbility } from "@/domain/ability"
+import {
+    resolveBattlePokemon,
+    STATUS_CONDITIONS,
+} from "@/domain/combat-context"
+import { getSpeedModifierByItem, type ItemId } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import { resolveSpeed } from "@/domain/speed"
+import type { TerrainId } from "@/domain/terrain"
+import type { WeatherId } from "@/domain/weather"
 
 const csPikachu = (abilityId: AbilityId = "Speed-Boost") =>
     pokemon({
@@ -148,5 +158,137 @@ describe("resolveSpeed", () => {
         })
         // 67 をランク補正で 33 に切り捨ててから 1.5 倍し、49.5 を切り捨てる
         expect(resolveSpeed(attacker, "Quick-Feet", noField)).toBe(49)
+    })
+
+    it("こだわりスカーフは1.5倍になること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...csPikachu(),
+            itemId: "Choice-Scarf",
+        })
+        expect(resolveSpeed(attacker, undefined, noField)).toBe(234)
+    })
+
+    it("くろいてっきゅうは半分になること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...csPikachu(),
+            itemId: "Iron-Ball",
+        })
+        expect(resolveSpeed(attacker, undefined, noField)).toBe(78)
+    })
+
+    it("ぶきようならこだわりスカーフの倍率が掛からないこと", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...csPikachu("Klutz"),
+            itemId: "Choice-Scarf",
+        })
+        expect(resolveSpeed(attacker, "Klutz", noField)).toBe(156)
+    })
+
+    it("ぶきようならくろいてっきゅうの倍率が掛からないこと", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...csPikachu("Klutz"),
+            itemId: "Iron-Ball",
+        })
+        expect(resolveSpeed(attacker, "Klutz", noField)).toBe(156)
+    })
+
+    it("はやあしとこだわりスカーフの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon("Quick-Feet"),
+            status: "burn",
+            itemId: "Choice-Scarf",
+        })
+        expect(resolveSpeed(attacker, "Quick-Feet", noField)).toBe(151)
+    })
+
+    it("はやあしとくろいてっきゅうの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon("Quick-Feet"),
+            ranks: { s: -2 },
+            status: "burn",
+            itemId: "Iron-Ball",
+        })
+        expect(resolveSpeed(attacker, "Quick-Feet", noField)).toBe(25)
+    })
+
+    it("ランク補正で切り捨てたあとにこだわりスカーフを掛けること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            ranks: { s: -2 },
+            itemId: "Choice-Scarf",
+        })
+        expect(resolveSpeed(attacker, undefined, noField)).toBe(49)
+    })
+
+    it("まひの半減をこだわりスカーフの倍率と一緒に丸めないこと", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            ranks: { s: -2 },
+            status: "paralysis",
+            itemId: "Choice-Scarf",
+        })
+        expect(resolveSpeed(attacker, undefined, noField)).toBe(24)
+    })
+
+    it("こだわりスカーフを掛けて丸めたあとにまひの半減を掛けること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            status: "paralysis",
+            itemId: "Choice-Scarf",
+        })
+        expect(resolveSpeed(attacker, undefined, noField)).toBe(50)
+    })
+})
+
+/** 補正値を表す固定小数点数の基準値。 */
+const MODIFIER_SCALE = 4096
+/** 4096 基準で掛け合わせた素早さの補正値の下限。 */
+const CHAIN_LOWER_LIMIT = 410
+
+// resolveSpeed はとくせいともちものの倍率の積を一度だけ丸める。1 段ごとに四捨五入して下限を掛ける
+// 4096 基準の連鎖と同じ値になるのは、積が 4096 基準で整数になり下限を下回らない間だけ
+describe("素早さの倍率のデータ整合性", () => {
+    const weatherIds = [
+        undefined,
+        ...(Object.keys(weathersJson) as WeatherId[]),
+    ]
+    const terrainIds = [
+        undefined,
+        ...(Object.keys(terrainsJson) as TerrainId[]),
+    ]
+    const statuses = [undefined, ...STATUS_CONDITIONS]
+    const consumedItems = [false, true]
+
+    it("とくせいともちものの倍率の積は4096基準で整数になり下限を下回らないこと", () => {
+        const abilityModifiers = new Set(
+            (Object.keys(abilitiesJson) as AbilityId[]).flatMap((abilityId) =>
+                weatherIds.flatMap((weatherId) =>
+                    terrainIds.flatMap((terrainId) =>
+                        statuses.flatMap((status) =>
+                            consumedItems.map((consumedItem) =>
+                                getSpeedModifierByAbility(abilityId, {
+                                    weatherId,
+                                    terrainId,
+                                    status,
+                                    consumedItem,
+                                }),
+                            ),
+                        ),
+                    ),
+                ),
+            ),
+        )
+        const itemModifiers = new Set(
+            (Object.keys(itemsJson) as ItemId[]).map(getSpeedModifierByItem),
+        )
+        const chains = [...abilityModifiers].flatMap((ability) =>
+            [...itemModifiers].map((item) => ability * item * MODIFIER_SCALE),
+        )
+        expect(
+            chains.filter(
+                (chain) =>
+                    !Number.isInteger(chain) || chain < CHAIN_LOWER_LIMIT,
+            ),
+        ).toStrictEqual([])
     })
 })

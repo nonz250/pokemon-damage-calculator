@@ -11784,3 +11784,110 @@ describe("calculateDamage: じゅうりょく・ねをはる・でんじふゆ�
         expect(actual).toStrictEqual(groundedEarthquake)
     })
 })
+
+describe("calculateDamage: くろいてっきゅう・こだわりスカーフ", () => {
+    const groundedEarthquake = [
+        100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114, 114,
+        116, 118,
+    ]
+
+    it("くろいてっきゅうで遅くなった自分のジャイロボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: adRhyperior({ itemId: "Iron-Ball" }),
+            defender: myEspathra(),
+        })
+        const expected = [
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こだわりスカーフで速くなった相手へのジャイロボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: adRhyperior(),
+            defender: csPikachu({ itemId: "Choice-Scarf" }),
+        })
+        const expected = [
+            65, 65, 66, 67, 68, 68, 69, 70, 71, 71, 72, 73, 74, 74, 75, 76,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こだわりスカーフで速くなった自分のエレキボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ itemId: "Choice-Scarf" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            68, 72, 72, 72, 72, 74, 74, 74, 78, 78, 78, 78, 80, 80, 80, 84,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くろいてっきゅうで遅くなった相手へのエレキボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ itemId: "Iron-Ball" }),
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くろいてっきゅうだけで接地したアーマーガアにはじしんが等倍で当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight({ itemId: "Iron-Ball" }),
+        })
+        const expected = [
+            54, 55, 55, 56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくならくろいてっきゅうを持つアーマーガアへのじしんにはがねの相性が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight({ itemId: "Iron-Ball" }),
+            isGravity: true,
+        })
+        const expected = [
+            108, 110, 110, 112, 112, 114, 116, 116, 118, 120, 120, 122, 124,
+            124, 126, 128,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("くろいてっきゅうを持てばでんじふゆうのドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: {
+                ...adRhyperior({ itemId: "Iron-Ball" }),
+                magnetRisen: true,
+            },
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
+    })
+
+    it("くろいてっきゅうを持てばふゆうのドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior({
+                abilityId: "Levitate",
+                itemId: "Iron-Ball",
+            }),
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
+    })
+})

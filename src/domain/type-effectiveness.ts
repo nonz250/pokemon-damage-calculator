@@ -3,7 +3,7 @@ import {
     isImmuneByAbility,
 } from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
-import { isGrounded } from "@/domain/grounded"
+import { isGrounded, isGroundedByState } from "@/domain/grounded"
 import { getMoveMatchup } from "@/domain/move"
 import { NO_EFFECT } from "@/domain/type"
 
@@ -20,6 +20,14 @@ export const getFinalTypeEffectiveness = (
         !isGrounded(defender, effectiveDefenderAbilityId, gravity === true)
     )
         return NO_EFFECT
+    // 接地判定を通ったひこうタイプは、じゅうりょく・ねをはるで接地していなければ
+    // くろいてっきゅうで接地している。このときはもう一方のタイプの相性も掛けずに等倍で当たる
+    if (
+        isGroundMove &&
+        defender.types.includes("Flying") &&
+        !isGroundedByState(defender, gravity === true)
+    )
+        return 1.0
 
     // 複合タイプの片方だけが無効のとき、積を書き換えると残り半分の耐性まで消える
     return defender.types.reduce(

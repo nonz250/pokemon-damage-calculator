@@ -9,7 +9,9 @@ import {
     getAttackerItemPowerModifier,
     getDefenderItemDamageModifier,
     getItem,
+    getSpeedModifierByItem,
     type ItemId,
+    isGroundedByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
     resolveEffectiveItemId,
@@ -803,6 +805,58 @@ describe("isUngroundedByItem", () => {
 
     it("未登録のitemIdは false を返すこと", () => {
         expect(isUngroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("isGroundedByItem", () => {
+    it("くろいてっきゅうは true を返すこと", () => {
+        expect(isGroundedByItem("Iron-Ball")).toBe(true)
+    })
+
+    it("ふうせんは false を返すこと", () => {
+        expect(isGroundedByItem("Air-Balloon")).toBe(false)
+    })
+
+    it("接地フラグを持たないもちものは false を返すこと", () => {
+        expect(isGroundedByItem("Choice-Scarf")).toBe(false)
+    })
+
+    it("itemIdがundefinedのときは false を返すこと", () => {
+        expect(isGroundedByItem(undefined)).toBe(false)
+    })
+
+    it("プロトタイプ由来のitemIdは false を返すこと", () => {
+        expect(isGroundedByItem(uncheckedId("constructor"))).toBe(false)
+    })
+
+    it("未登録のitemIdは false を返すこと", () => {
+        expect(isGroundedByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("getSpeedModifierByItem", () => {
+    it("こだわりスカーフは1.5倍を返すこと", () => {
+        expect(getSpeedModifierByItem("Choice-Scarf")).toBe(1.5)
+    })
+
+    it("くろいてっきゅうは0.5倍を返すこと", () => {
+        expect(getSpeedModifierByItem("Iron-Ball")).toBe(0.5)
+    })
+
+    it("素早さの倍率を持たないもちものは等倍を返すこと", () => {
+        expect(getSpeedModifierByItem("Life-Orb")).toBe(1.0)
+    })
+
+    it("itemIdがundefinedのときは等倍を返すこと", () => {
+        expect(getSpeedModifierByItem(undefined)).toBe(1.0)
+    })
+
+    it("プロトタイプ由来のitemIdは等倍を返すこと", () => {
+        expect(getSpeedModifierByItem(uncheckedId("constructor"))).toBe(1.0)
+    })
+
+    it("未登録のitemIdは等倍を返すこと", () => {
+        expect(getSpeedModifierByItem(uncheckedId("Unknown"))).toBe(1.0)
     })
 })
 

@@ -51,6 +51,10 @@ interface ItemHooks {
      * じめん技が当たらないのは接地していない結果なので、接地判定に任せる
      */
     ungrounded?: boolean
+    /** 接地しない理由があっても地面にいる扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない */
+    grounded?: boolean
+    /** 素早さに掛ける倍率。攻守のどちらで持っても同じに効くので側のフックに分けない */
+    speedModifier?: number
 }
 
 /** 1 回の技の最初の 1 発を表す hitIndex。 */
@@ -85,6 +89,10 @@ const SCOPE_LENS_CRITICAL_STAGE = 1
 const LEEK_CRITICAL_STAGE = 2
 /** ながねぎによる急所ランク補正の対象ポケモン。 */
 const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
+/** こだわりスカーフが素早さに掛ける倍率。 */
+const CHOICE_SCARF_SPEED_MODIFIER = 6144 / 4096
+/** くろいてっきゅうが素早さに掛ける倍率。 */
+const IRON_BALL_SPEED_MODIFIER = 2048 / 4096
 
 const typeBoostItemHooks = (typeId: TypeId): ItemHooks => ({
     attacker: {
@@ -165,6 +173,13 @@ const itemHooks = {
     },
     "Air-Balloon": {
         ungrounded: true,
+    },
+    "Iron-Ball": {
+        grounded: true,
+        speedModifier: IRON_BALL_SPEED_MODIFIER,
+    },
+    "Choice-Scarf": {
+        speedModifier: CHOICE_SCARF_SPEED_MODIFIER,
     },
     "Silver-Powder": typeBoostItemHooks("Bug"),
     "Metal-Coat": typeBoostItemHooks("Steel"),
@@ -360,6 +375,17 @@ export const getAttackerItemCriticalStage = (
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
     if (itemId === undefined) return false
     return getItemHooks(itemId)?.ungrounded === true
+}
+
+export const isGroundedByItem = (itemId: ItemId | undefined): boolean => {
+    if (itemId === undefined) return false
+    return getItemHooks(itemId)?.grounded === true
+}
+
+/** もちものによる素早さの倍率を取得する。 */
+export const getSpeedModifierByItem = (itemId: ItemId | undefined): number => {
+    if (itemId === undefined) return 1.0
+    return getItemHooks(itemId)?.speedModifier ?? 1.0
 }
 
 /**
