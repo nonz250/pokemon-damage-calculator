@@ -56,7 +56,7 @@ export interface BattlePokemon extends PokemonReal {
     readonly gender?: Gender | undefined
     /** ねをはる状態。ひこうタイプやふゆうなど接地しない理由があっても接地する */
     readonly ingrained?: boolean | undefined
-    /** でんじふゆう状態。地面にいない扱いになるが、じゅうりょく・ねをはるがあれば接地する */
+    /** でんじふゆう状態。地面にいない扱いになるが、じゅうりょく・ねをはる・くろいてっきゅうがあれば接地する */
     readonly magnetRisen?: boolean | undefined
 }
 
