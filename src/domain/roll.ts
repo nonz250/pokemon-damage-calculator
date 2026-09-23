@@ -252,7 +252,8 @@ const resolveKnockOutHits = ({
         throw new Error(`Invalid hits length: ${hits.length}`)
     if (firstBodyHits.length !== hits.length)
         throw new Error(`Invalid firstBodyHits length: ${firstBodyHits.length}`)
-    return hits.map((hit, index) => {
+    // map は配列の穴を飛ばして検証をすり抜けるので、穴も undefined として検証に通す
+    return Array.from(hits, (hit, index) => {
         const firstBodyHit = firstBodyHits[index] ?? hit
         validateDistribution(hit)
         validateDistribution(firstBodyHit)
