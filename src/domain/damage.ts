@@ -65,7 +65,7 @@ import {
 } from "@/domain/power"
 import {
     type DamageDistribution,
-    type RepeatedDamage,
+    type KnockOutDamage,
     toDamageDistribution,
 } from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
@@ -852,34 +852,33 @@ export const calculateDamageDistribution = (
 ): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
 
 /**
- * 生存系の防御側特性を反映した、撃破判定に渡すダメージを返す。
- * 乱数 16 個（calculateDamage）は変えない。防いだかどうかは何発で倒れるかの側の情報になる
+ * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
+ * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性は、本体が最初に受ける発の分布として渡す
  */
 export const calculateKnockOutDamage = (
     input: CalculateDamageInput,
-): DamageDistribution | RepeatedDamage => {
+): KnockOutDamage => {
     const { combatCtx, hitRolls } = resolveHits(input)
-    const rest = toDamageDistribution(hitRolls)
-    const [firstHitRolls, ...laterHitRolls] = hitRolls
     const survival = getDefenderSurvival(
         combatCtx.effectiveDefenderAbilityId,
         combatCtx,
     )
-    // 1 発目が 0 になるのは変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
-    if (
-        survival === undefined ||
-        firstHitRolls === undefined ||
-        Math.max(...firstHitRolls) === NO_DAMAGE
-    )
-        return rest
     return {
-        first: toDamageDistribution([
-            firstHitRolls.map(
-                (roll) => Math.min(roll, survival.damageCap) + survival.hpCost,
+        hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
+        ...(survival !== undefined && {
+            firstBodyHits: hitRolls.map((rolls) =>
+                toDamageDistribution([
+                    // 0 だけの発は変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
+                    Math.max(...rolls) === NO_DAMAGE
+                        ? rolls
+                        : rolls.map(
+                              (roll) =>
+                                  Math.min(roll, survival.damageCap) +
+                                  survival.hpCost,
+                          ),
+                ]),
             ),
-            ...laterHitRolls,
-        ]),
-        rest,
+        }),
     }
 }
 
