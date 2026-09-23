@@ -863,3 +863,56 @@ describe("resolveCombatContext: 戦闘中のおもさ", () => {
         expect(twice.defenderWeightHg).toBe(once.defenderWeightHg)
     })
 })
+
+describe("resolveCombatContext: 接地を変える状態", () => {
+    const corviknight = pokemon({
+        pokemonId: "Corviknight",
+        sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+        natureId: "Impish",
+        abilityId: "Pressure",
+    }) as PokemonReal
+
+    it("じゅうりょくならひこうタイプの使用者でもフィールドで技タイプが変わる", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Terrain-Pulse",
+            attacker: corviknight,
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+            gravity: true,
+        })
+        expect(ctx.move.type).toBe("Electric")
+        expect(ctx.moveTypeChangedByTerrain).toBe(true)
+    })
+
+    it("ねをはるならひこうタイプの使用者でもフィールドで技タイプが変わる", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Terrain-Pulse",
+            attacker: { ...corviknight, ingrained: true },
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(ctx.move.type).toBe("Electric")
+    })
+
+    it("でんじふゆうの使用者はフィールドで技タイプが変わらない", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Terrain-Pulse",
+            attacker: { ...espathra(), magnetRisen: true },
+            defender: espathra(),
+            terrainId: "Electric-Terrain",
+        })
+        expect(ctx.move.type).toBe("Normal")
+        expect(ctx.moveTypeChangedByTerrain).toBe(false)
+    })
+
+    it("じゅうりょくならひこうタイプの使用者のワイドフォースもサイコフィールドで相手全体に当たる", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Expanding-Force",
+            attacker: corviknight,
+            defender: espathra(),
+            terrainId: "Psychic-Terrain",
+            gravity: true,
+        })
+        expect(ctx.move.range).toBe("all-foes")
+    })
+})

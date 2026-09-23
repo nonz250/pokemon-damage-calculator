@@ -151,6 +151,8 @@ export interface CalculateDamageInput {
     /** 攻守以外の場のポケモンが天候の効果を無くすとくせいを持つ状態。攻守のノーてんきは自分で判定する */
     isWeatherNegated?: boolean
     terrainId?: TerrainId
+    /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
+    isGravity?: boolean
     battleFormat?: BattleFormat
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
     isLoneTarget?: boolean
@@ -405,6 +407,7 @@ export const resolvePowerModifiers = (
         defender,
         effectiveDefenderAbilityId,
         attackerCharged,
+        gravity,
     } = ctx
     const abilityInput = { power }
     return {
@@ -425,12 +428,13 @@ export const resolvePowerModifiers = (
             ctx,
         ),
         attackerTerrain:
-            terrainId !== undefined && isGrounded(attacker, attacker.abilityId)
+            terrainId !== undefined &&
+            isGrounded(attacker, attacker.abilityId, gravity === true)
                 ? getTerrainAttackerPowerModifier(terrainId, move.type)
                 : 1.0,
         defenderTerrain:
             terrainId !== undefined &&
-            isGrounded(defender, effectiveDefenderAbilityId)
+            isGrounded(defender, effectiveDefenderAbilityId, gravity === true)
                 ? getTerrainDefenderPowerModifier(terrainId, moveId, move.type)
                 : 1.0,
         helpingHand: isHelpingHand === true ? HELPING_HAND_MODIFIER : 1.0,
@@ -659,6 +663,7 @@ const toCombatContext = ({
     isWeatherNegated,
     weatherId,
     terrainId,
+    isGravity,
 }: CalculateDamageInput): CombatContext => ({
     moveId,
     attacker,
@@ -685,6 +690,7 @@ const toCombatContext = ({
     weatherEffectsNegated: isWeatherNegated === true,
     weatherId,
     terrainId,
+    gravity: isGravity === true,
 })
 
 /** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */

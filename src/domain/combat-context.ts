@@ -54,6 +54,10 @@ export interface BattlePokemon extends PokemonReal {
     readonly consumedItem?: boolean | undefined
     /** 省略時は性別不明。 */
     readonly gender?: Gender | undefined
+    /** ねをはる状態。ひこうタイプやふゆうなど接地しない理由があっても接地する */
+    readonly ingrained?: boolean | undefined
+    /** でんじふゆう状態。地面にいない扱いになるが、じゅうりょく・ねをはるがあれば接地する */
+    readonly magnetRisen?: boolean | undefined
 }
 
 /** 状態を検証し、省略された値を既定値で補った計算時点のポケモン。 */
@@ -113,6 +117,8 @@ export interface CombatContext {
     readonly weatherEffectsNegated?: boolean
     readonly weatherId?: WeatherId | undefined
     readonly terrainId?: TerrainId | undefined
+    /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
+    readonly gravity?: boolean
 }
 
 /**
@@ -374,7 +380,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const terrainTypeId =
         baseMove.changesTypeByTerrain === true &&
         ctx.terrainId !== undefined &&
-        isGrounded(ctx.attacker, ctx.attacker.abilityId)
+        isGrounded(ctx.attacker, ctx.attacker.abilityId, ctx.gravity === true)
             ? getTerrainTypeId(ctx.terrainId)
             : undefined
     const moveTypeChangedByTerrain = terrainTypeId !== undefined
@@ -403,7 +409,7 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
     const move =
         reachMove.hitsAllFoesOnPsychicTerrain === true &&
         ctx.terrainId === "Psychic-Terrain" &&
-        isGrounded(ctx.attacker, ctx.attacker.abilityId)
+        isGrounded(ctx.attacker, ctx.attacker.abilityId, ctx.gravity === true)
             ? { ...reachMove, range: TERRAIN_WIDENED_RANGE }
             : reachMove
     return {
