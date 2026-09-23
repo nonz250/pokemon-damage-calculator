@@ -19,6 +19,7 @@ import {
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
     ignoresScreensByAbility,
+    ignoresSubstituteByAbility,
     isParentalBond,
     piercesProtectByAbility,
 } from "@/domain/ability"
@@ -65,8 +66,9 @@ import {
 } from "@/domain/power"
 import {
     type DamageDistribution,
-    type RepeatedDamage,
+    type KnockOutDamage,
     toDamageDistribution,
+    validateSubstituteHp,
 } from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
 import type { StatusCondition } from "@/domain/status-condition"
@@ -135,12 +137,21 @@ const sumRolls = (acc: number[], rolls: number[]) =>
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
     Object.hasOwn(rules, id) ? rules[id] : undefined
 
-/** ダメージ計算に影響する、防御対象の一時的な戦闘状態。 */
+/** ダメージ計算か撃破判定に影響する、防御対象の一時的な戦闘状態。 */
 export interface DefenderTransientState {
     minimized?: boolean
     protected?: boolean
     /** きょけんとつげきを使った直後の状態。 */
     defenseless?: boolean
+    /** みがわりを張っている状態。張ったときに減った本体の HP は defender.currentHp で渡す */
+    substitute?: boolean
+    /**
+     * みがわりの残り HP。1 以上 999 以下の整数で、substitute と一緒に渡す。省略時は張った直後の最大 HP の 1/4 の切り捨て。
+     * しっぽきり・バトンタッチで受け取ったみがわりは、作った側から引き継いだ残り HP を渡す
+     */
+    substituteHp?: number
+    /** このターンこらえるを使った状態。 */
+    endured?: boolean
 }
 
 export interface CalculateDamageInput {
@@ -199,7 +210,7 @@ export interface CalculateDamageInput {
     faintedAllies?: number
     /** 攻撃側がこのターン受けたダメージ。0 以上の整数。カウンターなら物理技の分というように、その技が反応する分だけを渡す。省略時は 0 */
     damageTakenThisTurn?: number
-    /** ふくろだたきに参加する手持ち。使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。省略時は使用者だけ */
+    /** ふくろだたきに参加する手持ち。1 匹以上 6 匹以下で、使用者は状態異常でも参加するため必ず含む。ひんし・状態異常の手持ちを外すのは呼び出し側の責務。省略時は使用者だけ */
     party?: readonly PokemonId[]
     /** 攻撃側がたくわえるを使った回数。0 以上 3 以下の整数。省略時は 0 */
     stockpileCount?: number
@@ -333,6 +344,34 @@ export const resolveDefenderEffects = (
             defenderState?.minimized === true && move.hitsMinimized === true,
         protection: protectedByMove ? "pierced" : "none",
     }
+}
+
+/** 張った直後のみがわりの HP を、最大 HP から求める分母。 */
+const SUBSTITUTE_HP_DENOMINATOR = 4
+
+/**
+ * 撃破判定で本体より先に攻撃を受けるみがわりの残り HP を解決する。
+ * みがわりが無いか、音の技・すりぬけでみがわりを無視する攻撃なら undefined を返す。
+ * @throws みがわりが無いのに残り HP がある、または残り HP が撃破判定で扱える範囲の外である場合。
+ */
+const resolveSubstituteHp = (
+    ctx: ResolvedCombatContext,
+    state: DefenderTransientState | undefined,
+): number | undefined => {
+    if (state?.substitute !== true) {
+        if (state?.substituteHp !== undefined)
+            throw new Error("Invalid substituteHp: no substitute")
+        return undefined
+    }
+    const substituteHp =
+        state.substituteHp === undefined
+            ? Math.floor(ctx.defender.realStats.h / SUBSTITUTE_HP_DENOMINATOR)
+            : state.substituteHp
+    validateSubstituteHp(substituteHp)
+    const bypassesSubstitute =
+        ctx.move.flags?.includes("sound") === true ||
+        ignoresSubstituteByAbility(ctx.attacker.abilityId, ctx)
+    return bypassesSubstitute ? undefined : substituteHp
 }
 
 export interface PowerModifiers {
@@ -853,34 +892,36 @@ export const calculateDamageDistribution = (
 ): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
 
 /**
- * 生存系の防御側特性を反映した、撃破判定に渡すダメージを返す。
- * 乱数 16 個（calculateDamage）は変えない。防いだかどうかは何発で倒れるかの側の情報になる
+ * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
+ * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・みがわり・こらえるは、何回の使用で倒れるかの側の情報になる
  */
 export const calculateKnockOutDamage = (
     input: CalculateDamageInput,
-): DamageDistribution | RepeatedDamage => {
+): KnockOutDamage => {
     const { combatCtx, hitRolls } = resolveHits(input)
-    const rest = toDamageDistribution(hitRolls)
-    const [firstHitRolls, ...laterHitRolls] = hitRolls
     const survival = getDefenderSurvival(
         combatCtx.effectiveDefenderAbilityId,
         combatCtx,
     )
-    // 1 発目が 0 になるのは変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
-    if (
-        survival === undefined ||
-        firstHitRolls === undefined ||
-        Math.max(...firstHitRolls) === NO_DAMAGE
-    )
-        return rest
+    const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     return {
-        first: toDamageDistribution([
-            firstHitRolls.map(
-                (roll) => Math.min(roll, survival.damageCap) + survival.hpCost,
+        hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
+        ...(survival !== undefined && {
+            firstBodyHits: hitRolls.map((rolls) =>
+                toDamageDistribution([
+                    // 0 だけの発は変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
+                    Math.max(...rolls) === NO_DAMAGE
+                        ? rolls
+                        : rolls.map(
+                              (roll) =>
+                                  Math.min(roll, survival.damageCap) +
+                                  survival.hpCost,
+                          ),
+                ]),
             ),
-            ...laterHitRolls,
-        ]),
-        rest,
+        }),
+        ...(substituteHp !== undefined && { substituteHp }),
+        ...(input.defenderState?.endured === true && { endured: true }),
     }
 }
 

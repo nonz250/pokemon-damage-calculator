@@ -133,6 +133,53 @@ describe("runCalc", () => {
         })
     })
 
+    it("みがわりの防御側は1回目の使用で倒れないこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Zen-Headbutt", {
+                attacker: "Metagross",
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                attackerAbility: "Clear-Body",
+                defender: "Pikachu",
+                defenderNature: "Timid",
+                defenderSp: "2,0,0,32,0,32",
+                defenderAbility: "Speed-Boost",
+                defenderCurrentHp: "84",
+                defenderSubstitute: true,
+                json: true,
+            }).stdout,
+        )
+
+        expect(parsed.knockOut).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるの防御側は1回目の使用をHP1で耐えること", () => {
+        const parsed = JSON.parse(
+            runCalc("Zen-Headbutt", {
+                attacker: "Metagross",
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                attackerAbility: "Clear-Body",
+                defender: "Pikachu",
+                defenderNature: "Timid",
+                defenderSp: "2,0,0,32,0,32",
+                defenderAbility: "Speed-Boost",
+                defenderEndured: true,
+                json: true,
+            }).stdout,
+        )
+
+        expect(parsed.knockOut).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
     it("メガストーンを持たせた攻撃側がメガシンカ後で計算されること", () => {
         const absolWithAbsoliteZ: CalcOptions = {
             attacker: "Absol",
@@ -192,6 +239,20 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid currentHp: 0",
+            exitCode: 2,
+        })
+    })
+
+    it("範囲外のみがわりの残りHPは標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderSubstitute: true,
+                defenderSubstituteHp: "1000",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid substituteHp: 1000",
             exitCode: 2,
         })
     })
@@ -551,6 +612,29 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith("Invalid stockpileCount: 4")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("みがわりの残りHPをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--defender-substitute",
+                    "--defender-substitute-hp",
+                    "1000",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid substituteHp: 1000")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
