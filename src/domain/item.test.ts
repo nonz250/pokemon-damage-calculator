@@ -10,7 +10,6 @@ import {
     getDefenderItemDamageModifier,
     getItem,
     type ItemId,
-    isImmuneByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
     resolveEffectiveItemId,
@@ -94,14 +93,6 @@ const targetLevitateRhyperior = pokemon({
     sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
     natureId: "Serious",
     abilityId: "Levitate",
-}) as PokemonReal
-
-const targetBalloonRhyperior = pokemon({
-    pokemonId: "Rhyperior",
-    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
-    natureId: "Serious",
-    abilityId: "Lightning-Rod",
-    itemId: "Air-Balloon",
 }) as PokemonReal
 
 const sirfetchd = pokemon({
@@ -790,73 +781,6 @@ describe("getAttackerItemCriticalStage", () => {
                 }),
             ),
         ).toBe(0)
-    })
-})
-
-describe("isImmuneByItem", () => {
-    it("ふうせんはじめん技に対して true を返すこと", () => {
-        expect(
-            isImmuneByItem(
-                "Air-Balloon",
-                resolveCombatContext({
-                    moveId: "Earthquake",
-                    attacker: main,
-                    defender: targetBalloonRhyperior,
-                }),
-            ),
-        ).toBe(true)
-    })
-
-    it("ふうせんはじめん以外の技に対して false を返すこと", () => {
-        expect(
-            isImmuneByItem(
-                "Air-Balloon",
-                resolveCombatContext({
-                    moveId: "Lumina-Crash",
-                    attacker: main,
-                    defender: targetBalloonRhyperior,
-                }),
-            ),
-        ).toBe(false)
-    })
-
-    it("無効化フックを持たないもちものは false を返すこと", () => {
-        expect(
-            isImmuneByItem(
-                "Life-Orb",
-                resolveCombatContext({
-                    moveId: "Earthquake",
-                    attacker: main,
-                    defender: targetEspathra,
-                }),
-            ),
-        ).toBe(false)
-    })
-
-    it("itemIdがundefinedのときは false を返すこと", () => {
-        expect(
-            isImmuneByItem(
-                undefined,
-                resolveCombatContext({
-                    moveId: "Earthquake",
-                    attacker: main,
-                    defender: targetEspathra,
-                }),
-            ),
-        ).toBe(false)
-    })
-
-    it("未登録のitemIdは false を返すこと", () => {
-        expect(
-            isImmuneByItem(
-                uncheckedId("Unknown"),
-                resolveCombatContext({
-                    moveId: "Earthquake",
-                    attacker: main,
-                    defender: targetEspathra,
-                }),
-            ),
-        ).toBe(false)
     })
 })
 

@@ -42,6 +42,8 @@ export const runConfusion = (
                 currentHp: options.currentHp,
                 gender: undefined,
                 consumedItem: undefined,
+                ingrained: undefined,
+                magnetRisen: undefined,
             },
         )
         const rolls = calculateConfusionSelfDamage(target)

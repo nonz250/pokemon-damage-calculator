@@ -221,19 +221,20 @@ const powerConditionRules = {
         moveTypeChangedByWeather,
     "weather-blocks-sunlight": ({ weatherId }) =>
         weatherId !== undefined && weatherId !== "Sunny",
-    "attacker-on-psychic-terrain": ({ terrainId, attacker }) =>
+    "attacker-on-psychic-terrain": ({ terrainId, attacker, gravity }) =>
         terrainId === "Psychic-Terrain" &&
-        isGrounded(attacker, attacker.abilityId),
+        isGrounded(attacker, attacker.abilityId, gravity === true),
     "defender-on-electric-terrain": ({
         terrainId,
         defender,
         effectiveDefenderAbilityId,
+        gravity,
     }) =>
         terrainId === "Electric-Terrain" &&
-        isGrounded(defender, effectiveDefenderAbilityId),
-    "attacker-on-misty-terrain": ({ terrainId, attacker }) =>
+        isGrounded(defender, effectiveDefenderAbilityId, gravity === true),
+    "attacker-on-misty-terrain": ({ terrainId, attacker, gravity }) =>
         terrainId === "Misty-Terrain" &&
-        isGrounded(attacker, attacker.abilityId),
+        isGrounded(attacker, attacker.abilityId, gravity === true),
     "terrain-changes-move-type": ({ moveTypeChangedByTerrain }) =>
         moveTypeChangedByTerrain,
     "terrain-exists": ({ terrainId }) => terrainId !== undefined,
