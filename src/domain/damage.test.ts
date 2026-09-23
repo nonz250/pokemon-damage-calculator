@@ -595,6 +595,59 @@ describe("resolveDamageModifiers", () => {
         })
     })
 
+    it("じゅうりょくならふゆうの攻撃側にもフィールドの威力補正を適用すること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ abilityId: "Levitate" }),
+            defender: hdCorviknight(),
+            gravity: true,
+        })
+        expect(
+            resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
+                terrainId: "Electric-Terrain",
+                isCriticalHit: false,
+                typeEffectiveness: 2,
+                defenderEffects,
+            }).modifiers.power.attackerTerrain,
+        ).toBe(1.3)
+    })
+
+    it("でんじふゆうの攻撃側にはフィールドの威力補正を適用しないこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Thunderbolt",
+            attacker: { ...csPikachu(), magnetRisen: true },
+            defender: hdCorviknight(),
+        })
+        expect(
+            resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
+                terrainId: "Electric-Terrain",
+                isCriticalHit: false,
+                typeEffectiveness: 2,
+                defenderEffects,
+            }).modifiers.power.attackerTerrain,
+        ).toBe(1)
+    })
+
+    it("じゅうりょくならひこうタイプの防御側にもフィールドの威力補正を適用すること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+            gravity: true,
+        })
+        expect(
+            resolveDamageModifiers(ctx, {
+                power: ctx.move.power,
+                terrainId: "Grassy-Terrain",
+                isCriticalHit: false,
+                typeEffectiveness: 2,
+                defenderEffects,
+            }).modifiers.power.defenderTerrain,
+        ).toBe(0.5)
+    })
+
     it("ダブルの全体技では複数対象補正を解決すること", () => {
         const ctx = resolveCombatContext({
             moveId: "Earthquake",
@@ -7169,6 +7222,44 @@ describe("getConditionalPowerModifier", () => {
             "Invalid powerCondition: constructor",
         )
     })
+
+    it("じゅうりょくならひこうタイプの使用者のワイドフォースにもサイコフィールドの倍率が掛かること", () => {
+        const ctx = contextOf(
+            "Expanding-Force",
+            hdCorviknight(),
+            hdHippowdon(),
+            { terrainId: "Psychic-Terrain", gravity: true },
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
+    it("じゅうりょくならひこうタイプの相手へのライジングボルトにもエレキフィールドの倍率が掛かること", () => {
+        const ctx = contextOf("Rising-Voltage", csPikachu(), hdCorviknight(), {
+            terrainId: "Electric-Terrain",
+            gravity: true,
+        })
+        expect(getConditionalPowerModifier(ctx)).toBe(2)
+    })
+
+    it("じゅうりょくならひこうタイプの使用者のミストバーストにもミストフィールドの倍率が掛かること", () => {
+        const ctx = contextOf(
+            "Misty-Explosion",
+            hdCorviknight(),
+            hdHippowdon(),
+            { terrainId: "Misty-Terrain", gravity: true },
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
+    it("でんじふゆうの相手へのライジングボルトにはエレキフィールドの倍率が掛からないこと", () => {
+        const ctx = contextOf(
+            "Rising-Voltage",
+            csPikachu(),
+            { ...asMetagross(), magnetRisen: true },
+            { terrainId: "Electric-Terrain" },
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1)
+    })
 })
 
 type SpeedState = Pick<BattlePokemon, "ranks" | "status">
@@ -10070,6 +10161,15 @@ describe("calculateDamage: かたやぶり", () => {
         })
         expect(actual).toStrictEqual(zero)
     })
+
+    it("かたやぶりでもでんじふゆうの相手にはじしんが当たらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: { ...adRhyperior(), magnetRisen: true },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
 })
 
 describe("calculateKnockOutDamage: かたやぶり", () => {
@@ -11539,5 +11639,148 @@ describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", ()
             isAttackerLiberoOrProteanUsed: true,
         })
         expect(actual).toStrictEqual(grassKnotStabOnGrassyTerrain)
+    })
+})
+
+describe("calculateDamage: じゅうりょく・ねをはる・でんじふゆう", () => {
+    const groundedEarthquake = [
+        100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114, 114,
+        116, 118,
+    ]
+    const zero = Array.from({ length: 16 }, () => 0)
+
+    it("じゅうりょくならアーマーガアにじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+            isGravity: true,
+        })
+        const expected = [
+            108, 110, 110, 112, 112, 114, 116, 116, 118, 120, 120, 122, 124,
+            124, 126, 128,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくならふゆうのドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior({ abilityId: "Levitate" }),
+            isGravity: true,
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
+    })
+
+    it("じゅうりょくならふうせんを持つドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: adRhyperior({ itemId: "Air-Balloon" }),
+            isGravity: true,
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
+    })
+
+    it("でんじふゆうのドサイドンにはじしんが当たらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), magnetRisen: true },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("じゅうりょくならでんじふゆうのドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), magnetRisen: true },
+            isGravity: true,
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
+    })
+
+    it("ねをはるならふうせんを持つドサイドンにもじしんが当たること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: {
+                ...adRhyperior({ itemId: "Air-Balloon" }),
+                ingrained: true,
+            },
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
+    })
+
+    it("じゅうりょくならひこうタイプの攻撃側にもエレキフィールドの威力補正が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csCharizard(),
+            defender: hdCorviknight(),
+            terrainId: "Electric-Terrain",
+            isGravity: true,
+        })
+        const expected = [
+            104, 106, 106, 108, 110, 110, 112, 114, 114, 116, 116, 118, 120,
+            120, 122, 124,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくならひこうタイプの防御側にもグラスフィールドのじしん半減が乗ること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+            terrainId: "Grassy-Terrain",
+            isGravity: true,
+        })
+        const expected = [
+            56, 56, 56, 58, 58, 58, 60, 60, 60, 62, 62, 62, 64, 64, 64, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("でんじふゆうの攻撃側にはエレキフィールドの威力補正が乗らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: { ...csPikachu(), magnetRisen: true },
+            defender: hdCorviknight(),
+            terrainId: "Electric-Terrain",
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくの明示的なfalseは無指定と一致すること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: hdCorviknight(),
+            isGravity: false,
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("ねをはるの明示的なfalseは無指定と一致すること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: { ...hdCorviknight(), ingrained: false },
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("でんじふゆうの明示的なfalseは無指定と一致すること", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: myTyranitar(),
+            defender: { ...adRhyperior(), magnetRisen: false },
+        })
+        expect(actual).toStrictEqual(groundedEarthquake)
     })
 })

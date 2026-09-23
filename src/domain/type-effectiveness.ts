@@ -11,11 +11,13 @@ import { NO_EFFECT } from "@/domain/type"
 export const getFinalTypeEffectiveness = (
     ctx: ResolvedCombatContext,
 ): number => {
-    const { move, attacker, defender, effectiveDefenderAbilityId } = ctx
+    const { move, attacker, defender, effectiveDefenderAbilityId, gravity } =
+        ctx
     if (isImmuneByAbility(effectiveDefenderAbilityId, ctx)) return NO_EFFECT
+    const isGroundMove = move.type === "Ground"
     if (
-        move.type === "Ground" &&
-        !isGrounded(defender, effectiveDefenderAbilityId)
+        isGroundMove &&
+        !isGrounded(defender, effectiveDefenderAbilityId, gravity === true)
     )
         return NO_EFFECT
 
@@ -26,7 +28,12 @@ export const getFinalTypeEffectiveness = (
             applyAttackerTypeMatchupByAbility(attacker.abilityId, {
                 move,
                 defenderTypeId,
-                matchup: getMoveMatchup(move, defenderTypeId),
+                // ひこうの じめん無効は上の接地判定が受け持つ。ここに来るひこうタイプは
+                // じゅうりょく・ねをはるで接地しているので、相性表の 0 を使わない
+                matchup:
+                    isGroundMove && defenderTypeId === "Flying"
+                        ? 1.0
+                        : getMoveMatchup(move, defenderTypeId),
             }),
         1.0,
     )
