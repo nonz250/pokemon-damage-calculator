@@ -150,6 +150,8 @@ describe("toCalculateDamageInput", () => {
         defenderMinimized: true,
         defenderProtected: true,
         defenderDefenseless: true,
+        defenderSubstitute: true,
+        defenderEndured: true,
         attackerMovingAfterDefender: true,
         attackerMovingLast: true,
         attackerDamagedThisTurn: true,
@@ -239,6 +241,8 @@ describe("toCalculateDamageInput", () => {
                 minimized: true,
                 protected: true,
                 defenseless: true,
+                substitute: true,
+                endured: true,
             },
             isAttackerMovingAfterDefender: true,
             isAttackerMovingLast: true,
@@ -315,6 +319,26 @@ describe("toCalculateDamageInput", () => {
                 "defenderState",
             ),
         ).toBe(false)
+    })
+
+    it("みがわりの残りHPを整数にしてdefenderStateに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderSubstitute: true,
+                defenderSubstituteHp: "20",
+            }).defenderState,
+        ).toStrictEqual({ substitute: true, substituteHp: 20 })
+    })
+
+    it("整数でないみがわりの残りHPは例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderSubstitute: true,
+                defenderSubstituteHp: "1.5",
+            }),
+        ).toThrow("Invalid substituteHp: 1.5")
     })
 
     it("能力ランクを5個に分けてポケモンに載せること", () => {
