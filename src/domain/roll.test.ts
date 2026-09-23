@@ -889,6 +889,12 @@ describe("calculateKnockOut: 発ごとのダメージ", () => {
         ).toThrow("Invalid outcomes length: 0")
     })
 
+    it("発の配列に穴があると例外になること", () => {
+        expect(() => calculateKnockOut({ hits: new Array(2) }, 215)).toThrow(
+            TypeError,
+        )
+    })
+
     it("本体への最初の発の分布も検証すること", () => {
         expect(() =>
             calculateKnockOut(
