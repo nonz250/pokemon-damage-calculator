@@ -763,3 +763,152 @@ describe("calculateKnockOutProbability: 1 回目だけ違うダメージ", () =>
         ).toBe(1 / 65536)
     })
 })
+
+describe("calculateKnockOut: 発ごとのダメージ", () => {
+    const luminaCrashRolls = [
+        45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
+    ]
+    const dualWingbeatHitRolls = [
+        20, 20, 20, 21, 21, 21, 21, 22, 22, 22, 22, 23, 23, 23, 23, 24,
+    ]
+    const luminaCrash = toDamageDistribution([luminaCrashRolls])
+    const dualWingbeatHit = toDamageDistribution([dualWingbeatHitRolls])
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("発ごとに分けてもダブルウイングの分布と同じ確定数になること", () => {
+        expect(
+            calculateKnockOut({ hits: [dualWingbeatHit, dualWingbeatHit] }, 44),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 127 / 256,
+        })
+    })
+
+    it("発ごとに分けてもダブルウイングの分布と同じ確率になること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [dualWingbeatHit, dualWingbeatHit] },
+                130,
+                3,
+            ),
+        ).toBe(5284187 / 8388608)
+    })
+
+    it("本体が最初に受ける発だけ別の分布を使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    firstBodyHits: [hitOf(4), hitOf(4)],
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回目の使用の2発目と2回目以降の使用には本体への最初の発の分布を使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    firstBodyHits: [hitOf(4), hitOf(4)],
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが無ければ本体への最初の発の組み合わせ数が違ってもよいこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [luminaCrash],
+                    firstBodyHits: [toDamageDistribution([[0]])],
+                },
+                215,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 5,
+            possibleHitsProbability: 1 / 65536,
+        })
+    })
+
+    it("発が無い入力は例外になること", () => {
+        expect(() => calculateKnockOut({ hits: [] }, 215)).toThrow(
+            "Invalid hits length: 0",
+        )
+    })
+
+    it("発が上限の10を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: Array.from({ length: 11 }, () => luminaCrash) },
+                215,
+            ),
+        ).toThrow("Invalid hits length: 11")
+    })
+
+    it("発が上限の10ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: Array.from({ length: 10 }, () => luminaCrash) },
+                215,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("本体への最初の発の数が発の数と違うと例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [luminaCrash, luminaCrash],
+                    firstBodyHits: [luminaCrash],
+                },
+                215,
+            ),
+        ).toThrow("Invalid firstBodyHits length: 1")
+    })
+
+    it("発の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [{ outcomes: [], total: 0n }] }, 215),
+        ).toThrow("Invalid outcomes length: 0")
+    })
+
+    it("本体への最初の発の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [luminaCrash],
+                    firstBodyHits: [
+                        {
+                            outcomes: [{ damage: -1, count: 1n }],
+                            total: 1n,
+                        },
+                    ],
+                },
+                215,
+            ),
+        ).toThrow("Invalid damage: -1")
+    })
+
+    it("発ごとの入力は確率を求めるときも検証すること", () => {
+        expect(() =>
+            calculateKnockOutProbability({ hits: [] }, 215, 1),
+        ).toThrow("Invalid hits length: 0")
+    })
+})

@@ -84,6 +84,17 @@ export interface RepeatedDamage {
 }
 
 /**
+ * 撃破判定に渡す、1 回の使用を発ごとに分けたダメージ。
+ * 本体が最初に受ける発のように、使用の途中で受け方が変わる効果は、使用ごとの合計の分布では表せないので発ごとに持つ
+ */
+export interface KnockOutDamage {
+    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下 */
+    readonly hits: readonly DamageDistribution[]
+    /** 本体が最初に受ける発に、hits の代わりに使う分布。がんじょう・ばけのかわの生存効果を表す。hits と同じ並び。省略時は hits */
+    readonly firstBodyHits?: readonly DamageDistribution[]
+}
+
+/**
  * 発ごとの乱数から、合計ダメージごとの組み合わせ数を畳み込む。
  * 16 ** 発数 通りを列挙せず、合計ダメージごとにまとめながら 1 発ずつ進める。
  */
@@ -158,6 +169,9 @@ export interface KnockOut {
 /** 1 回目の攻撃ぶんの発数。 */
 const FIRST_HIT_COUNT = 1
 
+/** 1 回の使用の発数の上限。技の最大発数（ネズミざんの 10 発）に合わせ、撃破判定の計算量を抑える */
+const MAXIMUM_HITS_PER_USE = 10
+
 /** 分布の要素数、ダメージ、組み合わせ数、合計を検証する。 */
 const validateDistribution = ({ outcomes, total }: DamageDistribution) => {
     if (outcomes.length < MINIMUM_OUTCOME_COUNT)
@@ -196,13 +210,38 @@ interface ResolvedKnockOutDamage {
     readonly hits: readonly KnockOutHit[]
 }
 
+/** 発ごとの入力を検証し、発と本体への最初の発の分布を組にする。 */
+const resolveKnockOutHits = ({
+    hits,
+    firstBodyHits = hits,
+}: KnockOutDamage): KnockOutHit[] => {
+    if (
+        hits.length < MINIMUM_HIT_ROLLS_COUNT ||
+        hits.length > MAXIMUM_HITS_PER_USE
+    )
+        throw new Error(`Invalid hits length: ${hits.length}`)
+    if (firstBodyHits.length !== hits.length)
+        throw new Error(`Invalid firstBodyHits length: ${firstBodyHits.length}`)
+    return hits.map((hit, index) => {
+        const firstBodyHit = firstBodyHits[index] ?? hit
+        validateDistribution(hit)
+        validateDistribution(firstBodyHit)
+        return { hit, firstBodyHit }
+    })
+}
+
 /**
- * 乱数配列・分布・1 回目だけ違う繰り返しのどの入力も、検証済みの発ごとの形に揃える。
+ * 乱数配列・分布・1 回目だけ違う繰り返し・発ごとのどの入力も、検証済みの発ごとの形に揃える。
  * 使用ごとの分布は、1 回の使用を 1 発として進める
  */
 const resolveKnockOutDamage = (
-    damage: readonly number[] | DamageDistribution | RepeatedDamage,
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
 ): ResolvedKnockOutDamage => {
+    if ("hits" in damage) return { hits: resolveKnockOutHits(damage) }
     if ("first" in damage) {
         validateDistribution(damage.first)
         validateDistribution(damage.rest)
@@ -333,7 +372,11 @@ const knockOutHitsOf = (
  * ダメージ乱数配列と現在 HP から、確定数、乱数 n 発、その撃破確率を求める。
  */
 export const calculateKnockOut = (
-    damage: readonly number[] | DamageDistribution | RepeatedDamage,
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
     hp: number,
 ): KnockOut => {
     const resolved = resolveKnockOutDamage(damage)
@@ -352,7 +395,11 @@ export const calculateKnockOut = (
 
 /** 指定した発数以内に倒せる確率 */
 export const calculateKnockOutProbability = (
-    damage: readonly number[] | DamageDistribution | RepeatedDamage,
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
     hp: number,
     hits: number,
 ): number => {
