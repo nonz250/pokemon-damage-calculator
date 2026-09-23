@@ -266,6 +266,19 @@ describe("toCalculateDamageInput", () => {
         expect(registered).toStrictEqual(listed)
     })
 
+    it.each(
+        Object.entries(allTrueOptions)
+            .filter(([, value]) => value === true)
+            .map(([key]) => key),
+    )("総覧の%sを1つだけtrueにすると計算の入力が変わること", (key) => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                [key]: true,
+            }),
+        ).not.toStrictEqual(toCalculateDamageInput("Lumina-Crash", baseOptions))
+    })
+
     it("壁のオプションをscreensにまとめること", () => {
         expect(
             toCalculateDamageInput("Lumina-Crash", {
