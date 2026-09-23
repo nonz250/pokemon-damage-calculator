@@ -174,6 +174,11 @@ interface AbilityHooks {
     fieldPowerModifier?: FieldPowerModifierHook
     /** フィールドで変わる戦闘中のタイプ。攻守のどちらで持っても同じに効くので側のフックに分けない */
     terrainTypes?: TerrainTypesHook
+    /**
+     * 能力ランクの変化の向きを逆にする。入力のランクは変化したあとの値なので、逆にするのは計算の中で起こす変化（シードの発動）だけ。
+     * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
+     */
+    invertsRankChanges?: boolean
 }
 
 // pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -749,6 +754,9 @@ const abilityHooks = {
             return typeId === undefined ? undefined : [typeId]
         },
     },
+    Contrary: {
+        invertsRankChanges: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -1085,6 +1093,14 @@ export const ignoresOpponentRanksByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.ignoresOpponentRanks === true
+}
+
+/** とくせいが能力ランクの変化の向きを逆にするか判定する。 */
+export const invertsRankChangesByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.invertsRankChanges === true
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */
