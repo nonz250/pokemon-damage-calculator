@@ -53,7 +53,7 @@ export interface BattlePokemon extends PokemonReal {
     /** 省略時は最大 HP。 */
     readonly currentHp?: number | undefined
     readonly status?: StatusCondition | undefined
-    /** 省略した能力は 0。フィールドを受け取る計算は、対応するフィールドにいるシードの持ち主を計算の中で発動させるので、シードで変わる分を含めない。こんらんの自傷はフィールドを受け取らないので発動させない */
+    /** 省略した能力は 0。フィールドを受け取る計算は、対応するフィールドにいる持ち主のシードを計算の中で発動させるので、シードで変わる分を含めない。こんらんの自傷はフィールドを受け取らないので発動させない */
     readonly ranks?: Ranks | undefined
     /** 持っていた道具が無くなった状態。持ち物なしで登場した場合は該当しない */
     readonly consumedItem?: boolean | undefined
