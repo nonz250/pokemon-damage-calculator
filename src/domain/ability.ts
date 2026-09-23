@@ -139,7 +139,7 @@ interface AbilityHooks {
     defender?: DefenderHooks
     /**
      * 地面にいない扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない。
-     * このフラグ自体はじめん技の無効化を与えない。無効化は defender.immune で別に宣言する
+     * じめん技が当たらないのは接地していない結果なので、defender.immune には書かず接地判定に任せる
      */
     ungrounded?: boolean
     /** 戦闘中のおもさを書き換える。攻守のどちらで持っても同じに効くので側のフックに分けない */
@@ -344,15 +344,9 @@ const abilityHooks = {
         },
     },
     Levitate: {
-        defender: {
-            immune: ({ move }) => move.type === "Ground",
-        },
         ungrounded: true,
     },
     Eelevate: {
-        defender: {
-            immune: ({ move }) => move.type === "Ground",
-        },
         ungrounded: true,
     },
     "Volt-Absorb": {

@@ -30,7 +30,6 @@ type DefenderDamageModifierHook = (
     hitIndex: number,
 ) => number
 type StageHook = (ctx: ItemContext) => number
-type PredicateHook = (ctx: ItemContext) => boolean
 
 interface AttackerItemHooks {
     powerModifier?: ModifierHook
@@ -42,7 +41,6 @@ interface AttackerItemHooks {
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
     damageModifier?: DefenderDamageModifierHook
-    immune?: PredicateHook
 }
 
 interface ItemHooks {
@@ -50,7 +48,7 @@ interface ItemHooks {
     defender?: DefenderItemHooks
     /**
      * 地面にいない扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない。
-     * このフラグ自体はじめん技の無効化を与えない。無効化は defender.immune で別に宣言する
+     * じめん技が当たらないのは接地していない結果なので、接地判定に任せる
      */
     ungrounded?: boolean
 }
@@ -166,9 +164,6 @@ const itemHooks = {
         },
     },
     "Air-Balloon": {
-        defender: {
-            immune: ({ move }) => move.type === "Ground",
-        },
         ungrounded: true,
     },
     "Silver-Powder": typeBoostItemHooks("Bug"),
@@ -360,14 +355,6 @@ export const getAttackerItemCriticalStage = (
 ): number => {
     if (itemId === undefined) return 0
     return getItemHooks(itemId)?.attacker?.criticalStage?.(ctx) ?? 0
-}
-
-export const isImmuneByItem = (
-    itemId: ItemId | undefined,
-    ctx: ItemContext,
-): boolean => {
-    if (itemId === undefined) return false
-    return getItemHooks(itemId)?.defender?.immune?.(ctx) ?? false
 }
 
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
