@@ -9939,6 +9939,8 @@ describe("calculateDamage: 体重を変えるとくせい", () => {
 })
 
 describe("calculateDamage: かたやぶり", () => {
+    const zero = Array.from({ length: 16 }, () => 0)
+
     it("かたやぶりはふゆうの無効を貫いて当たること", () => {
         const actual = calculateDamage({
             moveId: "Earthquake",
@@ -10049,6 +10051,24 @@ describe("calculateDamage: かたやぶり", () => {
             45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりでもふうせんを持つ相手にはじしんが当たらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: adRhyperior({ itemId: "Air-Balloon" }),
+        })
+        expect(actual).toStrictEqual(zero)
+    })
+
+    it("かたやぶりでもひこうタイプにはじしんが当たらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Earthquake",
+            attacker: hdHippowdon({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight(),
+        })
+        expect(actual).toStrictEqual(zero)
     })
 })
 
