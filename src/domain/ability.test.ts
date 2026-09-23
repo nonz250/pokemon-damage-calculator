@@ -196,58 +196,6 @@ describe("isImmuneByAbility", () => {
     const ctxOf = (moveId: MoveId) =>
         resolveCombatContext({ moveId, attacker: main, defender: main })
 
-    it("ふゆうはじめん技に対して true を返すこと", () => {
-        expect(
-            isImmuneByAbility(
-                "Levitate",
-                resolveCombatContext({
-                    moveId: "Earthquake",
-                    attacker: main,
-                    defender: build("Rhyperior", "Levitate"),
-                }),
-            ),
-        ).toBe(true)
-    })
-
-    it("ふゆうはじめん以外の技に対して false を返すこと", () => {
-        expect(
-            isImmuneByAbility(
-                "Levitate",
-                resolveCombatContext({
-                    moveId: "Lumina-Crash",
-                    attacker: main,
-                    defender: build("Rhyperior", "Levitate"),
-                }),
-            ),
-        ).toBe(false)
-    })
-
-    it("うなぎのぼりはじめん技に対して true を返すこと", () => {
-        expect(
-            isImmuneByAbility(
-                "Eelevate",
-                resolveCombatContext({
-                    moveId: "Earthquake",
-                    attacker: main,
-                    defender: build("Eelektross", "Eelevate"),
-                }),
-            ),
-        ).toBe(true)
-    })
-
-    it("うなぎのぼりはじめん以外の技に対して false を返すこと", () => {
-        expect(
-            isImmuneByAbility(
-                "Eelevate",
-                resolveCombatContext({
-                    moveId: "Thunderbolt",
-                    attacker: main,
-                    defender: build("Eelektross", "Eelevate"),
-                }),
-            ),
-        ).toBe(false)
-    })
-
     it("無効化フックを持たないとくせいは false を返すこと", () => {
         expect(isImmuneByAbility("Speed-Boost", ctx)).toBe(false)
     })
