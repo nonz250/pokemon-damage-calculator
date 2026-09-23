@@ -111,8 +111,14 @@ export const createCalcCommand = (): Command =>
             "--defender-status <statusId>",
             `Defender status ID (${STATUS_IDS_HELP}).`,
         )
-        .option("--attacker-ranks <a,b,c,d,s>", "Attacker stat ranks.")
-        .option("--defender-ranks <a,b,c,d,s>", "Defender stat ranks.")
+        .option(
+            "--attacker-ranks <a,b,c,d,s>",
+            "Attacker stat ranks. Leave out the change from a held seed; it activates on its terrain.",
+        )
+        .option(
+            "--defender-ranks <a,b,c,d,s>",
+            "Defender stat ranks. Leave out the change from a held seed; it activates on its terrain.",
+        )
         .option("--attacker-current-hp <n>", "Attacker current HP.")
         .option("--defender-current-hp <n>", "Defender current HP.")
         .option(
