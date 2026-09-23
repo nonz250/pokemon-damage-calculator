@@ -916,3 +916,263 @@ describe("resolveCombatContext: 接地を変える状態", () => {
         expect(ctx.move.range).toBe("all-foes")
     })
 })
+
+describe("resolveCombatContext: シード", () => {
+    it("対応するフィールドではシードがぼうぎょを1段階上げ、持っていた道具を無くすこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: { ...espathra(), itemId: "Electric-Seed" },
+            terrainId: "Electric-Terrain",
+        })
+        const { ranks, itemId, consumedItem, effectiveItemId } = ctx.defender
+        expect({ ranks, itemId, consumedItem, effectiveItemId }).toStrictEqual({
+            ranks: { a: 0, b: 1, c: 0, d: 0, s: 0 },
+            itemId: undefined,
+            consumedItem: true,
+            effectiveItemId: undefined,
+        })
+    })
+
+    it("発動したシードは、発動後の状態を入力したときと同じに解決すること", () => {
+        const activated = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), itemId: "Psychic-Seed" },
+            defender: espathra(),
+            terrainId: "Psychic-Terrain",
+        })
+        const entered = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), consumedItem: true, ranks: { d: 1 } },
+            defender: espathra(),
+            terrainId: "Psychic-Terrain",
+        })
+        expect(activated.attacker).toStrictEqual(entered.attacker)
+    })
+
+    it("解決し直してもシードが二重に発動しないこと", () => {
+        const once = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: { ...espathra(), itemId: "Electric-Seed" },
+            terrainId: "Electric-Terrain",
+        })
+        const twice = resolveCombatContext(once)
+
+        expect(twice.defender).toStrictEqual(once.defender)
+    })
+
+    it("上がる能力がすでに+6ならシードを発動せず持ったままにすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                itemId: "Electric-Seed",
+                ranks: { b: 6 },
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const { ranks, itemId, consumedItem, effectiveItemId } = ctx.defender
+        expect({ ranks, itemId, consumedItem, effectiveItemId }).toStrictEqual({
+            ranks: { a: 0, b: 6, c: 0, d: 0, s: 0 },
+            itemId: "Electric-Seed",
+            consumedItem: false,
+            effectiveItemId: "Electric-Seed",
+        })
+    })
+
+    it("消費済みの入力にシードを持たせたら対応するフィールドでも拒否すること", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: {
+                    ...espathra(),
+                    itemId: "Electric-Seed",
+                    consumedItem: true,
+                },
+                terrainId: "Electric-Terrain",
+            }),
+        ).toThrow("Invalid defenderConsumedItem: holding Electric-Seed")
+    })
+
+    it("範囲外のランクはシードを持っていても発動前に拒否すること", () => {
+        expect(() =>
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: espathra(),
+                defender: {
+                    ...espathra(),
+                    itemId: "Electric-Seed",
+                    ranks: { b: -7 },
+                },
+                terrainId: "Electric-Terrain",
+            }),
+        ).toThrow("Invalid defenderRanks.b: -7")
+    })
+
+    it("ぼうぎょが+6でもサイコシードはとくぼうを1段階上げること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                itemId: "Psychic-Seed",
+                ranks: { b: 6 },
+            },
+            terrainId: "Psychic-Terrain",
+        })
+        expect(ctx.defender.ranks).toStrictEqual({
+            a: 0,
+            b: 6,
+            c: 0,
+            d: 1,
+            s: 0,
+        })
+    })
+
+    it("あまのじゃくはシードでぼうぎょが1段階下がり、持っていた道具を無くすこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Electric-Seed",
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const { ranks, itemId, consumedItem, effectiveItemId } = ctx.defender
+        expect({ ranks, itemId, consumedItem, effectiveItemId }).toStrictEqual({
+            ranks: { a: 0, b: -1, c: 0, d: 0, s: 0 },
+            itemId: undefined,
+            consumedItem: true,
+            effectiveItemId: undefined,
+        })
+    })
+
+    it("あまのじゃくで下がる能力がすでに-6ならシードを発動せず持ったままにすること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Electric-Seed",
+                ranks: { b: -6 },
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const { ranks, itemId, consumedItem, effectiveItemId } = ctx.defender
+        expect({ ranks, itemId, consumedItem, effectiveItemId }).toStrictEqual({
+            ranks: { a: 0, b: -6, c: 0, d: 0, s: 0 },
+            itemId: "Electric-Seed",
+            consumedItem: false,
+            effectiveItemId: "Electric-Seed",
+        })
+    })
+
+    it("あまのじゃくならぼうぎょが+6でもシードが発動して+5に下がること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Electric-Seed",
+                ranks: { b: 6 },
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const { ranks, itemId, consumedItem, effectiveItemId } = ctx.defender
+        expect({ ranks, itemId, consumedItem, effectiveItemId }).toStrictEqual({
+            ranks: { a: 0, b: 5, c: 0, d: 0, s: 0 },
+            itemId: undefined,
+            consumedItem: true,
+            effectiveItemId: undefined,
+        })
+    })
+
+    it("あまのじゃくでぼうぎょが-6でもサイコシードはとくぼうを1段階下げること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Psychic-Seed",
+                ranks: { b: -6 },
+            },
+            terrainId: "Psychic-Terrain",
+        })
+        expect(ctx.defender.ranks).toStrictEqual({
+            a: 0,
+            b: -6,
+            c: 0,
+            d: -1,
+            s: 0,
+        })
+    })
+
+    it("あまのじゃくでぼうぎょ-5ならシードで-6まで下がって消費されること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Electric-Seed",
+                ranks: { b: -5 },
+            },
+            terrainId: "Electric-Terrain",
+        })
+        const { ranks, itemId, consumedItem, effectiveItemId } = ctx.defender
+        expect({ ranks, itemId, consumedItem, effectiveItemId }).toStrictEqual({
+            ranks: { a: 0, b: -6, c: 0, d: 0, s: 0 },
+            itemId: undefined,
+            consumedItem: true,
+            effectiveItemId: undefined,
+        })
+    })
+
+    it("かたやぶりの技でもあまのじゃくはシードでぼうぎょが1段階下がること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Mold-Breaker" },
+            defender: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Electric-Seed",
+            },
+            terrainId: "Electric-Terrain",
+        })
+        expect({
+            ranks: ctx.defender.ranks,
+            effectiveDefenderAbilityId: ctx.effectiveDefenderAbilityId,
+        }).toStrictEqual({
+            ranks: { a: 0, b: -1, c: 0, d: 0, s: 0 },
+            effectiveDefenderAbilityId: undefined,
+        })
+    })
+
+    it("攻撃側のあまのじゃくもシードでとくぼうが1段階下がること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: {
+                ...espathra(),
+                abilityId: "Contrary",
+                itemId: "Psychic-Seed",
+            },
+            defender: espathra(),
+            terrainId: "Psychic-Terrain",
+        })
+        expect(ctx.attacker.ranks).toStrictEqual({
+            a: 0,
+            b: 0,
+            c: 0,
+            d: -1,
+            s: 0,
+        })
+    })
+})

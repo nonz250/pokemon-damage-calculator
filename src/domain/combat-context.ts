@@ -6,12 +6,17 @@ import {
     getAttackerTypes,
     getAttackerWeatherOverride,
     ignoresAbilitiesByAbility,
+    invertsRankChangesByAbility,
     negatesWeatherByAbility,
     removesContactByAbility,
 } from "@/domain/ability"
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
-import { type ItemId, resolveEffectiveItemId } from "@/domain/item"
+import {
+    getTerrainBoostedRankKeyByItem,
+    type ItemId,
+    resolveEffectiveItemId,
+} from "@/domain/item"
 import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
 import {
     isPokemonId,
@@ -48,7 +53,7 @@ export interface BattlePokemon extends PokemonReal {
     /** 省略時は最大 HP。 */
     readonly currentHp?: number | undefined
     readonly status?: StatusCondition | undefined
-    /** 省略した能力は 0。 */
+    /** 省略した能力は 0。フィールドを受け取る計算は、対応するフィールドにいる持ち主のシードを計算の中で発動させるので、シードで変わる分を含めない。こんらんの自傷はフィールドを受け取らないので発動させない */
     readonly ranks?: Ranks | undefined
     /** 持っていた道具が無くなった状態。持ち物なしで登場した場合は該当しない */
     readonly consumedItem?: boolean | undefined
@@ -181,6 +186,8 @@ const MINIMUM_RANK = -6
 const MAXIMUM_RANK = 6
 /** 能力ランクを省略したときの段階。 */
 const DEFAULT_RANK = 0
+/** フィールドで発動したもちものが能力ランクを上げる段階。 */
+const TERRAIN_RANK_BOOST_STAGES = 1
 
 /**
  * 能力ランクから補正値を取得する。
@@ -356,6 +363,32 @@ export const resolveBattlePokemon = (
     [resolvedBattlePokemonBrand]: true,
 })
 
+/** ポケモン単体の状態を解決し、このフィールドで発動するもちものを持っていれば、発動して消費した状態に解決し直す。 */
+const resolveBattlePokemonWithTerrain = (
+    side: "attacker" | "defender",
+    pokemon: BattlePokemon,
+    terrainId: TerrainId | undefined,
+): ResolvedBattlePokemon => {
+    const resolved = resolveBattlePokemon(side, pokemon)
+    const rankKey = getTerrainBoostedRankKeyByItem(
+        resolved.effectiveItemId,
+        terrainId,
+    )
+    if (rankKey === undefined) return resolved
+    const stages = invertsRankChangesByAbility(resolved.abilityId)
+        ? -TERRAIN_RANK_BOOST_STAGES
+        : TERRAIN_RANK_BOOST_STAGES
+    const changedRank = resolved.ranks[rankKey] + stages
+    if (changedRank < MINIMUM_RANK || changedRank > MAXIMUM_RANK)
+        return resolved
+    const { itemId: _consumedItemId, ...withoutItem } = resolved
+    return resolveBattlePokemon(side, {
+        ...withoutItem,
+        ranks: { ...resolved.ranks, [rankKey]: changedRank },
+        consumedItem: true,
+    })
+}
+
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 
@@ -450,12 +483,20 @@ export const resolveCombatContext = (
         moveTypeChangedByTerrain,
         moveTypeChangedByAbility,
     } = resolveEffectiveMove(weatherContext, baseMove)
-    const attacker = resolveBattlePokemon("attacker", ctx.attacker)
+    const attacker = resolveBattlePokemonWithTerrain(
+        "attacker",
+        ctx.attacker,
+        ctx.terrainId,
+    )
     const attackerTypes = getAttackerTypes(attacker.abilityId, {
         move,
         liberoOrProteanUsed: ctx.attackerLiberoOrProteanUsed === true,
     })
-    const defender = resolveBattlePokemon("defender", ctx.defender)
+    const defender = resolveBattlePokemonWithTerrain(
+        "defender",
+        ctx.defender,
+        ctx.terrainId,
+    )
     const effectiveDefenderAbilityId = ignoresAbilitiesByAbility(
         attacker.abilityId,
     )

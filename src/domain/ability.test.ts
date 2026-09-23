@@ -32,6 +32,7 @@ import {
     ignoresOpponentRanksByAbility,
     ignoresParalysisByAbility,
     ignoresScreensByAbility,
+    invertsRankChangesByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
     negatesItemByAbility,
@@ -1124,6 +1125,24 @@ describe("negatesOpponentBerriesByAbility", () => {
         expect(negatesOpponentBerriesByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
+    })
+})
+
+describe("invertsRankChangesByAbility", () => {
+    it("あまのじゃくは能力ランクの変化の向きを逆にすること", () => {
+        expect(invertsRankChangesByAbility("Contrary")).toBe(true)
+    })
+
+    it("ランクの変化の旗を持たないとくせいはfalseを返すこと", () => {
+        expect(invertsRankChangesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(invertsRankChangesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(invertsRankChangesByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
