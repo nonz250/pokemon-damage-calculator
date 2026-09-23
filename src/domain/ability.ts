@@ -51,13 +51,13 @@ type StageHook = (ctx: AbilityContext) => number
 type PredicateHook = (ctx: AbilityContext) => boolean
 type IgnoresAbilitiesHook = () => boolean
 /**
- * 撃破判定で 1 発目だけに掛かる、防御側の生存効果。
+ * 撃破判定で本体が最初に受ける 1 発だけに掛かる、防御側の生存効果。
  * ダメージ補正の倍率では「HP を 1 残す」を表せないので別に持つ
  */
 export interface Survival {
-    /** 1 発目に受けるダメージの上限。 */
+    /** 本体が最初に受ける 1 発のダメージの上限。 */
     readonly damageCap: number
-    /** 生存と引き換えに減る HP。撃破判定では 1 回目の使用のダメージとして数える */
+    /** 生存と引き換えに減る HP。撃破判定ではその 1 発のダメージとして数える */
     readonly hpCost: number
 }
 type SurvivalHook = (ctx: AbilityContext) => Survival | undefined
@@ -109,6 +109,7 @@ interface AttackerHooks {
     guaranteesCritical?: PredicateHook
     forcesMaxHits?: PredicateHook
     ignoresScreens?: PredicateHook
+    ignoresSubstitute?: PredicateHook
     piercesProtect?: PredicateHook
     ignoresBurn?: PredicateHook
     /**
@@ -207,7 +208,7 @@ const MINIMUM_WEIGHT_HG: WeightHg = 1
 const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
 /** がんじょうが残す HP。 */
 const STURDY_REMAINING_HP = 1
-/** ばけのかわが 1 発目に通すダメージ。 */
+/** ばけのかわが、本体が最初に受ける 1 発に通すダメージ。 */
 const DISGUISE_DAMAGE_CAP = 0
 /** HP を消費しない生存効果の消費量。 */
 const NO_HP_COST = 0
@@ -445,6 +446,7 @@ const abilityHooks = {
     Infiltrator: {
         attacker: {
             ignoresScreens: () => true,
+            ignoresSubstitute: () => true,
         },
     },
     Multiscale: {
@@ -915,7 +917,7 @@ export const getDefenderDamageModifier = (
               typeEffectiveness,
           ) ?? 1.0)
 
-/** 防御側特性による、撃破判定の 1 発目の生存効果を取得する。 */
+/** 防御側特性による、撃破判定で本体が最初に受ける 1 発の生存効果を取得する。 */
 export const getDefenderSurvival = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
@@ -958,6 +960,17 @@ export const ignoresScreensByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.ignoresScreens?.(ctx) ?? false
+}
+
+/** 攻撃側特性がみがわりを無視して本体に当てるか判定する。 */
+export const ignoresSubstituteByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.attacker?.ignoresSubstitute?.(ctx) ?? false
+    )
 }
 
 /** 攻撃側特性がまもるを貫通するか判定する。 */
