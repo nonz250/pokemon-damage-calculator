@@ -84,14 +84,21 @@ export interface RepeatedDamage {
 }
 
 /**
- * 撃破判定に渡す、1 回の使用を発ごとに分けたダメージ。
- * 本体が最初に受ける発のように、使用の途中で受け方が変わる効果は、使用ごとの合計の分布では表せないので発ごとに持つ
+ * 撃破判定に渡す、1 回の使用を発ごとに分けたダメージと防御側の状態。
+ * みがわりや本体が最初に受ける発のように、使用の途中で受け方が変わる効果は、使用ごとの合計の分布では表せないので発ごとに持つ
  */
 export interface KnockOutDamage {
-    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下 */
+    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下。みがわりも本体も同じダメージを受ける */
     readonly hits: readonly DamageDistribution[]
-    /** 本体が最初に受ける発に、hits の代わりに使う分布。がんじょう・ばけのかわの生存効果を表す。hits と同じ並び。省略時は hits */
+    /**
+     * 本体が最初に受ける発に、hits の代わりに使う分布。がんじょう・ばけのかわの生存効果を表す。
+     * hits と同じ並びで、みがわりがあるときは発ごとの組み合わせ数の合計を hits と揃える。省略時は hits
+     */
     readonly firstBodyHits?: readonly DamageDistribution[]
+    /** みがわりの残り HP。1 以上 999 以下の整数。みがわりが壊れるまで本体は減らない。省略時はみがわりが無い */
+    readonly substituteHp?: number
+    /** 1 回目の使用では本体の HP が 1 より減らない。こらえるを表す */
+    readonly endured?: boolean
 }
 
 /**
@@ -172,6 +179,15 @@ const FIRST_HIT_COUNT = 1
 /** 1 回の使用の発数の上限。技の最大発数（ネズミざんの 10 発）に合わせ、撃破判定の計算量を抑える */
 const MAXIMUM_HITS_PER_USE = 10
 
+/** みがわりが無いことを表す残り HP。 */
+const NO_SUBSTITUTE_HP = 0
+
+/** 撃破判定に使えるみがわりの残り HP の最小値。 */
+const MINIMUM_SUBSTITUTE_HP = 1
+
+/** こらえるで本体に残る HP。 */
+const ENDURED_REMAINING_HP = 1
+
 /** 分布の要素数、ダメージ、組み合わせ数、合計を検証する。 */
 const validateDistribution = ({ outcomes, total }: DamageDistribution) => {
     if (outcomes.length < MINIMUM_OUTCOME_COUNT)
@@ -198,6 +214,16 @@ const resolveDistribution = (
     return toDamageDistribution([damage])
 }
 
+/** みがわりの残り HP が撃破判定で扱える整数の範囲内か検証する。 */
+export const validateSubstituteHp = (substituteHp: number) => {
+    if (
+        !Number.isInteger(substituteHp) ||
+        substituteHp < MINIMUM_SUBSTITUTE_HP ||
+        substituteHp > MAXIMUM_HP
+    )
+        throw new Error(`Invalid substituteHp: ${substituteHp}`)
+}
+
 /** 撃破判定で進める 1 発。 */
 interface KnockOutHit {
     readonly hit: DamageDistribution
@@ -208,12 +234,16 @@ interface KnockOutHit {
 /** 撃破判定の入力を、1 回の使用の発ごとに揃えて検証したもの。 */
 interface ResolvedKnockOutDamage {
     readonly hits: readonly KnockOutHit[]
+    /** みがわりが無ければ NO_SUBSTITUTE_HP */
+    readonly substituteHp: number
+    readonly endured: boolean
 }
 
 /** 発ごとの入力を検証し、発と本体への最初の発の分布を組にする。 */
 const resolveKnockOutHits = ({
     hits,
     firstBodyHits = hits,
+    substituteHp,
 }: KnockOutDamage): KnockOutHit[] => {
     if (
         hits.length < MINIMUM_HIT_ROLLS_COUNT ||
@@ -226,6 +256,10 @@ const resolveKnockOutHits = ({
         const firstBodyHit = firstBodyHits[index] ?? hit
         validateDistribution(hit)
         validateDistribution(firstBodyHit)
+        if (substituteHp !== undefined && firstBodyHit.total !== hit.total)
+            throw new Error(
+                `Invalid firstBodyHits total: ${firstBodyHit.total}`,
+            )
         return { hit, firstBodyHit }
     })
 }
@@ -241,14 +275,30 @@ const resolveKnockOutDamage = (
         | RepeatedDamage
         | KnockOutDamage,
 ): ResolvedKnockOutDamage => {
-    if ("hits" in damage) return { hits: resolveKnockOutHits(damage) }
+    if ("hits" in damage) {
+        if (damage.substituteHp !== undefined)
+            validateSubstituteHp(damage.substituteHp)
+        return {
+            hits: resolveKnockOutHits(damage),
+            substituteHp: damage.substituteHp ?? NO_SUBSTITUTE_HP,
+            endured: damage.endured === true,
+        }
+    }
     if ("first" in damage) {
         validateDistribution(damage.first)
         validateDistribution(damage.rest)
-        return { hits: [{ hit: damage.rest, firstBodyHit: damage.first }] }
+        return {
+            hits: [{ hit: damage.rest, firstBodyHit: damage.first }],
+            substituteHp: NO_SUBSTITUTE_HP,
+            endured: false,
+        }
     }
     const distribution = resolveDistribution(damage)
-    return { hits: [{ hit: distribution, firstBodyHit: distribution }] }
+    return {
+        hits: [{ hit: distribution, firstBodyHit: distribution }],
+        substituteHp: NO_SUBSTITUTE_HP,
+        endured: false,
+    }
 }
 
 /** 場合の数の比を割合にする。 */
@@ -265,9 +315,12 @@ const probabilityOf = (favorable: bigint, total: bigint): number => {
 
 /**
  * 撃破判定の途中の、状態ごとの組み合わせ数。
+ * みがわりが残っている間は本体が減らないので、状態はみがわりの残り HP と本体の合計ダメージの積ではなく和で足りる。
  * 合計ダメージが HP に届いた状態を吸収状態にすることで、本体の状態数を HP + 1 に抑える
  */
 interface KnockOutCounts {
+    /** みがわりの残り HP ごとの組み合わせ数。0 番は使わない */
+    readonly substitute: readonly bigint[]
     /** 本体がまだ 1 発も受けていない組み合わせ数。 */
     readonly fresh: bigint
     /** 本体が受けた合計ダメージごとの組み合わせ数。HP 番が倒れた状態 */
@@ -276,23 +329,52 @@ interface KnockOutCounts {
     readonly total: bigint
 }
 
-/** 1 発も受けていない状態。 */
-const initialCounts = (hp: number): KnockOutCounts => ({
-    fresh: 1n,
-    body: Array.from({ length: hp + 1 }, () => 0n),
-    total: 1n,
-})
+/** 1 発も受けていない状態。みがわりがあれば本体より先にみがわりが受ける */
+const initialCounts = (
+    { substituteHp }: ResolvedKnockOutDamage,
+    hp: number,
+): KnockOutCounts => {
+    const substitute = Array.from({ length: substituteHp + 1 }, () => 0n)
+    if (substituteHp !== NO_SUBSTITUTE_HP) substitute[substituteHp] = 1n
+    return {
+        substitute,
+        fresh: substituteHp === NO_SUBSTITUTE_HP ? 1n : 0n,
+        body: Array.from({ length: hp + 1 }, () => 0n),
+        total: 1n,
+    }
+}
 
-/** 1 発ぶん状態を進める。 */
+/** 1 発ぶん状態を進める。bodyLimit は本体が受けた合計ダメージの上限 */
 const advanceHit = (
     counts: KnockOutCounts,
     { hit, firstBodyHit }: KnockOutHit,
     hp: number,
+    bodyLimit: number,
 ): KnockOutCounts => {
+    const substitute = counts.substitute.map(() => 0n)
+    let fresh = 0n
+    for (
+        let remaining = MINIMUM_SUBSTITUTE_HP;
+        remaining < counts.substitute.length;
+        remaining++
+    ) {
+        const count = counts.substitute[remaining] ?? 0n
+        if (count === 0n) continue
+        for (const outcome of hit.outcomes) {
+            // 壊れた発の余りは本体に及ばない
+            if (outcome.damage >= remaining) {
+                fresh += count * outcome.count
+                continue
+            }
+            const nextRemaining = remaining - outcome.damage
+            substitute[nextRemaining] =
+                (substitute[nextRemaining] ?? 0n) + count * outcome.count
+        }
+    }
     const body = Array.from({ length: hp + 1 }, () => 0n)
     if (counts.fresh !== 0n) {
         for (const outcome of firstBodyHit.outcomes) {
-            const nextSum = Math.min(outcome.damage, hp)
+            const nextSum = Math.min(outcome.damage, bodyLimit)
             body[nextSum] = (body[nextSum] ?? 0n) + counts.fresh * outcome.count
         }
     }
@@ -300,15 +382,16 @@ const advanceHit = (
         const count = counts.body[sum] ?? 0n
         if (count === 0n) continue
         for (const outcome of hit.outcomes) {
-            const nextSum = Math.min(sum + outcome.damage, hp)
+            const nextSum = Math.min(sum + outcome.damage, bodyLimit)
             body[nextSum] = (body[nextSum] ?? 0n) + count * outcome.count
         }
     }
     return {
-        fresh: 0n,
+        substitute,
+        fresh,
         body,
-        // 本体への最初の発は 1 回目の使用の 1 発目で、そのとき組み合わせはすべて fresh にある。
-        // RepeatedDamage の first は rest と合計が違ってよいので、使った分布の合計を掛ける
+        // みがわりが無ければ、fresh に組み合わせが残るのは 1 回目の使用の 1 発目だけで、そのときはすべてが fresh にある。
+        // RepeatedDamage の first は rest と合計が違ってよいので使った分布の合計を掛ける。みがわりがあれば合計が同じことを検証してある
         total:
             counts.total *
             (counts.fresh === 0n ? hit.total : firstBodyHit.total),
@@ -318,10 +401,17 @@ const advanceHit = (
 /** 1 回の使用ぶん、発を順に進める。 */
 const advanceUse = (
     counts: KnockOutCounts,
-    { hits }: ResolvedKnockOutDamage,
+    damage: ResolvedKnockOutDamage,
     hp: number,
-): KnockOutCounts =>
-    hits.reduce((current, hit) => advanceHit(current, hit, hp), counts)
+    isFirstUse: boolean,
+): KnockOutCounts => {
+    const bodyLimit =
+        damage.endured && isFirstUse ? hp - ENDURED_REMAINING_HP : hp
+    return damage.hits.reduce(
+        (current, hit) => advanceHit(current, hit, hp, bodyLimit),
+        counts,
+    )
+}
 
 /** 指定した回数まで使用を重ねた状態を数える。 */
 const countKnockOuts = (
@@ -329,9 +419,9 @@ const countKnockOuts = (
     hp: number,
     hits: number,
 ): KnockOutCounts => {
-    let counts = initialCounts(hp)
+    let counts = initialCounts(damage, hp)
     for (let used = FIRST_HIT_COUNT; used <= hits; used++)
-        counts = advanceUse(counts, damage, hp)
+        counts = advanceUse(counts, damage, hp, used === FIRST_HIT_COUNT)
     return counts
 }
 
@@ -356,10 +446,10 @@ const knockOutHitsOf = (
     damage: ResolvedKnockOutDamage,
     hp: number,
 ): Pick<KnockOut, "guaranteedHits" | "possibleHits"> => {
-    let counts = initialCounts(hp)
+    let counts = initialCounts(damage, hp)
     let possibleHits = MAXIMUM_HIT_COUNT
     for (let hits = FIRST_HIT_COUNT; hits <= MAXIMUM_HIT_COUNT; hits++) {
-        counts = advanceUse(counts, damage, hp)
+        counts = advanceUse(counts, damage, hp, hits === FIRST_HIT_COUNT)
         const knockedOut = counts.body[hp] ?? 0n
         if (knockedOut !== 0n) possibleHits = Math.min(possibleHits, hits)
         if (knockedOut === counts.total)
