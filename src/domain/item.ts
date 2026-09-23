@@ -51,6 +51,8 @@ interface ItemHooks {
      * じめん技が当たらないのは接地していない結果なので、接地判定に任せる
      */
     ungrounded?: boolean
+    /** 接地しない理由があっても地面にいる扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない */
+    grounded?: boolean
     /** 素早さに掛ける倍率。攻守のどちらで持っても同じに効くので側のフックに分けない */
     speedModifier?: number
 }
@@ -173,6 +175,7 @@ const itemHooks = {
         ungrounded: true,
     },
     "Iron-Ball": {
+        grounded: true,
         speedModifier: IRON_BALL_SPEED_MODIFIER,
     },
     "Choice-Scarf": {
@@ -372,6 +375,11 @@ export const getAttackerItemCriticalStage = (
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
     if (itemId === undefined) return false
     return getItemHooks(itemId)?.ungrounded === true
+}
+
+export const isGroundedByItem = (itemId: ItemId | undefined): boolean => {
+    if (itemId === undefined) return false
+    return getItemHooks(itemId)?.grounded === true
 }
 
 /** もちものによる素早さの倍率を取得する。 */
