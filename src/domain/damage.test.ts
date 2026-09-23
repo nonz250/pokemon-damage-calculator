@@ -11786,6 +11786,11 @@ describe("calculateDamage: じゅうりょく・ねをはる・でんじふゆ�
 })
 
 describe("calculateDamage: くろいてっきゅう・こだわりスカーフ", () => {
+    const groundedEarthquake = [
+        100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114, 114,
+        116, 118,
+    ]
+
     it("くろいてっきゅうで遅くなった自分のジャイロボールは威力が上がること", () => {
         const actual = calculateDamage({
             moveId: "Gyro-Ball",
@@ -11871,11 +11876,7 @@ describe("calculateDamage: くろいてっきゅう・こだわりスカーフ",
                 magnetRisen: true,
             },
         })
-        const expected = [
-            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
-            114, 116, 118,
-        ]
-        expect(actual).toStrictEqual(expected)
+        expect(actual).toStrictEqual(groundedEarthquake)
     })
 
     it("くろいてっきゅうを持てばふゆうのドサイドンにもじしんが当たること", () => {
@@ -11887,10 +11888,6 @@ describe("calculateDamage: くろいてっきゅう・こだわりスカーフ",
                 itemId: "Iron-Ball",
             }),
         })
-        const expected = [
-            100, 100, 102, 102, 104, 106, 106, 108, 108, 110, 112, 112, 114,
-            114, 116, 118,
-        ]
-        expect(actual).toStrictEqual(expected)
+        expect(actual).toStrictEqual(groundedEarthquake)
     })
 })
