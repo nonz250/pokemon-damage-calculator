@@ -51,6 +51,7 @@ export {
     type HpChangeSchedule,
     type KnockOut,
     type KnockOutDamage,
+    type KnockOutItem,
     type RepeatedDamage,
 } from "@/domain/roll"
 export type { ScreenState } from "@/domain/screen"
