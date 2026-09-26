@@ -1262,6 +1262,10 @@ describe("getWeatherHpChangeByAbility", () => {
         expect(getWeatherHpChangeByAbility("Ice-Body", "Snow", 112)).toBe(7)
     })
 
+    it("アイスボディはゆき以外で回復しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Ice-Body", "Rain", 112)).toBe(0)
+    })
+
     it("かんそうはだはあめで最大HPの1/8回復すること", () => {
         expect(getWeatherHpChangeByAbility("Dry-Skin", "Rain", 112)).toBe(14)
     })

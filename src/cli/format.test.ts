@@ -203,6 +203,24 @@ describe("formatResidualDamage", () => {
         )
     })
 
+    it.each([
+        ["sandstorm", -7, "1 回目の使用の前の定数ダメージ: すなあらし -7"],
+        [
+            "grassy-terrain",
+            7,
+            "1 回目の使用の前の定数ダメージ: グラスフィールド +7",
+        ],
+        ["poison", -14, "1 回目の使用の前の定数ダメージ: どく -14"],
+        ["burn", -7, "1 回目の使用の前の定数ダメージ: やけど -7"],
+    ] as const)("%sの出どころを日本語の名前で出すこと", (effectId, hpChange, expected) => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [{ effectId, hpChange }],
+                betweenUses: [],
+            }),
+        ).toBe(expected)
+    })
+
     it("末尾に改行を付けないこと", () => {
         expect(
             formatResidualDamage({

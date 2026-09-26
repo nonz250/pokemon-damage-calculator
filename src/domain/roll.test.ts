@@ -1480,6 +1480,22 @@ describe("calculateKnockOut: 技以外のHPの増減", () => {
         })
     })
 
+    it("同じあいだの回復は1つずつ最大HPで頭打ちにしてから次の増減を受けること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(5)],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[10, -15]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
     it("列が尽きたら最後の要素を繰り返すこと", () => {
         expect(
             calculateKnockOut(
@@ -1531,6 +1547,20 @@ describe("calculateKnockOut: 技以外のHPの増減", () => {
             possibleHits: 4,
             possibleHitsProbability: 1,
         })
+    })
+
+    it("みがわりが残ったまま増減で倒れた組み合わせはあとの回数の確率でも1回だけ数えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(1)],
+                    substituteHp: 100,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-5]] },
+                },
+                12,
+                5,
+            ),
+        ).toBe(1)
     })
 
     it("回復で満タンに戻ると満タンで耐える下限が再び効くこと", () => {
