@@ -11,6 +11,7 @@ import {
     getBindHpChangeByItem,
     getContactHpChangeByItem,
     getDefenderItemDamageModifier,
+    getDefenderKnockOutItem,
     getEndOfTurnHpChangeByItem,
     getItem,
     getSpeedModifierByItem,
@@ -1011,6 +1012,164 @@ describe("getAttackHpChangeByItem", () => {
 
     it("未登録のitemIdは増減しないこと", () => {
         expect(getAttackHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("getDefenderKnockOutItem", () => {
+    const knockOutItemOf = (
+        itemId: ItemId | undefined,
+        defender: PokemonReal = targetHippowdon,
+        attacker: PokemonReal = main,
+    ) =>
+        getDefenderKnockOutItem(
+            itemId,
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker,
+                defender,
+            }),
+        )
+    const hippowdonWithMaxHp = (h: number): PokemonReal => ({
+        ...targetHippowdon,
+        realStats: { ...targetHippowdon.realStats, h },
+    })
+
+    it("きあいのタスキは満タンで耐える持ち物であること", () => {
+        expect(knockOutItemOf("Focus-Sash")).toStrictEqual({
+            kind: "survive-at-full-hp",
+        })
+    })
+
+    it("きあいのハチマキは1/10で耐える持ち物であること", () => {
+        expect(knockOutItemOf("Focus-Band")).toStrictEqual({
+            kind: "survive-by-chance",
+            survivals: 1,
+            outOf: 10,
+        })
+    })
+
+    it("オボンのみは最大HPの1/2以下で1/4回復すること", () => {
+        expect(knockOutItemOf("Sitrus-Berry")).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 107,
+            hpRecovery: 53,
+        })
+    })
+
+    it("じゅくせいのオボンのみは切り捨てた回復量を2倍にすること", () => {
+        expect(
+            knockOutItemOf("Sitrus-Berry", targetRipenHippowdon),
+        ).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 107,
+            hpRecovery: 106,
+        })
+    })
+
+    it("ほおぶくろのオボンのみは最大HPの1/3を足すこと", () => {
+        expect(
+            knockOutItemOf("Sitrus-Berry", {
+                ...targetHippowdon,
+                abilityId: "Cheek-Pouch",
+            }),
+        ).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 107,
+            hpRecovery: 124,
+        })
+    })
+
+    it("オレンのみは10回復すること", () => {
+        expect(knockOutItemOf("Oran-Berry")).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 107,
+            hpRecovery: 10,
+        })
+    })
+
+    it("じゅくせいのオレンのみは2倍回復すること", () => {
+        expect(
+            knockOutItemOf("Oran-Berry", targetRipenHippowdon),
+        ).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 107,
+            hpRecovery: 20,
+        })
+    })
+
+    it("ほおぶくろのオレンのみは最大HPの1/3を足すこと", () => {
+        expect(
+            knockOutItemOf("Oran-Berry", {
+                ...targetHippowdon,
+                abilityId: "Cheek-Pouch",
+            }),
+        ).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 107,
+            hpRecovery: 81,
+        })
+    })
+
+    it.each([
+        "Sitrus-Berry",
+        "Oran-Berry",
+    ] as const)("攻撃側のきんちょうかんで%sを食べられないこと", (itemId) => {
+        expect(knockOutItemOf(itemId, targetHippowdon, unnerveMain)).toBe(
+            undefined,
+        )
+    })
+
+    it("防御側のきんちょうかんは自分のオボンのみに効かないこと", () => {
+        expect(
+            knockOutItemOf("Sitrus-Berry", targetUnnerveHippowdon),
+        ).toStrictEqual(knockOutItemOf("Sitrus-Berry"))
+    })
+
+    it("かたやぶりの攻撃側でもじゅくせいが効くこと", () => {
+        expect(
+            knockOutItemOf("Sitrus-Berry", targetRipenHippowdon, {
+                ...main,
+                abilityId: "Mold-Breaker",
+            }),
+        ).toStrictEqual(knockOutItemOf("Sitrus-Berry", targetRipenHippowdon))
+    })
+
+    it("最大HPが1なら回復のきのみは効かないこと", () => {
+        expect(knockOutItemOf("Oran-Berry", hippowdonWithMaxHp(1))).toBe(
+            undefined,
+        )
+    })
+
+    it("最大HPが3ならオボンのみは効かないこと", () => {
+        expect(knockOutItemOf("Sitrus-Berry", hippowdonWithMaxHp(3))).toBe(
+            undefined,
+        )
+    })
+
+    it("最大HPが2でもオレンのみは効くこと", () => {
+        expect(
+            knockOutItemOf("Oran-Berry", hippowdonWithMaxHp(2)),
+        ).toStrictEqual({
+            kind: "heal-at-hp",
+            triggerHp: 1,
+            hpRecovery: 10,
+        })
+    })
+
+    it("半減きのみは撃破判定のフックを持たないこと", () => {
+        expect(knockOutItemOf("Rindo-Berry")).toBe(undefined)
+    })
+
+    it("フックを持たないもちものはundefinedを返すこと", () => {
+        expect(knockOutItemOf("Leftovers")).toBe(undefined)
+    })
+
+    it("itemIdがundefinedのときはundefinedを返すこと", () => {
+        expect(knockOutItemOf(undefined)).toBe(undefined)
+    })
+
+    it("未登録のitemIdはundefinedを返すこと", () => {
+        expect(knockOutItemOf(uncheckedId("Unknown"))).toBe(undefined)
     })
 })
 

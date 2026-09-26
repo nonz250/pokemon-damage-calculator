@@ -89,6 +89,7 @@ type StatusHpChangeHook = (
     maxHp: number,
 ) => number | undefined
 type ContactHpChangeHook = (contactorMaxHp: number) => number
+type BerryHpRecoveryHook = (maxHp: number) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -201,6 +202,8 @@ interface AbilityHooks {
     statusHpChange?: StatusHpChangeHook
     /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
     contactHpChange?: ContactHpChangeHook
+    /** 持ち主がきのみを食べたときに、きのみの効果に加えて回復する HP。持ち主の最大 HP から決まる。持ち主自身の HP に効くので側のフックに分けない */
+    berryHpRecovery?: BerryHpRecoveryHook
 }
 
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -243,6 +246,8 @@ const POISON_HEAL_DENOMINATOR = 8
 const HEATPROOF_BURN_DENOMINATOR = 32
 /** さめはだが接触した相手を削る最大 HP の割合の分母。 */
 const ROUGH_SKIN_DENOMINATOR = 8
+/** ほおぶくろがきのみを食べたときに回復する最大 HP の割合の分母。 */
+const CHEEK_POUCH_HEAL_DENOMINATOR = 3
 
 // ダメージ計算式の【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
 const POWER_MODIFIER_1_5X = 6144 / 4096
@@ -833,6 +838,10 @@ const abilityHooks = {
         contactHpChange: (contactorMaxHp) =>
             -Math.floor(contactorMaxHp / ROUGH_SKIN_DENOMINATOR),
     },
+    "Cheek-Pouch": {
+        berryHpRecovery: (maxHp) =>
+            Math.floor(maxHp / CHEEK_POUCH_HEAL_DENOMINATOR),
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -1254,6 +1263,15 @@ export const getContactHpChangeByAbility = (
 ): number => {
     if (abilityId === undefined) return 0
     return getAbilityHooks(abilityId)?.contactHpChange?.(contactorMaxHp) ?? 0
+}
+
+/** とくせいによる、持ち主がきのみを食べたときに足す回復量を取得する。 */
+export const getBerryHpRecoveryByAbility = (
+    abilityId: AbilityId | undefined,
+    maxHp: number,
+): number => {
+    if (abilityId === undefined) return 0
+    return getAbilityHooks(abilityId)?.berryHpRecovery?.(maxHp) ?? 0
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */

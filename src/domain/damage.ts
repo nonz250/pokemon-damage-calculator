@@ -48,6 +48,7 @@ import {
     getAttackerItemPowerModifier,
     getDefenderItemDamageModifier,
     getDefenderItemDefenseModifier,
+    getDefenderKnockOutItem,
 } from "@/domain/item"
 import {
     type FixedDamageId,
@@ -923,7 +924,7 @@ const residualDamageOf = (
 
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
- * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・みがわり・こらえる・定数ダメージは、何回の使用で倒れるかの側の情報になる
+ * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージは、何回の使用で倒れるかの側の情報になる
  */
 export const calculateKnockOutDamage = (
     input: CalculateDamageInput,
@@ -935,6 +936,10 @@ export const calculateKnockOutDamage = (
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
+    const item = getDefenderKnockOutItem(
+        combatCtx.defender.effectiveItemId,
+        combatCtx,
+    )
     return {
         hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
         ...(survival !== undefined && {
@@ -968,6 +973,7 @@ export const calculateKnockOutDamage = (
                 ),
             },
         }),
+        ...(item !== undefined && { item }),
     }
 }
 
