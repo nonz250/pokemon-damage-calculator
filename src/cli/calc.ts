@@ -180,11 +180,11 @@ export const createCalcCommand = (): Command =>
         )
         .option(
             "--stealth-rock",
-            "The defender switches in onto Stealth Rock and takes it before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out.",
+            "The defender switches in onto Stealth Rock and takes it before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out.",
         )
         .option(
             "--spikes <layers>",
-            "Layers of Spikes the defender switches in onto (0 to 3), taken before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out.",
+            "Layers of Spikes the defender switches in onto (0 to 3), taken before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out.",
         )
         .option(
             "--defender-toxic-turns <n>",
