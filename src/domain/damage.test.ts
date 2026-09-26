@@ -31,6 +31,7 @@ import {
     calculateDamageDistribution,
     calculateFixedDamage,
     calculateKnockOutDamage,
+    calculateResidualDamage,
     calculateSingleHitRolls,
     getSameTypeAttackBonus,
     getStatusPowerModifier,
@@ -45,6 +46,7 @@ import {
     resolveHitPowers,
     resolvePower,
 } from "./power"
+import type { ResidualDamageInput } from "./residual"
 import { calculateKnockOut, calculateKnockOutProbability } from "./roll"
 
 interface buildOptions {
@@ -239,6 +241,15 @@ const csCharizard = (options?: buildOptions) =>
         sp: options?.sp ?? { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
         natureId: "Timid",
         abilityId: options?.abilityId ?? "Blaze",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const haExcadrill = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Excadrill",
+        sp: options?.sp ?? { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Sand-Rush",
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
@@ -10705,6 +10716,397 @@ describe("calculateKnockOutDamage: みがわり・こらえるの入力", () => 
                 pikachuMaxHp,
             ),
         ).toStrictEqual(knockOutOf(zenHeadbuttOnPikachu, pikachuMaxHp))
+    })
+})
+
+/** ちきゅうなげ（攻撃側はクエスパトラ）を既定にして定数ダメージを求める。 */
+const residualOf = (
+    input: Omit<CalculateDamageInput, "moveId" | "attacker"> &
+        Partial<Pick<CalculateDamageInput, "attacker">>,
+) =>
+    calculateResidualDamage({
+        moveId: "Seismic-Toss",
+        attacker: myEspathra(),
+        ...input,
+    })
+
+/** 最大 HP を差し替える。既存のがんじょうのテストと同じく、ちきゅうなげ（50）で倒れる場面を作るのに使う */
+const withMaxHp = (base: PokemonReal, h: number): PokemonReal => ({
+    ...base,
+    realStats: { ...base.realStats, h },
+})
+
+describe("calculateResidualDamage: 設置技", () => {
+    it("定数ダメージを入れない入力はundefinedを返すこと", () => {
+        expect(residualOf({ defender: csPikachu() })).toBe(undefined)
+    })
+
+    it("設置技が無ければ場に出たときに何も受けないこと", () => {
+        expect(
+            residualOf({ defender: csPikachu(), residualDamage: {} })
+                ?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("等倍のステルスロックを受けること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -14 }])
+    })
+
+    it("4倍のステルスロックは相性を掛けてから切り捨てること", () => {
+        expect(
+            residualOf({
+                defender: csCharizard(),
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -77 }])
+    })
+
+    it("2倍のステルスロックを受けること", () => {
+        expect(
+            residualOf({
+                defender: hdAvalugg(),
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -50 }])
+    })
+
+    it("半減のステルスロックを受けること", () => {
+        expect(
+            residualOf({
+                defender: hdHippowdon(),
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -13 }])
+    })
+
+    it("1/4倍のステルスロックを受けること", () => {
+        expect(
+            residualOf({
+                defender: haExcadrill(),
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -6 }])
+    })
+
+    it("接地していなくてもステルスロックを受けること", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight(),
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -25 }])
+    })
+
+    it("ぎたいは設置技を受けたあとにタイプを変えること", () => {
+        expect(
+            residualOf({
+                defender: hdHippowdon({ abilityId: "Mimicry" }),
+                terrainId: "Electric-Terrain",
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -13 }])
+    })
+
+    it("まきびし1層を受けること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: 1 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "spikes", hpChange: -14 }])
+    })
+
+    it("まきびし2層を受けること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: 2 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "spikes", hpChange: -18 }])
+    })
+
+    it("まきびし3層を受けること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "spikes", hpChange: -28 }])
+    })
+
+    it("接地していなければまきびしを受けないこと", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight(),
+                residualDamage: { spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("じゅうりょくで接地すればまきびしを受けること", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight(),
+                isGravity: true,
+                residualDamage: { spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "spikes", hpChange: -51 }])
+    })
+
+    it("ふゆうはまきびしを受けないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Levitate" }),
+                residualDamage: { spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("かたやぶりの攻撃でもふゆうはまきびしを受けないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: csPikachu({ abilityId: "Levitate" }),
+                residualDamage: { spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("ステルスロックのあとにまきびしを受けること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { stealthRock: true, spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([
+            { effectId: "stealth-rock", hpChange: -14 },
+            { effectId: "spikes", hpChange: -28 },
+        ])
+    })
+
+    it("マジックガードは設置技を受けないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Magic-Guard" }),
+                residualDamage: { stealthRock: true, spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("かたやぶりの攻撃でもマジックガードは設置技を受けないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: csPikachu({ abilityId: "Magic-Guard" }),
+                residualDamage: { stealthRock: true, spikesLayers: 3 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("まきびし0層はまきびしが無いこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: 0 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("まきびしの層が上限を超えると例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: 4 },
+            }),
+        ).toThrow("Invalid spikesLayers: 4")
+    })
+
+    it("負のまきびしの層は例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: -1 },
+            }),
+        ).toThrow("Invalid spikesLayers: -1")
+    })
+
+    it("整数でないまきびしの層は例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: 1.5 },
+            }),
+        ).toThrow("Invalid spikesLayers: 1.5")
+    })
+
+    it("nullのまきびしの層は例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { spikesLayers: null as unknown as number },
+            }),
+        ).toThrow("Invalid spikesLayers: null")
+    })
+
+    it("撃破判定でも効果の出ないとくせいでも定数ダメージの入力を検証すること", () => {
+        expect(() =>
+            calculateKnockOutDamage({
+                moveId: "Seismic-Toss",
+                attacker: myEspathra(),
+                defender: csPikachu({ abilityId: "Magic-Guard" }),
+                residualDamage: { spikesLayers: 4 },
+            }),
+        ).toThrow("Invalid spikesLayers: 4")
+    })
+
+    it("乱数16個の計算は定数ダメージの入力を読まないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Seismic-Toss",
+            attacker: myEspathra(),
+            defender: csPikachu(),
+            residualDamage: { spikesLayers: 4 },
+        })
+        const expected = [
+            50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it.each([
+        false,
+        null,
+    ])("定数ダメージの入力が%sなら例外になること", (residualDamage) => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage:
+                    residualDamage as unknown as ResidualDamageInput,
+            }),
+        ).toThrow(`Invalid residualDamage: ${residualDamage}`)
+    })
+})
+
+describe("calculateKnockOutDamage: 設置技", () => {
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+
+    it("定数ダメージを入れてもHPが減らなければがんじょうが効くこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(csPikachu({ abilityId: "Sturdy" }), 40),
+                    residualDamage: {},
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("等倍のステルスロックでがんじょうが消えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(csPikachu({ abilityId: "Sturdy" }), 40),
+                    residualDamage: { stealthRock: true },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("4倍のステルスロックでがんじょうが消えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(
+                        csCharizard({ abilityId: "Sturdy" }),
+                        40,
+                    ),
+                    residualDamage: { stealthRock: true },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1/4倍のステルスロックでもがんじょうが消えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(
+                        haExcadrill({ abilityId: "Sturdy" }),
+                        40,
+                    ),
+                    residualDamage: { stealthRock: true },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("しねんのずつきでもステルスロックでがんじょうが消えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ abilityId: "Sturdy" }),
+                    residualDamage: { stealthRock: true },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("場に出たときに倒れると変化技でも1回目の使用で倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), currentHp: 14 },
+                    residualDamage: { stealthRock: true },
+                },
+                14,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
     })
 })
 

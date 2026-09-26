@@ -41,6 +41,7 @@ describe("公開 API", () => {
             "calculateKnockOut",
             "calculateKnockOutDamage",
             "calculateKnockOutProbability",
+            "calculateResidualDamage",
             "createBuild",
             "getAbility",
             "getItem",

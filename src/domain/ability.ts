@@ -182,6 +182,8 @@ interface AbilityHooks {
      * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
      */
     invertsRankChanges?: boolean
+    /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
+    blocksIndirectDamage?: boolean
 }
 
 // pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -751,6 +753,9 @@ const abilityHooks = {
     Contrary: {
         invertsRankChanges: true,
     },
+    "Magic-Guard": {
+        blocksIndirectDamage: true,
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -1117,6 +1122,14 @@ export const invertsRankChangesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.invertsRankChanges === true
+}
+
+/** とくせいが技以外のダメージを受けないか判定する。 */
+export const blocksIndirectDamageByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.blocksIndirectDamage === true
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */
