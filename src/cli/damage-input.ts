@@ -16,6 +16,7 @@ import {
     type PokemonReal,
     pokemon,
     type Ranks,
+    type ResidualDamageInput,
     type ScreenState,
     STATUS_CONDITIONS,
     type StatusCondition,
@@ -70,6 +71,14 @@ export interface CalcOptions {
     defenderSubstitute?: boolean
     defenderSubstituteHp?: string
     defenderEndured?: boolean
+    residualDamage?: boolean
+    stealthRock?: boolean
+    spikes?: string
+    defenderToxicTurns?: string
+    defenderBound?: boolean
+    defenderBoundTurns?: string
+    defenderAttacks?: boolean
+    defenderContacts?: boolean
     attackerMovingAfterDefender?: boolean
     attackerMovingLast?: boolean
     attackerDamagedThisTurn?: boolean
@@ -208,6 +217,31 @@ const toDefenderState = (
     return Object.keys(state).length === 0 ? undefined : state
 }
 
+/** 定数ダメージのオプションを 1 つでも渡せば、--residual-damage が無くても定数ダメージを撃破判定に入れる */
+const toResidualDamage = (
+    options: CalcOptions,
+): ResidualDamageInput | undefined => {
+    const residualDamage: ResidualDamageInput = {
+        ...(options.stealthRock === true && { stealthRock: true }),
+        ...(options.spikes !== undefined && {
+            spikesLayers: parseInteger("spikesLayers", options.spikes),
+        }),
+        ...(options.defenderToxicTurns !== undefined && {
+            toxicTurns: parseInteger("toxicTurns", options.defenderToxicTurns),
+        }),
+        ...(options.defenderBound === true && { bound: true }),
+        ...(options.defenderBoundTurns !== undefined && {
+            boundTurns: parseInteger("boundTurns", options.defenderBoundTurns),
+        }),
+        ...(options.defenderAttacks === true && { defenderAttacks: true }),
+        ...(options.defenderContacts === true && { defenderContacts: true }),
+    }
+    return options.residualDamage !== true &&
+        Object.keys(residualDamage).length === 0
+        ? undefined
+        : residualDamage
+}
+
 /**
  * ja: 育成内容からポケモンを作ります。メガストーン持ちはメガシンカ後を返します。
  * en: Builds the Pokémon. Returns the mega form when holding its Mega Stone.
@@ -254,6 +288,7 @@ export const toCalculateDamageInput = (
 ): CalculateDamageInput => {
     const screens = toScreens(options)
     const defenderState = toDefenderState(options)
+    const residualDamage = toResidualDamage(options)
     return {
         moveId: parseMoveId(moveId),
         attacker: parseBattlePokemon(
@@ -377,5 +412,6 @@ export const toCalculateDamageInput = (
                 options.stockpileCount,
             ),
         }),
+        ...(residualDamage !== undefined && { residualDamage }),
     }
 }
