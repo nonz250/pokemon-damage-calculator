@@ -68,6 +68,10 @@ interface ItemHooks {
     endOfTurnHpChange?: (maxHp: number) => number
     /** 持ち主がかけたバインドで、相手がターン終わりに受ける HP の増減を置き換える。相手の最大 HP から決まる */
     bindHpChange?: (boundMaxHp: number) => number
+    /** 持ち主が攻撃技を当てるたびの持ち主の HP の増減。 */
+    attackHpChange?: (maxHp: number) => number
+    /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
+    contactHpChange?: (contactorMaxHp: number) => number
 }
 
 /** 1 回の技の最初の 1 発を表す hitIndex。 */
@@ -110,6 +114,10 @@ const IRON_BALL_SPEED_MODIFIER = 2048 / 4096
 const LEFTOVERS_HEAL_DENOMINATOR = 16
 /** しめつけバンドの持ち主がかけたバインドが削る最大 HP の割合の分母。 */
 const BINDING_BAND_DENOMINATOR = 6
+/** いのちのたまの持ち主が攻撃技を当てるたびに削られる最大 HP の割合の分母。 */
+const LIFE_ORB_RECOIL_DENOMINATOR = 10
+/** ゴツゴツメットが接触した相手を削る最大 HP の割合の分母。 */
+const ROCKY_HELMET_DENOMINATOR = 6
 
 const typeBoostItemHooks = (typeId: TypeId): ItemHooks => ({
     attacker: {
@@ -166,6 +174,8 @@ const itemHooks = {
         attacker: {
             damageModifier: () => LIFE_ORB_MODIFIER,
         },
+        attackHpChange: (maxHp) =>
+            -Math.floor(maxHp / LIFE_ORB_RECOIL_DENOMINATOR),
     },
     "Light-Ball": {
         attacker: {
@@ -274,6 +284,10 @@ const itemHooks = {
     "Binding-Band": {
         bindHpChange: (boundMaxHp) =>
             -Math.floor(boundMaxHp / BINDING_BAND_DENOMINATOR),
+    },
+    "Rocky-Helmet": {
+        contactHpChange: (contactorMaxHp) =>
+            -Math.floor(contactorMaxHp / ROCKY_HELMET_DENOMINATOR),
     },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
@@ -460,4 +474,22 @@ export const getBindHpChangeByItem = (
 ): number | undefined => {
     if (itemId === undefined) return undefined
     return getItemHooks(itemId)?.bindHpChange?.(boundMaxHp)
+}
+
+/** もちものの持ち主が攻撃技を当てるたびの持ち主の HP の増減を取得する。 */
+export const getAttackHpChangeByItem = (
+    itemId: ItemId | undefined,
+    maxHp: number,
+): number => {
+    if (itemId === undefined) return 0
+    return getItemHooks(itemId)?.attackHpChange?.(maxHp) ?? 0
+}
+
+/** もちものの持ち主に接触した相手の HP の増減を取得する。 */
+export const getContactHpChangeByItem = (
+    itemId: ItemId | undefined,
+    contactorMaxHp: number,
+): number => {
+    if (itemId === undefined) return 0
+    return getItemHooks(itemId)?.contactHpChange?.(contactorMaxHp) ?? 0
 }

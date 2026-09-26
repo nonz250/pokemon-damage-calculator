@@ -12197,6 +12197,468 @@ describe("calculateKnockOutDamage: ターン終わりの定数ダメージ", () 
     })
 })
 
+describe("calculateResidualDamage: 防御側の行動", () => {
+    const rockyHelmetAttacker = myEspathra({ itemId: "Rocky-Helmet" })
+    const contacting = {
+        defenderAttacks: true,
+        defenderContacts: true,
+    } as const
+
+    it("後に動く防御側は接触したあとにゴツゴツメットで削られること", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([{ itemId: "Rocky-Helmet", hpChange: -18 }])
+    })
+
+    it("後に動く防御側は1回目の使用の前に削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                residualDamage: contacting,
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
+    it("接触した防御側はさめはだで削られること", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Rough-Skin" }),
+                defender: csPikachu(),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Rough-Skin", hpChange: -14 }])
+    })
+
+    it("さめはだ・ゴツゴツメット・いのちのたまの順に受けること", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({
+                    abilityId: "Rough-Skin",
+                    itemId: "Rocky-Helmet",
+                }),
+                defender: csPikachu({ itemId: "Life-Orb" }),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([
+            { abilityId: "Rough-Skin", hpChange: -14 },
+            { itemId: "Rocky-Helmet", hpChange: -18 },
+            { itemId: "Life-Orb", hpChange: -11 },
+        ])
+    })
+
+    it("接触しない攻撃ではゴツゴツメットで削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                residualDamage: { defenderAttacks: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("えんかくの防御側は接触せずゴツゴツメットで削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu({ abilityId: "Long-Reach" }),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("かたやぶりの攻撃でもえんかくの防御側は接触しないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({
+                    abilityId: "Mold-Breaker",
+                    itemId: "Rocky-Helmet",
+                }),
+                defender: csPikachu({ abilityId: "Long-Reach" }),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("攻撃する防御側はいのちのたまで削られること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ itemId: "Life-Orb" }),
+                residualDamage: { defenderAttacks: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([{ itemId: "Life-Orb", hpChange: -11 }])
+    })
+
+    it("ちからずくの防御側はいのちのたまで削られないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({
+                    abilityId: "Sheer-Force",
+                    itemId: "Life-Orb",
+                }),
+                residualDamage: { defenderAttacks: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("ちからずくの防御側もゴツゴツメットでは削られること", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu({
+                    abilityId: "Sheer-Force",
+                    itemId: "Life-Orb",
+                }),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([{ itemId: "Rocky-Helmet", hpChange: -18 }])
+    })
+
+    it("かたやぶりの攻撃でもちからずくの防御側はいのちのたまで削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: csPikachu({
+                    abilityId: "Sheer-Force",
+                    itemId: "Life-Orb",
+                }),
+                residualDamage: { defenderAttacks: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("マジックガードの防御側は反動で削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu({
+                    abilityId: "Magic-Guard",
+                    itemId: "Life-Orb",
+                }),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("ぶきようの攻撃側のゴツゴツメットでは削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({
+                    abilityId: "Klutz",
+                    itemId: "Rocky-Helmet",
+                }),
+                defender: csPikachu(),
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("ぶきようの防御側はいのちのたまで削られないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Klutz", itemId: "Life-Orb" }),
+                residualDamage: { defenderAttacks: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("先に動く防御側は設置技のあと1回目の使用の前に削られること", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                isAttackerMovingAfterDefender: true,
+                residualDamage: { ...contacting, stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([
+            { effectId: "stealth-rock", hpChange: -14 },
+            { itemId: "Rocky-Helmet", hpChange: -18 },
+        ])
+    })
+
+    it("先に動く防御側はターン終わりのあとに次のターンの行動で削られること", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                weatherId: "Sandstorm",
+                isAttackerMovingAfterDefender: true,
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([
+            { effectId: "sandstorm", hpChange: -7 },
+            { itemId: "Rocky-Helmet", hpChange: -18 },
+        ])
+    })
+
+    it("後に動く防御側はターン終わりの前に行動で削られること", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                weatherId: "Sandstorm",
+                residualDamage: contacting,
+            })?.betweenUses[0],
+        ).toStrictEqual([
+            { itemId: "Rocky-Helmet", hpChange: -18 },
+            { effectId: "sandstorm", hpChange: -7 },
+        ])
+    })
+
+    it("こらえたターンは後に動く防御側が攻撃しないこと", () => {
+        const residual = residualOf({
+            defender: csPikachu({ itemId: "Life-Orb" }),
+            defenderState: { endured: true },
+            residualDamage: { defenderAttacks: true },
+        })
+        expect(residual?.betweenUses[0]).toStrictEqual([])
+        expect(residual?.betweenUses[1]).toStrictEqual([
+            { itemId: "Life-Orb", hpChange: -11 },
+        ])
+    })
+
+    it("こらえたターンは先に動く防御側も攻撃しないこと", () => {
+        const residual = residualOf({
+            defender: csPikachu({ itemId: "Life-Orb" }),
+            defenderState: { endured: true },
+            isAttackerMovingAfterDefender: true,
+            residualDamage: { defenderAttacks: true },
+        })
+        expect(residual?.beforeFirstUse).toStrictEqual([])
+        expect(residual?.betweenUses[0]).toStrictEqual([
+            { itemId: "Life-Orb", hpChange: -11 },
+        ])
+    })
+
+    it("まもるを指定すると防御側はどのターンも攻撃しないこと", () => {
+        const residual = residualOf({
+            defender: csPikachu({ itemId: "Life-Orb" }),
+            defenderState: { protected: true },
+            residualDamage: { defenderAttacks: true },
+        })
+        expect(residual?.betweenUses[0]).toStrictEqual([])
+        expect(residual?.betweenUses[1]).toStrictEqual([])
+    })
+
+    it("先に動く防御側もまもるを指定するとどのターンも攻撃しないこと", () => {
+        const residual = residualOf({
+            defender: csPikachu({ itemId: "Life-Orb" }),
+            defenderState: { protected: true },
+            isAttackerMovingAfterDefender: true,
+            residualDamage: { defenderAttacks: true },
+        })
+        expect(residual?.beforeFirstUse).toStrictEqual([])
+        expect(residual?.betweenUses[0]).toStrictEqual([])
+    })
+
+    it("交代で出てきたターンは防御側が攻撃しないこと", () => {
+        const residual = residualOf({
+            defender: csPikachu({ itemId: "Life-Orb" }),
+            isDefenderSwitchedIn: true,
+            residualDamage: { defenderAttacks: true },
+        })
+        expect(residual?.betweenUses[0]).toStrictEqual([])
+        expect(residual?.betweenUses[1]).toStrictEqual([
+            { itemId: "Life-Orb", hpChange: -11 },
+        ])
+    })
+
+    it("攻撃の明示的なfalseは攻撃しないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ itemId: "Life-Orb" }),
+                residualDamage: {
+                    defenderAttacks: false,
+                    defenderContacts: false,
+                },
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("攻撃しないのに接触を渡すと例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { defenderContacts: true },
+            }),
+        ).toThrow("Invalid defenderContacts: no attack")
+    })
+})
+
+describe("calculateKnockOutDamage: 防御側の行動の反動", () => {
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+
+    it("先に動いて接触するとゴツゴツメットでがんじょうが消えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross({ itemId: "Rocky-Helmet" }),
+                    defender: csPikachu({ abilityId: "Sturdy" }),
+                    isAttackerMovingAfterDefender: true,
+                    residualDamage: {
+                        defenderAttacks: true,
+                        defenderContacts: true,
+                    },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("後に動けばがんじょうが効いてから削られること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross({ itemId: "Rocky-Helmet" }),
+                    defender: csPikachu({ abilityId: "Sturdy" }),
+                    residualDamage: {
+                        defenderAttacks: true,
+                        defenderContacts: true,
+                    },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("先に動く防御側はいのちのたまの反動を使用の前に受けること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: csPikachu({ itemId: "Life-Orb" }),
+                    isAttackerMovingAfterDefender: true,
+                    residualDamage: { defenderAttacks: true },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("後に動く防御側はいのちのたまの反動を使用のあとに受けること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: csPikachu({ itemId: "Life-Orb" }),
+                    residualDamage: { defenderAttacks: true },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえたターンは攻撃しないのでいのちのたまの反動を受けないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...csPikachu({ itemId: "Life-Orb" }),
+                        currentHp: 105,
+                    },
+                    defenderState: { endured: true },
+                    residualDamage: { defenderAttacks: true },
+                },
+                105,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえなければ1ターン目からいのちのたまの反動を受けること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...csPikachu({ itemId: "Life-Orb" }),
+                        currentHp: 105,
+                    },
+                    residualDamage: { defenderAttacks: true },
+                },
+                105,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("交代で出てきたターンは攻撃しないのでいのちのたまの反動を受けないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: csPikachu({ itemId: "Life-Orb" }),
+                    isAttackerMovingAfterDefender: true,
+                    isDefenderSwitchedIn: true,
+                    residualDamage: { defenderAttacks: true },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ちからずくの防御側はいのちのたまの反動を数えないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: csPikachu({
+                        abilityId: "Sheer-Force",
+                        itemId: "Life-Orb",
+                    }),
+                    isAttackerMovingAfterDefender: true,
+                    residualDamage: { defenderAttacks: true },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+})
+
 describe("calculateDamage: てんねん", () => {
     it("相手のぼうぎょランクは通常どおり効くこと", () => {
         const actual = calculateDamage({

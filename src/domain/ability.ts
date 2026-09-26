@@ -66,6 +66,7 @@ interface MoveTypeChange {
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 type RemovesContactHook = () => boolean
+type RemovesAddedEffectsHook = () => boolean
 type WeatherHook = () => WeatherId
 /**
  * 攻撃側のタイプを差し替える段で とくせい が読む状態。「登場ごとに 1 回」はフック全体の
@@ -87,6 +88,7 @@ type StatusHpChangeHook = (
     status: StatusCondition,
     maxHp: number,
 ) => number | undefined
+type ContactHpChangeHook = (contactorMaxHp: number) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -102,6 +104,8 @@ interface AttackerHooks {
     weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
     removesContact?: RemovesContactHook
+    /** 追加効果のある技から追加効果を無くす。いのちのたまの反動も追加効果に数える */
+    removesAddedEffects?: RemovesAddedEffectsHook
     types?: AttackerTypesHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
@@ -195,6 +199,8 @@ interface AbilityHooks {
     weatherHpChange?: WeatherHpChangeHook
     /** 状態異常による、ターン終わりの持ち主の HP の増減を置き換える。置き換えなければ undefined */
     statusHpChange?: StatusHpChangeHook
+    /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
+    contactHpChange?: ContactHpChangeHook
 }
 
 // pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -235,6 +241,8 @@ const SOLAR_POWER_DENOMINATOR = 8
 const POISON_HEAL_DENOMINATOR = 8
 /** たいねつの持ち主がやけどで削られる最大 HP の割合の分母。やけどの 1/16 の半分 */
 const HEATPROOF_BURN_DENOMINATOR = 32
+/** さめはだが接触した相手を削る最大 HP の割合の分母。 */
+const ROUGH_SKIN_DENOMINATOR = 8
 
 // pokewiki【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
 const POWER_MODIFIER_1_5X = 6144 / 4096
@@ -548,6 +556,7 @@ const abilityHooks = {
         attacker: {
             powerModifier: ({ move }) =>
                 move.sheerForceEligible === true ? POWER_MODIFIER_1_3X : 1.0,
+            removesAddedEffects: () => true,
         },
     },
     "Sand-Force": {
@@ -820,6 +829,10 @@ const abilityHooks = {
                 ? Math.floor(maxHp / POISON_HEAL_DENOMINATOR)
                 : undefined,
     },
+    "Rough-Skin": {
+        contactHpChange: (contactorMaxHp) =>
+            -Math.floor(contactorMaxHp / ROUGH_SKIN_DENOMINATOR),
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -1079,6 +1092,16 @@ export const removesContactByAbility = (
     return getAbilityHooks(abilityId)?.attacker?.removesContact?.() ?? false
 }
 
+/** 攻撃側特性が使う技から追加効果を無くすか判定する。 */
+export const removesAddedEffectsByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.attacker?.removesAddedEffects?.() ?? false
+    )
+}
+
 /** 防御側特性がその技を無効化するか判定する。 */
 export const isImmuneByAbility = (
     abilityId: AbilityId | undefined,
@@ -1222,6 +1245,15 @@ export const getStatusHpChangeByAbility = (
 ): number | undefined => {
     if (abilityId === undefined) return undefined
     return getAbilityHooks(abilityId)?.statusHpChange?.(status, maxHp)
+}
+
+/** とくせいの持ち主に接触した相手の HP の増減を取得する。 */
+export const getContactHpChangeByAbility = (
+    abilityId: AbilityId | undefined,
+    contactorMaxHp: number,
+): number => {
+    if (abilityId === undefined) return 0
+    return getAbilityHooks(abilityId)?.contactHpChange?.(contactorMaxHp) ?? 0
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */

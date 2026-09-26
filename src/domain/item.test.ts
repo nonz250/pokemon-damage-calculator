@@ -7,7 +7,9 @@ import {
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
+    getAttackHpChangeByItem,
     getBindHpChangeByItem,
+    getContactHpChangeByItem,
     getDefenderItemDamageModifier,
     getEndOfTurnHpChangeByItem,
     getItem,
@@ -965,6 +967,50 @@ describe("getBindHpChangeByItem", () => {
         expect(getBindHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(
             undefined,
         )
+    })
+})
+
+describe("getContactHpChangeByItem", () => {
+    it("ゴツゴツメットは接触した相手を最大HPの1/6削ること", () => {
+        expect(getContactHpChangeByItem("Rocky-Helmet", 112)).toBe(-18)
+    })
+
+    it("ゴツゴツメットの量は切り捨てること", () => {
+        expect(getContactHpChangeByItem("Rocky-Helmet", 202)).toBe(-33)
+    })
+
+    it("フックを持たないもちものは増減しないこと", () => {
+        expect(getContactHpChangeByItem("Leftovers", 112)).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは増減しないこと", () => {
+        expect(getContactHpChangeByItem(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のitemIdは増減しないこと", () => {
+        expect(getContactHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("getAttackHpChangeByItem", () => {
+    it("いのちのたまは攻撃技を当てるたびに最大HPの1/10削られること", () => {
+        expect(getAttackHpChangeByItem("Life-Orb", 112)).toBe(-11)
+    })
+
+    it("いのちのたまの反動は切り捨てること", () => {
+        expect(getAttackHpChangeByItem("Life-Orb", 202)).toBe(-20)
+    })
+
+    it("フックを持たないもちものは増減しないこと", () => {
+        expect(getAttackHpChangeByItem("Leftovers", 112)).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは増減しないこと", () => {
+        expect(getAttackHpChangeByItem(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のitemIdは増減しないこと", () => {
+        expect(getAttackHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
     })
 })
 
