@@ -1270,6 +1270,33 @@ describe("半減きのみのデータ整合性", () => {
             "Roseli-Berry": ["Fairy"],
         })
     })
+
+    it("防御側のもちもののダメージ補正はどれも2発目には掛からないこと", () => {
+        const context = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: main,
+            defender: targetEspathra,
+        })
+        expect(
+            Object.keys(itemsJson).filter((itemId) =>
+                typeIds.some(
+                    (typeId) =>
+                        getDefenderItemDamageModifier(
+                            uncheckedId(itemId),
+                            {
+                                ...context,
+                                move: {
+                                    ...context.move,
+                                    type: uncheckedId(typeId),
+                                },
+                            },
+                            2,
+                            1,
+                        ) !== 1.0,
+                ),
+            ),
+        ).toStrictEqual([])
+    })
 })
 
 // どうぐ 57 + きのみ 28 + メガストーン 81。M-C 時点で解禁済みのものだけで、
