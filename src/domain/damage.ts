@@ -22,6 +22,7 @@ import {
     ignoresSubstituteByAbility,
     isParentalBond,
     piercesProtectByAbility,
+    survivesAtFullHpByAbility,
 } from "@/domain/ability"
 import type {
     BattlePokemon,
@@ -908,7 +909,7 @@ export const calculateKnockOutDamage = (
         ...(survival !== undefined && {
             firstBodyHits: hitRolls.map((rolls) =>
                 toDamageDistribution([
-                    // 0 だけの発は変化技・まもる・相性 0 で、どれも皮は剥がれずがんじょうの判定も起きない
+                    // 0 だけの発は変化技・まもる・相性 0 で、どれも皮は剥がれない
                     Math.max(...rolls) === NO_DAMAGE
                         ? rolls
                         : rolls.map(
@@ -921,6 +922,11 @@ export const calculateKnockOutDamage = (
         }),
         ...(substituteHp !== undefined && { substituteHp }),
         ...(input.defenderState?.endured === true && { endured: true }),
+        maxHp: combatCtx.defender.realStats.h,
+        ...(survivesAtFullHpByAbility(
+            combatCtx.effectiveDefenderAbilityId,
+            combatCtx,
+        ) && { survivesAtFullHp: true }),
     }
 }
 

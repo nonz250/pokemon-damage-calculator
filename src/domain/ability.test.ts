@@ -41,6 +41,7 @@ import {
     negatesWeatherByAbility,
     piercesProtectByAbility,
     removesContactByAbility,
+    survivesAtFullHpByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { Gender } from "@/domain/gender"
@@ -635,15 +636,8 @@ describe("getDefenderSurvival", () => {
             ...(disguiseBroken === true && { defenderDisguiseBroken: true }),
         })
 
-    it("がんじょうはHP満タンなら1発目のダメージに上限を掛けること", () => {
-        expect(getDefenderSurvival("Sturdy", survivalCtx())).toStrictEqual({
-            damageCap: 201,
-            hpCost: 0,
-        })
-    })
-
-    it("がんじょうはHPが減っていれば効かないこと", () => {
-        expect(getDefenderSurvival("Sturdy", survivalCtx(201))).toBe(undefined)
+    it("がんじょうは本体が最初に受ける発の生存効果を持たないこと", () => {
+        expect(getDefenderSurvival("Sturdy", survivalCtx())).toBe(undefined)
     })
 
     it("ばけのかわは1発目のダメージを0にして最大HPの1/8を消費すること", () => {
@@ -662,6 +656,39 @@ describe("getDefenderSurvival", () => {
     it("生存効果を持たないとくせいはundefinedになること", () => {
         expect(getDefenderSurvival("Speed-Boost", survivalCtx())).toBe(
             undefined,
+        )
+    })
+})
+
+describe("survivesAtFullHpByAbility", () => {
+    it("がんじょうは満タンで耐えること", () => {
+        expect(survivesAtFullHpByAbility("Sturdy", ctx)).toBe(true)
+    })
+
+    it("がんじょうは満タンかを撃破判定に任せHPが減っていても立つこと", () => {
+        expect(
+            survivesAtFullHpByAbility(
+                "Sturdy",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: { ...main, currentHp: 201 },
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("ばけのかわは満タンで耐えないこと", () => {
+        expect(survivesAtFullHpByAbility("Disguise", ctx)).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは耐えないこと", () => {
+        expect(survivesAtFullHpByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("存在しないとくせいは耐えないこと", () => {
+        expect(survivesAtFullHpByAbility(uncheckedId("Unknown"), ctx)).toBe(
+            false,
         )
     })
 })
