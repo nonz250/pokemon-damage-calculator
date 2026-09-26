@@ -129,12 +129,20 @@ export interface HpChangeSchedule {
 /**
  * 撃破判定で数える防御側の持ち物。持ち物は 1 匹 1 つなので 1 つだけ渡す。
  * survive-at-full-hp は、本体の HP が満タンのときに受けて倒れる発を HP 1 で耐え、無くなる。きあいのタスキを表す。
+ * survive-by-chance は、倒れる発を outOf 通りのうち survivals 通りで HP 1 で耐え、無くならない。きあいのハチマキを表す。
  * reduce-hit は、残っているあいだ本体が受ける発に hits の代わりに持ち物の hits を使い、使った発で無くなる。みがわりが受ける発と、firstBodyHits を渡したときの本体が最初に受ける発には使わない。半減きのみを表す。
  * heal-at-hp は、倒れずに残り HP が triggerHp 以下になったその場（発のあと・技以外の増減 1 つずつのあと）で hpRecovery 回復し、無くなる。オボンのみ・オレンのみを表す。
  * 耐える持ち物は、こらえる・満タンで耐える下限でも倒れる発にだけ使い、技以外の増減には効かない
  */
 export type KnockOutItem =
     | { readonly kind: "survive-at-full-hp" }
+    | {
+          readonly kind: "survive-by-chance"
+          /** 耐える通りの数。0 以上 outOf 以下の整数 */
+          readonly survivals: number
+          /** 確率の分母。1 以上 100 以下の整数 */
+          readonly outOf: number
+      }
     | {
           readonly kind: "reduce-hit"
           /** 持ち物が残っている本体が受ける発の分布。hits と同じ並びで、発ごとの組み合わせ数の合計を hits と揃える */
@@ -243,6 +251,15 @@ const MAXIMUM_HP_CHANGE_COUNT = 16
 /** 技以外の HP の増減が無いこと。 */
 const NO_HP_CHANGES: HpChangeSchedule = { beforeFirstUse: [], betweenUses: [] }
 
+/** 確率で耐える持ち物の分母の最小値。 */
+const MINIMUM_OUT_OF = 1
+
+/** 確率で耐える持ち物の分母の最大値。百分率で表せる確率まで受け、発のたびに増える組み合わせ数の桁を抑える */
+const MAXIMUM_OUT_OF = 100
+
+/** 確率で耐える持ち物が耐える通りの数の最小値。 */
+const MINIMUM_SURVIVALS = 0
+
 /** 分布の要素数、ダメージ、組み合わせ数、合計を検証する。 */
 const validateDistribution = ({ outcomes, total }: DamageDistribution) => {
     if (outcomes.length < MINIMUM_OUTCOME_COUNT)
@@ -307,6 +324,20 @@ const validateItem = (item: KnockOutItem) => {
     const { kind } = item
     switch (kind) {
         case "survive-at-full-hp":
+            return
+        case "survive-by-chance":
+            if (
+                !Number.isInteger(item.outOf) ||
+                item.outOf < MINIMUM_OUT_OF ||
+                item.outOf > MAXIMUM_OUT_OF
+            )
+                throw new Error(`Invalid outOf: ${item.outOf}`)
+            if (
+                !Number.isInteger(item.survivals) ||
+                item.survivals < MINIMUM_SURVIVALS ||
+                item.survivals > item.outOf
+            )
+                throw new Error(`Invalid survivals: ${item.survivals}`)
             return
         case "reduce-hit":
             if (!Array.isArray(item.hits))
@@ -510,7 +541,8 @@ const initialCounts = ({
 }: ResolvedKnockOutDamage): KnockOutCounts => {
     const substitute = Array.from({ length: substituteHp + 1 }, () => 0n)
     if (substituteHp !== NO_SUBSTITUTE_HP) substitute[substituteHp] = 1n
-    const consumable = item !== undefined
+    // 確率で耐える持ち物は無くならないので、残っているかで本体を分けない
+    const consumable = item !== undefined && item.kind !== "survive-by-chance"
     return {
         substitute,
         fresh: substituteHp === NO_SUBSTITUTE_HP ? 1n : 0n,
@@ -619,6 +651,14 @@ const advanceHit = (
     damage: ResolvedKnockOutDamage,
 ): KnockOutCounts => {
     const { item, maxHp } = damage
+    const chance =
+        item?.kind === "survive-by-chance"
+            ? { survivals: BigInt(item.survivals), outOf: BigInt(item.outOf) }
+            : undefined
+    // 確率で耐える持ち物は倒れる遷移を outOf 通りに分けるので、ほかの遷移も outOf 倍して分母を揃える。
+    // 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
+    const scaled = (combinations: bigint) =>
+        chance === undefined ? combinations : combinations * chance.outOf
     const substitute = counts.substitute.map(() => 0n)
     let fresh = 0n
     for (
@@ -631,12 +671,13 @@ const advanceHit = (
         for (const outcome of hit.outcomes) {
             // 壊れた発の余りは本体に及ばない
             if (outcome.damage >= remaining) {
-                fresh += count * outcome.count
+                fresh += scaled(count * outcome.count)
                 continue
             }
             const nextRemaining = remaining - outcome.damage
             substitute[nextRemaining] =
-                (substitute[nextRemaining] ?? 0n) + count * outcome.count
+                (substitute[nextRemaining] ?? 0n) +
+                scaled(count * outcome.count)
         }
     }
     const body = counts.body.map(() => 0n)
@@ -661,8 +702,9 @@ const advanceHit = (
             const next = Math.max(remaining - outcome.damage, floor)
             if (next !== KNOCKED_OUT_HP) {
                 const eatenHp = eatenHpOf(next, keeps, damage)
-                if (eatenHp === undefined) place(next, keeps, combinations)
-                else place(eatenHp, false, combinations)
+                if (eatenHp === undefined)
+                    place(next, keeps, scaled(combinations))
+                else place(eatenHp, false, scaled(combinations))
                 continue
             }
             // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
@@ -671,8 +713,17 @@ const advanceHit = (
                 item?.kind === "survive-at-full-hp" &&
                 remaining === maxHp
             )
-                place(SURVIVED_HP, false, combinations)
-            else place(KNOCKED_OUT_HP, false, combinations)
+                place(SURVIVED_HP, false, scaled(combinations))
+            else if (chance === undefined)
+                place(KNOCKED_OUT_HP, false, combinations)
+            else {
+                place(SURVIVED_HP, false, combinations * chance.survivals)
+                place(
+                    KNOCKED_OUT_HP,
+                    false,
+                    combinations * (chance.outOf - chance.survivals),
+                )
+            }
         }
     }
     if (counts.fresh !== 0n)
@@ -686,7 +737,7 @@ const advanceHit = (
     place(
         KNOCKED_OUT_HP,
         false,
-        (counts.body[KNOCKED_OUT_HP] ?? 0n) * hit.total,
+        scaled((counts.body[KNOCKED_OUT_HP] ?? 0n) * hit.total),
     )
     for (
         let remaining = KNOCKED_OUT_HP + 1;
@@ -714,9 +765,10 @@ const advanceHit = (
         holding,
         // みがわりが無ければ、fresh に組み合わせが残るのは 1 回目の使用の 1 発目だけで、そのときはすべてが fresh にある。
         // RepeatedDamage の first は rest と合計が違ってよいので使った分布の合計を掛ける。みがわりがあれば first と、持ち物の分布は常に、合計が同じことを検証してある
-        total:
+        total: scaled(
             counts.total *
-            (counts.fresh === 0n ? hit.total : (firstBodyHit ?? hit).total),
+                (counts.fresh === 0n ? hit.total : (firstBodyHit ?? hit).total),
+        ),
     }
 }
 
