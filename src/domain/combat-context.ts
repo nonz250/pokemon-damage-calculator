@@ -154,6 +154,8 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly effectiveDefenderAbilityId: AbilityId | undefined
     /** メガソーラーの上書きとノーてんきの打ち消しを反映した天候。入力の weatherId と違うことがある */
     readonly weatherId?: WeatherId | undefined
+    /** ノーてんきの打ち消しだけを反映した場の天候。メガソーラーは技を使うときだけ晴れとして扱うので反映しない */
+    readonly fieldWeatherId: WeatherId | undefined
     readonly [resolvedCombatContextBrand]: true
 }
 
@@ -507,6 +509,7 @@ export const resolveCombatContext = (
 
     return {
         ...weatherContext,
+        fieldWeatherId: weatherNegated ? undefined : ctx.weatherId,
         baseMove,
         move,
         moveTypeChangedByWeather,

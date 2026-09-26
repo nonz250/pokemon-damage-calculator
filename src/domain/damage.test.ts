@@ -253,6 +253,15 @@ const haExcadrill = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const asLucario = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Lucario",
+        sp: options?.sp ?? { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: options?.abilityId ?? "Inner-Focus",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
 // メガシンカでとくせいは megas.json のものに置き換わる。置き換えが効いたことが
 // ダメージに出るよう、育成内容のとくせいは補正を持たない ID にする
 const NO_ABILITY_ID: AbilityId = uncheckedId("")
@@ -11107,6 +11116,1084 @@ describe("calculateKnockOutDamage: 設置技", () => {
             possibleHits: 1,
             possibleHitsProbability: 1,
         })
+    })
+})
+
+describe("calculateResidualDamage: ターン終わり", () => {
+    it("すなあらしでターン終わりに削られること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "sandstorm", hpChange: -7 }])
+    })
+
+    it.each([
+        ["じめん", hdHippowdon()],
+        ["いわ", myTyranitar()],
+        ["はがね", asMetagross()],
+    ] as const)("%sタイプはすなあらしで削られないこと", (_, defender) => {
+        expect(
+            residualOf({ defender, weatherId: "Sandstorm", residualDamage: {} })
+                ?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("ぎたいで変わったタイプですなあらしを受けるか見ること", () => {
+        expect(
+            residualOf({
+                defender: hdHippowdon({ abilityId: "Mimicry" }),
+                terrainId: "Electric-Terrain",
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "sandstorm", hpChange: -13 }])
+    })
+
+    it.each([
+        "Sand-Veil",
+        "Sand-Rush",
+        "Sand-Force",
+        "Overcoat",
+        "Magic-Guard",
+    ] as const)("%sはすなあらしで削られないこと", (abilityId) => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId }),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("かたやぶりの攻撃でもすながくれはすなあらしで削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: csPikachu({ abilityId: "Sand-Veil" }),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("防御側のノーてんきですなあらしで削られないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Cloud-Nine" }),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("攻撃側のノーてんきですなあらしで削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Cloud-Nine" }),
+                defender: csPikachu(),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("場の第三者のノーてんきですなあらしで削られないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                weatherId: "Sandstorm",
+                isWeatherNegated: true,
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("攻撃側のメガソーラーでもすなあらしで削られること", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                defender: csPikachu(),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "sandstorm", hpChange: -7 }])
+    })
+
+    it("攻撃側のメガソーラーの晴れではサンパワーで削られないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                defender: csPikachu({ abilityId: "Solar-Power" }),
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("あめうけざらはあめで回復すること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Rain-Dish" }),
+                weatherId: "Rain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Rain-Dish", hpChange: 7 }])
+    })
+
+    it("かたやぶりの攻撃でもあめうけざらはあめで回復すること", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: csPikachu({ abilityId: "Rain-Dish" }),
+                weatherId: "Rain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Rain-Dish", hpChange: 7 }])
+    })
+
+    it("アイスボディはゆきで回復すること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Ice-Body" }),
+                weatherId: "Snow",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Ice-Body", hpChange: 7 }])
+    })
+
+    it("かんそうはだはあめで回復すること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Dry-Skin" }),
+                weatherId: "Rain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Dry-Skin", hpChange: 14 }])
+    })
+
+    it("かんそうはだはにほんばれで削られること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Dry-Skin" }),
+                weatherId: "Sunny",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Dry-Skin", hpChange: -14 }])
+    })
+
+    it("サンパワーはにほんばれで削られること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Solar-Power" }),
+                weatherId: "Sunny",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Solar-Power", hpChange: -14 }])
+    })
+
+    it("あめうけざらはにほんばれで回復しないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Rain-Dish" }),
+                weatherId: "Sunny",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("グラスフィールドで接地していれば回復すること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                terrainId: "Grassy-Terrain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "grassy-terrain", hpChange: 7 }])
+    })
+
+    it("接地していなければグラスフィールドで回復しないこと", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight(),
+                terrainId: "Grassy-Terrain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("じゅうりょくで接地すればグラスフィールドで回復すること", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight(),
+                terrainId: "Grassy-Terrain",
+                isGravity: true,
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "grassy-terrain", hpChange: 12 }])
+    })
+
+    it("たべのこしで回復すること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ itemId: "Leftovers" }),
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ itemId: "Leftovers", hpChange: 7 }])
+    })
+
+    it("ぶきようはたべのこしで回復しないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({
+                    abilityId: "Klutz",
+                    itemId: "Leftovers",
+                }),
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("すなあらしのあとにたべのこしで回復すること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ itemId: "Leftovers" }),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([
+            { effectId: "sandstorm", hpChange: -7 },
+            { itemId: "Leftovers", hpChange: 7 },
+        ])
+    })
+
+    it("どくで削られること", () => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status: "poison" },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "poison", hpChange: -14 }])
+    })
+
+    it("やけどで削られること", () => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status: "burn" },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "burn", hpChange: -7 }])
+    })
+
+    it("たいねつはやけどで削られる量が半分になること", () => {
+        expect(
+            residualOf({
+                defender: {
+                    ...csPikachu({ abilityId: "Heatproof" }),
+                    status: "burn",
+                },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Heatproof", hpChange: -3 }])
+    })
+
+    it("ポイズンヒールはどくで回復すること", () => {
+        expect(
+            residualOf({
+                defender: {
+                    ...csPikachu({ abilityId: "Poison-Heal" }),
+                    status: "poison",
+                },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Poison-Heal", hpChange: 14 }])
+    })
+
+    it("かたやぶりの攻撃でもポイズンヒールはどくで回復すること", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: {
+                    ...csPikachu({ abilityId: "Poison-Heal" }),
+                    status: "poison",
+                },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ abilityId: "Poison-Heal", hpChange: 14 }])
+    })
+
+    it("ポイズンヒールはもうどくでも増えずに回復すること", () => {
+        expect(
+            residualOf({
+                defender: {
+                    ...csPikachu({ abilityId: "Poison-Heal" }),
+                    status: "badly-poisoned",
+                },
+                residualDamage: {},
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+            [{ abilityId: "Poison-Heal", hpChange: 14 }],
+        ])
+    })
+
+    it("マジックガードはどくで削られないこと", () => {
+        expect(
+            residualOf({
+                defender: {
+                    ...csPikachu({ abilityId: "Magic-Guard" }),
+                    status: "poison",
+                },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("マジックガードはたべのこしの回復は受けること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({
+                    abilityId: "Magic-Guard",
+                    itemId: "Leftovers",
+                }),
+                weatherId: "Sandstorm",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ itemId: "Leftovers", hpChange: 7 }])
+    })
+
+    it("もうどくは1ターンごとに増え15/16で止まること", () => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: {},
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ effectId: "badly-poisoned", hpChange: -7 }],
+            [{ effectId: "badly-poisoned", hpChange: -14 }],
+            [{ effectId: "badly-poisoned", hpChange: -21 }],
+            [{ effectId: "badly-poisoned", hpChange: -28 }],
+            [{ effectId: "badly-poisoned", hpChange: -35 }],
+            [{ effectId: "badly-poisoned", hpChange: -42 }],
+            [{ effectId: "badly-poisoned", hpChange: -49 }],
+            [{ effectId: "badly-poisoned", hpChange: -56 }],
+            [{ effectId: "badly-poisoned", hpChange: -63 }],
+            [{ effectId: "badly-poisoned", hpChange: -70 }],
+            [{ effectId: "badly-poisoned", hpChange: -77 }],
+            [{ effectId: "badly-poisoned", hpChange: -84 }],
+            [{ effectId: "badly-poisoned", hpChange: -91 }],
+            [{ effectId: "badly-poisoned", hpChange: -98 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+        ])
+    })
+
+    it("もうどくの経過ターンを指定できること", () => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 14 },
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ effectId: "badly-poisoned", hpChange: -98 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+        ])
+    })
+
+    it("もうどくの経過ターンが上限ならずっと15/16であること", () => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 15 },
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+            [{ effectId: "badly-poisoned", hpChange: -105 }],
+        ])
+    })
+
+    it("もうどくは1/16を切り捨ててから経過ターン数を掛けること", () => {
+        expect(
+            residualOf({
+                defender: { ...myEspathra(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 2 },
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "badly-poisoned", hpChange: -24 }])
+    })
+
+    it("バインドは既定で4ターン削られること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: true },
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+        ])
+    })
+
+    it("バインドの残りターンを指定できること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: true, boundTurns: 1 },
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ effectId: "bind", hpChange: -14 }],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+        ])
+    })
+
+    it("バインドの残りターンが上限なら5ターン削られること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: true, boundTurns: 5 },
+            })?.betweenUses,
+        ).toStrictEqual([
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [{ effectId: "bind", hpChange: -14 }],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+        ])
+    })
+
+    it("攻撃側のしめつけバンドでバインドの量が変わること", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ itemId: "Binding-Band" }),
+                defender: csPikachu(),
+                residualDamage: { bound: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([{ itemId: "Binding-Band", hpChange: -18 }])
+    })
+
+    it("ぶきようの攻撃側のしめつけバンドはバインドの量を変えないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({
+                    abilityId: "Klutz",
+                    itemId: "Binding-Band",
+                }),
+                defender: csPikachu(),
+                residualDamage: { bound: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "bind", hpChange: -14 }])
+    })
+
+    it("マジックガードはバインドで削られないこと", () => {
+        expect(
+            residualOf({
+                defender: csPikachu({ abilityId: "Magic-Guard" }),
+                residualDamage: { bound: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("ターン終わりは天候・グラスフィールド・たべのこし・状態異常・バインドの順に受けること", () => {
+        expect(
+            residualOf({
+                defender: {
+                    ...csPikachu({ itemId: "Leftovers" }),
+                    status: "poison",
+                },
+                weatherId: "Sandstorm",
+                terrainId: "Grassy-Terrain",
+                residualDamage: { bound: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([
+            { effectId: "sandstorm", hpChange: -7 },
+            { effectId: "grassy-terrain", hpChange: 7 },
+            { itemId: "Leftovers", hpChange: 7 },
+            { effectId: "poison", hpChange: -14 },
+            { effectId: "bind", hpChange: -14 },
+        ])
+    })
+
+    it("何も無ければ使用のあいだに何も受けないこと", () => {
+        expect(
+            residualOf({ defender: csPikachu(), residualDamage: {} })
+                ?.betweenUses,
+        ).toStrictEqual([
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+            [],
+        ])
+    })
+
+    it("バインドと設置技の明示的なfalseは省略と同じであること", () => {
+        expect(
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: false, stealthRock: false },
+            }),
+        ).toStrictEqual(
+            residualOf({ defender: csPikachu(), residualDamage: {} }),
+        )
+    })
+
+    it("もうどくでないのに経過ターンを渡すと例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: { ...csPikachu(), status: "poison" },
+                residualDamage: { toxicTurns: 2 },
+            }),
+        ).toThrow("Invalid toxicTurns: not badly poisoned")
+    })
+
+    it("もうどくの経過ターンが0は例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 0 },
+            }),
+        ).toThrow("Invalid toxicTurns: 0")
+    })
+
+    it("もうどくの経過ターンが上限を超えると例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 16 },
+            }),
+        ).toThrow("Invalid toxicTurns: 16")
+    })
+
+    it("整数でないもうどくの経過ターンは例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 1.5 },
+            }),
+        ).toThrow("Invalid toxicTurns: 1.5")
+    })
+
+    it("nullのもうどくの経過ターンは例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: null as unknown as number },
+            }),
+        ).toThrow("Invalid toxicTurns: null")
+    })
+
+    it("バインドでないのに残りターンを渡すと例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { boundTurns: 3 },
+            }),
+        ).toThrow("Invalid boundTurns: not bound")
+    })
+
+    it("バインドの残りターンが0は例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: true, boundTurns: 0 },
+            }),
+        ).toThrow("Invalid boundTurns: 0")
+    })
+
+    it("バインドの残りターンが上限を超えると例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: true, boundTurns: 6 },
+            }),
+        ).toThrow("Invalid boundTurns: 6")
+    })
+
+    it("nullのバインドの残りターンは例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: {
+                    bound: true,
+                    boundTurns: null as unknown as number,
+                },
+            }),
+        ).toThrow("Invalid boundTurns: null")
+    })
+})
+
+describe("calculateKnockOutDamage: ターン終わりの定数ダメージ", () => {
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+    const knockOutProbabilityOf = (
+        input: CalculateDamageInput,
+        hp: number,
+        hits: number,
+    ) => calculateKnockOutProbability(calculateKnockOutDamage(input), hp, hits)
+    const seismicTossOnPikachu = (currentHp: number): CalculateDamageInput => ({
+        moveId: "Seismic-Toss",
+        attacker: myEspathra(),
+        defender: { ...csPikachu(), currentHp },
+    })
+
+    it("定数ダメージを入れなければすなあらしの中でも確定数が変わらないこと", () => {
+        expect(
+            knockOutOf(
+                { ...seismicTossOnPikachu(105), weatherId: "Sandstorm" },
+                105,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("定数ダメージを入れるとすなあらしで確定数が減ること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...seismicTossOnPikachu(105),
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                105,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("使用のあとのすなあらしで倒れる組み合わせは次の使用に数えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...seismicTossOnPikachu(55),
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("すなあらしはたべのこしより先に受けること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: {
+                        ...csPikachu({ itemId: "Leftovers" }),
+                        currentHp: 7,
+                    },
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                7,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("すなあらしとたべのこしが差し引きで減らなければ倒れないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: {
+                        ...csPikachu({ itemId: "Leftovers" }),
+                        currentHp: 8,
+                    },
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                8,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("どくだけで倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), status: "poison" },
+                    residualDamage: {},
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 9,
+            possibleHits: 9,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("もうどくは増えながら倒すこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), status: "badly-poisoned" },
+                    residualDamage: {},
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 7,
+            possibleHits: 7,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("もうどくの経過ターンを指定すると早く倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), status: "badly-poisoned" },
+                    residualDamage: { toxicTurns: 3 },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 5,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("やけどだけで倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), status: "burn" },
+                    residualDamage: {},
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 17,
+            possibleHits: 17,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("たいねつはやけどで倒れるまでが長くなること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: {
+                        ...csPikachu({ abilityId: "Heatproof" }),
+                        status: "burn",
+                    },
+                    residualDamage: {},
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 39,
+            possibleHits: 39,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ポイズンヒールの回復で確定数が増えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...seismicTossOnPikachu(100),
+                    defender: {
+                        ...csPikachu({ abilityId: "Poison-Heal" }),
+                        status: "poison",
+                        currentHp: 100,
+                    },
+                    residualDamage: {},
+                },
+                100,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("マジックガードはどくとすなあらしで確定数が変わらないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...seismicTossOnPikachu(100),
+                    defender: {
+                        ...csPikachu({ abilityId: "Magic-Guard" }),
+                        status: "poison",
+                        currentHp: 100,
+                    },
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                100,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("バインドは残りターンで解けること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), currentHp: 60 },
+                    residualDamage: { bound: true },
+                },
+                60,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("しめつけバンドのバインドで倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Recover",
+                    attacker: asMetagross({ itemId: "Binding-Band" }),
+                    defender: { ...csPikachu(), currentHp: 60 },
+                    residualDamage: { bound: true },
+                },
+                60,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 5,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("グラスフィールドの回復で確定数が増えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...seismicTossOnPikachu(100),
+                    terrainId: "Grassy-Terrain",
+                    residualDamage: {},
+                },
+                100,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("回復で満タンに戻るとがんじょうが再び効くこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(
+                        asLucario({ abilityId: "Sturdy", itemId: "Leftovers" }),
+                        48,
+                    ),
+                    defenderState: { substitute: true },
+                    residualDamage: { stealthRock: true },
+                },
+                48,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンに戻らなければがんじょうは効かないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(asLucario({ abilityId: "Sturdy" }), 48),
+                    defenderState: { substitute: true },
+                    residualDamage: { stealthRock: true },
+                },
+                48,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが残っていても本体が定数ダメージで倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...seismicTossOnPikachu(20),
+                    defenderState: { substitute: true, substituteHp: 999 },
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえた後のすなあらしで倒れること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu(),
+                    defenderState: { endured: true },
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえた後のすなあらしで倒れても1回目の使用までには倒れないこと", () => {
+        expect(
+            knockOutProbabilityOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu(),
+                    defenderState: { endured: true },
+                    weatherId: "Sandstorm",
+                    residualDamage: {},
+                },
+                112,
+                1,
+            ),
+        ).toBe(0)
     })
 })
 

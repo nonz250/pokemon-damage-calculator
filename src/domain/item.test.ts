@@ -7,7 +7,9 @@ import {
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
+    getBindHpChangeByItem,
     getDefenderItemDamageModifier,
+    getEndOfTurnHpChangeByItem,
     getItem,
     getSpeedModifierByItem,
     getTerrainBoostedRankKeyByItem,
@@ -917,6 +919,52 @@ describe("getTerrainBoostedRankKeyByItem", () => {
         expect(
             getTerrainBoostedRankKeyByItem(undefined, "Electric-Terrain"),
         ).toBe(undefined)
+    })
+})
+
+describe("getEndOfTurnHpChangeByItem", () => {
+    it("たべのこしはターン終わりに最大HPの1/16回復すること", () => {
+        expect(getEndOfTurnHpChangeByItem("Leftovers", 112)).toBe(7)
+    })
+
+    it("たべのこしの回復は切り捨てること", () => {
+        expect(getEndOfTurnHpChangeByItem("Leftovers", 202)).toBe(12)
+    })
+
+    it("フックを持たないもちものは増減しないこと", () => {
+        expect(getEndOfTurnHpChangeByItem("Life-Orb", 112)).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは増減しないこと", () => {
+        expect(getEndOfTurnHpChangeByItem(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のitemIdは増減しないこと", () => {
+        expect(getEndOfTurnHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("getBindHpChangeByItem", () => {
+    it("しめつけバンドはバインドを相手の最大HPの1/6にすること", () => {
+        expect(getBindHpChangeByItem("Binding-Band", 112)).toBe(-18)
+    })
+
+    it("しめつけバンドのバインドは切り捨てること", () => {
+        expect(getBindHpChangeByItem("Binding-Band", 202)).toBe(-33)
+    })
+
+    it("フックを持たないもちものは置き換えないこと", () => {
+        expect(getBindHpChangeByItem("Leftovers", 112)).toBe(undefined)
+    })
+
+    it("itemIdがundefinedのときは置き換えないこと", () => {
+        expect(getBindHpChangeByItem(undefined, 112)).toBe(undefined)
+    })
+
+    it("未登録のitemIdは置き換えないこと", () => {
+        expect(getBindHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(
+            undefined,
+        )
     })
 })
 
