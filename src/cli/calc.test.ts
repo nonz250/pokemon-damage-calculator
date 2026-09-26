@@ -783,6 +783,30 @@ describe("createCalcCommand", () => {
         expect(process.exitCode).toBe(0)
     })
 
+    it("もうどくの経過ターンをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--defender-status",
+                    "badly-poisoned",
+                    "--defender-toxic-turns",
+                    "16",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid toxicTurns: 16")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
     it("jsonを渡すと標準出力がJSONになること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 

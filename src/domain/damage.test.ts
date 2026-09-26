@@ -9767,6 +9767,19 @@ describe("calculateKnockOutDamage: がんじょう", () => {
         })
     })
 
+    it("撃破判定のHPが防御側の最大HPを超えると例外になること", () => {
+        expect(() =>
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu(),
+                },
+                pikachuMaxHp + 1,
+            ),
+        ).toThrow("Invalid hp: 113")
+    })
+
     it("がんじょうは一撃必殺技を0ダメージにすること", () => {
         const actual = calculateDamage({
             moveId: "Fissure",
@@ -10821,6 +10834,16 @@ describe("calculateResidualDamage: 設置技", () => {
         ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -13 }])
     })
 
+    it("まきびしの接地はぎたいで変わる前の場に出たときのタイプで見ること", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight({ abilityId: "Mimicry" }),
+                terrainId: "Electric-Terrain",
+                residualDamage: { spikesLayers: 1 },
+            })?.beforeFirstUse,
+        ).toStrictEqual([])
+    })
+
     it("まきびし1層を受けること", () => {
         expect(
             residualOf({
@@ -11334,6 +11357,27 @@ describe("calculateResidualDamage: ターン終わり", () => {
         ).toStrictEqual([{ effectId: "grassy-terrain", hpChange: 12 }])
     })
 
+    it("グラスフィールドの接地はぎたいで変わったタイプで見ること", () => {
+        expect(
+            residualOf({
+                defender: hdCorviknight({ abilityId: "Mimicry" }),
+                terrainId: "Grassy-Terrain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "grassy-terrain", hpChange: 12 }])
+    })
+
+    it("かたやぶりの攻撃でもふゆうはグラスフィールドで回復しないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ abilityId: "Mold-Breaker" }),
+                defender: csPikachu({ abilityId: "Levitate" }),
+                terrainId: "Grassy-Terrain",
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
     it("たべのこしで回復すること", () => {
         expect(
             residualOf({
@@ -11384,6 +11428,19 @@ describe("calculateResidualDamage: ターン終わり", () => {
                 residualDamage: {},
             })?.betweenUses[0],
         ).toStrictEqual([{ effectId: "burn", hpChange: -7 }])
+    })
+
+    it.each([
+        ["まひ", "paralysis"],
+        ["ねむり", "sleep"],
+        ["こおり", "freeze"],
+    ] as const)("%sはターン終わりに削られないこと", (_, status) => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status },
+                residualDamage: {},
+            })?.betweenUses[0],
+        ).toStrictEqual([])
     })
 
     it("たいねつはやけどで削られる量が半分になること", () => {
@@ -11658,6 +11715,16 @@ describe("calculateResidualDamage: ターン終わり", () => {
         ).toStrictEqual([{ effectId: "bind", hpChange: -14 }])
     })
 
+    it("しめつけバンド以外のもちものではバインドの出どころが変わらないこと", () => {
+        expect(
+            residualOf({
+                attacker: myEspathra({ itemId: "Leftovers" }),
+                defender: csPikachu(),
+                residualDamage: { bound: true },
+            })?.betweenUses[0],
+        ).toStrictEqual([{ effectId: "bind", hpChange: -14 }])
+    })
+
     it("マジックガードはバインドで削られないこと", () => {
         expect(
             residualOf({
@@ -11730,6 +11797,15 @@ describe("calculateResidualDamage: ターン終わり", () => {
         ).toThrow("Invalid toxicTurns: not badly poisoned")
     })
 
+    it("状態異常が無いのにもうどくの経過ターンを渡すと例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { toxicTurns: 2 },
+            }),
+        ).toThrow("Invalid toxicTurns: not badly poisoned")
+    })
+
     it("もうどくの経過ターンが0は例外になること", () => {
         expect(() =>
             residualOf({
@@ -11737,6 +11813,20 @@ describe("calculateResidualDamage: ターン終わり", () => {
                 residualDamage: { toxicTurns: 0 },
             }),
         ).toThrow("Invalid toxicTurns: 0")
+    })
+
+    it("もうどくの経過ターンに下限の1を渡すと省略と同じであること", () => {
+        expect(
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: { toxicTurns: 1 },
+            }),
+        ).toStrictEqual(
+            residualOf({
+                defender: { ...csPikachu(), status: "badly-poisoned" },
+                residualDamage: {},
+            }),
+        )
     })
 
     it("もうどくの経過ターンが上限を超えると例外になること", () => {
@@ -11791,6 +11881,15 @@ describe("calculateResidualDamage: ターン終わり", () => {
                 residualDamage: { bound: true, boundTurns: 6 },
             }),
         ).toThrow("Invalid boundTurns: 6")
+    })
+
+    it("整数でないバインドの残りターンは例外になること", () => {
+        expect(() =>
+            residualOf({
+                defender: csPikachu(),
+                residualDamage: { bound: true, boundTurns: 1.5 },
+            }),
+        ).toThrow("Invalid boundTurns: 1.5")
     })
 
     it("nullのバインドの残りターンは例外になること", () => {
@@ -12477,6 +12576,25 @@ describe("calculateResidualDamage: 防御側の行動", () => {
                 },
             })?.betweenUses[0],
         ).toStrictEqual([])
+    })
+
+    it("接触の明示的なfalseは省略と同じであること", () => {
+        expect(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                residualDamage: {
+                    defenderAttacks: true,
+                    defenderContacts: false,
+                },
+            }),
+        ).toStrictEqual(
+            residualOf({
+                attacker: rockyHelmetAttacker,
+                defender: csPikachu(),
+                residualDamage: { defenderAttacks: true },
+            }),
+        )
     })
 
     it("攻撃しないのに接触を渡すと例外になること", () => {
