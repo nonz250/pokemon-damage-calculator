@@ -490,6 +490,154 @@ describe("runCalc", () => {
         })
         expect(result.exitCode).toBe(2)
     })
+
+    it("使用の回数までに倒せる確率は残りHPに対して出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderCurrentHp: "100",
+                turns: "2",
+            }).stdout.split("\n")[3],
+        ).toBe("2 回の使用までに倒せる確率: 36.7%")
+    })
+
+    it("使用の回数までに倒せる確率は確定数と同じ撃破判定の入力から出すこと", () => {
+        expect(
+            runCalc("Energy-Ball", {
+                ...baseOptions,
+                defenderItem: "Rindo-Berry",
+                turns: "4",
+            }).stdout,
+        ).toBe(
+            [
+                "34 34 34 35 35 36 36 36 37 37 38 38 38 39 39 40",
+                "34 - 40 (15.8% - 18.6%)",
+                "確定 4 発",
+                "4 回の使用までに倒せる確率: 100.0%",
+            ].join("\n"),
+        )
+    })
+
+    it.each([
+        "0",
+        "101",
+        "1.5",
+    ])("範囲外の使用の回数%sは標準エラーと終了コード2になること", (turns) => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, turns }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: `Invalid turns: ${turns}`,
+            exitCode: 2,
+        })
+    })
+
+    it("使用の回数の下限1を受け付けること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, turns: "1" }),
+        ).toStrictEqual({
+            stdout: [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "1 回の使用までに倒せる確率: 0.0%",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("使用の回数の行は確定数の行と定数ダメージの行のあいだに出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                turns: "2",
+                stealthRock: true,
+            }).stdout,
+        ).toBe(
+            [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 5 発 / 乱数 4 発 (15.2%)",
+                "2 回の使用までに倒せる確率: 0.0%",
+                "1 回目の使用の前の定数ダメージ: ステルスロック -13",
+                "1 回目以降の使用のあとの定数ダメージ: なし",
+            ].join("\n"),
+        )
+    })
+
+    it("jsonに使用の回数までに倒せる確率を足すこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                turns: "2",
+                stealthRock: true,
+                json: true,
+            }).stdout,
+        )
+
+        expect(Object.keys(parsed)).toStrictEqual([
+            "rolls",
+            "summary",
+            "knockOut",
+            "knockOutWithinTurns",
+            "residualDamage",
+        ])
+        expect(parsed.knockOutWithinTurns).toStrictEqual({
+            turns: 2,
+            probability: 0,
+        })
+    })
+
+    it("使用の回数の上限100を受け付けること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, turns: "100" }).exitCode,
+        ).toBe(0)
+    })
+
+    it("きあいのハチマキの確定数は上限のまま使用の回数までの確率を出すこと", () => {
+        const metagrossOnBandPikachu: CalcOptions = {
+            attacker: "Metagross",
+            attackerNature: "Adamant",
+            attackerSp: "2,32,0,0,0,32",
+            attackerAbility: "Clear-Body",
+            defender: "Pikachu",
+            defenderNature: "Timid",
+            defenderSp: "2,0,0,32,0,32",
+            defenderAbility: "Speed-Boost",
+            defenderItem: "Focus-Band",
+            turns: "2",
+        }
+
+        expect(runCalc("Zen-Headbutt", metagrossOnBandPikachu).stdout).toBe(
+            [
+                "154 156 159 160 162 163 166 168 169 171 172 175 177 178 180 183",
+                "154 - 183 (137.5% - 163.4%)",
+                "確定 100 発 / 乱数 1 発 (90.0%)",
+                "2 回の使用までに倒せる確率: 99.0%",
+            ].join("\n"),
+        )
+    })
+
+    it.each([
+        "1",
+        "2",
+    ])("使用の回数%sのあとのすなあらしで倒れる組み合わせは次の使用に数えること", (turns) => {
+        expect(
+            runCalc("Seismic-Toss", {
+                ...baseOptions,
+                ...espathraDefender,
+                weather: "Sandstorm",
+                residualDamage: true,
+                defenderCurrentHp: "55",
+                turns,
+            }).stdout.split("\n")[3],
+        ).toBe(
+            turns === "1"
+                ? "1 回の使用までに倒せる確率: 0.0%"
+                : "2 回の使用までに倒せる確率: 100.0%",
+        )
+    })
 })
 
 describe("createCalcCommand", () => {
@@ -732,6 +880,28 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith("Invalid substituteHp: 1000")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("使用の回数をコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--turns",
+                    "0",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid turns: 0")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
