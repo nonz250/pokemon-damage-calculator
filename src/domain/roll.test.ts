@@ -175,6 +175,12 @@ describe("calculateDamageSummary: 入力の検証", () => {
             maxRemainingHp: 954,
         })
     })
+
+    it("乱数と最大HPがどちらも範囲外なら乱数の例外になること", () => {
+        expect(() => calculateDamageSummary([], 0)).toThrow(
+            "Invalid rolls length: 0",
+        )
+    })
 })
 
 describe("calculateKnockOut", () => {
@@ -1195,5 +1201,166 @@ describe("calculateKnockOut: こらえる", () => {
             possibleHits: 1,
             possibleHitsProbability: 1,
         })
+    })
+})
+
+describe("calculateKnockOut: 満タンで耐える", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("満タンなら倒れる発をHP1で耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンでなければ耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], survivesAtFullHp: true, maxHp: 40 },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1発目で満タンでなくなった連続技の2発目では耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10), hitOf(50)], survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンのまま受けた次の発でも耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(0), hitOf(50)], survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが壊れた後の満タンの本体への発で耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(30)], substituteHp: 10, survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンで耐える入力が明示的にfalseなら耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], survivesAtFullHp: false },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンで耐えると1回目の使用では倒れないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], survivesAtFullHp: true },
+                30,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("こらえると満タンで耐えるが重なってもHP1が残るだけであること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], endured: true, survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("HPが最大HPを超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 29 }, 30),
+        ).toThrow("Invalid hp: 30")
+    })
+
+    it("HPが最大HPと同じなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 30 }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("最大HPが上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 1000 }, 30),
+        ).toThrow("Invalid maxHp: 1000")
+    })
+
+    it("最大HPが0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 0 }, 30),
+        ).toThrow("Invalid maxHp: 0")
+    })
+
+    it("整数でない最大HPは例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 1.5 }, 30),
+        ).toThrow("Invalid maxHp: 1.5")
+    })
+
+    it("確率を求めるときもHPと最大HPを検証すること", () => {
+        expect(() =>
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], maxHp: 29 },
+                30,
+                1,
+            ),
+        ).toThrow("Invalid hp: 30")
+    })
+
+    it("発の検証は最大HPより先であること", () => {
+        expect(() => calculateKnockOut({ hits: [], maxHp: 0 }, 30)).toThrow(
+            "Invalid hits length: 0",
+        )
+    })
+
+    it("最大HPの検証はHPより先であること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 0 }, 0),
+        ).toThrow("Invalid maxHp: 0")
     })
 })
