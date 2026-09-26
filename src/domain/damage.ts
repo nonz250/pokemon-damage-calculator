@@ -66,6 +66,11 @@ import {
     resolveHitPowers,
 } from "@/domain/power"
 import {
+    type ResidualDamage,
+    type ResidualDamageInput,
+    resolveResidualDamage,
+} from "@/domain/residual"
+import {
     type DamageDistribution,
     type KnockOutDamage,
     toDamageDistribution,
@@ -215,6 +220,8 @@ export interface CalculateDamageInput {
     party?: readonly PokemonId[]
     /** 攻撃側がたくわえるを使った回数。0 以上 3 以下の整数。省略時は 0 */
     stockpileCount?: number
+    /** 撃破判定に入れる定数ダメージ。渡したときだけ、天候・フィールド・状態異常・もちもの・とくせいによるものも撃破判定に入る。乱数 16 個は変えない */
+    residualDamage?: ResidualDamageInput
 }
 
 export interface SingleHitDamageInput {
@@ -891,9 +898,22 @@ export const calculateDamageDistribution = (
     input: CalculateDamageInput,
 ): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
 
+/** 定数ダメージを入れる入力なら、撃破判定に入れる定数ダメージを受ける順に並べる。 */
+const residualDamageOf = (
+    combatCtx: ResolvedCombatContext,
+    input: CalculateDamageInput,
+): ResidualDamage | undefined =>
+    input.residualDamage === undefined
+        ? undefined
+        : resolveResidualDamage(
+              combatCtx,
+              input.residualDamage,
+              input.defender.types,
+          )
+
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
- * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・みがわり・こらえるは、何回の使用で倒れるかの側の情報になる
+ * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・みがわり・こらえる・定数ダメージは、何回の使用で倒れるかの側の情報になる
  */
 export const calculateKnockOutDamage = (
     input: CalculateDamageInput,
@@ -904,6 +924,7 @@ export const calculateKnockOutDamage = (
         combatCtx,
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
+    const residualDamage = residualDamageOf(combatCtx, input)
     return {
         hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
         ...(survival !== undefined && {
@@ -927,8 +948,27 @@ export const calculateKnockOutDamage = (
             combatCtx.effectiveDefenderAbilityId,
             combatCtx,
         ) && { survivesAtFullHp: true }),
+        ...(residualDamage !== undefined && {
+            hpChanges: {
+                beforeFirstUse: residualDamage.beforeFirstUse.map(
+                    ({ hpChange }) => hpChange,
+                ),
+                betweenUses: residualDamage.betweenUses.map((changes) =>
+                    changes.map(({ hpChange }) => hpChange),
+                ),
+            },
+        }),
     }
 }
+
+/**
+ * 撃破判定に入れる定数ダメージを、受ける順に出どころつきで返す。定数ダメージを入れない入力なら undefined を返す。
+ * @throws 定数ダメージの入力が範囲の外であるか、防御側の状態と合わない場合。
+ */
+export const calculateResidualDamage = (
+    input: CalculateDamageInput,
+): ResidualDamage | undefined =>
+    residualDamageOf(resolveCombatContext(toCombatContext(input)), input)
 
 /** 技が参照する能力値から、攻撃に使う値と防御に使う値を取得する。 */
 export const calculateAD = (

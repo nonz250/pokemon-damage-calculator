@@ -6,6 +6,7 @@ import {
     applyWeightHgByAbility,
     blocksCriticalByAbility,
     blocksExplosiveMovesByAbility,
+    blocksIndirectDamageByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -1171,6 +1172,26 @@ describe("invertsRankChangesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(invertsRankChangesByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("blocksIndirectDamageByAbility", () => {
+    it("マジックガードは技以外のダメージを受けないこと", () => {
+        expect(blocksIndirectDamageByAbility("Magic-Guard")).toBe(true)
+    })
+
+    it("旗を持たないとくせいはfalseを返すこと", () => {
+        expect(blocksIndirectDamageByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(blocksIndirectDamageByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(blocksIndirectDamageByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
     })
 })
 
