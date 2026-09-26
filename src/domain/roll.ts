@@ -129,9 +129,18 @@ export interface HpChangeSchedule {
 /**
  * 撃破判定で数える防御側の持ち物。持ち物は 1 匹 1 つなので 1 つだけ渡す。
  * survive-at-full-hp は、本体の HP が満タンのときに受けて倒れる発を HP 1 で耐え、無くなる。きあいのタスキを表す。
+ * heal-at-hp は、倒れずに残り HP が triggerHp 以下になったその場（発のあと・技以外の増減 1 つずつのあと）で hpRecovery 回復し、無くなる。オボンのみ・オレンのみを表す。
  * 耐える持ち物は、こらえる・満タンで耐える下限でも倒れる発にだけ使い、技以外の増減には効かない
  */
-export type KnockOutItem = { readonly kind: "survive-at-full-hp" }
+export type KnockOutItem =
+    | { readonly kind: "survive-at-full-hp" }
+    | {
+          readonly kind: "heal-at-hp"
+          /** 回復する残り HP の上限。1 以上 999 以下の整数 */
+          readonly triggerHp: number
+          /** 回復量。1 以上 999 以下の整数で、最大 HP を超えては回復しない */
+          readonly hpRecovery: number
+      }
 
 /**
  * 発ごとの乱数から、合計ダメージごとの組み合わせ数を畳み込む。
@@ -285,13 +294,27 @@ const validateHpChanges = ({
     }
 }
 
-/** 持ち物の形と種類を検証する。 */
+/** 持ち物の形・種類・数値を検証する。 */
 const validateItem = (item: KnockOutItem) => {
     if (typeof item !== "object" || item === null)
         throw new Error(`Invalid item: ${item}`)
     const { kind } = item
     switch (kind) {
         case "survive-at-full-hp":
+            return
+        case "heal-at-hp":
+            if (
+                !Number.isInteger(item.triggerHp) ||
+                item.triggerHp < MINIMUM_HP ||
+                item.triggerHp > MAXIMUM_HP
+            )
+                throw new Error(`Invalid triggerHp: ${item.triggerHp}`)
+            if (
+                !Number.isInteger(item.hpRecovery) ||
+                item.hpRecovery < MINIMUM_HP ||
+                item.hpRecovery > MAXIMUM_HP
+            )
+                throw new Error(`Invalid hpRecovery: ${item.hpRecovery}`)
             return
         default:
             throw new Error(`Invalid item kind: ${kind}`)
@@ -460,6 +483,7 @@ const initialCounts = ({
     return {
         substitute,
         fresh: substituteHp === NO_SUBSTITUTE_HP ? 1n : 0n,
+        // 回復のきのみを食べるのは発と増減のあとなので、発動の HP 以下から始めても持ったままにする
         unhit: { hp, holding: consumable },
         body: Array.from({ length: maxHp + 1 }, () => 0n),
         holding: consumable ? Array.from({ length: maxHp + 1 }, () => 0n) : [],
@@ -467,7 +491,20 @@ const initialCounts = ({
     }
 }
 
-/** 技以外の HP の増減を順に受けたあとの本体。倒れたら回復しない */
+/** 回復のきのみが残っていて、倒れずに発動の HP 以下になった本体が食べたあとの残り HP。食べなければ undefined */
+const eatenHpOf = (
+    hp: number,
+    holding: boolean,
+    { item, maxHp }: ResolvedKnockOutDamage,
+): number | undefined =>
+    holding &&
+    item?.kind === "heal-at-hp" &&
+    hp !== KNOCKED_OUT_HP &&
+    hp <= item.triggerHp
+        ? Math.min(hp + item.hpRecovery, maxHp)
+        : undefined
+
+/** 技以外の HP の増減を順に受けたあとの本体。増減 1 つごとに回復のきのみを見る。倒れたら回復しない */
 const bodyAfterChanges = (
     body: BodyState,
     changes: readonly number[],
@@ -479,7 +516,10 @@ const bodyAfterChanges = (
             Math.max(current.hp + change, KNOCKED_OUT_HP),
             damage.maxHp,
         )
-        return { hp, holding: current.holding }
+        const eatenHp = eatenHpOf(hp, current.holding, damage)
+        return eatenHp === undefined
+            ? { hp, holding: current.holding }
+            : { hp: eatenHp, holding: false }
     }, body)
 
 /** 技以外の HP の増減を受ける。まだ技を受けていない本体が倒れたら、みがわりと fresh の組み合わせも倒れた状態に移す */
@@ -586,7 +626,9 @@ const advanceHit = (
             const combinations = count * outcome.count
             const next = Math.max(remaining - outcome.damage, floor)
             if (next !== KNOCKED_OUT_HP) {
-                place(next, held, combinations)
+                const eatenHp = eatenHpOf(next, held, damage)
+                if (eatenHp === undefined) place(next, held, combinations)
+                else place(eatenHp, false, combinations)
                 continue
             }
             // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
