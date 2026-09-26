@@ -80,7 +80,7 @@ export interface DamageDistribution {
 
 /**
  * 1 回目の攻撃だけダメージが変わる繰り返し。
- * がんじょう・ばけのかわのように、最初の 1 回だけ防御側の効果が掛かる場合を表す
+ * ばけのかわのように、最初の 1 回だけ防御側の効果が掛かる場合を表す
  */
 export interface RepeatedDamage {
     /** 1 回目の攻撃の分布。 */
@@ -97,7 +97,7 @@ export interface KnockOutDamage {
     /** 1 回の使用の発ごとの分布。1 発以上 10 発以下。みがわりも本体も同じダメージを受ける */
     readonly hits: readonly DamageDistribution[]
     /**
-     * 本体が最初に受ける発に、hits の代わりに使う分布。がんじょう・ばけのかわの生存効果を表す。
+     * 本体が最初に受ける発に、hits の代わりに使う分布。ばけのかわの生存効果を表す。
      * hits と同じ並びで、みがわりがあるときは発ごとの組み合わせ数の合計を hits と揃える。省略時は hits
      */
     readonly firstBodyHits?: readonly DamageDistribution[]

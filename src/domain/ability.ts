@@ -52,7 +52,7 @@ type PredicateHook = (ctx: AbilityContext) => boolean
 type IgnoresAbilitiesHook = () => boolean
 /**
  * 撃破判定で本体が最初に受ける 1 発だけに掛かる、防御側の生存効果。
- * ダメージ補正の倍率では「HP を 1 残す」を表せないので別に持つ
+ * ダメージ補正の倍率では「ダメージの代わりに HP を消費する」を表せないので別に持つ
  */
 export interface Survival {
     /** 本体が最初に受ける 1 発のダメージの上限。 */
@@ -133,6 +133,8 @@ interface DefenderHooks {
     immune?: PredicateHook
     blocksCritical?: PredicateHook
     survival?: SurvivalHook
+    /** HP が満タンのときに受ける技では倒れず HP が 1 残る。満タンかは撃破判定が発ごとに見る */
+    survivesAtFullHp?: PredicateHook
 }
 
 interface AbilityHooks {
@@ -206,12 +208,8 @@ const SPEED_MODIFIER_1_5X = 6144 / 4096
 const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
 const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
-/** がんじょうが残す HP。 */
-const STURDY_REMAINING_HP = 1
 /** ばけのかわが、本体が最初に受ける 1 発に通すダメージ。 */
 const DISGUISE_DAMAGE_CAP = 0
-/** HP を消費しない生存効果の消費量。 */
-const NO_HP_COST = 0
 /** ばけのかわが消費する最大 HP の分母。 */
 const DISGUISE_HP_COST_DENOMINATOR = 8
 
@@ -461,13 +459,7 @@ const abilityHooks = {
         defender: {
             immune: ({ move }) =>
                 move.fixedDamage === ONE_HIT_KNOCK_OUT_FIXED_DAMAGE,
-            survival: ({ defender }) =>
-                defender.currentHp === defender.realStats.h
-                    ? {
-                          damageCap: defender.currentHp - STURDY_REMAINING_HP,
-                          hpCost: NO_HP_COST,
-                      }
-                    : undefined,
+            survivesAtFullHp: () => true,
         },
     },
     Disguise: {
@@ -924,6 +916,17 @@ export const getDefenderSurvival = (
 ): Survival | undefined => {
     if (abilityId === undefined) return undefined
     return getAbilityHooks(abilityId)?.defender?.survival?.(ctx)
+}
+
+/** 防御側特性が、HP が満タンのときに受ける技を HP 1 で耐えるか判定する。 */
+export const survivesAtFullHpByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.defender?.survivesAtFullHp?.(ctx) ?? false
+    )
 }
 
 /** 攻撃側特性によるタイプ一致補正値を取得する。 */
