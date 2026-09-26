@@ -1,14 +1,19 @@
 import {
     type AbilityId,
     blocksIndirectDamageByAbility,
+    getContactHpChangeByAbility,
     getStatusHpChangeByAbility,
     getWeatherHpChangeByAbility,
     ignoresSandstormByAbility,
+    removesAddedEffectsByAbility,
+    removesContactByAbility,
 } from "@/domain/ability"
 import type { ResolvedCombatContext } from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
 import {
+    getAttackHpChangeByItem,
     getBindHpChangeByItem,
+    getContactHpChangeByItem,
     getEndOfTurnHpChangeByItem,
     type ItemId,
 } from "@/domain/item"
@@ -31,6 +36,10 @@ export interface ResidualDamageInput {
     readonly bound?: boolean
     /** バインドのダメージを受ける残りのターン数。1 以上 5 以下の整数で、bound と一緒に渡す。省略時は 4 で、1 回目の使用のターンにバインドが始まるとみなす。すでに続いているバインドは残りのターン数を渡す */
     readonly boundTurns?: number
+    /** 防御側が毎ターン攻撃側に攻撃技を当てる。攻撃側より先に動くかは isAttackerMovingAfterDefender で決まる。まもる（defenderState.protected）を指定するとどのターンも、こらえる・交代で出てきたターンは 1 ターン目だけ数えない */
+    readonly defenderAttacks?: boolean
+    /** defenderAttacks の攻撃技が接触技。defenderAttacks と一緒に渡す */
+    readonly defenderContacts?: boolean
 }
 
 /** とくせい・もちもの以外の、定数ダメージの出どころ。 */
@@ -166,12 +175,17 @@ const itemChanges = (
  * 撃破判定に入れる定数ダメージを、防御側が受ける順に並べる。
  * どれも技を受けるときの効果ではないので、とくせいは攻守とも素のとくせい（かたやぶりは技を出すときだけ効く）を、天候はメガソーラーの晴れを除いた場の天候を読む
  * @param entryTypes 場に出たときの防御側のタイプ。ぎたいは設置技を受けたあとに発動するので、ぎたいを反映しない
+ * @param defenderAttacksOn 防御側が 1 ターン目と 2 ターン目以降に攻撃するか
  * @throws 入力がオブジェクトでないか、範囲の外であるか、防御側の状態と合わない場合。
  */
 export const resolveResidualDamage = (
     ctx: ResolvedCombatContext,
     input: ResidualDamageInput,
     entryTypes: readonly TypeId[],
+    defenderAttacksOn: {
+        readonly firstTurn: boolean
+        readonly laterTurns: boolean
+    },
 ): ResidualDamage => {
     if (typeof input !== "object" || input === null)
         throw new Error(`Invalid residualDamage: ${input}`)
@@ -179,6 +193,8 @@ export const resolveResidualDamage = (
     const spikesLayers = resolveSpikesLayers(input.spikesLayers)
     const toxicTurns = resolveToxicTurns(defender.status, input.toxicTurns)
     const boundTurns = resolveBoundTurns(input.bound, input.boundTurns)
+    if (input.defenderContacts === true && input.defenderAttacks !== true)
+        throw new Error("Invalid defenderContacts: no attack")
 
     const maxHp = defender.realStats.h
     const grounded = isGrounded(
@@ -316,10 +332,50 @@ export const resolveResidualDamage = (
             ...bindChanges(turn),
         ])
 
+    const contacts =
+        input.defenderContacts === true &&
+        !removesContactByAbility(defender.abilityId)
+    const action =
+        input.defenderAttacks === true
+            ? counted([
+                  ...(contacts
+                      ? [
+                            {
+                                abilityId: attacker.abilityId,
+                                hpChange: getContactHpChangeByAbility(
+                                    attacker.abilityId,
+                                    maxHp,
+                                ),
+                            },
+                            ...itemChanges(attacker.effectiveItemId, (itemId) =>
+                                getContactHpChangeByItem(itemId, maxHp),
+                            ),
+                        ]
+                      : []),
+                  // 防御側の技は分からないので、ちからずくの防御側は追加効果のある技を使うものとして反動を数えない
+                  ...(removesAddedEffectsByAbility(defender.abilityId)
+                      ? []
+                      : itemChanges(defender.effectiveItemId, (itemId) =>
+                            getAttackHpChangeByItem(itemId, maxHp),
+                        )),
+              ])
+            : []
+    const firstTurnAction = defenderAttacksOn.firstTurn ? action : []
+    const laterAction = defenderAttacksOn.laterTurns ? action : []
+    const defenderMovesFirst = ctx.attackerMovingAfterDefender === true
+
     return {
-        beforeFirstUse: entry,
-        betweenUses: Array.from({ length: MAXIMUM_TOXIC_TURNS }, (_, index) =>
-            endOfTurn(index + FIRST_TURN),
-        ),
+        beforeFirstUse: defenderMovesFirst
+            ? [...entry, ...firstTurnAction]
+            : entry,
+        betweenUses: Array.from({ length: MAXIMUM_TOXIC_TURNS }, (_, index) => {
+            const turn = index + FIRST_TURN
+            return defenderMovesFirst
+                ? [...endOfTurn(turn), ...laterAction]
+                : [
+                      ...(turn === FIRST_TURN ? firstTurnAction : laterAction),
+                      ...endOfTurn(turn),
+                  ]
+        }),
     }
 }

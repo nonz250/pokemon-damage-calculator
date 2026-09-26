@@ -19,6 +19,7 @@ import {
     getAttackerStabValue,
     getAttackerTypes,
     getAttackerWeatherOverride,
+    getContactHpChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -44,6 +45,7 @@ import {
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
+    removesAddedEffectsByAbility,
     removesContactByAbility,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
@@ -934,6 +936,24 @@ describe("removesContactByAbility", () => {
     })
 })
 
+describe("removesAddedEffectsByAbility", () => {
+    it("ちからずくは追加効果を無くすこと", () => {
+        expect(removesAddedEffectsByAbility("Sheer-Force")).toBe(true)
+    })
+
+    it("旗を持たないとくせいはfalseを返すこと", () => {
+        expect(removesAddedEffectsByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(removesAddedEffectsByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(removesAddedEffectsByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
 describe("ignoresOpponentRanksByAbility", () => {
     it("てんねんは相手の役割のランクを無視すること", () => {
         expect(ignoresOpponentRanksByAbility("Unaware")).toBe(true)
@@ -1330,6 +1350,28 @@ describe("getStatusHpChangeByAbility", () => {
         expect(
             getStatusHpChangeByAbility(uncheckedId("Unknown"), "poison", 112),
         ).toBe(undefined)
+    })
+})
+
+describe("getContactHpChangeByAbility", () => {
+    it("さめはだは接触した相手を最大HPの1/8削ること", () => {
+        expect(getContactHpChangeByAbility("Rough-Skin", 112)).toBe(-14)
+    })
+
+    it("さめはだの量は切り捨てること", () => {
+        expect(getContactHpChangeByAbility("Rough-Skin", 202)).toBe(-25)
+    })
+
+    it("フックを持たないとくせいは増減しないこと", () => {
+        expect(getContactHpChangeByAbility("Speed-Boost", 112)).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは増減しないこと", () => {
+        expect(getContactHpChangeByAbility(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のabilityIdは増減しないこと", () => {
+        expect(getContactHpChangeByAbility(uncheckedId("Unknown"), 112)).toBe(0)
     })
 })
 

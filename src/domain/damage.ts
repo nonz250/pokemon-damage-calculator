@@ -902,14 +902,24 @@ export const calculateDamageDistribution = (
 const residualDamageOf = (
     combatCtx: ResolvedCombatContext,
     input: CalculateDamageInput,
-): ResidualDamage | undefined =>
-    input.residualDamage === undefined
-        ? undefined
-        : resolveResidualDamage(
-              combatCtx,
-              input.residualDamage,
-              input.defender.types,
-          )
+): ResidualDamage | undefined => {
+    if (input.residualDamage === undefined) return undefined
+    // こらえる・まもるを使ったターンと交代で出てきたターンは、防御側はその行動で攻撃しない。
+    // まもるは乱数の側で毎回の使用に掛かるので、撃ち続けるあいだ毎ターン使うとみなす
+    const protects = input.defenderState?.protected === true
+    return resolveResidualDamage(
+        combatCtx,
+        input.residualDamage,
+        input.defender.types,
+        {
+            firstTurn:
+                !protects &&
+                input.defenderState?.endured !== true &&
+                input.isDefenderSwitchedIn !== true,
+            laterTurns: !protects,
+        },
+    )
+}
 
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
