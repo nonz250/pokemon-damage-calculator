@@ -2414,6 +2414,145 @@ describe("calculateKnockOut: 半減きのみ", () => {
     })
 })
 
+describe("calculateKnockOut: きあいのハチマキ", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const band: KnockOutItem = {
+        kind: "survive-by-chance",
+        survivals: 1,
+        outOf: 10,
+    }
+
+    it("倒れる発を1/10でHP1で耐えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], item: band }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 1,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("連続技は発ごとに耐えるか決まること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50), hitOf(50)], item: band }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 1,
+            possibleHitsProbability: 99 / 100,
+        })
+    })
+
+    it("HP1からもまた耐えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], item: band },
+                30,
+                2,
+            ),
+        ).toBe(99 / 100)
+    })
+
+    it("倒れない発も10通りに分けて数えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(10)], item: band }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 3,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("みがわりへの発も10通りに分けて数えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], substituteHp: 10, item: band },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 2,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("こらえた使用では使わないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], endured: true, item: band },
+                30,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("技以外の増減では耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(50)],
+                    item: band,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-1]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("耐える数が0ならハチマキが無いのと同じであること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(50)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 0,
+                        outOf: 10,
+                    },
+                },
+                30,
+                2,
+            ),
+        ).toStrictEqual(
+            calculateKnockOutProbability({ hits: [hitOf(50)] }, 30, 2),
+        )
+    })
+
+    it("耐える数が分母と同じなら技では倒れないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(50)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 10,
+                        outOf: 10,
+                    },
+                },
+                30,
+                2,
+            ),
+        ).toBe(0)
+    })
+
+    it("本体が最初に受ける発で倒れるときも耐えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(0)],
+                    firstBodyHits: [hitOf(5)],
+                    item: band,
+                },
+                5,
+                1,
+            ),
+        ).toBe(9 / 10)
+    })
+})
+
 describe("calculateKnockOut: 持ち物の入力の検証", () => {
     const hitOf = (damage: number) => toDamageDistribution([[damage]])
 
@@ -2661,5 +2800,117 @@ describe("calculateKnockOut: 持ち物の入力の検証", () => {
                 30,
             ),
         ).toThrow("Invalid item hits total: 2")
+    })
+
+    it("分母が0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "survive-by-chance", survivals: 0, outOf: 0 },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 0")
+    })
+
+    it("分母が上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 1,
+                        outOf: 101,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 101")
+    })
+
+    it("整数でない分母は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 1,
+                        outOf: 1.5,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 1.5")
+    })
+
+    it("負の耐える数は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: -1,
+                        outOf: 10,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid survivals: -1")
+    })
+
+    it("耐える数が分母を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 11,
+                        outOf: 10,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid survivals: 11")
+    })
+
+    it("分母の検証は耐える数より先であること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: -1,
+                        outOf: 0,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 0")
+    })
+
+    it("分母と耐える数が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(50)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 100,
+                        outOf: 100,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
     })
 })
