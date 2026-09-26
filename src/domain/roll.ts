@@ -111,6 +111,8 @@ export interface KnockOutDamage {
     readonly survivesAtFullHp?: boolean
     /** 技以外で本体の HP が増減する効果。省略時は無い */
     readonly hpChanges?: HpChangeSchedule
+    /** 撃破判定で数える防御側の持ち物。省略時は持ち物を数えない */
+    readonly item?: KnockOutItem
 }
 
 /**
@@ -123,6 +125,13 @@ export interface HpChangeSchedule {
     /** n 番目は n 回目の使用のあと、n + 1 回目の使用の前に順に受ける増減。列より後の使用のあいだは最後の要素を繰り返す。100 個まで、1 回ぶんは 16 個まで */
     readonly betweenUses: readonly (readonly number[])[]
 }
+
+/**
+ * 撃破判定で数える防御側の持ち物。持ち物は 1 匹 1 つなので 1 つだけ渡す。
+ * survive-at-full-hp は、本体の HP が満タンのときに受けて倒れる発を HP 1 で耐え、無くなる。きあいのタスキを表す。
+ * 耐える持ち物は、こらえる・満タンで耐える下限でも倒れる発にだけ使い、技以外の増減には効かない
+ */
+export type KnockOutItem = { readonly kind: "survive-at-full-hp" }
 
 /**
  * 発ごとの乱数から、合計ダメージごとの組み合わせ数を畳み込む。
@@ -207,7 +216,7 @@ const NO_SUBSTITUTE_HP = 0
 /** 撃破判定に使えるみがわりの残り HP の最小値。 */
 const MINIMUM_SUBSTITUTE_HP = 1
 
-/** こらえる・がんじょうで倒れずに本体に残る HP。 */
+/** こらえる・がんじょう・耐える持ち物で倒れずに本体に残る HP。 */
 const SURVIVED_HP = 1
 
 /** 本体が倒れた状態の残り HP。 */
@@ -276,6 +285,19 @@ const validateHpChanges = ({
     }
 }
 
+/** 持ち物の形と種類を検証する。 */
+const validateItem = (item: KnockOutItem) => {
+    if (typeof item !== "object" || item === null)
+        throw new Error(`Invalid item: ${item}`)
+    const { kind } = item
+    switch (kind) {
+        case "survive-at-full-hp":
+            return
+        default:
+            throw new Error(`Invalid item kind: ${kind}`)
+    }
+}
+
 /** 撃破判定で進める 1 発。 */
 interface KnockOutHit {
     readonly hit: DamageDistribution
@@ -291,6 +313,7 @@ interface ResolvedKnockOutDamage {
     readonly endured: boolean
     readonly survivesAtFullHp: boolean
     readonly hpChanges: HpChangeSchedule
+    readonly item: KnockOutItem | undefined
     /** 撃破判定を始めるときの本体の残り HP。 */
     readonly hp: number
     readonly maxHp: number
@@ -356,12 +379,14 @@ const resolveKnockOutDamage = (
             endured: false,
             survivesAtFullHp: false,
             hpChanges: NO_HP_CHANGES,
+            item: undefined,
             hp,
             maxHp: hp,
         }
     }
     if (damage.substituteHp !== undefined)
         validateSubstituteHp(damage.substituteHp)
+    if (damage.item !== undefined) validateItem(damage.item)
     const hits = resolveKnockOutHits(damage)
     const hpChanges =
         damage.hpChanges === undefined ? NO_HP_CHANGES : damage.hpChanges
@@ -376,6 +401,7 @@ const resolveKnockOutDamage = (
         endured: damage.endured === true,
         survivesAtFullHp: damage.survivesAtFullHp === true,
         hpChanges,
+        item: damage.item,
         hp,
         maxHp,
     }
@@ -393,21 +419,30 @@ const probabilityOf = (favorable: bigint, total: bigint): number => {
     return Number(favorable >> excessBits) / Number(total >> excessBits)
 }
 
+/** 本体の残り HP と、無くなる持ち物が残っているか。 */
+interface BodyState {
+    readonly hp: number
+    readonly holding: boolean
+}
+
 /**
  * 撃破判定の途中の、状態ごとの組み合わせ数。
  * みがわりが残っている間は本体が技を受けないので、状態はみがわりの残り HP と本体の残り HP の積ではなく和で足りる。
- * 技以外の増減は乱数によらないので、まだ技を受けていない本体の残り HP は 1 つに決まり、みがわりの状態と fresh で共有する。
- * 残り HP が 0 の状態を吸収状態にすることで、本体の状態数を最大 HP + 1 に抑える
+ * 技以外の増減は乱数によらないので、まだ技を受けていない本体の残り HP と持ち物は 1 つに決まり、みがわりの状態と fresh で共有する。
+ * 残り HP が 0 の状態を吸収状態にすることで、本体の状態数を最大 HP + 1 に抑える。
+ * 無くなる持ち物が残っているかは残り HP から決まらないので本体の状態を分ける。持ち物は 1 つなので 2 つに分ければ足りる
  */
 interface KnockOutCounts {
     /** みがわりの残り HP ごとの組み合わせ数。0 番は使わない */
     readonly substitute: readonly bigint[]
     /** 本体がまだ 1 発も受けていない組み合わせ数。 */
     readonly fresh: bigint
-    /** 本体がまだ 1 発も受けていない間の残り HP。 */
-    readonly unhitHp: number
-    /** 本体の残り HP ごとの組み合わせ数。0 番が倒れた状態 */
+    /** 本体がまだ 1 発も受けていない間の本体。 */
+    readonly unhit: BodyState
+    /** 無くなる持ち物が残っていない本体の、残り HP ごとの組み合わせ数。0 番が倒れた状態で、倒れた組み合わせは持ち物の有無によらずここに入れる */
     readonly body: readonly bigint[]
+    /** 無くなる持ち物が残っている本体の、残り HP ごとの組み合わせ数。0 番は使わない。無くなる持ち物が無い入力では空 */
+    readonly holding: readonly bigint[]
     /** すべての組み合わせ数。 */
     readonly total: bigint
 }
@@ -417,47 +452,70 @@ const initialCounts = ({
     substituteHp,
     hp,
     maxHp,
+    item,
 }: ResolvedKnockOutDamage): KnockOutCounts => {
     const substitute = Array.from({ length: substituteHp + 1 }, () => 0n)
     if (substituteHp !== NO_SUBSTITUTE_HP) substitute[substituteHp] = 1n
+    const consumable = item !== undefined
     return {
         substitute,
         fresh: substituteHp === NO_SUBSTITUTE_HP ? 1n : 0n,
-        unhitHp: hp,
+        unhit: { hp, holding: consumable },
         body: Array.from({ length: maxHp + 1 }, () => 0n),
+        holding: consumable ? Array.from({ length: maxHp + 1 }, () => 0n) : [],
         total: 1n,
     }
 }
 
-/** 技以外の HP の増減を順に受けたあとの残り HP。倒れたら回復しない */
-const hpAfterChanges = (
-    hp: number,
+/** 技以外の HP の増減を順に受けたあとの本体。倒れたら回復しない */
+const bodyAfterChanges = (
+    body: BodyState,
     changes: readonly number[],
-    maxHp: number,
-): number =>
-    changes.reduce(
-        (current, change) =>
-            current === KNOCKED_OUT_HP
-                ? KNOCKED_OUT_HP
-                : Math.min(Math.max(current + change, KNOCKED_OUT_HP), maxHp),
-        hp,
-    )
+    damage: ResolvedKnockOutDamage,
+): BodyState =>
+    changes.reduce((current, change) => {
+        if (current.hp === KNOCKED_OUT_HP) return current
+        const hp = Math.min(
+            Math.max(current.hp + change, KNOCKED_OUT_HP),
+            damage.maxHp,
+        )
+        return { hp, holding: current.holding }
+    }, body)
 
 /** 技以外の HP の増減を受ける。まだ技を受けていない本体が倒れたら、みがわりと fresh の組み合わせも倒れた状態に移す */
 const applyHpChanges = (
     counts: KnockOutCounts,
     changes: readonly number[],
-    maxHp: number,
+    damage: ResolvedKnockOutDamage,
 ): KnockOutCounts => {
     if (changes.length === 0) return counts
     const body = counts.body.map(() => 0n)
+    const holding = counts.holding.map(() => 0n)
+    const place = (hp: number, held: boolean, combinations: bigint) => {
+        // 倒れた組み合わせは持ち物の有無によらず body の 0 番に集める
+        const target = held && hp !== KNOCKED_OUT_HP ? holding : body
+        target[hp] = (target[hp] ?? 0n) + combinations
+    }
     for (const [remaining, count] of counts.body.entries()) {
         if (count === 0n) continue
-        const next = hpAfterChanges(remaining, changes, maxHp)
-        body[next] = (body[next] ?? 0n) + count
+        const to = bodyAfterChanges(
+            { hp: remaining, holding: false },
+            changes,
+            damage,
+        )
+        place(to.hp, to.holding, count)
     }
-    const unhitHp = hpAfterChanges(counts.unhitHp, changes, maxHp)
-    if (unhitHp !== KNOCKED_OUT_HP) return { ...counts, unhitHp, body }
+    for (const [remaining, count] of counts.holding.entries()) {
+        if (count === 0n) continue
+        const to = bodyAfterChanges(
+            { hp: remaining, holding: true },
+            changes,
+            damage,
+        )
+        place(to.hp, to.holding, count)
+    }
+    const unhit = bodyAfterChanges(counts.unhit, changes, damage)
+    if (unhit.hp !== KNOCKED_OUT_HP) return { ...counts, unhit, body, holding }
     body[KNOCKED_OUT_HP] = counts.substitute.reduce(
         (sum, count) => sum + count,
         (body[KNOCKED_OUT_HP] ?? 0n) + counts.fresh,
@@ -465,8 +523,9 @@ const applyHpChanges = (
     return {
         substitute: counts.substitute.map(() => 0n),
         fresh: 0n,
-        unhitHp,
+        unhit,
         body,
+        holding,
         total: counts.total,
     }
 }
@@ -486,7 +545,9 @@ const advanceHit = (
     counts: KnockOutCounts,
     { hit, firstBodyHit }: KnockOutHit,
     floorOf: (remaining: number) => number,
+    damage: ResolvedKnockOutDamage,
 ): KnockOutCounts => {
+    const { item, maxHp } = damage
     const substitute = counts.substitute.map(() => 0n)
     let fresh = 0n
     for (
@@ -508,17 +569,49 @@ const advanceHit = (
         }
     }
     const body = counts.body.map(() => 0n)
-    if (counts.fresh !== 0n) {
-        const floor = floorOf(counts.unhitHp)
-        for (const outcome of firstBodyHit.outcomes) {
-            const next = Math.max(counts.unhitHp - outcome.damage, floor)
-            body[next] = (body[next] ?? 0n) + counts.fresh * outcome.count
+    const holding = counts.holding.map(() => 0n)
+    const place = (hp: number, held: boolean, combinations: bigint) => {
+        // 倒れた組み合わせは持ち物の有無によらず body の 0 番に集める
+        const target = held && hp !== KNOCKED_OUT_HP ? holding : body
+        target[hp] = (target[hp] ?? 0n) + combinations
+    }
+    const receive = (
+        remaining: number,
+        held: boolean,
+        count: bigint,
+        firstHit?: DamageDistribution,
+    ) => {
+        const floor = floorOf(remaining)
+        for (const outcome of (firstHit ?? hit).outcomes) {
+            const combinations = count * outcome.count
+            const next = Math.max(remaining - outcome.damage, floor)
+            if (next !== KNOCKED_OUT_HP) {
+                place(next, held, combinations)
+                continue
+            }
+            // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
+            if (
+                held &&
+                item?.kind === "survive-at-full-hp" &&
+                remaining === maxHp
+            )
+                place(SURVIVED_HP, false, combinations)
+            else place(KNOCKED_OUT_HP, false, combinations)
         }
     }
+    if (counts.fresh !== 0n)
+        receive(
+            counts.unhit.hp,
+            counts.unhit.holding,
+            counts.fresh,
+            firstBodyHit,
+        )
     // 下限で生き返らせないよう、倒れた組み合わせは下限を掛けずに倒れたまま移す
-    body[KNOCKED_OUT_HP] =
-        (body[KNOCKED_OUT_HP] ?? 0n) +
-        (counts.body[KNOCKED_OUT_HP] ?? 0n) * hit.total
+    place(
+        KNOCKED_OUT_HP,
+        false,
+        (counts.body[KNOCKED_OUT_HP] ?? 0n) * hit.total,
+    )
     for (
         let remaining = KNOCKED_OUT_HP + 1;
         remaining < counts.body.length;
@@ -526,17 +619,23 @@ const advanceHit = (
     ) {
         const count = counts.body[remaining] ?? 0n
         if (count === 0n) continue
-        const floor = floorOf(remaining)
-        for (const outcome of hit.outcomes) {
-            const next = Math.max(remaining - outcome.damage, floor)
-            body[next] = (body[next] ?? 0n) + count * outcome.count
-        }
+        receive(remaining, false, count)
+    }
+    for (
+        let remaining = KNOCKED_OUT_HP + 1;
+        remaining < counts.holding.length;
+        remaining++
+    ) {
+        const count = counts.holding[remaining] ?? 0n
+        if (count === 0n) continue
+        receive(remaining, true, count)
     }
     return {
         substitute,
         fresh,
-        unhitHp: counts.unhitHp,
+        unhit: counts.unhit,
         body,
+        holding,
         // みがわりが無ければ、fresh に組み合わせが残るのは 1 回目の使用の 1 発目だけで、そのときはすべてが fresh にある。
         // RepeatedDamage の first は rest と合計が違ってよいので使った分布の合計を掛ける。みがわりがあれば合計が同じことを検証してある
         total:
@@ -557,12 +656,8 @@ const advanceUse = (
             ? SURVIVED_HP
             : KNOCKED_OUT_HP
     return damage.hits.reduce(
-        (current, hit) => advanceHit(current, hit, floorOf),
-        applyHpChanges(
-            counts,
-            hpChangesBefore(damage.hpChanges, use),
-            damage.maxHp,
-        ),
+        (current, hit) => advanceHit(current, hit, floorOf, damage),
+        applyHpChanges(counts, hpChangesBefore(damage.hpChanges, use), damage),
     )
 }
 
