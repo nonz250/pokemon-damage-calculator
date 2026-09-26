@@ -74,6 +74,7 @@ import {
 import {
     type DamageDistribution,
     type KnockOutDamage,
+    type KnockOutItem,
     toDamageDistribution,
     validateSubstituteHp,
 } from "@/domain/roll"
@@ -741,6 +742,12 @@ const toCombatContext = ({
     gravity: isGravity === true,
 })
 
+/**
+ * 受けた発で無くなるもちもの（半減きのみ）が残っているとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
+ * 撃破判定はどの発で無くなるかを組み合わせごとに数えるので、無くなった後（no-hit）と残っているあいだ（every-hit）の乱数を別に作る
+ */
+type ItemHeldOn = "first-hit" | "every-hit" | "no-hit"
+
 /** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
 const resolveHitRolls = (
     combatCtx: ResolvedCombatContext,
@@ -756,6 +763,7 @@ const resolveHitRolls = (
         defenderState,
         hits,
     }: CalculateDamageInput,
+    itemHeldOn: ItemHeldOn,
 ): number[][] => {
     const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
@@ -833,12 +841,18 @@ const resolveHitRolls = (
             }),
             finalDamage: {
                 ...modifiers.finalDamage,
-                defenderItem: getDefenderItemDamageModifier(
-                    combatCtx.defender.effectiveItemId,
-                    combatCtx,
-                    typeEffectiveness,
-                    hitIndex,
-                ),
+                // 残っているあいだの発は、フックから見ると 1 回の使用の 1 発目と同じ
+                defenderItem:
+                    itemHeldOn === "no-hit"
+                        ? 1.0
+                        : getDefenderItemDamageModifier(
+                              combatCtx.defender.effectiveItemId,
+                              combatCtx,
+                              typeEffectiveness,
+                              itemHeldOn === "every-hit"
+                                  ? FIRST_HIT_INDEX
+                                  : hitIndex,
+                          ),
             },
         },
     })
@@ -864,9 +878,12 @@ const resolveHitRolls = (
     return [...hitRolls, secondHit]
 }
 
-const resolveHits = (input: CalculateDamageInput) => {
+const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
-    return { combatCtx, hitRolls: resolveHitRolls(combatCtx, input) }
+    return {
+        combatCtx,
+        hitRolls: resolveHitRolls(combatCtx, input, itemHeldOn),
+    }
 }
 
 /**
@@ -889,7 +906,7 @@ const resolveHits = (input: CalculateDamageInput) => {
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
-    resolveHits(input).hitRolls.reduce(sumRolls, uniformRolls(0))
+    resolveHits(input, "first-hit").hitRolls.reduce(sumRolls, uniformRolls(0))
 
 /**
  * 1 回の技で与える合計ダメージの分布を返す。
@@ -897,7 +914,8 @@ export const calculateDamage = (input: CalculateDamageInput): number[] =>
  */
 export const calculateDamageDistribution = (
     input: CalculateDamageInput,
-): DamageDistribution => toDamageDistribution(resolveHits(input).hitRolls)
+): DamageDistribution =>
+    toDamageDistribution(resolveHits(input, "first-hit").hitRolls)
 
 /** 定数ダメージを入れる入力なら、撃破判定に入れる定数ダメージを受ける順に並べる。 */
 const residualDamageOf = (
@@ -929,17 +947,28 @@ const residualDamageOf = (
 export const calculateKnockOutDamage = (
     input: CalculateDamageInput,
 ): KnockOutDamage => {
-    const { combatCtx, hitRolls } = resolveHits(input)
+    // 半減きのみは受けた発で無くなるので、発の乱数は無くなった後のもので作り、残っている発の乱数は持ち物として渡す
+    const { combatCtx, hitRolls } = resolveHits(input, "no-hit")
+    const heldItemRolls = resolveHitRolls(combatCtx, input, "every-hit")
     const survival = getDefenderSurvival(
         combatCtx.effectiveDefenderAbilityId,
         combatCtx,
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
-    const item = getDefenderKnockOutItem(
-        combatCtx.defender.effectiveItemId,
-        combatCtx,
+    // 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）ので渡さない。
+    // 持ち物は 1 つなので、変わればその持ち物は半減きのみで、撃破判定のフックは持たない
+    const item: KnockOutItem | undefined = heldItemRolls.some(
+        (rolls, hitIndex) =>
+            rolls.some(
+                (roll, rollIndex) => roll !== hitRolls[hitIndex]?.[rollIndex],
+            ),
     )
+        ? {
+              kind: "reduce-hit",
+              hits: heldItemRolls.map((rolls) => toDamageDistribution([rolls])),
+          }
+        : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
     return {
         hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
         ...(survival !== undefined && {

@@ -44,6 +44,7 @@ interface AttackerItemHooks {
 
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
+    /** 受けた発で無くなるもちもの（半減きのみ）の補正。撃破判定は無くなった後の発からこの補正を外すので、無くならないもちものの補正は置かない */
     damageModifier?: DefenderDamageModifierHook
     /** 撃破判定で数える効果。効かせられなければ undefined */
     knockOutItem?: KnockOutItemHook
