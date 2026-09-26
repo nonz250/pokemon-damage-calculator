@@ -12777,6 +12777,380 @@ describe("calculateKnockOutDamage: 防御側の行動の反動", () => {
     })
 })
 
+describe("calculateKnockOutDamage: 持ち物", () => {
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+    const knockOutProbabilityOf = (
+        input: CalculateDamageInput,
+        hp: number,
+        hits: number,
+    ) => calculateKnockOutProbability(calculateKnockOutDamage(input), hp, hits)
+
+    it("きあいのタスキは満タンで一撃を耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Focus-Sash" }),
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("きあいのタスキはおやこあいの2発目を止めないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: withMaxHp(
+                        csPikachu({ itemId: "Focus-Sash" }),
+                        40,
+                    ),
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("きあいのタスキはステルスロックで満タンでなくなると効かないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Focus-Sash" }),
+                    residualDamage: { stealthRock: true },
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("きあいのタスキは固定ダメージも耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: withMaxHp(
+                        csPikachu({ itemId: "Focus-Sash" }),
+                        40,
+                    ),
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("きあいのタスキは一撃必殺も耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Fissure",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Focus-Sash" }),
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("きあいのハチマキは一撃必殺も1/10で耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Fissure",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Focus-Band" }),
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 1,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("きあいのハチマキは一撃を1/10で耐えること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Focus-Band" }),
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 1,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("きあいのハチマキはHP1からもまた耐えること", () => {
+        expect(
+            knockOutProbabilityOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Focus-Band" }),
+                },
+                112,
+                2,
+            ),
+        ).toBe(99 / 100)
+    })
+
+    it("きあいのハチマキはおやこあいの発ごとに耐えるか決まること", () => {
+        expect(
+            knockOutProbabilityOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: withMaxHp(
+                        csPikachu({ itemId: "Focus-Band" }),
+                        40,
+                    ),
+                },
+                40,
+                1,
+            ),
+        ).toBe(99 / 100)
+    })
+
+    it("オボンのみはおやこあいの発のあいだで食べること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: asMegaKangaskhan(),
+                    defender: {
+                        ...csPikachu({ itemId: "Sitrus-Berry" }),
+                        currentHp: 100,
+                    },
+                },
+                100,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("オボンのみはステルスロックのあとに食べること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...csPikachu({ itemId: "Sitrus-Berry" }),
+                        currentHp: 60,
+                    },
+                    residualDamage: { stealthRock: true },
+                },
+                60,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("オボンのみはターン終わりのどくのあとに食べること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...csPikachu({ itemId: "Sitrus-Berry" }),
+                        status: "poison",
+                    },
+                    residualDamage: {},
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("オボンのみは一撃で倒れる発では食べないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ itemId: "Sitrus-Berry" }),
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("攻撃側のきんちょうかんでオボンのみを食べられないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra({ abilityId: "Unnerve" }),
+                    defender: {
+                        ...csPikachu({ itemId: "Sitrus-Berry" }),
+                        currentHp: 100,
+                    },
+                },
+                100,
+            ),
+        ).toStrictEqual(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra({ abilityId: "Unnerve" }),
+                    defender: { ...csPikachu(), currentHp: 100 },
+                },
+                100,
+            ),
+        )
+    })
+
+    it("オレンのみは10回復すること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...csPikachu({ itemId: "Oran-Berry" }),
+                        currentHp: 100,
+                    },
+                },
+                100,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ぶきようはきあいのタスキを効かなくすること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({
+                        abilityId: "Klutz",
+                        itemId: "Focus-Sash",
+                    }),
+                },
+                112,
+            ),
+        ).toStrictEqual(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu({ abilityId: "Klutz" }),
+                },
+                112,
+            ),
+        )
+    })
+
+    it("かたやぶりはがんじょうを消してもきあいのタスキを消さないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+                    defender: csPikachu({
+                        abilityId: "Sturdy",
+                        itemId: "Focus-Sash",
+                    }),
+                },
+                112,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("道具が無くなった防御側は持ち物を数えないこと", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: { ...csPikachu(), consumedItem: true },
+                },
+                112,
+            ),
+        ).toStrictEqual(
+            knockOutOf(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross(),
+                    defender: csPikachu(),
+                },
+                112,
+            ),
+        )
+    })
+
+    it("持ち物の効果は乱数16個を変えないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Zen-Headbutt",
+                attacker: asMetagross(),
+                defender: csPikachu({ itemId: "Focus-Sash" }),
+            }),
+        ).toStrictEqual(
+            calculateDamage({
+                moveId: "Zen-Headbutt",
+                attacker: asMetagross(),
+                defender: csPikachu(),
+            }),
+        )
+    })
+})
+
 describe("calculateDamage: てんねん", () => {
     it("相手のぼうぎょランクは通常どおり効くこと", () => {
         const actual = calculateDamage({

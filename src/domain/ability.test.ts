@@ -19,6 +19,7 @@ import {
     getAttackerStabValue,
     getAttackerTypes,
     getAttackerWeatherOverride,
+    getBerryHpRecoveryByAbility,
     getContactHpChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
@@ -1376,6 +1377,28 @@ describe("getContactHpChangeByAbility", () => {
 
     it("未登録のabilityIdは増減しないこと", () => {
         expect(getContactHpChangeByAbility(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("getBerryHpRecoveryByAbility", () => {
+    it("ほおぶくろはきのみを食べたとき最大HPの1/3回復すること", () => {
+        expect(getBerryHpRecoveryByAbility("Cheek-Pouch", 215)).toBe(71)
+    })
+
+    it("ほおぶくろの回復は切り捨てること", () => {
+        expect(getBerryHpRecoveryByAbility("Cheek-Pouch", 112)).toBe(37)
+    })
+
+    it("フックを持たないとくせいは足さないこと", () => {
+        expect(getBerryHpRecoveryByAbility("Speed-Boost", 215)).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは足さないこと", () => {
+        expect(getBerryHpRecoveryByAbility(undefined, 215)).toBe(0)
+    })
+
+    it("未登録のabilityIdは足さないこと", () => {
+        expect(getBerryHpRecoveryByAbility(uncheckedId("Unknown"), 215)).toBe(0)
     })
 })
 
