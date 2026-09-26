@@ -973,7 +973,7 @@ export const calculateKnockOutDamage = (
 
 /**
  * 撃破判定に入れる定数ダメージを、受ける順に出どころつきで返す。定数ダメージを入れない入力なら undefined を返す。
- * @throws 定数ダメージの入力が範囲の外であるか、防御側の状態と合わない場合。
+ * @throws 定数ダメージの入力がオブジェクトでないか、範囲の外であるか、防御側の状態と合わない場合。
  */
 export const calculateResidualDamage = (
     input: CalculateDamageInput,

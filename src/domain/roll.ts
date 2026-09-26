@@ -101,7 +101,7 @@ export interface KnockOutDamage {
      * hits と同じ並びで、みがわりがあるときは発ごとの組み合わせ数の合計を hits と揃える。省略時は hits
      */
     readonly firstBodyHits?: readonly DamageDistribution[]
-    /** みがわりの残り HP。1 以上 999 以下の整数。みがわりが壊れるまで本体は減らない。省略時はみがわりが無い */
+    /** みがわりの残り HP。1 以上 999 以下の整数。みがわりが壊れるまで本体は技では減らないが、hpChanges の増減は受ける。省略時はみがわりが無い */
     readonly substituteHp?: number
     /** 1 回目の使用の発では本体の HP が 1 より減らない。hpChanges の増減には効かない。こらえるを表す */
     readonly endured?: boolean
@@ -118,9 +118,9 @@ export interface KnockOutDamage {
  * 乱数によらないので組み合わせ数は変えず、倒れた組み合わせは回復しない
  */
 export interface HpChangeSchedule {
-    /** 1 回目の使用の前に順に受ける増減。 */
+    /** 1 回目の使用の前に順に受ける増減。16 個まで */
     readonly beforeFirstUse: readonly number[]
-    /** n 番目は n 回目の使用のあと、n + 1 回目の使用の前に順に受ける増減。列より後の使用のあいだは最後の要素を繰り返す */
+    /** n 番目は n 回目の使用のあと、n + 1 回目の使用の前に順に受ける増減。列より後の使用のあいだは最後の要素を繰り返す。100 個まで、1 回ぶんは 16 個まで */
     readonly betweenUses: readonly (readonly number[])[]
 }
 
