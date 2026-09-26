@@ -27,11 +27,14 @@ import {
     getFieldPowerModifier,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
+    getStatusHpChangeByAbility,
+    getWeatherHpChangeByAbility,
     guaranteesCriticalByAbility,
     ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
     ignoresParalysisByAbility,
+    ignoresSandstormByAbility,
     ignoresScreensByAbility,
     ignoresSubstituteByAbility,
     invertsRankChangesByAbility,
@@ -1192,6 +1195,141 @@ describe("blocksIndirectDamageByAbility", () => {
         expect(blocksIndirectDamageByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
+    })
+})
+
+describe("ignoresSandstormByAbility", () => {
+    it.each([
+        "Sand-Veil",
+        "Sand-Rush",
+        "Sand-Force",
+        "Overcoat",
+    ] as const)("%sはすなあらしのダメージを受けないこと", (abilityId) => {
+        expect(ignoresSandstormByAbility(abilityId)).toBe(true)
+    })
+
+    it("マジックガードはすなあらしの旗を持たないこと", () => {
+        expect(ignoresSandstormByAbility("Magic-Guard")).toBe(false)
+    })
+
+    it("旗を持たないとくせいはfalseを返すこと", () => {
+        expect(ignoresSandstormByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(ignoresSandstormByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(ignoresSandstormByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("getWeatherHpChangeByAbility", () => {
+    it("あめうけざらはあめで最大HPの1/16回復すること", () => {
+        expect(getWeatherHpChangeByAbility("Rain-Dish", "Rain", 112)).toBe(7)
+    })
+
+    it("あめうけざらの回復は切り捨てること", () => {
+        expect(getWeatherHpChangeByAbility("Rain-Dish", "Rain", 202)).toBe(12)
+    })
+
+    it("あめうけざらはあめ以外で回復しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Rain-Dish", "Sunny", 112)).toBe(0)
+    })
+
+    it("アイスボディはゆきで最大HPの1/16回復すること", () => {
+        expect(getWeatherHpChangeByAbility("Ice-Body", "Snow", 112)).toBe(7)
+    })
+
+    it("かんそうはだはあめで最大HPの1/8回復すること", () => {
+        expect(getWeatherHpChangeByAbility("Dry-Skin", "Rain", 112)).toBe(14)
+    })
+
+    it("かんそうはだはにほんばれで最大HPの1/8削られること", () => {
+        expect(getWeatherHpChangeByAbility("Dry-Skin", "Sunny", 202)).toBe(-25)
+    })
+
+    it("かんそうはだはすなあらしで増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Dry-Skin", "Sandstorm", 112)).toBe(
+            0,
+        )
+    })
+
+    it("サンパワーはにほんばれで最大HPの1/8削られること", () => {
+        expect(getWeatherHpChangeByAbility("Solar-Power", "Sunny", 112)).toBe(
+            -14,
+        )
+    })
+
+    it("サンパワーはあめで増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Solar-Power", "Rain", 112)).toBe(0)
+    })
+
+    it("フックを持たないとくせいは増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Speed-Boost", "Rain", 112)).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility(undefined, "Rain", 112)).toBe(0)
+    })
+
+    it("未登録のabilityIdは増減しないこと", () => {
+        expect(
+            getWeatherHpChangeByAbility(uncheckedId("Unknown"), "Rain", 112),
+        ).toBe(0)
+    })
+})
+
+describe("getStatusHpChangeByAbility", () => {
+    it("ポイズンヒールはどくで最大HPの1/8回復すること", () => {
+        expect(getStatusHpChangeByAbility("Poison-Heal", "poison", 112)).toBe(
+            14,
+        )
+    })
+
+    it("ポイズンヒールはもうどくでも同じだけ回復すること", () => {
+        expect(
+            getStatusHpChangeByAbility("Poison-Heal", "badly-poisoned", 112),
+        ).toBe(14)
+    })
+
+    it("ポイズンヒールはやけどを置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility("Poison-Heal", "burn", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("たいねつはやけどを最大HPの1/32にすること", () => {
+        expect(getStatusHpChangeByAbility("Heatproof", "burn", 112)).toBe(-3)
+    })
+
+    it("たいねつのやけどは切り捨てること", () => {
+        expect(getStatusHpChangeByAbility("Heatproof", "burn", 202)).toBe(-6)
+    })
+
+    it("たいねつはどくを置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility("Heatproof", "poison", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("フックを持たないとくせいは置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility("Speed-Boost", "poison", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("abilityIdがundefinedのときは置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility(undefined, "poison", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("未登録のabilityIdは置き換えないこと", () => {
+        expect(
+            getStatusHpChangeByAbility(uncheckedId("Unknown"), "poison", 112),
+        ).toBe(undefined)
     })
 })
 

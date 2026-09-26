@@ -64,6 +64,10 @@ interface ItemHooks {
         readonly terrainId: TerrainId
         readonly rankKey: keyof Ranks
     }
+    /** ターン終わりの持ち主の HP の増減。正が回復。持ち主自身の HP に効くので側のフックに分けない */
+    endOfTurnHpChange?: (maxHp: number) => number
+    /** 持ち主がかけたバインドで、相手がターン終わりに受ける HP の増減を置き換える。相手の最大 HP から決まる */
+    bindHpChange?: (boundMaxHp: number) => number
 }
 
 /** 1 回の技の最初の 1 発を表す hitIndex。 */
@@ -102,6 +106,10 @@ const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
 const CHOICE_SCARF_SPEED_MODIFIER = 6144 / 4096
 /** くろいてっきゅうが素早さに掛ける倍率。 */
 const IRON_BALL_SPEED_MODIFIER = 2048 / 4096
+/** たべのこしがターン終わりに回復する最大 HP の割合の分母。 */
+const LEFTOVERS_HEAL_DENOMINATOR = 16
+/** しめつけバンドの持ち主がかけたバインドが削る最大 HP の割合の分母。 */
+const BINDING_BAND_DENOMINATOR = 6
 
 const typeBoostItemHooks = (typeId: TypeId): ItemHooks => ({
     attacker: {
@@ -258,6 +266,14 @@ const itemHooks = {
     },
     "Misty-Seed": {
         terrainRankBoost: { terrainId: "Misty-Terrain", rankKey: "d" },
+    },
+    Leftovers: {
+        endOfTurnHpChange: (maxHp) =>
+            Math.floor(maxHp / LEFTOVERS_HEAL_DENOMINATOR),
+    },
+    "Binding-Band": {
+        bindHpChange: (boundMaxHp) =>
+            -Math.floor(boundMaxHp / BINDING_BAND_DENOMINATOR),
     },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
@@ -427,3 +443,21 @@ export const resolveEffectiveItemId = (
     abilityId: AbilityId | undefined,
     itemId: ItemId | undefined,
 ): ItemId | undefined => (negatesItemByAbility(abilityId) ? undefined : itemId)
+
+/** もちものによる、ターン終わりの持ち主の HP の増減を取得する。 */
+export const getEndOfTurnHpChangeByItem = (
+    itemId: ItemId | undefined,
+    maxHp: number,
+): number => {
+    if (itemId === undefined) return 0
+    return getItemHooks(itemId)?.endOfTurnHpChange?.(maxHp) ?? 0
+}
+
+/** もちものが置き換える、持ち主がかけたバインドで相手が受ける HP の増減を取得する。置き換えなければ undefined。 */
+export const getBindHpChangeByItem = (
+    itemId: ItemId | undefined,
+    boundMaxHp: number,
+): number | undefined => {
+    if (itemId === undefined) return undefined
+    return getItemHooks(itemId)?.bindHpChange?.(boundMaxHp)
+}
