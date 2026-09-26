@@ -2311,6 +2311,109 @@ describe("calculateKnockOut: 回復のきのみ", () => {
     })
 })
 
+describe("calculateKnockOut: 半減きのみ", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("使った発で無くなり2回目の使用には使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    item: { kind: "reduce-hit", hits: [hitOf(10)] },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが受けた発では使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    substituteHp: 10,
+                    item: { kind: "reduce-hit", hits: [hitOf(4), hitOf(4)] },
+                },
+                22,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("本体が最初に受ける発では使わず次の発で使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    firstBodyHits: [hitOf(4)],
+                    item: { kind: "reduce-hit", hits: [hitOf(10)] },
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回の使用の中でも2発目からは使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20), hitOf(20), hitOf(20)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [hitOf(10), hitOf(10), hitOf(10)],
+                    },
+                },
+                50,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが使用をまたいで残るときは壊れた後に本体が受ける発で使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    substituteHp: 15,
+                    item: { kind: "reduce-hit", hits: [hitOf(4)] },
+                },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("確率を求めるときも使うこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(20)],
+                    item: { kind: "reduce-hit", hits: [hitOf(10)] },
+                },
+                40,
+                2,
+            ),
+        ).toBe(0)
+    })
+})
+
 describe("calculateKnockOut: 持ち物の入力の検証", () => {
     const hitOf = (damage: number) => toDamageDistribution([[damage]])
 
@@ -2487,5 +2590,76 @@ describe("calculateKnockOut: 持ち物の入力の検証", () => {
             possibleHits: 4,
             possibleHitsProbability: 1,
         })
+    })
+
+    it("持ち物の分布が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit" } as unknown as KnockOutItem,
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits: undefined")
+    })
+
+    it("持ち物の分布の穴は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit", hits: new Array(1) },
+                },
+                30,
+            ),
+        ).toThrow(TypeError)
+    })
+
+    it("持ち物の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [
+                            {
+                                outcomes: [{ damage: -1, count: 1n }],
+                                total: 1n,
+                            },
+                        ],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid damage: -1")
+    })
+
+    it("持ち物の分布の数が発の数と違うと例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits length: 1")
+    })
+
+    it("みがわりが無くても持ち物の分布の組み合わせ数が違えば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [toDamageDistribution([[5, 6]])],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits total: 2")
     })
 })
