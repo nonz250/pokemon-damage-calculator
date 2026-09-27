@@ -342,6 +342,9 @@ const validateItem = (item: KnockOutItem) => {
         case "reduce-hit":
             if (!Array.isArray(item.hits))
                 throw new Error(`Invalid item hits: ${item.hits}`)
+            // 発の数の上限より長い配列は、要素を検証する前に弾く。発の数との食い違いは resolveKnockOutHits が見る
+            if (item.hits.length > MAXIMUM_HITS_PER_USE)
+                throw new Error(`Invalid item hits length: ${item.hits.length}`)
             // 穴を補うと、使って無くなったのに軽くならない発になるので、穴も undefined として検証に通す
             for (const hit of item.hits) validateDistribution(hit)
             return
