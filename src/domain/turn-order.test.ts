@@ -514,6 +514,33 @@ describe("calculateTurnOrder: 入力の検証", () => {
             ),
         ).toThrow("Invalid consecutiveUses: 0")
     })
+
+    it("交代・まもる・こらえるの入力があっても行動順の結果を変えないこと", () => {
+        expect(
+            calculateTurnOrder(
+                {
+                    ...thunderboltInput,
+                    isDefenderSwitchedIn: true,
+                    defenderState: {
+                        protected: true,
+                        endured: true,
+                        substitute: true,
+                        substituteHp: 10,
+                    },
+                },
+                "Zen-Headbutt",
+            ),
+        ).toStrictEqual(calculateTurnOrder(thunderboltInput, "Zen-Headbutt"))
+    })
+
+    it("ダブルの入力（battleFormat）を渡しても行動順の結果を変えないこと", () => {
+        expect(
+            calculateTurnOrder(
+                { ...thunderboltInput, battleFormat: "doubles" },
+                "Zen-Headbutt",
+            ),
+        ).toStrictEqual(calculateTurnOrder(thunderboltInput, "Zen-Headbutt"))
+    })
 })
 
 describe("calculateTurnOrder: グラススライダー", () => {

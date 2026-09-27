@@ -859,6 +859,20 @@ describe("runCalc", () => {
         })
     })
 
+    it("未登録の防御側の技と攻撃側の入力の誤りが両方あるとき防御側の技のエラーになること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                attackerRanks: "7,0,0,0,0",
+                defenderMove: "Unknown",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown move: Unknown",
+            exitCode: 2,
+        })
+    })
+
     it.each([
         "trickRoom",
         "attackerTailwind",
