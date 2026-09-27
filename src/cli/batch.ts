@@ -372,7 +372,7 @@ export const createBatchCommand = (): Command =>
             )
             .requiredOption(
                 "--attackers <file>",
-                "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves. Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender.",
+                "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender.",
             )
             .requiredOption(
                 "--defenders <file>",
