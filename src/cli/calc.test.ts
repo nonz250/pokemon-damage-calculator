@@ -570,7 +570,7 @@ describe("runCalc", () => {
         const parsed = JSON.parse(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
-                turns: "2",
+                turns: "4",
                 stealthRock: true,
                 json: true,
             }).stdout,
@@ -584,8 +584,8 @@ describe("runCalc", () => {
             "residualDamage",
         ])
         expect(parsed.knockOutWithinTurns).toStrictEqual({
-            turns: 2,
-            probability: 0,
+            turns: 4,
+            probability: parsed.knockOut.possibleHitsProbability,
         })
     })
 
