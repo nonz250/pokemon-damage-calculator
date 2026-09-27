@@ -1205,6 +1205,8 @@ describe("タイプ強化のもちもののデータ整合性", () => {
     })
 })
 
+const TYPE_EFFECTIVENESSES = [0, 0.25, 0.5, 1, 2, 4]
+
 describe("半減きのみのデータ整合性", () => {
     const typeIds = Object.keys(typesJson)
     const resistedTypesOf = (itemId: ItemId) =>
@@ -1279,20 +1281,23 @@ describe("半減きのみのデータ整合性", () => {
         })
         expect(
             Object.keys(itemsJson).filter((itemId) =>
-                typeIds.some(
-                    (typeId) =>
-                        getDefenderItemDamageModifier(
-                            uncheckedId(itemId),
-                            {
-                                ...context,
-                                move: {
-                                    ...context.move,
-                                    type: uncheckedId(typeId),
+                typeIds.some((typeId) =>
+                    // 相性を条件にした補正も拾うよう、相性の値をすべて振る
+                    TYPE_EFFECTIVENESSES.some(
+                        (typeEffectiveness) =>
+                            getDefenderItemDamageModifier(
+                                uncheckedId(itemId),
+                                {
+                                    ...context,
+                                    move: {
+                                        ...context.move,
+                                        type: uncheckedId(typeId),
+                                    },
                                 },
-                            },
-                            2,
-                            1,
-                        ) !== 1.0,
+                                typeEffectiveness,
+                                1,
+                            ) !== 1.0,
+                    ),
                 ),
             ),
         ).toStrictEqual([])
