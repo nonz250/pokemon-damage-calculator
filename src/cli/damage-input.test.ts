@@ -253,6 +253,9 @@ describe("toCalculateDamageInput", () => {
         attackerMagnetRisen: true,
         defenderMagnetRisen: true,
         gravity: true,
+        trickRoom: true,
+        attackerTailwind: true,
+        defenderTailwind: true,
     }
 
     it("未指定の項目をキーごと省くこと", () => {
@@ -308,6 +311,9 @@ describe("toCalculateDamageInput", () => {
                 magnetRisen: true,
             },
             isGravity: true,
+            isTrickRoom: true,
+            isAttackerTailwind: true,
+            isDefenderTailwind: true,
             isLoneTarget: true,
             screens: {
                 isReflect: true,
@@ -378,6 +384,15 @@ describe("toCalculateDamageInput", () => {
             toCalculateDamageInput("Lumina-Crash", {
                 ...baseOptions,
                 criticalByChance: true,
+            }),
+        ).toStrictEqual(toCalculateDamageInput("Lumina-Crash", baseOptions))
+    })
+
+    it("防御側の技は計算の入力に写さないこと", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Earthquake",
             }),
         ).toStrictEqual(toCalculateDamageInput("Lumina-Crash", baseOptions))
     })

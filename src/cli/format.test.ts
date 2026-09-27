@@ -7,6 +7,7 @@ import {
     formatRealStats,
     formatResidualDamage,
     formatSurvivalStatPoints,
+    formatTurnOrder,
 } from "@/cli/format"
 import type { DamageSummary, KnockOut } from "@/index"
 
@@ -286,5 +287,31 @@ describe("formatKnockOutStatPoints", () => {
                 statPoints: undefined,
             }),
         ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
+    })
+})
+
+describe("formatTurnOrder", () => {
+    it("素早さと先に動く確率を2行にすること", () => {
+        expect(
+            formatTurnOrder({
+                attackerSpeed: 144,
+                defenderSpeed: 67,
+                attackerMovingBeforeDefenderProbability: 1,
+            }),
+        ).toBe(
+            "素早さ: 攻撃側 144 / 防御側 67\n攻撃側が防御側より先に動く確率: 100.0%",
+        )
+    })
+
+    it("先に動く確率を小数第1位の百分率にすること", () => {
+        expect(
+            formatTurnOrder({
+                attackerSpeed: 144,
+                defenderSpeed: 144,
+                attackerMovingBeforeDefenderProbability: 3 / 5,
+            }),
+        ).toBe(
+            "素早さ: 攻撃側 144 / 防御側 144\n攻撃側が防御側より先に動く確率: 60.0%",
+        )
     })
 })
