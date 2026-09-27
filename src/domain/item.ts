@@ -11,6 +11,7 @@ import type { Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import type { KnockOutItem } from "@/domain/roll"
 import type { TerrainId } from "@/domain/terrain"
+import type { FirstInPriorityChance } from "@/domain/turn-order"
 import type { TypeId } from "@/domain/type"
 
 export type ItemId = keyof typeof itemsJson
@@ -33,6 +34,9 @@ type DefenderDamageModifierHook = (
     hitIndex: number,
 ) => number
 type StageHook = (ctx: ItemContext) => number
+type FirstInPriorityChanceHook = (
+    ctx: ItemContext,
+) => FirstInPriorityChance | undefined
 type KnockOutItemHook = (ctx: ItemContext) => KnockOutItem | undefined
 
 interface AttackerItemHooks {
@@ -40,6 +44,8 @@ interface AttackerItemHooks {
     attackModifier?: ModifierHook
     damageModifier?: DamageModifierHook
     criticalStage?: StageHook
+    /** 同じ優先度の中で最初に行動する確率。 */
+    firstInPriorityChance?: FirstInPriorityChanceHook
 }
 
 interface DefenderItemHooks {
@@ -112,6 +118,8 @@ const SCOPE_LENS_CRITICAL_STAGE = 1
 const LEEK_CRITICAL_STAGE = 2
 /** ながねぎによる急所ランク補正の対象ポケモン。 */
 const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
+/** せんせいのツメが同じ優先度の中で最初に行動する確率。20% */
+const QUICK_CLAW_CHANCE: FirstInPriorityChance = { activations: 1, outOf: 5 }
 /** こだわりスカーフが素早さに掛ける倍率。 */
 const CHOICE_SCARF_SPEED_MODIFIER = 6144 / 4096
 /** くろいてっきゅうが素早さに掛ける倍率。 */
@@ -238,6 +246,11 @@ const itemHooks = {
                 LEEK_HOLDERS.includes(attacker.pokemonId)
                     ? LEEK_CRITICAL_STAGE
                     : 0,
+        },
+    },
+    "Quick-Claw": {
+        attacker: {
+            firstInPriorityChance: () => QUICK_CLAW_CHANCE,
         },
     },
     "Air-Balloon": {
@@ -504,6 +517,15 @@ export const getAttackerItemCriticalStage = (
 ): number => {
     if (itemId === undefined) return 0
     return getItemHooks(itemId)?.attacker?.criticalStage?.(ctx) ?? 0
+}
+
+/** 攻撃側のもちものが同じ優先度の中で最初に行動する確率を取得する。効果が無ければ undefined。 */
+export const getAttackerItemFirstInPriorityChance = (
+    itemId: ItemId | undefined,
+    ctx: ItemContext,
+): FirstInPriorityChance | undefined => {
+    if (itemId === undefined) return undefined
+    return getItemHooks(itemId)?.attacker?.firstInPriorityChance?.(ctx)
 }
 
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {

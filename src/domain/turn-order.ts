@@ -1,9 +1,14 @@
-import { getAttackerPriorityBonus } from "@/domain/ability"
+import {
+    getAttackerFirstInPriorityChance,
+    getAttackerPriorityBonus,
+    movesLastInPriorityByAbility,
+} from "@/domain/ability"
 import {
     type ResolvedCombatContext,
     resolveCombatContext,
 } from "@/domain/combat-context"
 import { type CalculateDamageInput, toCombatContext } from "@/domain/damage"
+import { getAttackerItemFirstInPriorityChance } from "@/domain/item"
 import { getMoves, type MoveId } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
 import { resolveSpeed } from "@/domain/speed"
@@ -17,17 +22,44 @@ export interface TurnOrder {
     readonly attackerMovingBeforeDefenderProbability: number
 }
 
+/**
+ * 同じ優先度の中で最初に行動する効果が発動する確率。outOf 通りのうち activations 通りで発動する。
+ * 掛け合わせる順で値がずれないよう、浮動小数ではなく整数の比で持つ
+ */
+export interface FirstInPriorityChance {
+    readonly activations: number
+    readonly outOf: number
+}
+
 /** 優先度を持たない技の優先度と、条件を満たさない条件付きの優先度の加算。 */
 const NO_PRIORITY = 0
+/** 同じ優先度の中で最初に行動する効果が無いことを表す比。 */
+const NO_FIRST_IN_PRIORITY_CHANCE: FirstInPriorityChance = {
+    activations: 0,
+    outOf: 1,
+}
+// 同じ優先度の中の区分。小さいほど先に行動する
+const FIRST_BRACKET = 0
+const NORMAL_BRACKET = 1
+const LAST_BRACKET = 2
 // 同速の 1/2 を整数のまま数えるため、攻撃側が先に動く組を 2 点、同じ組を 1 点、後に動く組を 0 点にし、最後に 2 で割る
 const BEFORE_POINTS = 2
 const TIE_POINTS = 1
 const AFTER_POINTS = 0
 
-/** 行動順を決める、その側の技の優先度と素早さ。 */
+/** 行動順を決める、その側の技の優先度と素早さと、同じ優先度の中の順番を変える効果。 */
 interface SideAction {
     readonly priority: number
     readonly speed: number
+    readonly firstInPriorityChance: FirstInPriorityChance
+    readonly movesLastInPriority: boolean
+}
+
+/** その側が同じ優先度の中で入る区分と、その区分に入る通り数。 */
+interface Placement {
+    readonly action: SideAction
+    readonly bracket: number
+    readonly count: number
 }
 
 /** 技のデータの優先度に、条件付きの優先度と技を使う側のとくせいの加算を足す。 */
@@ -45,6 +77,17 @@ const priorityOf = (ctx: ResolvedCombatContext): number => {
     )
 }
 
+/** どちらかが発動する確率。片方が発動すればもう片方は見ないので、どちらも発動しない通りを引く */
+const eitherChanceOf = (
+    a: FirstInPriorityChance,
+    b: FirstInPriorityChance,
+): FirstInPriorityChance => ({
+    activations:
+        a.outOf * b.outOf -
+        (a.outOf - a.activations) * (b.outOf - b.activations),
+    outOf: a.outOf * b.outOf,
+})
+
 /** その側が自分の技を使う戦闘状態から、行動順を決める値を求める。 */
 const sideActionOf = (ctx: ResolvedCombatContext): SideAction => ({
     priority: priorityOf(ctx),
@@ -54,7 +97,32 @@ const sideActionOf = (ctx: ResolvedCombatContext): SideAction => ({
         terrainId: ctx.terrainId,
         tailwind: ctx.attackerTailwind === true,
     }),
+    firstInPriorityChance: eitherChanceOf(
+        getAttackerFirstInPriorityChance(ctx.attacker.abilityId, ctx) ??
+            NO_FIRST_IN_PRIORITY_CHANCE,
+        getAttackerItemFirstInPriorityChance(
+            ctx.attacker.effectiveItemId,
+            ctx,
+        ) ?? NO_FIRST_IN_PRIORITY_CHANCE,
+    ),
+    movesLastInPriority: movesLastInPriorityByAbility(
+        ctx.attacker.abilityId,
+        ctx,
+    ),
 })
+
+/** 最初に行動する効果が発動した通りを最初の区分に、残りを通常か最後の区分に分ける。あとだしでも発動すれば最初 */
+const placementsOf = (action: SideAction): readonly Placement[] => {
+    const { activations, outOf } = action.firstInPriorityChance
+    return [
+        { action, bracket: FIRST_BRACKET, count: activations },
+        {
+            action,
+            bracket: action.movesLastInPriority ? LAST_BRACKET : NORMAL_BRACKET,
+            count: outOf - activations,
+        },
+    ]
+}
 
 /** 値の大きいほうが先に動くとして、first の側が先に動く点。 */
 const pointsByLarger = (first: number, second: number): number => {
@@ -62,18 +130,52 @@ const pointsByLarger = (first: number, second: number): number => {
     return first > second ? BEFORE_POINTS : AFTER_POINTS
 }
 
-/** 攻撃側が先に動く点。優先度、素早さの順に比べる */
+/** 攻撃側が先に動く点。優先度、同じ優先度の中の区分、素早さの順に比べる */
 const movingBeforePointsOf = (
+    attacker: Placement,
+    defender: Placement,
+    trickRoom: boolean,
+): number => {
+    const byPriority = pointsByLarger(
+        attacker.action.priority,
+        defender.action.priority,
+    )
+    if (byPriority !== TIE_POINTS) return byPriority
+    // 区分は小さいほど先で、トリックルームでも逆にならない
+    const byBracket = pointsByLarger(defender.bracket, attacker.bracket)
+    if (byBracket !== TIE_POINTS) return byBracket
+    // トリックルームは同じ区分の中の素早さの比べ方だけを逆にする
+    return trickRoom
+        ? pointsByLarger(defender.action.speed, attacker.action.speed)
+        : pointsByLarger(attacker.action.speed, defender.action.speed)
+}
+
+/** 攻撃側が先に動く確率。区分の組ごとの通り数に点を掛けて足し、最後に 1 回だけ割る */
+const movingBeforeProbabilityOf = (
     attacker: SideAction,
     defender: SideAction,
     trickRoom: boolean,
 ): number => {
-    const byPriority = pointsByLarger(attacker.priority, defender.priority)
-    if (byPriority !== TIE_POINTS) return byPriority
-    // トリックルームは同じ優先度の中の素早さの比べ方だけを逆にする
-    return trickRoom
-        ? pointsByLarger(defender.speed, attacker.speed)
-        : pointsByLarger(attacker.speed, defender.speed)
+    const points = placementsOf(attacker)
+        .flatMap((attackerPlacement) =>
+            placementsOf(defender).map(
+                (defenderPlacement) =>
+                    attackerPlacement.count *
+                    defenderPlacement.count *
+                    movingBeforePointsOf(
+                        attackerPlacement,
+                        defenderPlacement,
+                        trickRoom,
+                    ),
+            ),
+        )
+        .reduce((sum, value) => sum + value, 0)
+    return (
+        points /
+        (attacker.firstInPriorityChance.outOf *
+            defender.firstInPriorityChance.outOf *
+            BEFORE_POINTS)
+    )
 }
 
 /**
@@ -112,11 +214,10 @@ export const calculateTurnOrder = (
     return {
         attackerSpeed: attacker.speed,
         defenderSpeed: defender.speed,
-        attackerMovingBeforeDefenderProbability:
-            movingBeforePointsOf(
-                attacker,
-                defender,
-                input.isTrickRoom === true,
-            ) / BEFORE_POINTS,
+        attackerMovingBeforeDefenderProbability: movingBeforeProbabilityOf(
+            attacker,
+            defender,
+            input.isTrickRoom === true,
+        ),
     }
 }

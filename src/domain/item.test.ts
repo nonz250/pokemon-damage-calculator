@@ -6,6 +6,7 @@ import {
     getAttackerItemAttackModifier,
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
+    getAttackerItemFirstInPriorityChance,
     getAttackerItemPowerModifier,
     getAttackHpChangeByItem,
     getBindHpChangeByItem,
@@ -789,6 +790,29 @@ describe("getAttackerItemCriticalStage", () => {
                 }),
             ),
         ).toBe(0)
+    })
+})
+
+describe("getAttackerItemFirstInPriorityChance", () => {
+    const ctx = resolveCombatContext({
+        moveId: "Lumina-Crash",
+        attacker: main,
+        defender: targetEspathra,
+    })
+
+    it("せんせいのツメは1/5の確率を返すこと", () => {
+        expect(
+            getAttackerItemFirstInPriorityChance("Quick-Claw", ctx),
+        ).toStrictEqual({ activations: 1, outOf: 5 })
+    })
+
+    it.each([
+        "Life-Orb",
+        undefined,
+    ] as const)("同じ優先度の中で最初に行動するフックを持たないもちもの%sは確率を返さないこと", (itemId) => {
+        expect(
+            getAttackerItemFirstInPriorityChance(itemId, ctx),
+        ).toBeUndefined()
     })
 })
 
