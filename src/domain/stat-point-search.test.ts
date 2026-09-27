@@ -3,7 +3,10 @@ import type { CalculateDamageInput } from "@/domain/damage"
 import { megaPokemon } from "@/domain/mega"
 import type { MoveId } from "@/domain/move"
 import { type Build, type PokemonReal, pokemon } from "@/domain/pokemon"
-import { calculateSurvivalStatPoints } from "@/domain/stat-point-search"
+import {
+    calculateKnockOutStatPoints,
+    calculateSurvivalStatPoints,
+} from "@/domain/stat-point-search"
 import { uncheckedId } from "@/domain/test-helper"
 
 const real = (build: Build) => pokemon(build) as PokemonReal
@@ -33,6 +36,18 @@ const megaKangaskhan: Build = {
     natureId: "Jolly",
     abilityId: "Scrappy",
     itemId: "Kangaskhanite",
+}
+const csPikachu: Build = {
+    pokemonId: "Pikachu",
+    sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+    natureId: "Timid",
+    abilityId: "Speed-Boost",
+}
+const hbCorviknight: Build = {
+    pokemonId: "Corviknight",
+    sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+    natureId: "Impish",
+    abilityId: "Pressure",
 }
 
 describe("calculateSurvivalStatPoints", () => {
@@ -460,5 +475,163 @@ describe("calculateSurvivalStatPoints: 入力の検証", () => {
                 3,
             ),
         ).toThrow("Invalid defenderCurrentHp: 215")
+    })
+})
+
+describe("calculateKnockOutStatPoints", () => {
+    const knockOutOf = (
+        moveId: MoveId,
+        attacker: Build,
+        defender: Build,
+        uses: number,
+    ) =>
+        calculateKnockOutStatPoints(
+            { moveId, attacker: real(attacker), defender: real(defender) },
+            attacker,
+            uses,
+        )
+
+    it("n回の使用までに確定で倒す最小の能力ポイントを返すこと", () => {
+        expect(
+            knockOutOf("Zen-Headbutt", asMetagross, hdHippowdon, 4),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 2, a: 9, b: 0, c: 0, d: 0, s: 32 },
+        })
+    })
+
+    it("満たす値が無ければ配分をundefinedにすること", () => {
+        expect(
+            knockOutOf("Zen-Headbutt", asMetagross, hdHippowdon, 3),
+        ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
+    })
+
+    it("ボディプレスは攻撃側のぼうぎょを探すこと", () => {
+        expect(
+            knockOutOf("Body-Press", hbCorviknight, hdHippowdon, 7),
+        ).toStrictEqual({
+            attackStatKey: "b",
+            statPoints: { h: 32, a: 0, b: 15, c: 0, d: 2, s: 0 },
+        })
+    })
+
+    it("イカサマは攻撃側のこうげきによらず0で満たすこと", () => {
+        const foulPlayEspathra: Build = {
+            ...myEspathra,
+            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 2 },
+        }
+        expect(
+            knockOutOf("Foul-Play", foulPlayEspathra, hdHippowdon, 7),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 2 },
+        })
+    })
+
+    it("イカサマで満たさなければ配分をundefinedにすること", () => {
+        const foulPlayEspathra: Build = {
+            ...myEspathra,
+            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 2 },
+        }
+        expect(
+            knockOutOf("Foul-Play", foulPlayEspathra, hdHippowdon, 6),
+        ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
+    })
+
+    it.each([
+        [
+            3,
+            {
+                attackStatKey: "a",
+                statPoints: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+            },
+        ],
+        [2, { attackStatKey: "a", statPoints: undefined }],
+    ])("固定ダメージの技は%i回で0で満たすか無いかになること", (uses, expected) => {
+        expect(
+            knockOutOf("Seismic-Toss", myEspathra, csPikachu, uses),
+        ).toStrictEqual(expected)
+    })
+
+    it("防御側の現在のHPから倒すこと", () => {
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: real(asMetagross),
+                    defender: { ...real(hdHippowdon), currentHp: 180 },
+                },
+                asMetagross,
+                3,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 2, a: 29, b: 0, c: 0, d: 0, s: 32 },
+        })
+    })
+
+    it("オボンのみの回復を数えて倒すこと", () => {
+        expect(
+            knockOutOf(
+                "Zen-Headbutt",
+                asMetagross,
+                { ...hdHippowdon, itemId: "Sitrus-Berry" },
+                5,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 2, a: 9, b: 0, c: 0, d: 0, s: 32 },
+        })
+    })
+
+    it("1に丸まる確率を確定とみなさないこと", () => {
+        expect(
+            knockOutOf(
+                "Seismic-Toss",
+                myEspathra,
+                { ...csPikachu, itemId: "Focus-Band" },
+                100,
+            ),
+        ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
+    })
+
+    it("使用の回数の下限1で結果を返すこと", () => {
+        expect(
+            knockOutOf("Zen-Headbutt", asMetagross, hdHippowdon, 1),
+        ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
+    })
+})
+
+describe("calculateKnockOutStatPoints: 入力の検証", () => {
+    const metagrossInput: CalculateDamageInput = {
+        moveId: "Zen-Headbutt",
+        attacker: real(asMetagross),
+        defender: real(hdHippowdon),
+    }
+
+    it.each([0, 101, 1.5])("使用の回数%sは例外になること", (uses) => {
+        expect(() =>
+            calculateKnockOutStatPoints(metagrossInput, asMetagross, uses),
+        ).toThrow(`Invalid uses: ${uses}`)
+    })
+
+    it("急所率で混ぜる指定は例外になること", () => {
+        expect(() =>
+            calculateKnockOutStatPoints(
+                { ...metagrossInput, isCriticalByChance: true },
+                asMetagross,
+                3,
+            ),
+        ).toThrow("Invalid isCriticalByChance: true")
+    })
+
+    it("火力調整は攻撃側の育成を確かめること", () => {
+        expect(() =>
+            calculateKnockOutStatPoints(
+                metagrossInput,
+                { ...asMetagross, natureId: "Jolly" },
+                4,
+            ),
+        ).toThrow("Invalid build: realStats.a")
     })
 })
