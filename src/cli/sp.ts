@@ -18,8 +18,9 @@ import {
     calculateSurvivalStatPoints,
 } from "@/index"
 
-/** sp が受けるオプション。急所率で混ぜる指定は登録しないので、型でも受けない */
-export interface SpOptions extends Omit<CalcOptions, "criticalByChance"> {
+/** sp が受けるオプション。calc だけのオプション（急所率で混ぜる指定・防御側の技）は登録しないので、型でも受けない */
+export interface SpOptions
+    extends Omit<CalcOptions, "criticalByChance" | "defenderMove"> {
     goal: string
     turns: string
 }

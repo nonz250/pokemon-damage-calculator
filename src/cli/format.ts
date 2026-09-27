@@ -10,6 +10,7 @@ import {
     type StatPoints,
     type StatsValues,
     type SurvivalStatPoints,
+    type TurnOrder,
 } from "@/index"
 
 /**
@@ -179,3 +180,17 @@ export const formatKnockOutStatPoints = (
     { attackStatKey, statPoints }: KnockOutStatPoints,
 ): string =>
     `${uses} 回の使用までに確定で倒す ${STAT_LABELS[attackStatKey]} の能力ポイント: ${statPoints === undefined ? "なし" : statPoints[attackStatKey]}`
+
+/**
+ * ja: 素早さと、攻撃側が防御側より先に動く確率を 2 行にします。末尾に改行は付けません。
+ * en: Lays out both Speed stats and the chance that the attacker moves before the defender. No trailing newline.
+ */
+export const formatTurnOrder = ({
+    attackerSpeed,
+    defenderSpeed,
+    attackerMovingBeforeDefenderProbability,
+}: TurnOrder): string =>
+    [
+        `素早さ: 攻撃側 ${attackerSpeed} / 防御側 ${defenderSpeed}`,
+        `攻撃側が防御側より先に動く確率: ${formatPercent(attackerMovingBeforeDefenderProbability)}`,
+    ].join("\n")
