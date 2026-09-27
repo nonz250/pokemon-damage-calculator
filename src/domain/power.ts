@@ -114,6 +114,7 @@ const attackerSpeedOf = (ctx: ResolvedCombatContext): number =>
     resolveSpeed(ctx.attacker, ctx.attacker.abilityId, {
         weatherId: ctx.weatherId,
         terrainId: ctx.terrainId,
+        tailwind: ctx.attackerTailwind === true,
     })
 
 // 素早さを変えるとくせいはかたやぶりの対象外なので、effectiveDefenderAbilityId ではなく素のとくせいを読む
@@ -121,6 +122,7 @@ const defenderSpeedOf = (ctx: ResolvedCombatContext): number =>
     resolveSpeed(ctx.defender, ctx.defender.abilityId, {
         weatherId: ctx.weatherId,
         terrainId: ctx.terrainId,
+        tailwind: ctx.defenderTailwind === true,
     })
 
 /** 技の基礎威力を戦闘状態から計算する規則。 */

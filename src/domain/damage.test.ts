@@ -15728,6 +15728,62 @@ describe("calculateDamage: くろいてっきゅう・こだわりスカーフ",
     })
 })
 
+describe("calculateDamage: おいかぜ・トリックルーム", () => {
+    it("相手のおいかぜで速くなった相手へのジャイロボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: adRhyperior(),
+            defender: myEspathra(),
+            isDefenderTailwind: true,
+        })
+        const expected = [
+            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
+            106,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分のおいかぜで速くなったジャイロボールは威力が下がること", () => {
+        const actual = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: adRhyperior(),
+            defender: myEspathra(),
+            isAttackerTailwind: true,
+        })
+        const expected = [
+            23, 24, 24, 24, 24, 25, 25, 25, 26, 26, 26, 26, 27, 27, 27, 28,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分のおいかぜで速くなったエレキボールは威力が上がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            isAttackerTailwind: true,
+        })
+        const expected = [
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手のおいかぜで速くなった相手へのエレキボールは威力が下がること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu(),
+            defender: hdCorviknight(),
+            isDefenderTailwind: true,
+        })
+        const expected = [
+            36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: シード", () => {
     const raisedDefenseZenHeadbutt = [
         42, 42, 42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49,

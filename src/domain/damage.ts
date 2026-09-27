@@ -179,6 +179,10 @@ export interface CalculateDamageInput {
     terrainId?: TerrainId
     /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
     isGravity?: boolean
+    /** 攻撃側の場がおいかぜ状態。攻撃側の素早さが 2 倍になる */
+    isAttackerTailwind?: boolean
+    /** 防御側の場がおいかぜ状態。防御側の素早さが 2 倍になる */
+    isDefenderTailwind?: boolean
     battleFormat?: BattleFormat
     /** 対象が場に 1 体しかいない状況。まもるや相性で 1 体にしか当たらない場合は該当しない */
     isLoneTarget?: boolean
@@ -725,6 +729,8 @@ const toCombatContext = ({
     weatherId,
     terrainId,
     isGravity,
+    isAttackerTailwind,
+    isDefenderTailwind,
 }: CalculateDamageInput): CombatContext => ({
     moveId,
     attacker,
@@ -752,6 +758,8 @@ const toCombatContext = ({
     weatherId,
     terrainId,
     gravity: isGravity === true,
+    attackerTailwind: isAttackerTailwind === true,
+    defenderTailwind: isDefenderTailwind === true,
 })
 
 /**
