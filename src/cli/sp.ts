@@ -1,0 +1,102 @@
+import { Command } from "commander"
+import { parseBuild } from "@/cli/build"
+import {
+    addDamageInputOptions,
+    attackerBuildOptions,
+    type CalcOptions,
+    defenderBuildOptions,
+    parseTurns,
+    toCalculateDamageInput,
+} from "@/cli/damage-input"
+import {
+    formatKnockOutStatPoints,
+    formatSurvivalStatPoints,
+} from "@/cli/format"
+import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    calculateKnockOutStatPoints,
+    calculateSurvivalStatPoints,
+} from "@/index"
+
+/** sp が受けるオプション。急所率で混ぜる指定は登録しないので、型でも受けない */
+export interface SpOptions extends Omit<CalcOptions, "criticalByChance"> {
+    goal: string
+    turns: string
+}
+
+const GOALS = ["survive", "knock-out"] as const
+type Goal = (typeof GOALS)[number]
+
+const parseGoal = (raw: string): Goal => {
+    const goal = GOALS.find((id) => id === raw)
+    if (goal === undefined) throw new Error(`Unknown goal: ${raw}`)
+    return goal
+}
+
+/**
+ * ja: sp の処理です。例外は投げず、出力と終了コードにして返します。
+ * en: Runs sp. Never throws; returns the output and the exit code.
+ */
+export const runSp = (moveId: string, options: SpOptions): CommandResult => {
+    try {
+        const input = toCalculateDamageInput(moveId, options)
+        const goal = parseGoal(options.goal)
+        const turns = parseTurns(options.turns)
+        if (goal === "survive") {
+            const survival = calculateSurvivalStatPoints(
+                input,
+                parseBuild(defenderBuildOptions(options)),
+                turns,
+            )
+            return {
+                stdout:
+                    options.json === true
+                        ? JSON.stringify(survival)
+                        : formatSurvivalStatPoints(turns, survival),
+                stderr: "",
+                exitCode: EXIT_SUCCESS,
+            }
+        }
+        const knockOut = calculateKnockOutStatPoints(
+            input,
+            parseBuild(attackerBuildOptions(options)),
+            turns,
+        )
+        // JSON に undefined は無く、キーを落とすと「無い」と「出していない」が区別できないので、無い配分は null にする
+        const json = { ...knockOut, statPoints: knockOut.statPoints ?? null }
+        return {
+            stdout:
+                options.json === true
+                    ? JSON.stringify(json)
+                    : formatKnockOutStatPoints(turns, knockOut),
+            stderr: "",
+            exitCode: EXIT_SUCCESS,
+        }
+    } catch (error) {
+        return errorResult(error, options.json === true)
+    }
+}
+
+export const createSpCommand = (): Command =>
+    addDamageInputOptions(
+        new Command("sp")
+            .description(
+                "Find the stat points to survive a move or to knock out with it.",
+            )
+            .argument("<moveId>", "Move ID.")
+            .requiredOption(
+                "--goal <goal>",
+                "survive finds the defender's HP and defense stat points to survive the uses. knock-out finds the attacker's stat points to knock out within the uses.",
+            )
+            .requiredOption(
+                "--turns <n>",
+                "Uses of the move to survive or to knock out within (1 to 100).",
+            ),
+    )
+        .option("--json", "Print the result as JSON.")
+        .action((moveId: string, options: SpOptions) => {
+            const result = runSp(moveId, options)
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            process.exitCode = result.exitCode
+        })

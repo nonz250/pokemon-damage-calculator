@@ -1,0 +1,277 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createCalcCommand } from "@/cli/calc"
+import { EXIT_USAGE_ERROR } from "@/cli/result"
+import { createSpCommand, runSp, type SpOptions } from "@/cli/sp"
+
+describe("runSp", () => {
+    const baseOptions: SpOptions = {
+        attacker: "Espathra",
+        attackerNature: "Timid",
+        attackerSp: "32,0,28,0,0,6",
+        attackerAbility: "Speed-Boost",
+        defender: "Hippowdon",
+        defenderNature: "Careful",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+        goal: "survive",
+        turns: "3",
+    }
+    const metagrossOnHippowdon: SpOptions = {
+        ...baseOptions,
+        attacker: "Metagross",
+        attackerNature: "Adamant",
+        attackerSp: "2,32,0,0,0,32",
+        attackerAbility: "Clear-Body",
+        defenderNature: "Impish",
+        goal: "knock-out",
+        turns: "4",
+    }
+
+    it("耐久調整の組をHPの小さい順に出し合計が最小の組に印を付けること", () => {
+        expect(runSp("Lumina-Crash", baseOptions)).toStrictEqual({
+            stdout: [
+                "3 回の使用まで確定で耐える H と D の能力ポイント",
+                "H 0 + D 8 = 8",
+                "H 1 + D 6 = 7 (最小)",
+                "H 7 + D 3 = 10",
+                "H 10 + D 1 = 11",
+                "H 16 + D 0 = 16",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("耐久調整のjsonは探した能力と配分を出すこと", () => {
+        const parsed = JSON.parse(
+            runSp("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+        )
+        expect(Object.keys(parsed)).toStrictEqual([
+            "defenseStatKey",
+            "statPoints",
+        ])
+        expect(parsed).toStrictEqual({
+            defenseStatKey: "d",
+            statPoints: [
+                { h: 0, a: 0, b: 2, c: 0, d: 8, s: 0 },
+                { h: 1, a: 0, b: 2, c: 0, d: 6, s: 0 },
+                { h: 7, a: 0, b: 2, c: 0, d: 3, s: 0 },
+                { h: 10, a: 0, b: 2, c: 0, d: 1, s: 0 },
+                { h: 16, a: 0, b: 2, c: 0, d: 0, s: 0 },
+            ],
+        })
+    })
+
+    it("耐久調整で満たす組が無ければなしと出すこと", () => {
+        expect(
+            runSp("Lumina-Crash", {
+                ...baseOptions,
+                defenderNature: "Impish",
+                turns: "4",
+            }).stdout,
+        ).toBe("4 回の使用まで確定で耐える H と D の能力ポイント\nなし")
+    })
+
+    it("火力調整の最小の能力ポイントを出すこと", () => {
+        expect(runSp("Zen-Headbutt", metagrossOnHippowdon).stdout).toBe(
+            "4 回の使用までに確定で倒す A の能力ポイント: 9",
+        )
+    })
+
+    it("火力調整で満たす値が無ければなしと出すこと", () => {
+        expect(
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" })
+                .stdout,
+        ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
+    })
+
+    it("火力調整で満たす値が無ければjsonの配分をnullにすること", () => {
+        const parsed = JSON.parse(
+            runSp("Zen-Headbutt", {
+                ...metagrossOnHippowdon,
+                turns: "3",
+                json: true,
+            }).stdout,
+        )
+        expect(Object.keys(parsed)).toStrictEqual([
+            "attackStatKey",
+            "statPoints",
+        ])
+        expect(parsed).toStrictEqual({ attackStatKey: "a", statPoints: null })
+    })
+
+    it("未知の目的は標準エラーと終了コード2になること", () => {
+        expect(
+            runSp("Lumina-Crash", { ...baseOptions, goal: "unknown" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown goal: unknown",
+            exitCode: 2,
+        })
+    })
+
+    it.each([
+        "0",
+        "101",
+        "1.5",
+    ])("範囲外の使用の回数%sは標準エラーと終了コード2になること", (turns) => {
+        expect(runSp("Lumina-Crash", { ...baseOptions, turns })).toStrictEqual({
+            stdout: "",
+            stderr: `Invalid turns: ${turns}`,
+            exitCode: 2,
+        })
+    })
+
+    it("耐久調整で防御側の現在のHPを渡すと標準エラーと終了コード2になること", () => {
+        expect(
+            runSp("Lumina-Crash", { ...baseOptions, defenderCurrentHp: "100" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid defenderCurrentHp: 100",
+            exitCode: 2,
+        })
+    })
+
+    it("火力調整は防御側の現在のHPから倒すこと", () => {
+        expect(
+            runSp("Zen-Headbutt", {
+                ...metagrossOnHippowdon,
+                defenderCurrentHp: "180",
+                turns: "3",
+            }).stdout,
+        ).toBe("3 回の使用までに確定で倒す A の能力ポイント: 29")
+    })
+
+    it("メガストーンを持つ防御側も探せること", () => {
+        expect(
+            runSp("Zen-Headbutt", {
+                ...metagrossOnHippowdon,
+                defender: "Kangaskhan",
+                defenderNature: "Jolly",
+                defenderSp: "2,32,0,0,0,32",
+                defenderAbility: "Scrappy",
+                defenderItem: "Kangaskhanite",
+                goal: "survive",
+                turns: "2",
+            }).exitCode,
+        ).toBe(0)
+    })
+})
+
+describe("createSpCommand", () => {
+    const attackerArgv = [
+        "--attacker",
+        "Espathra",
+        "--attacker-nature",
+        "Timid",
+        "--attacker-sp",
+        "32,0,28,0,0,6",
+        "--attacker-ability",
+        "Speed-Boost",
+    ]
+    const carefulHippowdonArgv = [
+        "--defender",
+        "Hippowdon",
+        "--defender-nature",
+        "Careful",
+        "--defender-sp",
+        "32,0,2,0,32,0",
+        "--defender-ability",
+        "Sand-Stream",
+    ]
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // 立てたままだと vitest 自身が非ゼロで終了する
+        process.exitCode = undefined
+    })
+
+    it("コマンドラインから探した組を標準出力に出すこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createSpCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...carefulHippowdonArgv,
+                    "--goal",
+                    "survive",
+                    "--turns",
+                    "3",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            [
+                "3 回の使用まで確定で耐える H と D の能力ポイント",
+                "H 0 + D 8 = 8",
+                "H 1 + D 6 = 7 (最小)",
+                "H 7 + D 3 = 10",
+                "H 10 + D 1 = 11",
+                "H 16 + D 0 = 16",
+            ].join("\n"),
+        )
+        expect(process.exitCode).toBe(0)
+    })
+
+    it("目的を省くと使用方法の誤りになること", async () => {
+        const parse = createSpCommand()
+            .exitOverride()
+            .configureOutput({ writeErr: () => {} })
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...carefulHippowdonArgv,
+                    "--turns",
+                    "3",
+                ],
+                { from: "user" },
+            )
+
+        await expect(parse).rejects.toThrow(
+            "required option '--goal <goal>' not specified",
+        )
+        await expect(parse).rejects.toMatchObject({
+            exitCode: EXIT_USAGE_ERROR,
+        })
+    })
+
+    it("使用の回数を省くと使用方法の誤りになること", async () => {
+        const parse = createSpCommand()
+            .exitOverride()
+            .configureOutput({ writeErr: () => {} })
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...carefulHippowdonArgv,
+                    "--goal",
+                    "survive",
+                ],
+                { from: "user" },
+            )
+
+        await expect(parse).rejects.toThrow(
+            "required option '--turns <n>' not specified",
+        )
+        await expect(parse).rejects.toMatchObject({
+            exitCode: EXIT_USAGE_ERROR,
+        })
+    })
+
+    it("calcと同じ計算の入力のオプションを受けること", () => {
+        const spFlags = createSpCommand()
+            .options.map((option) => option.long)
+            .filter((flag) => flag !== "--goal")
+            .sort()
+        const calcFlags = createCalcCommand()
+            .options.map((option) => option.long)
+            .filter((flag) => flag !== "--critical-by-chance")
+            .sort()
+        expect(spFlags).toStrictEqual(calcFlags)
+    })
+})
