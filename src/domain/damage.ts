@@ -35,7 +35,12 @@ import {
     resolveBattlePokemon,
     resolveCombatContext,
 } from "@/domain/combat-context"
-import { getCriticalRate, resolveCriticalHit } from "@/domain/critical"
+import {
+    type CriticalChance,
+    getCriticalChance,
+    getCriticalRate,
+    resolveCriticalHit,
+} from "@/domain/critical"
 import {
     type BattleFormat,
     POKEMON_CHAMPIONS_LEVEL,
@@ -77,6 +82,7 @@ import {
     type KnockOutDamage,
     type KnockOutItem,
     toDamageDistribution,
+    toWeightedDamageDistribution,
     validateSubstituteHp,
 } from "@/domain/roll"
 import { getScreenModifier, type ScreenState } from "@/domain/screen"
@@ -186,6 +192,11 @@ export interface CalculateDamageInput {
     hasSteelySpiritAlly?: boolean
     isCritical?: boolean
     criticalStage?: number
+    /**
+     * 撃破判定（calculateKnockOutDamage）で、1 回の使用の発ごとに急所率で急所に当たる場合を混ぜる。急所率は技・攻撃側のとくせいともちもの・criticalStage で決まる。
+     * 乱数 16 個（calculateDamage）と 1 回の使用の分布（calculateDamageDistribution）は変えない。isCritical と一緒には渡せない
+     */
+    isCriticalByChance?: boolean
     /** 防御側がこのターン交代で場に出てきた状態。 */
     isDefenderSwitchedIn?: boolean
     defenderState?: DefenderTransientState
@@ -965,16 +976,79 @@ const differsByItem = (
         ),
     )
 
+/** 急所を混ぜるときの、急所に当たる発の乱数と急所率。 */
+interface CriticalHitRolls {
+    readonly rolls: readonly (readonly number[])[]
+    readonly chance: CriticalChance
+}
+
+/**
+ * 急所を混ぜる撃破判定の、急所に当たる発の乱数。1 回の使用のすべての発を急所にした入力で作る。
+ * 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
+ */
+const criticalHitRollsOf = (
+    combatCtx: ResolvedCombatContext,
+    input: CalculateDamageInput,
+): {
+    readonly hitRolls: CriticalHitRolls
+    readonly heldItemRolls: CriticalHitRolls
+} => {
+    const chance = getCriticalChance(combatCtx, input.criticalStage)
+    const criticalInput = { ...input, isCritical: true }
+    return {
+        hitRolls: {
+            rolls: resolveHitRolls(combatCtx, criticalInput, "no-hit"),
+            chance,
+        },
+        heldItemRolls: {
+            rolls: resolveHitRolls(combatCtx, criticalInput, "every-hit"),
+            chance,
+        },
+    }
+}
+
+/**
+ * 発ごとの乱数を分布にする。急所を混ぜるときは、同じ番号の発の急所に当たる乱数を急所率の組み合わせ数の重みで 1 つにまとめる
+ * @throws 急所に当たる乱数と当たらない乱数で 1 回の使用の発の数が違う場合。
+ */
+const toHitDistributions = (
+    hitRolls: readonly (readonly number[])[],
+    critical: CriticalHitRolls | undefined,
+): DamageDistribution[] => {
+    if (critical === undefined)
+        return hitRolls.map((rolls) => toDamageDistribution([rolls]))
+    // 足りない発を埋めると、前提が崩れたときにその発の急所を黙って落とす
+    if (critical.rolls.length !== hitRolls.length)
+        throw new Error(
+            `Invalid critical hit rolls length: ${critical.rolls.length}`,
+        )
+    const { criticals, outOf } = critical.chance
+    return hitRolls.map((rolls, index) =>
+        toWeightedDamageDistribution([
+            { rolls, weight: BigInt(outOf - criticals) },
+            { rolls: critical.rolls[index] ?? [], weight: BigInt(criticals) },
+        ]),
+    )
+}
+
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
- * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージは、何回の使用で倒れるかの側の情報になる
+ * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージ・急所率で混ぜる急所は、何回の使用で倒れるかの側の情報になる
+ * @throws isCritical と isCriticalByChance を一緒に指定した場合。
  */
 export const calculateKnockOutDamage = (
     input: CalculateDamageInput,
 ): KnockOutDamage => {
+    // 急所に当たらない相手や固定ダメージの技でも指定の誤りなので、ダメージを計算する前に見る
+    if (input.isCriticalByChance === true && input.isCritical === true)
+        throw new Error("Invalid isCriticalByChance: always critical")
     // 半減きのみは受けた発で無くなるので、発の乱数は無くなった後のもので作り、残っている発の乱数は持ち物として渡す
     const { combatCtx, hitRolls } = resolveHits(input, "no-hit")
     const heldItemRolls = resolveHitRolls(combatCtx, input, "every-hit")
+    const critical =
+        input.isCriticalByChance === true
+            ? criticalHitRollsOf(combatCtx, input)
+            : undefined
     const survival = getDefenderSurvival(
         combatCtx.effectiveDefenderAbilityId,
         combatCtx,
@@ -982,21 +1056,40 @@ export const calculateKnockOutDamage = (
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
     // 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）ので渡さない。
-    // 持ち物は 1 つなので、変わればその持ち物は半減きのみで、撃破判定のフックは持たない
-    const item: KnockOutItem | undefined = differsByItem(
-        heldItemRolls,
-        hitRolls,
-    )
-        ? {
-              kind: "reduce-hit",
-              hits: heldItemRolls.map((rolls) => toDamageDistribution([rolls])),
-          }
-        : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
+    // 持ち物は 1 つなので、変わればその持ち物は半減きのみで、撃破判定のフックは持たない。
+    // 下限 1 に張り付いて片方の乱数だけ変わらないことがあるので、急所を混ぜるときは急所に当たる乱数でも見る
+    const item: KnockOutItem | undefined =
+        differsByItem(heldItemRolls, hitRolls) ||
+        (critical !== undefined &&
+            differsByItem(
+                critical.heldItemRolls.rolls,
+                critical.hitRolls.rolls,
+            ))
+            ? {
+                  kind: "reduce-hit",
+                  hits: toHitDistributions(
+                      heldItemRolls,
+                      critical?.heldItemRolls,
+                  ),
+              }
+            : getDefenderKnockOutItem(
+                  combatCtx.defender.effectiveItemId,
+                  combatCtx,
+              )
     return {
-        hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
+        hits: toHitDistributions(hitRolls, critical?.hitRolls),
         ...(survival !== undefined && {
-            firstBodyHits: bodyHitRollsOf(hitRolls, survival).map((rolls) =>
-                toDamageDistribution([rolls]),
+            firstBodyHits: toHitDistributions(
+                bodyHitRollsOf(hitRolls, survival),
+                critical === undefined
+                    ? undefined
+                    : {
+                          rolls: bodyHitRollsOf(
+                              critical.hitRolls.rolls,
+                              survival,
+                          ),
+                          chance: critical.hitRolls.chance,
+                      },
             ),
         }),
         ...(substituteHp !== undefined && { substituteHp }),

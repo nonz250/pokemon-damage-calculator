@@ -13389,6 +13389,646 @@ describe("calculateKnockOutDamage: 半減きのみ", () => {
     })
 })
 
+describe("calculateKnockOutDamage: 急所率で混ぜる急所", () => {
+    const knockOutOf = (input: CalculateDamageInput, hp: number) =>
+        calculateKnockOut(calculateKnockOutDamage(input), hp)
+    const knockOutProbabilityOf = (
+        input: CalculateDamageInput,
+        hp: number,
+        uses: number,
+    ) => calculateKnockOutProbability(calculateKnockOutDamage(input), hp, uses)
+    const luminaOn = (
+        defender: BattlePokemon,
+        extra: Omit<
+            CalculateDamageInput,
+            "moveId" | "attacker" | "defender"
+        > = {},
+    ): CalculateDamageInput => ({
+        moveId: "Lumina-Crash",
+        attacker: myEspathra(),
+        defender,
+        ...extra,
+    })
+    const chance = (input: CalculateDamageInput): CalculateDamageInput => ({
+        ...input,
+        isCriticalByChance: true,
+    })
+    const mrMime = pokemon({
+        pokemonId: "Mr-Mime",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Modest",
+        abilityId: "Filter",
+    }) as PokemonReal
+    const steelixHolding = (itemId: ItemId) =>
+        pokemon({
+            pokemonId: "Steelix",
+            sp: { h: 0, a: 0, b: 32, c: 0, d: 0, s: 0 },
+            natureId: "Impish",
+            abilityId: "Sturdy",
+            itemId,
+        }) as PokemonReal
+
+    it("急所率1/24の発は急所に当たらない乱数を23、当たる乱数を1の重みで混ぜること", () => {
+        expect(
+            calculateKnockOutDamage(chance(luminaOn(myEspathra()))).hits,
+        ).toStrictEqual([
+            {
+                outcomes: [
+                    { damage: 34, count: 23n },
+                    { damage: 35, count: 46n },
+                    { damage: 36, count: 69n },
+                    { damage: 37, count: 46n },
+                    { damage: 38, count: 46n },
+                    { damage: 39, count: 92n },
+                    { damage: 40, count: 23n },
+                    { damage: 41, count: 23n },
+                    { damage: 51, count: 1n },
+                    { damage: 52, count: 1n },
+                    { damage: 53, count: 1n },
+                    { damage: 54, count: 3n },
+                    { damage: 55, count: 1n },
+                    { damage: 56, count: 1n },
+                    { damage: 57, count: 3n },
+                    { damage: 58, count: 1n },
+                    { damage: 59, count: 1n },
+                    { damage: 60, count: 2n },
+                    { damage: 61, count: 1n },
+                ],
+                total: 384n,
+            },
+        ])
+    })
+
+    it("急所率1/24で急所の発だけ1回の使用で倒せること", () => {
+        expect(
+            knockOutOf(
+                chance(luminaOn({ ...myEspathra(), currentHp: 55 })),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 5 / 192,
+        })
+    })
+
+    it("急所ランク1なら急所率1/8で混ぜること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        { ...myEspathra(), currentHp: 55 },
+                        { criticalStage: 1 },
+                    ),
+                ),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 5 / 64,
+        })
+    })
+
+    it("急所ランク2なら急所率1/2で混ぜること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        { ...myEspathra(), currentHp: 55 },
+                        { criticalStage: 2 },
+                    ),
+                ),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 5 / 16,
+        })
+    })
+
+    it("ピントレンズの急所率は急所ランク1の指定と同じであること", () => {
+        expect(
+            knockOutOf(
+                chance({
+                    ...luminaOn({ ...myEspathra(), currentHp: 55 }),
+                    attacker: myEspathra({ itemId: "Scope-Lens" }),
+                }),
+                55,
+            ),
+        ).toStrictEqual(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        { ...myEspathra(), currentHp: 55 },
+                        { criticalStage: 1 },
+                    ),
+                ),
+                55,
+            ),
+        )
+    })
+
+    it("連続技は発ごとに急所に当たるか決まること", () => {
+        expect(
+            knockOutOf(
+                chance({
+                    moveId: "Dual-Wingbeat",
+                    attacker: asScizor({ abilityId: "Light-Metal" }),
+                    defender: { ...hdHippowdon(), currentHp: 44 },
+                }),
+                44,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 26405 / 49152,
+        })
+    })
+
+    it("おやこあいの2発目は1発目と別に急所に当たるか決まること", () => {
+        expect(
+            knockOutOf(
+                chance({
+                    moveId: "Body-Slam",
+                    attacker: asMegaKangaskhan(),
+                    defender: { ...hdHippowdon(), currentHp: 85 },
+                }),
+                85,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 3739 / 73728,
+        })
+    })
+
+    it("急所の発はみがわりを1発で壊すこと", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        { ...myEspathra(), currentHp: 55 },
+                        { defenderState: { substitute: true } },
+                    ),
+                ),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 2,
+            possibleHitsProbability: 5 / 4608,
+        })
+    })
+
+    it("みがわりとばけのかわが重なっても急所を混ぜられること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        {
+                            ...myEspathra({ abilityId: "Disguise" }),
+                            currentHp: 100,
+                        },
+                        { defenderState: { substitute: true } },
+                    ),
+                ),
+                100,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 4,
+            possibleHitsProbability: 14525 / 589824,
+        })
+    })
+
+    it("こらえるは急所の発も耐えること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        { ...myEspathra(), currentHp: 55 },
+                        {
+                            screens: { isLightScreen: true },
+                            defenderState: { endured: true },
+                        },
+                    ),
+                ),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 2,
+            possibleHitsProbability: 47 / 576,
+        })
+    })
+
+    it("がんじょうは満タンで受ける急所の発も耐えること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        withMaxHp(myEspathra({ abilityId: "Sturdy" }), 55),
+                        {
+                            screens: { isLightScreen: true },
+                        },
+                    ),
+                ),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 2,
+            possibleHitsProbability: 47 / 576,
+        })
+    })
+
+    it("ばけのかわが受ける発は急所でも皮の消費だけであること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn({
+                        ...myEspathra({ abilityId: "Disguise" }),
+                        currentHp: 80,
+                    }),
+                ),
+                80,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 2,
+            possibleHitsProbability: 5 / 192,
+        })
+    })
+
+    it("急所の発とターン終わりのどくで早く倒れること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        {
+                            ...myEspathra(),
+                            status: "poison",
+                            currentHp: 120,
+                        },
+                        { residualDamage: {} },
+                    ),
+                ),
+                120,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 2,
+            possibleHitsProbability: 35 / 1024,
+        })
+    })
+
+    it("きあいのタスキは満タンで受ける急所の発も耐えること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        withMaxHp(myEspathra({ itemId: "Focus-Sash" }), 55),
+                        { screens: { isLightScreen: true } },
+                    ),
+                ),
+                55,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 2,
+            possibleHitsProbability: 47 / 576,
+        })
+    })
+
+    it("きあいのハチマキは急所で倒れる発も1/10で耐えること", () => {
+        expect(
+            knockOutProbabilityOf(
+                chance(
+                    luminaOn({
+                        ...myEspathra({ itemId: "Focus-Band" }),
+                        currentHp: 55,
+                    }),
+                ),
+                55,
+                1,
+            ),
+        ).toBe(3 / 128)
+    })
+
+    it("オボンのみは急所の発のあとにも食べること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn({
+                        ...myEspathra({ itemId: "Sitrus-Berry" }),
+                        currentHp: 150,
+                    }),
+                ),
+                150,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 6,
+            possibleHits: 4,
+            possibleHitsProbability: 1018729 / 3623878656,
+        })
+    })
+
+    it("半減きのみは急所の発も半減すること", () => {
+        expect(
+            knockOutOf(
+                chance({
+                    moveId: "Energy-Ball",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon({ itemId: "Rindo-Berry" }),
+                }),
+                215,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 3,
+            possibleHitsProbability: 3635819 / 56623104,
+        })
+    })
+
+    it("必ず急所なら半減きのみの分布は急所の1発目の乱数16個と同じであること", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance({
+                    moveId: "Energy-Ball",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon({ itemId: "Rindo-Berry" }),
+                    criticalStage: 3,
+                }),
+            ).item,
+        ).toStrictEqual({
+            kind: "reduce-hit",
+            hits: [
+                toDamageDistribution([
+                    calculateDamage({
+                        moveId: "Energy-Ball",
+                        attacker: myEspathra(),
+                        defender: hdHippowdon({ itemId: "Rindo-Berry" }),
+                        isCritical: true,
+                    }),
+                ]),
+            ],
+        })
+    })
+
+    it("急所に当たる乱数だけがきのみで変わっても半減きのみを撃破判定に渡すこと", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance({
+                    moveId: "Bind",
+                    attacker: mrMime,
+                    defender: steelixHolding("Chilan-Berry"),
+                }),
+            ).item,
+        ).toStrictEqual({
+            kind: "reduce-hit",
+            hits: [{ outcomes: [{ damage: 1, count: 384n }], total: 384n }],
+        })
+    })
+
+    it("シェルアーマーの相手には急所を混ぜないこと", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance(luminaOn(myEspathra({ abilityId: "Shell-Armor" }))),
+            ),
+        ).toStrictEqual(
+            calculateKnockOutDamage(
+                luminaOn(myEspathra({ abilityId: "Shell-Armor" })),
+            ),
+        )
+    })
+
+    it("固定ダメージの技には急所を混ぜないこと", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance({
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: csPikachu(),
+                }),
+            ),
+        ).toStrictEqual(
+            calculateKnockOutDamage({
+                moveId: "Seismic-Toss",
+                attacker: myEspathra(),
+                defender: csPikachu(),
+            }),
+        )
+    })
+
+    it("必ず急所に当たる技は急所を混ぜない値と同じであること", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance({
+                    moveId: "Storm-Throw",
+                    attacker: myTyranitar(),
+                    defender: hdCorviknight(),
+                }),
+            ),
+        ).toStrictEqual(
+            calculateKnockOutDamage({
+                moveId: "Storm-Throw",
+                attacker: myTyranitar(),
+                defender: hdCorviknight(),
+            }),
+        )
+    })
+
+    it("ひとでなしでどく状態の相手は急所を混ぜない値と同じであること", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance({
+                    moveId: "Zen-Headbutt",
+                    attacker: asMetagross({ abilityId: "Merciless" }),
+                    defender: { ...hdHippowdon(), status: "poison" },
+                }),
+            ),
+        ).toStrictEqual(
+            calculateKnockOutDamage({
+                moveId: "Zen-Headbutt",
+                attacker: asMetagross({ abilityId: "Merciless" }),
+                defender: { ...hdHippowdon(), status: "poison" },
+            }),
+        )
+    })
+
+    it("急所ランク3の指定は急所を混ぜない値と同じであること", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance(luminaOn(myEspathra(), { criticalStage: 3 })),
+            ),
+        ).toStrictEqual(
+            calculateKnockOutDamage(
+                luminaOn(myEspathra(), { criticalStage: 3 }),
+            ),
+        )
+    })
+
+    it("急所の発だけひかりのかべを無視すること", () => {
+        expect(
+            knockOutOf(
+                chance(
+                    luminaOn(
+                        { ...myEspathra(), currentHp: 50 },
+                        { screens: { isLightScreen: true } },
+                    ),
+                ),
+                50,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 1,
+            possibleHitsProbability: 1 / 24,
+        })
+    })
+
+    it("急所の発だけ攻撃側の下がったランクを無視すること", () => {
+        expect(
+            knockOutOf(
+                chance({
+                    ...luminaOn({ ...myEspathra(), currentHp: 50 }),
+                    attacker: { ...myEspathra(), ranks: { c: -2 } },
+                }),
+                50,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 1,
+            possibleHitsProbability: 1 / 24,
+        })
+    })
+
+    it("スナイパーの倍率は急所の発にだけ掛かること", () => {
+        expect(
+            knockOutOf(
+                chance({
+                    ...luminaOn({ ...myEspathra(), currentHp: 70 }),
+                    attacker: myEspathra({ abilityId: "Sniper" }),
+                }),
+                70,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 1,
+            possibleHitsProbability: 1 / 24,
+        })
+    })
+
+    it("急所を含めてn回の使用までに倒せる確率を出すこと", () => {
+        expect(
+            knockOutProbabilityOf(
+                chance(luminaOn({ ...myEspathra(), currentHp: 100 })),
+                100,
+                2,
+            ),
+        ).toBe(127 / 24576)
+    })
+
+    it("急所の指定と一緒に急所率で混ぜる指定をすると例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage(
+                chance({ ...luminaOn(myEspathra()), isCritical: true }),
+            ),
+        ).toThrow("Invalid isCriticalByChance: always critical")
+    })
+
+    it("急所に当たらない相手でも一緒に指定すると例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage(
+                chance({
+                    ...luminaOn(myEspathra({ abilityId: "Shell-Armor" })),
+                    isCritical: true,
+                }),
+            ),
+        ).toThrow("Invalid isCriticalByChance: always critical")
+    })
+
+    it("固定ダメージの技でも一緒に指定すると例外になること", () => {
+        expect(() =>
+            calculateKnockOutDamage(
+                chance({
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: csPikachu(),
+                    isCritical: true,
+                }),
+            ),
+        ).toThrow("Invalid isCriticalByChance: always critical")
+    })
+
+    it("急所の指定の矛盾はみがわりの検証より先に見ること", () => {
+        expect(() =>
+            calculateKnockOutDamage(
+                chance({
+                    ...luminaOn(myEspathra()),
+                    isCritical: true,
+                    defenderState: { substituteHp: 10 },
+                }),
+            ),
+        ).toThrow("Invalid isCriticalByChance: always critical")
+    })
+
+    it("急所の指定の矛盾はダメージの計算より先に見ること", () => {
+        expect(() =>
+            calculateKnockOutDamage(
+                chance({
+                    ...luminaOn(myEspathra()),
+                    isCritical: true,
+                    hits: 5,
+                }),
+            ),
+        ).toThrow("Invalid isCriticalByChance: always critical")
+    })
+
+    it("急所でない指定は省略と同じに混ぜること", () => {
+        expect(
+            calculateKnockOutDamage(
+                chance({ ...luminaOn(myEspathra()), isCritical: false }),
+            ),
+        ).toStrictEqual(calculateKnockOutDamage(chance(luminaOn(myEspathra()))))
+    })
+
+    it("急所率で混ぜる指定は乱数16個を変えないこと", () => {
+        expect(calculateDamage(chance(luminaOn(myEspathra())))).toStrictEqual(
+            calculateDamage(luminaOn(myEspathra())),
+        )
+    })
+
+    it("乱数16個は急所の指定と一緒でも例外にしないこと", () => {
+        expect(
+            calculateDamage(
+                chance({ ...luminaOn(myEspathra()), isCritical: true }),
+            ),
+        ).toStrictEqual(
+            calculateDamage({ ...luminaOn(myEspathra()), isCritical: true }),
+        )
+    })
+
+    it("急所率で混ぜる指定は1回の使用の分布を変えないこと", () => {
+        expect(
+            calculateDamageDistribution(
+                chance({
+                    moveId: "Dual-Wingbeat",
+                    attacker: asScizor({ abilityId: "Light-Metal" }),
+                    defender: hdHippowdon(),
+                }),
+            ),
+        ).toStrictEqual(
+            calculateDamageDistribution({
+                moveId: "Dual-Wingbeat",
+                attacker: asScizor({ abilityId: "Light-Metal" }),
+                defender: hdHippowdon(),
+            }),
+        )
+    })
+})
+
 describe("calculateDamage: てんねん", () => {
     it("相手のぼうぎょランクは通常どおり効くこと", () => {
         const actual = calculateDamage({
