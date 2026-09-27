@@ -22,6 +22,7 @@ import {
     ignoresSubstituteByAbility,
     isParentalBond,
     piercesProtectByAbility,
+    type Survival,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
 import type {
@@ -941,6 +942,29 @@ const residualDamageOf = (
     )
 }
 
+/** 本体が最初に受ける発の乱数。生存効果のダメージの上限と消費に直す */
+const bodyHitRollsOf = (
+    hitRolls: readonly (readonly number[])[],
+    { damageCap, hpCost }: Survival,
+): (readonly number[])[] =>
+    hitRolls.map((rolls) =>
+        // 0 だけの発は変化技・まもる・相性 0 で、どれも皮は剥がれない
+        Math.max(...rolls) === NO_DAMAGE
+            ? rolls
+            : rolls.map((roll) => Math.min(roll, damageCap) + hpCost),
+    )
+
+/** 受けた発で無くなるもちものが残っている発の乱数が、無くなった後の乱数と 1 つでも違うか。 */
+const differsByItem = (
+    heldItemRolls: readonly (readonly number[])[],
+    hitRolls: readonly (readonly number[])[],
+): boolean =>
+    heldItemRolls.some((rolls, hitIndex) =>
+        rolls.some(
+            (roll, rollIndex) => roll !== hitRolls[hitIndex]?.[rollIndex],
+        ),
+    )
+
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
  * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージは、何回の使用で倒れるかの側の情報になる
@@ -959,11 +983,9 @@ export const calculateKnockOutDamage = (
     const residualDamage = residualDamageOf(combatCtx, input)
     // 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）ので渡さない。
     // 持ち物は 1 つなので、変わればその持ち物は半減きのみで、撃破判定のフックは持たない
-    const item: KnockOutItem | undefined = heldItemRolls.some(
-        (rolls, hitIndex) =>
-            rolls.some(
-                (roll, rollIndex) => roll !== hitRolls[hitIndex]?.[rollIndex],
-            ),
+    const item: KnockOutItem | undefined = differsByItem(
+        heldItemRolls,
+        hitRolls,
     )
         ? {
               kind: "reduce-hit",
@@ -973,17 +995,8 @@ export const calculateKnockOutDamage = (
     return {
         hits: hitRolls.map((rolls) => toDamageDistribution([rolls])),
         ...(survival !== undefined && {
-            firstBodyHits: hitRolls.map((rolls) =>
-                toDamageDistribution([
-                    // 0 だけの発は変化技・まもる・相性 0 で、どれも皮は剥がれない
-                    Math.max(...rolls) === NO_DAMAGE
-                        ? rolls
-                        : rolls.map(
-                              (roll) =>
-                                  Math.min(roll, survival.damageCap) +
-                                  survival.hpCost,
-                          ),
-                ]),
+            firstBodyHits: bodyHitRollsOf(hitRolls, survival).map((rolls) =>
+                toDamageDistribution([rolls]),
             ),
         }),
         ...(substituteHp !== undefined && { substituteHp }),
