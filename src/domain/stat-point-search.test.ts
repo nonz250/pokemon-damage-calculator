@@ -545,6 +545,10 @@ describe("calculateKnockOutStatPoints", () => {
             attacker,
             uses,
         )
+    const foulPlayEspathra: Build = {
+        ...myEspathra,
+        sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 2 },
+    }
 
     it("n回の使用までに確定で倒す最小の能力ポイントを返すこと", () => {
         expect(
@@ -571,10 +575,6 @@ describe("calculateKnockOutStatPoints", () => {
     })
 
     it("イカサマは攻撃側のこうげきによらず0で満たすこと", () => {
-        const foulPlayEspathra: Build = {
-            ...myEspathra,
-            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 2 },
-        }
         expect(
             knockOutOf("Foul-Play", foulPlayEspathra, hdHippowdon, 7),
         ).toStrictEqual({
@@ -584,10 +584,6 @@ describe("calculateKnockOutStatPoints", () => {
     })
 
     it("イカサマで満たさなければ配分をundefinedにすること", () => {
-        const foulPlayEspathra: Build = {
-            ...myEspathra,
-            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 2 },
-        }
         expect(
             knockOutOf("Foul-Play", foulPlayEspathra, hdHippowdon, 6),
         ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
