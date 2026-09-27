@@ -86,7 +86,7 @@ export const createSpCommand = (): Command =>
             .argument("<moveId>", "Move ID.")
             .requiredOption(
                 "--goal <goal>",
-                "survive finds the defender's HP and defense stat points to survive the uses. knock-out finds the attacker's stat points to knock out within the uses.",
+                "survive finds the defender's HP and defense stat points to survive the uses. knock-out finds the attacker's stat points to knock out within the uses. survive starts the defender at full HP, so it doesn't take --defender-current-hp.",
             )
             .requiredOption(
                 "--turns <n>",
