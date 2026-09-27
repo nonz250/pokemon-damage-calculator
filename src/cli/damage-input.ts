@@ -463,37 +463,11 @@ export const toCalculateDamageInput = (
 }
 
 /**
- * ja: 計算の入力になるオプション（toCalculateDamageInput が読むもの）を登録します。calc と sp で共有します。
- * en: Registers the options that toCalculateDamageInput reads. Shared by calc and sp.
+ * ja: 育成を除いた計算の入力のオプション（戦闘中の状態・場の状況・技の入力）を登録します。calc・sp・batch で共有します。
+ * en: Registers the damage input options other than the builds. Shared by calc, sp and batch.
  */
-export const addDamageInputOptions = (command: Command): Command =>
+export const addSituationOptions = (command: Command): Command =>
     command
-        .requiredOption("--attacker <pokemonId>", "Attacker Pokemon ID.")
-        .option(
-            "--attacker-nature <natureId>",
-            "Attacker nature ID.",
-            DEFAULT_NATURE_ID,
-        )
-        .option(
-            "--attacker-sp <h,a,b,c,d,s>",
-            "Attacker stat points.",
-            DEFAULT_STAT_POINTS,
-        )
-        .option("--attacker-ability <abilityId>", "Attacker ability ID.")
-        .option("--attacker-item <itemId>", "Attacker item ID.")
-        .requiredOption("--defender <pokemonId>", "Defender Pokemon ID.")
-        .option(
-            "--defender-nature <natureId>",
-            "Defender nature ID.",
-            DEFAULT_NATURE_ID,
-        )
-        .option(
-            "--defender-sp <h,a,b,c,d,s>",
-            "Defender stat points.",
-            DEFAULT_STAT_POINTS,
-        )
-        .option("--defender-ability <abilityId>", "Defender ability ID.")
-        .option("--defender-item <itemId>", "Defender item ID.")
         .option("--weather <weatherId>", "Weather ID.")
         .option(
             "--weather-negated",
@@ -669,3 +643,38 @@ export const addDamageInputOptions = (command: Command): Command =>
             "Party Pokemon IDs that join Beat Up.",
         )
         .option("--stockpile-count <n>", "Times the attacker used Stockpile.")
+
+/**
+ * ja: 計算の入力になるオプション（toCalculateDamageInput が読むもの）を登録します。calc と sp で共有します。
+ * en: Registers the options that toCalculateDamageInput reads. Shared by calc and sp.
+ */
+export const addDamageInputOptions = (command: Command): Command =>
+    addSituationOptions(
+        command
+            .requiredOption("--attacker <pokemonId>", "Attacker Pokemon ID.")
+            .option(
+                "--attacker-nature <natureId>",
+                "Attacker nature ID.",
+                DEFAULT_NATURE_ID,
+            )
+            .option(
+                "--attacker-sp <h,a,b,c,d,s>",
+                "Attacker stat points.",
+                DEFAULT_STAT_POINTS,
+            )
+            .option("--attacker-ability <abilityId>", "Attacker ability ID.")
+            .option("--attacker-item <itemId>", "Attacker item ID.")
+            .requiredOption("--defender <pokemonId>", "Defender Pokemon ID.")
+            .option(
+                "--defender-nature <natureId>",
+                "Defender nature ID.",
+                DEFAULT_NATURE_ID,
+            )
+            .option(
+                "--defender-sp <h,a,b,c,d,s>",
+                "Defender stat points.",
+                DEFAULT_STAT_POINTS,
+            )
+            .option("--defender-ability <abilityId>", "Defender ability ID.")
+            .option("--defender-item <itemId>", "Defender item ID."),
+    )
