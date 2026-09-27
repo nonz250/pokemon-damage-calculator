@@ -4,6 +4,7 @@ import {
 } from "@/domain/combat-context"
 import { type CalculateDamageInput, toCombatContext } from "@/domain/damage"
 import { getMoves, type MoveId } from "@/domain/move"
+import { isPowerConditionMet } from "@/domain/power"
 import { resolveSpeed } from "@/domain/speed"
 
 export interface TurnOrder {
@@ -15,7 +16,7 @@ export interface TurnOrder {
     readonly attackerMovingBeforeDefenderProbability: number
 }
 
-/** 優先度を持たない技の優先度。 */
+/** 優先度を持たない技の優先度と、条件を満たさない条件付きの優先度の加算。 */
 const NO_PRIORITY = 0
 // 同速の 1/2 を整数のまま数えるため、攻撃側が先に動く組を 2 点、同じ組を 1 点、後に動く組を 0 点にし、最後に 2 で割る
 const BEFORE_POINTS = 2
@@ -28,9 +29,20 @@ interface SideAction {
     readonly speed: number
 }
 
+/** 技のデータの優先度に、条件付きの優先度を足す。 */
+const priorityOf = (ctx: ResolvedCombatContext): number => {
+    const { priority = NO_PRIORITY, conditionalPriority } = ctx.move
+    const conditional =
+        conditionalPriority !== undefined &&
+        isPowerConditionMet(conditionalPriority.condition, ctx)
+            ? conditionalPriority.bonus
+            : NO_PRIORITY
+    return priority + conditional
+}
+
 /** その側が自分の技を使う戦闘状態から、行動順を決める値を求める。 */
 const sideActionOf = (ctx: ResolvedCombatContext): SideAction => ({
-    priority: ctx.move.priority ?? NO_PRIORITY,
+    priority: priorityOf(ctx),
     // メガソーラーの晴れは技を使うときだけなので、技を使う前に決まる行動順は場の天候で解決する
     speed: resolveSpeed(ctx.attacker, ctx.attacker.abilityId, {
         weatherId: ctx.fieldWeatherId,

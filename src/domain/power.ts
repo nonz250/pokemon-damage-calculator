@@ -18,6 +18,7 @@ import {
     type WeightHg,
 } from "@/domain/pokemon"
 import { resolveSpeed } from "@/domain/speed"
+import { GRASSY_TERRAIN_ID } from "@/domain/terrain"
 
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
@@ -236,6 +237,9 @@ const powerConditionRules = {
         isGrounded(defender, effectiveDefenderAbilityId, gravity === true),
     "attacker-on-misty-terrain": ({ terrainId, attacker, gravity }) =>
         terrainId === "Misty-Terrain" &&
+        isGrounded(attacker, attacker.abilityId, gravity === true),
+    "attacker-on-grassy-terrain": ({ terrainId, attacker, gravity }) =>
+        terrainId === GRASSY_TERRAIN_ID &&
         isGrounded(attacker, attacker.abilityId, gravity === true),
     "terrain-changes-move-type": ({ moveTypeChangedByTerrain }) =>
         moveTypeChangedByTerrain,
