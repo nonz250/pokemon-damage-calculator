@@ -248,6 +248,10 @@ describe("getCriticalRate", () => {
             ),
         ).toBe(1)
     })
+
+    it("固定ダメージの技の急所率は0であること", () => {
+        expect(rateOf("Seismic-Toss", espathra, espathra)).toBe(0)
+    })
 })
 
 describe("getCriticalChance", () => {
@@ -306,6 +310,29 @@ describe("getCriticalChance", () => {
                 build("Espathra", "Shell-Armor"),
             ),
         ).toStrictEqual({ criticals: 1, outOf: 24 })
+    })
+
+    it("固定ダメージの技は急所に当たらないこと", () => {
+        expect(chanceOf("Seismic-Toss", espathra, espathra)).toStrictEqual({
+            criticals: 0,
+            outOf: 1,
+        })
+    })
+
+    it("固定ダメージの技は急所ランク3でも急所に当たらないこと", () => {
+        expect(chanceOf("Seismic-Toss", espathra, espathra, 3)).toStrictEqual({
+            criticals: 0,
+            outOf: 1,
+        })
+    })
+
+    it("ひとでなしでも固定ダメージの技は急所に当たらないこと", () => {
+        expect(
+            chanceOf("Seismic-Toss", build("Espathra", "Merciless"), {
+                ...espathra,
+                status: "poison",
+            }),
+        ).toStrictEqual({ criticals: 0, outOf: 1 })
     })
 })
 

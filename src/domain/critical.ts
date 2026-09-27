@@ -50,6 +50,8 @@ export const getCriticalChance = (
     ctx: CriticalContext,
     criticalStage = 0,
 ): CriticalChance => {
+    // 固定ダメージの技は、急所ランクを上げてもひとでなしでも急所に当たらない
+    if (ctx.move.fixedDamage !== undefined) return NO_CRITICAL_CHANCE
     if (blocksCriticalByAbility(ctx.effectiveDefenderAbilityId, ctx))
         return NO_CRITICAL_CHANCE
     // シェルアーマー・カブトアーマーは確定急所より優先するので、無効化の判定より後に置く
