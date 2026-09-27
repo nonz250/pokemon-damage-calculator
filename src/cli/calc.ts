@@ -5,7 +5,12 @@ import {
     parseTurns,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
-import { formatDamage, formatPercent, formatResidualDamage } from "@/cli/format"
+import {
+    formatDamage,
+    formatKnockOut,
+    formatPercent,
+    formatResidualDamage,
+} from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
@@ -15,11 +20,20 @@ import {
     calculateKnockOutProbability,
     calculateResidualDamage,
     GENDERS,
+    type KnockOutDamage,
     STATUS_CONDITIONS,
 } from "@/index"
 
 const STATUS_IDS_HELP = STATUS_CONDITIONS.join(", ")
 const GENDER_IDS_HELP = GENDERS.join(", ")
+
+const formatKnockOutWithinTurns = ({
+    turns,
+    probability,
+}: {
+    readonly turns: number
+    readonly probability: number
+}): string => `${turns} 回の使用までに倒せる確率: ${formatPercent(probability)}`
 
 /**
  * ja: calc の処理です。例外は投げず、出力と終了コードにして返します。
@@ -43,19 +57,32 @@ export const runCalc = (
         const summary = calculateDamageSummary(rolls, maxHp)
         // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布と
         // 防御側の生存系とくせい・持ち物・みがわり・こらえると、指定したときは定数ダメージから出す
-        const knockOutDamage = calculateKnockOutDamage(input)
-        const knockOut = calculateKnockOut(knockOutDamage, remainingHp)
-        const knockOutWithinTurns =
-            turns === undefined
-                ? undefined
-                : {
-                      turns,
-                      probability: calculateKnockOutProbability(
-                          knockOutDamage,
-                          remainingHp,
-                          turns,
-                      ),
-                  }
+        const knockOutsOf = (knockOutDamage: KnockOutDamage) => ({
+            knockOut: calculateKnockOut(knockOutDamage, remainingHp),
+            ...(turns !== undefined && {
+                knockOutWithinTurns: {
+                    turns,
+                    probability: calculateKnockOutProbability(
+                        knockOutDamage,
+                        remainingHp,
+                        turns,
+                    ),
+                },
+            }),
+        })
+        const { knockOut, knockOutWithinTurns } = knockOutsOf(
+            calculateKnockOutDamage(input),
+        )
+        // 確定数は急所を含めないのが前提なので、急所を含めた結果は置き換えずに足す
+        const criticalByChance =
+            options.criticalByChance === true
+                ? knockOutsOf(
+                      calculateKnockOutDamage({
+                          ...input,
+                          isCriticalByChance: true,
+                      }),
+                  )
+                : undefined
         const residualDamage = calculateResidualDamage(input)
         return {
             stdout:
@@ -67,6 +94,9 @@ export const runCalc = (
                           ...(knockOutWithinTurns !== undefined && {
                               knockOutWithinTurns,
                           }),
+                          ...(criticalByChance !== undefined && {
+                              criticalByChance,
+                          }),
                           ...(residualDamage !== undefined && {
                               residualDamage,
                           }),
@@ -76,7 +106,20 @@ export const runCalc = (
                           ...(knockOutWithinTurns === undefined
                               ? []
                               : [
-                                    `${knockOutWithinTurns.turns} 回の使用までに倒せる確率: ${formatPercent(knockOutWithinTurns.probability)}`,
+                                    formatKnockOutWithinTurns(
+                                        knockOutWithinTurns,
+                                    ),
+                                ]),
+                          ...(criticalByChance === undefined
+                              ? []
+                              : [
+                                    `急所を含めた確定数: ${formatKnockOut(criticalByChance.knockOut)}`,
+                                    ...(criticalByChance.knockOutWithinTurns ===
+                                    undefined
+                                        ? []
+                                        : [
+                                              `急所を含めた ${formatKnockOutWithinTurns(criticalByChance.knockOutWithinTurns)}`,
+                                          ]),
                                 ]),
                           ...(residualDamage === undefined
                               ? []
@@ -141,6 +184,10 @@ export const createCalcCommand = (): Command =>
         )
         .option("--critical", "The move lands a critical hit.")
         .option("--critical-stage <n>", "Extra critical hit stage.")
+        .option(
+            "--critical-by-chance",
+            "Also print the knock out with each hit landing a critical hit at its rate (1/24 at stage 0) from the move, abilities, items and --critical-stage. Can't be used with --critical.",
+        )
         .option(
             "--attacker-status <statusId>",
             `Attacker status ID (${STATUS_IDS_HELP}).`,
