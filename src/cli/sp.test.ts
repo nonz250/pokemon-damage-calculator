@@ -72,6 +72,19 @@ describe("runSp", () => {
         ).toBe("4 回の使用まで確定で耐える H と D の能力ポイント\nなし")
     })
 
+    it("耐久調整で満たす組が無ければjsonの配分を空配列にすること", () => {
+        expect(
+            JSON.parse(
+                runSp("Lumina-Crash", {
+                    ...baseOptions,
+                    defenderNature: "Impish",
+                    turns: "4",
+                    json: true,
+                }).stdout,
+            ),
+        ).toStrictEqual({ defenseStatKey: "d", statPoints: [] })
+    })
+
     it("火力調整の最小の能力ポイントを出すこと", () => {
         expect(runSp("Zen-Headbutt", metagrossOnHippowdon).stdout).toBe(
             "4 回の使用までに確定で倒す A の能力ポイント: 9",
@@ -155,6 +168,29 @@ describe("runSp", () => {
                 turns: "2",
             }).exitCode,
         ).toBe(0)
+    })
+
+    it("メガストーンを持つ防御側の耐久調整はメガシンカ後の種族値で探すこと", () => {
+        expect(
+            runSp("Zen-Headbutt", {
+                ...metagrossOnHippowdon,
+                defender: "Kangaskhan",
+                defenderNature: "Jolly",
+                defenderSp: "0,32,0,0,0,0",
+                defenderAbility: "Scrappy",
+                defenderItem: "Kangaskhanite",
+                goal: "survive",
+                turns: "2",
+            }).stdout,
+        ).toBe(
+            [
+                "2 回の使用まで確定で耐える H と B の能力ポイント",
+                "H 0 + B 5 = 5",
+                "H 1 + B 3 = 4 (最小)",
+                "H 3 + B 1 = 4 (最小)",
+                "H 7 + B 0 = 7",
+            ].join("\n"),
+        )
     })
 })
 
@@ -273,5 +309,31 @@ describe("createSpCommand", () => {
             .filter((flag) => flag !== "--critical-by-chance")
             .sort()
         expect(spFlags).toStrictEqual(calcFlags)
+    })
+
+    it("急所率で混ぜる指定は使用方法の誤りになること", async () => {
+        const parse = createSpCommand()
+            .exitOverride()
+            .configureOutput({ writeErr: () => {} })
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...carefulHippowdonArgv,
+                    "--goal",
+                    "survive",
+                    "--turns",
+                    "3",
+                    "--critical-by-chance",
+                ],
+                { from: "user" },
+            )
+
+        await expect(parse).rejects.toThrow(
+            "unknown option '--critical-by-chance'",
+        )
+        await expect(parse).rejects.toMatchObject({
+            exitCode: EXIT_USAGE_ERROR,
+        })
     })
 })
