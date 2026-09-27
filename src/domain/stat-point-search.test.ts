@@ -315,6 +315,47 @@ describe("calculateSurvivalStatPoints", () => {
             statPoints: [{ h: 0, a: 0, b: 2, c: 0, d: 0, s: 0 }],
         })
     })
+
+    it("こらえるの指定は1回目の使用をHP0の組でも耐えさせること", () => {
+        expect(
+            calculateSurvivalStatPoints(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: real(asMetagross),
+                    defender: real(hdHippowdon),
+                    defenderState: { endured: true },
+                },
+                hdHippowdon,
+                1,
+            ),
+        ).toStrictEqual({
+            defenseStatKey: "b",
+            statPoints: [{ h: 0, a: 0, b: 0, c: 0, d: 32, s: 0 }],
+        })
+    })
+
+    it("変化技は耐久調整をHP0の組だけで満たすこと", () => {
+        expect(
+            survivalOf("Aqua-Ring", myEspathra, hdHippowdon, 5),
+        ).toStrictEqual({
+            defenseStatKey: "d",
+            statPoints: [{ h: 0, a: 0, b: 2, c: 0, d: 0, s: 0 }],
+        })
+    })
+
+    it("探さない能力の合計が66なら候補は(0,0)だけであること", () => {
+        expect(
+            survivalOf(
+                "Zen-Headbutt",
+                asMetagross,
+                {
+                    ...hdHippowdon,
+                    sp: { h: 0, a: 32, b: 0, c: 2, d: 32, s: 0 },
+                },
+                3,
+            ),
+        ).toStrictEqual({ defenseStatKey: "b", statPoints: [] })
+    })
 })
 
 describe("calculateSurvivalStatPoints: 入力の検証", () => {
@@ -476,6 +517,20 @@ describe("calculateSurvivalStatPoints: 入力の検証", () => {
             ),
         ).toThrow("Invalid defenderCurrentHp: 215")
     })
+
+    it("育成の食い違いは技の未登録より先に見ること", () => {
+        expect(() =>
+            calculateSurvivalStatPoints(
+                {
+                    moveId: uncheckedId("Unknown"),
+                    attacker: real(myEspathra),
+                    defender: real(carefulHippowdon),
+                },
+                hdHippowdon,
+                3,
+            ),
+        ).toThrow("Invalid build: realStats.b")
+    })
 })
 
 describe("calculateKnockOutStatPoints", () => {
@@ -599,6 +654,90 @@ describe("calculateKnockOutStatPoints", () => {
         expect(
             knockOutOf("Zen-Headbutt", asMetagross, hdHippowdon, 1),
         ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
+    })
+
+    it("特殊技は攻撃側のとくこうを探すこと", () => {
+        expect(
+            knockOutOf("Lumina-Crash", csPikachu, hdHippowdon, 10),
+        ).toStrictEqual({
+            attackStatKey: "c",
+            statPoints: { h: 2, a: 0, b: 0, c: 15, d: 0, s: 32 },
+        })
+    })
+
+    it("変化技は火力調整を満たさないこと", () => {
+        expect(
+            knockOutOf("Aqua-Ring", asMetagross, hdHippowdon, 2),
+        ).toStrictEqual({ attackStatKey: "c", statPoints: undefined })
+    })
+
+    it("どくの定数ダメージを重ねて倒すこと", () => {
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: real(asMetagross),
+                    defender: { ...real(hdHippowdon), status: "poison" },
+                    residualDamage: {},
+                },
+                asMetagross,
+                4,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 2, a: 0, b: 0, c: 0, d: 0, s: 32 },
+        })
+    })
+
+    it("こらえるの指定は1回目の使用では確定で倒せないこと", () => {
+        const oneHpHippowdon = {
+            ...real(hdHippowdon),
+            realStats: { ...real(hdHippowdon).realStats, h: 1 },
+        }
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: real(asMetagross),
+                    defender: oneHpHippowdon,
+                    defenderState: { endured: true },
+                },
+                asMetagross,
+                1,
+            ),
+        ).toStrictEqual({ attackStatKey: "a", statPoints: undefined })
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: real(asMetagross),
+                    defender: oneHpHippowdon,
+                },
+                asMetagross,
+                1,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 2, a: 0, b: 0, c: 0, d: 0, s: 32 },
+        })
+    })
+
+    it("急所の指定を火力調整でも重ねること", () => {
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: real(asMetagross),
+                    defender: real(hdHippowdon),
+                    isCritical: true,
+                },
+                asMetagross,
+                4,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 2, a: 0, b: 0, c: 0, d: 0, s: 32 },
+        })
     })
 })
 

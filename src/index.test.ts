@@ -138,4 +138,20 @@ describe("公開 API", () => {
             ],
         })
     })
+
+    it("公開APIだけで火力調整ができること", () => {
+        expect(
+            api.calculateKnockOutStatPoints(
+                input,
+                {
+                    sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+                    natureId: "Timid",
+                },
+                5,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "c",
+            statPoints: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+        })
+    })
 })
