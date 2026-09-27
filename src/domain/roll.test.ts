@@ -2475,6 +2475,19 @@ describe("calculateKnockOut: きあいのハチマキ", () => {
         })
     })
 
+    it("みがわりが壊れずに残る遷移も10通りに分けて数えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(4)], substituteHp: 10, item: band },
+                12,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 6,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
     it("こらえた使用では使わないこと", () => {
         expect(
             calculateKnockOutProbability(
