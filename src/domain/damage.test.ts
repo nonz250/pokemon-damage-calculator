@@ -13009,6 +13009,27 @@ describe("calculateKnockOutDamage: 持ち物", () => {
         })
     })
 
+    it("こらえるでHP1になったあとにオボンのみを食べること", () => {
+        expect(
+            knockOutOf(
+                {
+                    moveId: "Lumina-Crash",
+                    attacker: myEspathra(),
+                    defender: {
+                        ...hdHippowdon({ itemId: "Sitrus-Berry" }),
+                        currentHp: 45,
+                    },
+                    defenderState: { endured: true },
+                },
+                45,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 2,
+            possibleHitsProbability: 1 / 16,
+        })
+    })
+
     it("オボンのみは一撃で倒れる発では食べないこと", () => {
         expect(
             knockOutOf(
