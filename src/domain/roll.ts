@@ -882,6 +882,23 @@ const knockOutHitsOf = (
 }
 
 /**
+ * 使用を 1 回ずつ重ね、reached を満たした使用で数えるのをやめる。指定した回数までに満たせば true。
+ * 倒れた状態は吸収状態なので、倒せる組み合わせが出たこともすべて倒れたことも、それより後の使用で覆らない
+ */
+const reachesWithin = (
+    damage: ResolvedKnockOutDamage,
+    hits: number,
+    reached: (counts: KnockOutCounts) => boolean,
+): boolean => {
+    let counts = initialCounts(damage)
+    for (let used = FIRST_HIT_COUNT; used <= hits; used++) {
+        counts = advanceUse(counts, damage, used)
+        if (reached(counts)) return true
+    }
+    return false
+}
+
+/**
  * ダメージ乱数配列と現在 HP から、確定数、乱数 n 発、その撃破確率を求める。
  */
 export const calculateKnockOut = (
@@ -914,4 +931,48 @@ export const calculateKnockOutProbability = (
     const resolved = resolveKnockOutDamage(damage, hp)
     validateHitCount(hits)
     return knockOutProbabilityOf(resolved, hits)
+}
+
+/**
+ * 指定した回数の使用までに倒せる組み合わせが 1 つでもあるか。hits は使用の回数で、KnockOutDamage の hits（1 回の使用の中の発）とは別。
+ * 確率に割ると極めて小さい値が 0 に丸まるので、組み合わせ数で見る
+ */
+export const isKnockOutPossibleWithin = (
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
+    hp: number,
+    hits: number,
+): boolean => {
+    const resolved = resolveKnockOutDamage(damage, hp)
+    validateHitCount(hits)
+    return reachesWithin(
+        resolved,
+        hits,
+        ({ body }) => (body[KNOCKED_OUT_HP] ?? 0n) !== 0n,
+    )
+}
+
+/**
+ * 指定した回数の使用までに、すべての組み合わせで倒せるか。hits は使用の回数で、KnockOutDamage の hits（1 回の使用の中の発）とは別。
+ * 確率に割ると 1 に近い値が 1 に丸まるので、組み合わせ数で比べる
+ */
+export const isKnockOutGuaranteedWithin = (
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
+    hp: number,
+    hits: number,
+): boolean => {
+    const resolved = resolveKnockOutDamage(damage, hp)
+    validateHitCount(hits)
+    return reachesWithin(
+        resolved,
+        hits,
+        ({ body, total }) => (body[KNOCKED_OUT_HP] ?? 0n) === total,
+    )
 }
