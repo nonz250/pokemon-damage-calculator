@@ -60,22 +60,31 @@ export const formatKnockOut = ({
 }
 
 /**
+ * ja: 最小・最大ダメージと、最大 HP に対する割合を 1 行にします。
+ * en: Formats the damage range and its ratios to the max HP in one line.
+ */
+export const formatDamageRange = ({
+    minDamage,
+    maxDamage,
+    minDamageRatio,
+    maxDamageRatio,
+}: DamageSummary): string =>
+    `${minDamage} - ${maxDamage} (${formatPercent(minDamageRatio)} - ${formatPercent(maxDamageRatio)})`
+
+/**
  * ja: 乱数・最小最大と割合・確定数を 3 行に並べます。末尾に改行は付けません。
  * en: Lays out the rolls, the range and the knock out. No trailing newline.
  */
 export const formatDamage = (
     rolls: readonly number[],
-    { minDamage, maxDamage, minDamageRatio, maxDamageRatio }: DamageSummary,
+    summary: DamageSummary,
     knockOut: KnockOut,
-): string => {
-    const minRatio = formatPercent(minDamageRatio)
-    const maxRatio = formatPercent(maxDamageRatio)
-    return [
+): string =>
+    [
         rolls.join(" "),
-        `${minDamage} - ${maxDamage} (${minRatio} - ${maxRatio})`,
+        formatDamageRange(summary),
         formatKnockOut(knockOut),
     ].join("\n")
-}
 
 /** 使用の回数を数え始める値。 */
 const FIRST_USE = 1

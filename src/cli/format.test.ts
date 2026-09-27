@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     formatDamage,
+    formatDamageRange,
     formatKnockOut,
     formatKnockOutStatPoints,
     formatPercent,
@@ -10,6 +11,20 @@ import {
     formatTurnOrder,
 } from "@/cli/format"
 import type { DamageSummary, KnockOut } from "@/index"
+
+const luminaCrashSummary: DamageSummary = {
+    minDamage: 45,
+    maxDamage: 54,
+    minDamageRatio: 45 / 215,
+    maxDamageRatio: 54 / 215,
+    minRemainingHp: 161,
+    maxRemainingHp: 170,
+}
+const luminaCrashKnockOut: KnockOut = {
+    guaranteedHits: 5,
+    possibleHits: 4,
+    possibleHitsProbability: 1 / 65536,
+}
 
 describe("formatRealStats", () => {
     it("桁が揃っていれば余分な空白を入れずHからSの順に並べること", () => {
@@ -81,19 +96,6 @@ describe("formatDamage", () => {
     const luminaCrashRolls = [
         45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
     ]
-    const luminaCrashSummary: DamageSummary = {
-        minDamage: 45,
-        maxDamage: 54,
-        minDamageRatio: 45 / 215,
-        maxDamageRatio: 54 / 215,
-        minRemainingHp: 161,
-        maxRemainingHp: 170,
-    }
-    const luminaCrashKnockOut: KnockOut = {
-        guaranteedHits: 5,
-        possibleHits: 4,
-        possibleHitsProbability: 1 / 65536,
-    }
 
     it("乱数と最小最大と確定数を3行にすること", () => {
         expect(
@@ -119,6 +121,14 @@ describe("formatDamage", () => {
                 luminaCrashKnockOut,
             ).endsWith("\n"),
         ).toBe(false)
+    })
+})
+
+describe("formatDamageRange", () => {
+    it("最小最大と割合を1行にすること", () => {
+        expect(formatDamageRange(luminaCrashSummary)).toBe(
+            "45 - 54 (20.9% - 25.1%)",
+        )
     })
 })
 
