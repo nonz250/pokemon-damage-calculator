@@ -644,3 +644,118 @@ describe("calculateTurnOrder: グラススライダー", () => {
         ).toBe(0)
     })
 })
+
+describe("calculateTurnOrder: いたずらごころ・はやてのつばさ", () => {
+    it("いたずらごころは変化技の優先度を1上げること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunder-Wave",
+                    attacker: hdHippowdon({ abilityId: "Prankster" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(1)
+    })
+
+    it.each([
+        "Zen-Headbutt",
+        "Thunderbolt",
+    ] as const)("いたずらごころは攻撃技%sの優先度を上げないこと", (moveId) => {
+        expect(
+            first(
+                {
+                    moveId,
+                    attacker: hdHippowdon({ abilityId: "Prankster" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("いたずらごころは技の優先度に1を足すこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Baby-Doll-Eyes",
+                    attacker: hdHippowdon({ abilityId: "Prankster" }),
+                    defender: csPikachu(),
+                },
+                "Quick-Attack",
+            ),
+        ).toBe(1)
+    })
+
+    it("防御側のいたずらごころも数えること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu(),
+                    defender: hdHippowdon({ abilityId: "Prankster" }),
+                },
+                "Thunder-Wave",
+            ),
+        ).toBe(0)
+    })
+
+    it("かたやぶりの攻撃側でも防御側のいたずらごころは消えないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ abilityId: "Mold-Breaker" }),
+                    defender: hdHippowdon({ abilityId: "Prankster" }),
+                },
+                "Thunder-Wave",
+            ),
+        ).toBe(0)
+    })
+
+    it.each([
+        "Brave-Bird",
+        "Tailwind",
+    ] as const)("はやてのつばさはHPが満タンなら%sの優先度を1上げること", (moveId) => {
+        expect(
+            first(
+                {
+                    moveId,
+                    attacker: hdHippowdon({ abilityId: "Gale-Wings" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(1)
+    })
+
+    it("はやてのつばさはHPが満タンでなければ優先度を上げないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Brave-Bird",
+                    attacker: {
+                        ...hdHippowdon({ abilityId: "Gale-Wings" }),
+                        currentHp: 214,
+                    },
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("はやてのつばさはひこう技でなければ優先度を上げないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({ abilityId: "Gale-Wings" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+})

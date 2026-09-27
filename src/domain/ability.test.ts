@@ -16,6 +16,7 @@ import {
     getAttackerCriticalStage,
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
+    getAttackerPriorityBonus,
     getAttackerStabValue,
     getAttackerTypes,
     getAttackerWeatherOverride,
@@ -715,6 +716,46 @@ describe("getAttackerCriticalStage", () => {
 
     it("未登録のabilityIdは0を返すこと", () => {
         expect(getAttackerCriticalStage(uncheckedId("Unknown"), ctx)).toBe(0)
+    })
+})
+
+describe("getAttackerPriorityBonus", () => {
+    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) =>
+        resolveCombatContext({
+            moveId,
+            attacker: { ...main, currentHp: attackerCurrentHp },
+            defender: main,
+        })
+
+    it("いたずらごころは変化技の優先度に1を足すこと", () => {
+        expect(
+            getAttackerPriorityBonus("Prankster", ctxOf("Thunder-Wave")),
+        ).toBe(1)
+    })
+
+    it("いたずらごころは攻撃技の優先度に足さないこと", () => {
+        expect(
+            getAttackerPriorityBonus("Prankster", ctxOf("Lumina-Crash")),
+        ).toBe(0)
+    })
+
+    it("はやてのつばさはHPが満タンならひこう技の優先度に1を足すこと", () => {
+        expect(
+            getAttackerPriorityBonus("Gale-Wings", ctxOf("Brave-Bird")),
+        ).toBe(1)
+    })
+
+    it("はやてのつばさはHPが満タンでなければ優先度に足さないこと", () => {
+        expect(
+            getAttackerPriorityBonus("Gale-Wings", ctxOf("Brave-Bird", 201)),
+        ).toBe(0)
+    })
+
+    it.each([
+        "Speed-Boost",
+        undefined,
+    ] as const)("優先度のフックを持たないとくせい%sは優先度に足さないこと", (abilityId) => {
+        expect(getAttackerPriorityBonus(abilityId, ctx)).toBe(0)
     })
 })
 

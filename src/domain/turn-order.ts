@@ -1,3 +1,4 @@
+import { getAttackerPriorityBonus } from "@/domain/ability"
 import {
     type ResolvedCombatContext,
     resolveCombatContext,
@@ -29,7 +30,7 @@ interface SideAction {
     readonly speed: number
 }
 
-/** 技のデータの優先度に、条件付きの優先度を足す。 */
+/** 技のデータの優先度に、条件付きの優先度と技を使う側のとくせいの加算を足す。 */
 const priorityOf = (ctx: ResolvedCombatContext): number => {
     const { priority = NO_PRIORITY, conditionalPriority } = ctx.move
     const conditional =
@@ -37,7 +38,11 @@ const priorityOf = (ctx: ResolvedCombatContext): number => {
         isPowerConditionMet(conditionalPriority.condition, ctx)
             ? conditionalPriority.bonus
             : NO_PRIORITY
-    return priority + conditional
+    return (
+        priority +
+        conditional +
+        getAttackerPriorityBonus(ctx.attacker.abilityId, ctx)
+    )
 }
 
 /** その側が自分の技を使う戦闘状態から、行動順を決める値を求める。 */
