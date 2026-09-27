@@ -15782,6 +15782,21 @@ describe("calculateDamage: おいかぜ・トリックルーム", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("トリックルームはジャイロボールの威力を変えないこと", () => {
+        const withTrickRoom = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: adRhyperior(),
+            defender: myEspathra(),
+            isTrickRoom: true,
+        })
+        const withoutTrickRoom = calculateDamage({
+            moveId: "Gyro-Ball",
+            attacker: adRhyperior(),
+            defender: myEspathra(),
+        })
+        expect(withTrickRoom).toStrictEqual(withoutTrickRoom)
+    })
 })
 
 describe("calculateDamage: シード", () => {

@@ -179,6 +179,8 @@ export interface CalculateDamageInput {
     terrainId?: TerrainId
     /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
     isGravity?: boolean
+    /** 場がトリックルーム状態。行動順（calculateTurnOrder）で同じ優先度の中の素早さの比べ方だけを逆にし、素早さの値とダメージは変えない */
+    isTrickRoom?: boolean
     /** 攻撃側の場がおいかぜ状態。攻撃側の素早さが 2 倍になる */
     isAttackerTailwind?: boolean
     /** 防御側の場がおいかぜ状態。防御側の素早さが 2 倍になる */
@@ -702,7 +704,7 @@ export const calculateSingleHitRolls = ({
 }
 
 /** 計算の入力を、戦闘ルールが共有する状態の入力に写し替える。 */
-const toCombatContext = ({
+export const toCombatContext = ({
     moveId,
     attacker,
     defender,
