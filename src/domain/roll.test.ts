@@ -516,6 +516,15 @@ describe("toWeightedDamageDistribution", () => {
         })
     })
 
+    it("重みが0の組の乱数は検証しないこと", () => {
+        expect(
+            toWeightedDamageDistribution([
+                { rolls: [1, 2], weight: 1n },
+                { rolls: [], weight: 0n },
+            ]),
+        ).toStrictEqual(toDamageDistribution([[1, 2]]))
+    })
+
     it("重みが1と0なら乱数配列の分布と同じであること", () => {
         expect(
             toWeightedDamageDistribution([
