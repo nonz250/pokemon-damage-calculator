@@ -171,8 +171,8 @@ const parseCriticalStage = (raw: string): number => {
 }
 
 /**
- * ja: n 回の使用までに倒せる確率を出す回数を整数にします。1 から 100 の外は例外です。
- * en: Parses the uses for the knock out chance. Throws outside 1 to 100.
+ * ja: 技の使用の回数（--turns）を整数にします。1 から 100 の外は例外です。
+ * en: Parses the uses of the move (--turns). Throws outside 1 to 100.
  */
 export const parseTurns = (raw: string): number => {
     const turns = parseInteger("turns", raw)
