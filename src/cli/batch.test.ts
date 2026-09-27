@@ -398,6 +398,19 @@ describe("runBatch", () => {
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
     })
 
+    it.each([
+        [["Unknown"], "defenders[0]: Unknown move: Unknown"],
+        [
+            ["Earthquake", "Earthquake"],
+            "Invalid defenders[0].moves: duplicate Earthquake",
+        ],
+        [[], "Invalid defenders[0].moves: empty"],
+    ] as const)("防御側の要素のmovesも攻撃側と同じ規則で検証すること", (moves, message) => {
+        expect(batchOf([lumina], [{ ...hippowdon, moves }]).stderr).toBe(
+            message,
+        )
+    })
+
     it("メガストーンを持つ要素はメガシンカ後で計算すること", () => {
         const row = rowsOf(
             batchOf(
@@ -421,6 +434,88 @@ describe("runBatch", () => {
                     attackerItem: "Kangaskhanite",
                 }),
             ),
+        )
+    })
+
+    it("発数を受け付ける技の組み合わせには--hitsが反映されること", () => {
+        expect(
+            summaryAndKnockOut(
+                rowsOf(
+                    batchOf(
+                        [{ ...metagross, moves: ["Bullet-Seed"] }],
+                        [hippowdon],
+                        { json: true, hits: "5" },
+                    ),
+                )[0],
+            ),
+        ).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Bullet-Seed", { ...metagrossOnHippowdon, hits: "5" }),
+            ),
+        )
+    })
+
+    it("攻撃側を含む参加者は組み合わせに反映されること", () => {
+        expect(
+            summaryAndKnockOut(
+                rowsOf(
+                    batchOf([lumina], [hippowdon], {
+                        json: true,
+                        party: "Espathra,Metagross",
+                    }),
+                )[0],
+            ),
+        ).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Lumina-Crash", {
+                    ...espathraOnHippowdon,
+                    party: "Espathra,Metagross",
+                }),
+            ),
+        )
+    })
+
+    it("要素のとくせいともちものを組み合わせの計算に使うこと", () => {
+        expect(
+            rowsOf(
+                batchOf(
+                    [
+                        {
+                            ...metagross,
+                            abilityId: "Adaptability",
+                            moves: ["Zen-Headbutt", "Earthquake"],
+                        },
+                    ],
+                    [
+                        { ...hippowdon, abilityId: "Levitate" },
+                        { ...hippowdon, itemId: "Air-Balloon" },
+                    ],
+                    { json: true },
+                ),
+            ).map(summaryAndKnockOut),
+        ).toStrictEqual(
+            [
+                calcOf("Zen-Headbutt", {
+                    ...metagrossOnHippowdon,
+                    attackerAbility: "Adaptability",
+                    defenderAbility: "Levitate",
+                }),
+                calcOf("Earthquake", {
+                    ...metagrossOnHippowdon,
+                    attackerAbility: "Adaptability",
+                    defenderAbility: "Levitate",
+                }),
+                calcOf("Zen-Headbutt", {
+                    ...metagrossOnHippowdon,
+                    attackerAbility: "Adaptability",
+                    defenderItem: "Air-Balloon",
+                }),
+                calcOf("Earthquake", {
+                    ...metagrossOnHippowdon,
+                    attackerAbility: "Adaptability",
+                    defenderItem: "Air-Balloon",
+                }),
+            ].map(summaryAndKnockOut),
         )
     })
 
@@ -624,6 +719,30 @@ describe("runBatch", () => {
         })
     })
 
+    it("NUL・DEL・C1制御文字も\\u形式にエスケープすること", () => {
+        const result = batchOf(
+            [{ pokemonId: "\u0000\u007f\u009b" }],
+            [hippowdon],
+        )
+        expect(result.stderr).toBe(
+            "attackers[0]: Unknown pokemon: \\u0000\\u007f\\u009b",
+        )
+        expect(/\p{Cc}/u.test(result.stderr)).toBe(false)
+    })
+
+    it("jsonでも制御文字をエスケープしたまま有効なJSONで返すこと", () => {
+        const result = batchOf(
+            [{ ...espathra, "\u001b[2J": "x" }],
+            [hippowdon],
+            { json: true },
+        )
+        expect(result.exitCode).toBe(2)
+        expect(() => JSON.parse(result.stderr)).not.toThrow()
+        expect(JSON.parse(result.stderr).error.message).toBe(
+            "Invalid attackers[0].\\u001b[2J: unknown key",
+        )
+    })
+
     it.each([
         [[{ pokemonId: "Xatu" }], "Invalid attackers[0]: Xatu has no learnset"],
         [
@@ -672,6 +791,14 @@ describe("runBatch", () => {
                 defenderCurrentHp: "150",
             }).stderr,
         ).toBe("attackers[1]: Unknown pokemon: Unknown")
+    })
+
+    it("防御側の要素の誤りは防御側の組み合わせの誤りより先に出すこと", () => {
+        expect(
+            batchOf([lumina], [pikachu, { ...hippowdon, natrue: "Impish" }], {
+                defenderCurrentHp: "1000",
+            }).stderr,
+        ).toBe("Invalid defenders[1].natrue: unknown key")
     })
 
     it("組み合わせの誤りは位置を付けて出し標準出力に何も出さないこと", () => {
@@ -740,6 +867,15 @@ describe("withPosition", () => {
         expect((thrown as Error).message).toBe(
             "attackers[0] Lumina-Crash → defenders[1]: boom",
         )
+    })
+
+    it("Errorでない値を投げた処理には位置を付けずそのまま投げ直すこと", () => {
+        const thrown = thrownBy(() =>
+            withPosition("attackers[0] Lumina-Crash → defenders[1]", () => {
+                throw "boom"
+            }),
+        )
+        expect(thrown).toBe("boom")
     })
 })
 
