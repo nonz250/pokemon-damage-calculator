@@ -4,6 +4,7 @@ import {
     calculateKnockOutDamage,
 } from "@/domain/damage"
 import {
+    getAttackStatRef,
     getDefenseStatKey,
     getMoves,
     type Move,
@@ -21,6 +22,7 @@ import {
     type StatPoints,
 } from "@/domain/pokemon"
 import {
+    isKnockOutGuaranteedWithin,
     isKnockOutPossibleWithin,
     MAXIMUM_HIT_COUNT,
     MINIMUM_HIT_COUNT,
@@ -31,6 +33,13 @@ export interface SurvivalStatPoints {
     readonly defenseStatKey: keyof StatPoints
     /** 条件を満たし、HP と防御のどちらも減らせない配分。HP の小さい順。無ければ空 */
     readonly statPoints: readonly StatPoints[]
+}
+
+export interface KnockOutStatPoints {
+    /** 探した、技で攻撃する攻撃側の能力 */
+    readonly attackStatKey: keyof StatPoints
+    /** 条件を満たし、探した能力が最小の配分。無ければ undefined */
+    readonly statPoints: StatPoints | undefined
 }
 
 /**
@@ -158,4 +167,42 @@ export const calculateSurvivalStatPoints = (
         }
     }
     return { defenseStatKey, statPoints }
+}
+
+/**
+ * 攻撃側が技を uses 回の使用までに確定で倒す（すべての組み合わせで倒せる）、技で攻撃する能力の能力ポイントの最小値を探す。
+ * 探さない能力ポイントと性格・とくせい・もちもの・状態は build と入力のまま。防御側は入力の現在の HP から倒す。
+ * 攻撃側の能力で変わらない技（イカサマ・固定ダメージ）は 0 で満たすか無いかになる。
+ * 小さいダメージの連続技・大きなみがわり・回復・きあいのハチマキが重なり、使用の回数が 100 に近いと、10 秒近くかかる
+ * @throws 使用の回数が 1 以上 100 以下の整数でない、急所率で混ぜる指定がある、build から作り直した実数値が攻撃側と合わない、技が未登録の場合。
+ */
+export const calculateKnockOutStatPoints = (
+    input: CalculateDamageInput,
+    build: Pick<Build, "sp" | "natureId">,
+    uses: number,
+): KnockOutStatPoints => {
+    validateUses(uses)
+    validateCriticalByChance(input)
+    const replace = statPointsReplacerOf(input.attacker, build)
+    // 防御側の能力で攻撃する技（イカサマ）も、同じキーの攻撃側の能力を探す。攻撃側のとくせいが実数値の高い能力を読むとダメージに効きうるので、調べずに 0 とは決めない
+    const { key: attackStatKey } = getAttackStatRef(moveOf(input.moveId))
+    const budget = budgetOf(build.sp, [attackStatKey])
+    const hp = input.defender.currentHp ?? input.defender.realStats.h
+    for (
+        let x = MINIMUM_STAT_POINT;
+        x <= Math.min(MAXIMUM_STAT_POINT, budget);
+        x++
+    ) {
+        const candidate: StatPoints = { ...build.sp, [attackStatKey]: x }
+        const attacker = replace(candidate)
+        if (
+            isKnockOutGuaranteedWithin(
+                calculateKnockOutDamage({ ...input, attacker }),
+                hp,
+                uses,
+            )
+        )
+            return { attackStatKey, statPoints: candidate }
+    }
+    return { attackStatKey, statPoints: undefined }
 }
