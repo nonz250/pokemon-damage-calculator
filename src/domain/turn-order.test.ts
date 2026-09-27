@@ -515,3 +515,132 @@ describe("calculateTurnOrder: 入力の検証", () => {
         ).toThrow("Invalid consecutiveUses: 0")
     })
 })
+
+describe("calculateTurnOrder: グラススライダー", () => {
+    it("グラスフィールドで地面にいればグラススライダーの優先度が1上がること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu(),
+                    terrainId: "Grassy-Terrain",
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(1)
+    })
+
+    it("グラスフィールドが無ければグラススライダーの優先度は上がらないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("ほかのフィールドではグラススライダーの優先度は上がらないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu(),
+                    terrainId: "Electric-Terrain",
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("地面にいなければグラススライダーの優先度は上がらないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdCorviknight(),
+                    defender: csPikachu(),
+                    terrainId: "Grassy-Terrain",
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("じゅうりょくで地面にいればグラススライダーの優先度が上がること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdCorviknight(),
+                    defender: csPikachu(),
+                    terrainId: "Grassy-Terrain",
+                    isGravity: true,
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(1)
+    })
+
+    it("防御側のグラススライダーも数えること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu(),
+                    defender: hdHippowdon(),
+                    terrainId: "Grassy-Terrain",
+                },
+                "Grassy-Glide",
+            ),
+        ).toBe(0)
+    })
+
+    it("リベロの攻撃側のグラススライダーは技を出す前のタイプで地面にいるかを見ること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdCorviknight({ abilityId: "Libero" }),
+                    defender: csPikachu(),
+                    terrainId: "Grassy-Terrain",
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("へんげんじざいの防御側のグラススライダーも技を出す前のタイプで地面にいるかを見ること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu(),
+                    defender: hdCorviknight({ abilityId: "Protean" }),
+                    terrainId: "Grassy-Terrain",
+                },
+                "Grassy-Glide",
+            ),
+        ).toBe(1)
+    })
+
+    it("じゅうりょくで地面にいる防御側のグラススライダーも優先度が上がること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu(),
+                    defender: hdCorviknight(),
+                    terrainId: "Grassy-Terrain",
+                    isGravity: true,
+                },
+                "Grassy-Glide",
+            ),
+        ).toBe(0)
+    })
+})
