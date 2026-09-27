@@ -2800,6 +2800,27 @@ describe("calculateKnockOut: 持ち物の入力の検証", () => {
         ).toThrow("Invalid item hits length: 1")
     })
 
+    it("持ち物の分布の数が上限の10を超えると分布より先に例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [
+                            {
+                                outcomes: [{ damage: -1, count: 1n }],
+                                total: 1n,
+                            },
+                            ...Array.from({ length: 10 }, () => hitOf(5)),
+                        ],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits length: 11")
+    })
+
     it("みがわりが無くても持ち物の分布の組み合わせ数が違えば例外になること", () => {
         expect(() =>
             calculateKnockOut(
