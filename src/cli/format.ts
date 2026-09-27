@@ -4,6 +4,8 @@ import {
     getItem,
     type KnockOut,
     type KnockOutStatPoints,
+    type MoveId,
+    type PokemonId,
     type ResidualDamage,
     type ResidualEffectId,
     type ResidualHpChange,
@@ -203,3 +205,45 @@ export const formatTurnOrder = ({
         `素早さ: 攻撃側 ${attackerSpeed} / 防御側 ${defenderSpeed}`,
         `攻撃側が防御側より先に動く確率: ${formatPercent(attackerMovingBeforeDefenderProbability)}`,
     ].join("\n")
+
+/** 一括計算の並びの要素。index はファイルの配列の 0 始まりの位置、pokemonId は計算に使ったポケモン（メガシンカ後） */
+export interface BatchMember {
+    readonly index: number
+    readonly pokemonId: PokemonId
+}
+
+/** 一括計算の 1 つの組み合わせの結果。--json もこの形のまま出す */
+export interface BatchResult {
+    readonly attacker: BatchMember
+    readonly defender: BatchMember
+    readonly moveId: MoveId
+    readonly summary: DamageSummary
+    readonly knockOut: KnockOut
+}
+
+/**
+ * ja: 一括計算の結果を、攻撃側と防御側の位置が同じ行ごとに見出しを付けて並べます。組のあいだは空行 1 つで、末尾に改行は付けません。
+ * en: Lays out the batch results under a heading per attacker and defender, with a blank line between. No trailing newline.
+ */
+export const formatBatch = (results: readonly BatchResult[]): string => {
+    const lines: string[] = []
+    let previous: BatchResult | undefined
+    for (const result of results) {
+        // 同じポケモンを育成違いで並べられるので、ポケモンの ID でなく位置で組を分ける
+        const startsGroup =
+            previous === undefined ||
+            previous.attacker.index !== result.attacker.index ||
+            previous.defender.index !== result.defender.index
+        if (startsGroup) {
+            if (previous !== undefined) lines.push("")
+            lines.push(
+                `attackers[${result.attacker.index}] ${result.attacker.pokemonId} → defenders[${result.defender.index}] ${result.defender.pokemonId}`,
+            )
+        }
+        lines.push(
+            `${result.moveId}: ${formatDamageRange(result.summary)} ${formatKnockOut(result.knockOut)}`,
+        )
+        previous = result
+    }
+    return lines.join("\n")
+}
