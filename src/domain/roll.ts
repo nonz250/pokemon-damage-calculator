@@ -44,6 +44,16 @@ const validateMaxHp = (maxHp: number) => {
         throw new Error(`Invalid maxHp: ${maxHp}`)
 }
 
+/** 使用の回数が撃破判定で扱える整数の範囲内か検証する。 */
+const validateHitCount = (hits: number) => {
+    if (
+        !Number.isInteger(hits) ||
+        hits < MINIMUM_HIT_COUNT ||
+        hits > MAXIMUM_HIT_COUNT
+    )
+        throw new Error(`Invalid hits: ${hits}`)
+}
+
 /** 畳み込みの初期値。まだ 1 発も加えていない状態の合計ダメージ */
 const NO_DAMAGE = 0
 
@@ -902,11 +912,6 @@ export const calculateKnockOutProbability = (
     hits: number,
 ): number => {
     const resolved = resolveKnockOutDamage(damage, hp)
-    if (
-        !Number.isInteger(hits) ||
-        hits < MINIMUM_HIT_COUNT ||
-        hits > MAXIMUM_HIT_COUNT
-    )
-        throw new Error(`Invalid hits: ${hits}`)
+    validateHitCount(hits)
     return knockOutProbabilityOf(resolved, hits)
 }
