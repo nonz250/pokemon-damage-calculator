@@ -507,7 +507,7 @@ const probabilityOf = (favorable: bigint, total: bigint): number => {
 /** 本体の残り HP と、無くなる持ち物が残っているか。 */
 interface BodyState {
     readonly hp: number
-    readonly holding: boolean
+    readonly held: boolean
 }
 
 /**
@@ -547,7 +547,7 @@ const initialCounts = ({
         substitute,
         fresh: substituteHp === NO_SUBSTITUTE_HP ? 1n : 0n,
         // 回復のきのみを食べるのは発と増減のあとなので、発動の HP 以下から始めても持ったままにする
-        unhit: { hp, holding: consumable },
+        unhit: { hp, held: consumable },
         body: Array.from({ length: maxHp + 1 }, () => 0n),
         holding: consumable ? Array.from({ length: maxHp + 1 }, () => 0n) : [],
         total: 1n,
@@ -557,10 +557,10 @@ const initialCounts = ({
 /** 回復のきのみが残っていて、倒れずに発動の HP 以下になった本体が食べたあとの残り HP。食べなければ undefined */
 const eatenHpOf = (
     hp: number,
-    holding: boolean,
+    held: boolean,
     { item, maxHp }: ResolvedKnockOutDamage,
 ): number | undefined =>
-    holding &&
+    held &&
     item?.kind === "heal-at-hp" &&
     hp !== KNOCKED_OUT_HP &&
     hp <= item.triggerHp
@@ -579,10 +579,10 @@ const bodyAfterChanges = (
             Math.max(current.hp + change, KNOCKED_OUT_HP),
             damage.maxHp,
         )
-        const eatenHp = eatenHpOf(hp, current.holding, damage)
+        const eatenHp = eatenHpOf(hp, current.held, damage)
         return eatenHp === undefined
-            ? { hp, holding: current.holding }
-            : { hp: eatenHp, holding: false }
+            ? { hp, held: current.held }
+            : { hp: eatenHp, held: false }
     }, body)
 
 /** 技以外の HP の増減を受ける。まだ技を受けていない本体が倒れたら、みがわりと fresh の組み合わせも倒れた状態に移す */
@@ -602,20 +602,20 @@ const applyHpChanges = (
     for (const [remaining, count] of counts.body.entries()) {
         if (count === 0n) continue
         const to = bodyAfterChanges(
-            { hp: remaining, holding: false },
+            { hp: remaining, held: false },
             changes,
             damage,
         )
-        place(to.hp, to.holding, count)
+        place(to.hp, to.held, count)
     }
     for (const [remaining, count] of counts.holding.entries()) {
         if (count === 0n) continue
         const to = bodyAfterChanges(
-            { hp: remaining, holding: true },
+            { hp: remaining, held: true },
             changes,
             damage,
         )
-        place(to.hp, to.holding, count)
+        place(to.hp, to.held, count)
     }
     const unhit = bodyAfterChanges(counts.unhit, changes, damage)
     if (unhit.hp !== KNOCKED_OUT_HP) return { ...counts, unhit, body, holding }
@@ -727,12 +727,7 @@ const advanceHit = (
         }
     }
     if (counts.fresh !== 0n)
-        receive(
-            counts.unhit.hp,
-            counts.unhit.holding,
-            counts.fresh,
-            firstBodyHit,
-        )
+        receive(counts.unhit.hp, counts.unhit.held, counts.fresh, firstBodyHit)
     // 下限で生き返らせないよう、倒れた組み合わせは下限を掛けずに倒れたまま移す
     place(
         KNOCKED_OUT_HP,
