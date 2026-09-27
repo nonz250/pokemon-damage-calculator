@@ -56,6 +56,12 @@ const MINIMUM_OUTCOME_COUNT = 1
 /** 1 件の合計ダメージが持つ組み合わせ数の最小値 */
 const MINIMUM_COMBINATION_COUNT = 1n
 
+/** その乱数を引く組み合わせが無いことを表す重み。 */
+const NO_WEIGHT = 0n
+
+/** 重みを付けた分布を作るのに必要な、重みが正の乱数の組の最小個数 */
+const MINIMUM_WEIGHTED_ROLLS_COUNT = 1
+
 /** 2 進数の基数。場合の数のビット数を数えるのに使う */
 const BINARY_RADIX = 2
 
@@ -69,7 +75,7 @@ export interface DamageOutcome {
 
 /**
  * 1 回の技で与える合計ダメージの分布。発ごとに独立した乱数を畳み込んだもので、
- * count の合計は 16 ** 発数 になる。
+ * count の合計は、乱数 16 個の発なら 16 ** 発数 になる。確率の違う乱数を組み合わせ数の重みで混ぜた発（toWeightedDamageDistribution）は、1 発の合計が乱数の個数と重みの積の和になる。
  */
 export interface DamageDistribution {
     /** 合計ダメージの小さい順。同じ合計は 1 件にまとめる */
@@ -178,6 +184,42 @@ export const toDamageDistribution = (
         }
         combinations = next
         total *= BigInt(rolls.length)
+    }
+    return {
+        outcomes: [...combinations]
+            .sort(([a], [b]) => a - b)
+            .map(([damage, count]) => ({ damage, count })),
+        total,
+    }
+}
+
+/**
+ * 乱数配列と組み合わせ数の重みの組から、1 発の分布を作る。組ごとの乱数の組み合わせ数に重みを掛けて、同じダメージどうし足す。
+ * 急所に当たる乱数と当たらない乱数のように、同じ発で確率の違う乱数を混ぜるのに使う
+ */
+export const toWeightedDamageDistribution = (
+    weightedRolls: readonly {
+        readonly rolls: readonly number[]
+        /** この乱数を引く組み合わせ数。0 以上の整数 */
+        readonly weight: bigint
+    }[],
+): DamageDistribution => {
+    for (const { weight } of weightedRolls)
+        if (weight < NO_WEIGHT) throw new Error(`Invalid weight: ${weight}`)
+    // 重みが 0 の組は、その乱数を引く組み合わせが無いので読まない
+    const drawn = weightedRolls.filter(({ weight }) => weight !== NO_WEIGHT)
+    if (drawn.length < MINIMUM_WEIGHTED_ROLLS_COUNT)
+        throw new Error(`Invalid weighted rolls length: ${drawn.length}`)
+    const combinations = new Map<number, bigint>()
+    let total = 0n
+    for (const { rolls, weight } of drawn) {
+        const distribution = toDamageDistribution([rolls])
+        for (const { damage, count } of distribution.outcomes)
+            combinations.set(
+                damage,
+                (combinations.get(damage) ?? 0n) + count * weight,
+            )
+        total += distribution.total * weight
     }
     return {
         outcomes: [...combinations]
