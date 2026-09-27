@@ -14,6 +14,7 @@ import {
     getAttackerAttackFloorModifier,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
+    getAttackerFirstInPriorityChance,
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerPriorityBonus,
@@ -43,6 +44,7 @@ import {
     invertsRankChangesByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    movesLastInPriorityByAbility,
     negatesItemByAbility,
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
@@ -756,6 +758,49 @@ describe("getAttackerPriorityBonus", () => {
         undefined,
     ] as const)("優先度のフックを持たないとくせい%sは優先度に足さないこと", (abilityId) => {
         expect(getAttackerPriorityBonus(abilityId, ctx)).toBe(0)
+    })
+})
+
+describe("getAttackerFirstInPriorityChance", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("クイックドロウは攻撃技で3/10の確率を返すこと", () => {
+        expect(
+            getAttackerFirstInPriorityChance(
+                "Quick-Draw",
+                ctxOf("Lumina-Crash"),
+            ),
+        ).toStrictEqual({ activations: 3, outOf: 10 })
+    })
+
+    it("クイックドロウは変化技では確率を返さないこと", () => {
+        expect(
+            getAttackerFirstInPriorityChance(
+                "Quick-Draw",
+                ctxOf("Swords-Dance"),
+            ),
+        ).toBeUndefined()
+    })
+
+    it.each([
+        "Speed-Boost",
+        undefined,
+    ] as const)("同じ優先度の中で最初に行動するフックを持たないとくせい%sは確率を返さないこと", (abilityId) => {
+        expect(getAttackerFirstInPriorityChance(abilityId, ctx)).toBeUndefined()
+    })
+})
+
+describe("movesLastInPriorityByAbility", () => {
+    it("あとだしは同じ優先度の中で最後に動くこと", () => {
+        expect(movesLastInPriorityByAbility("Stall", ctx)).toBe(true)
+    })
+
+    it.each([
+        "Speed-Boost",
+        undefined,
+    ] as const)("同じ優先度の中で最後に行動するフックを持たないとくせい%sはfalseを返すこと", (abilityId) => {
+        expect(movesLastInPriorityByAbility(abilityId, ctx)).toBe(false)
     })
 })
 

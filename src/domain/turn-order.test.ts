@@ -759,3 +759,268 @@ describe("calculateTurnOrder: いたずらごころ・はやてのつばさ", ()
         ).toBe(0)
     })
 })
+
+describe("calculateTurnOrder: せんせいのツメ・クイックドロウ・あとだし", () => {
+    it("遅い攻撃側のせんせいのツメは同じ優先度で1/5で先に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({ itemId: "Quick-Claw" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(1 / 5)
+    })
+
+    it("防御側のせんせいのツメも数えること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu(),
+                    defender: hdHippowdon({ itemId: "Quick-Claw" }),
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(4 / 5)
+    })
+
+    it("せんせいのツメは変化技でも発動すること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Swords-Dance",
+                    attacker: hdHippowdon({ itemId: "Quick-Claw" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(1 / 5)
+    })
+
+    it("せんせいのツメは優先度の違う技との順番を変えないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({ itemId: "Quick-Claw" }),
+                    defender: csPikachu(),
+                },
+                "Quick-Attack",
+            ),
+        ).toBe(0)
+    })
+
+    it("ぶきようではせんせいのツメが発動しないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({
+                        abilityId: "Klutz",
+                        itemId: "Quick-Claw",
+                    }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("クイックドロウは攻撃技で3/10で先に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({ abilityId: "Quick-Draw" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(3 / 10)
+    })
+
+    it("クイックドロウは変化技では発動しないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Swords-Dance",
+                    attacker: hdHippowdon({ abilityId: "Quick-Draw" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("クイックドロウとせんせいのツメはどちらかが発動すれば先に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({
+                        abilityId: "Quick-Draw",
+                        itemId: "Quick-Claw",
+                    }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(11 / 25)
+    })
+
+    it("両方でせんせいのツメが発動すれば素早さ順になること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({ itemId: "Quick-Claw" }),
+                    defender: csPikachu({ itemId: "Quick-Claw" }),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(4 / 25)
+    })
+
+    it("せんせいのツメが発動しなければ同速の1/2が確率に加わること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ itemId: "Quick-Claw" }),
+                    defender: csPikachu(),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(3 / 5)
+    })
+
+    it("トリックルームでもせんせいのツメが発動すれば先に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ itemId: "Quick-Claw" }),
+                    defender: hdHippowdon(),
+                    isTrickRoom: true,
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(1 / 5)
+    })
+
+    it("トリックルームで両方のせんせいのツメが発動すれば遅い側が先に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ itemId: "Quick-Claw" }),
+                    defender: hdHippowdon({ itemId: "Quick-Claw" }),
+                    isTrickRoom: true,
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(4 / 25)
+    })
+
+    it("あとだしは速くても同じ優先度の中で最後に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ abilityId: "Stall" }),
+                    defender: hdHippowdon(),
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(0)
+    })
+
+    it("あとだしは優先度の違う技との順番を変えないこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Quick-Attack",
+                    attacker: csPikachu({ abilityId: "Stall" }),
+                    defender: hdHippowdon(),
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(1)
+    })
+
+    it("あとだし同士は素早さ順であること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ abilityId: "Stall" }),
+                    defender: hdHippowdon({ abilityId: "Stall" }),
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(1)
+    })
+
+    it("トリックルームではあとだし同士の素早さ順が逆になること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({ abilityId: "Stall" }),
+                    defender: hdHippowdon({ abilityId: "Stall" }),
+                    isTrickRoom: true,
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(0)
+    })
+
+    it("トリックルームでもあとだしは最後に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon({ abilityId: "Stall" }),
+                    defender: csPikachu(),
+                    isTrickRoom: true,
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(0)
+    })
+
+    it("あとだしでもせんせいのツメが発動すれば先に動くこと", () => {
+        expect(
+            first(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: csPikachu({
+                        abilityId: "Stall",
+                        itemId: "Quick-Claw",
+                    }),
+                    defender: hdHippowdon(),
+                },
+                "Zen-Headbutt",
+            ),
+        ).toBe(1 / 5)
+    })
+
+    it("防御側のあとだしとせんせいのツメも数えること", () => {
+        expect(
+            first(
+                {
+                    moveId: "Zen-Headbutt",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu({
+                        abilityId: "Stall",
+                        itemId: "Quick-Claw",
+                    }),
+                },
+                "Thunderbolt",
+            ),
+        ).toBe(4 / 5)
+    })
+})
