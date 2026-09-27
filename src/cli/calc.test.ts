@@ -638,6 +638,114 @@ describe("runCalc", () => {
                 : "2 回の使用までに倒せる確率: 100.0%",
         )
     })
+
+    it("急所を含めた確定数を確定数の行の後に出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                ...espathraDefender,
+                defenderCurrentHp: "100",
+                criticalByChance: true,
+            }),
+        ).toStrictEqual({
+            stdout: [
+                "34 35 35 36 36 36 37 37 38 38 39 39 39 39 40 41",
+                "34 - 41 (16.8% - 20.3%)",
+                "確定 3 発",
+                "急所を含めた確定数: 確定 3 発 / 乱数 2 発 (0.5%)",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("急所を含めた行は急所を含めない行と定数ダメージの行のあいだに出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                ...espathraDefender,
+                defenderCurrentHp: "100",
+                turns: "2",
+                stealthRock: true,
+                criticalByChance: true,
+            }).stdout,
+        ).toBe(
+            [
+                "34 35 35 36 36 36 37 37 38 38 39 39 39 39 40 41",
+                "34 - 41 (16.8% - 20.3%)",
+                "確定 3 発 / 乱数 2 発 (55.5%)",
+                "2 回の使用までに倒せる確率: 55.5%",
+                "急所を含めた確定数: 確定 3 発 / 乱数 2 発 (59.1%)",
+                "急所を含めた 2 回の使用までに倒せる確率: 59.1%",
+                "1 回目の使用の前の定数ダメージ: ステルスロック -25",
+                "1 回目以降の使用のあとの定数ダメージ: なし",
+            ].join("\n"),
+        )
+    })
+
+    it("jsonに急所を含めた結果を入れ子で足すこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                ...espathraDefender,
+                defenderCurrentHp: "100",
+                turns: "2",
+                stealthRock: true,
+                criticalByChance: true,
+                json: true,
+            }).stdout,
+        )
+        expect(Object.keys(parsed)).toStrictEqual([
+            "rolls",
+            "summary",
+            "knockOut",
+            "knockOutWithinTurns",
+            "criticalByChance",
+            "residualDamage",
+        ])
+        expect(Object.keys(parsed.criticalByChance)).toStrictEqual([
+            "knockOut",
+            "knockOutWithinTurns",
+        ])
+        expect(parsed.criticalByChance).toStrictEqual({
+            knockOut: {
+                guaranteedHits: 3,
+                possibleHits: 2,
+                possibleHitsProbability: 14525 / 24576,
+            },
+            knockOutWithinTurns: {
+                turns: 2,
+                probability: 14525 / 24576,
+            },
+        })
+    })
+
+    it("使用の回数を渡さなければjsonの急所を含めた結果は確定数だけであること", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                ...espathraDefender,
+                defenderCurrentHp: "100",
+                criticalByChance: true,
+                json: true,
+            }).stdout,
+        )
+        expect(Object.keys(parsed.criticalByChance)).toStrictEqual(["knockOut"])
+    })
+
+    it("急所と急所率で混ぜる指定を一緒に渡すと標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                critical: true,
+                criticalByChance: true,
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid isCriticalByChance: always critical",
+            exitCode: 2,
+        })
+    })
 })
 
 describe("createCalcCommand", () => {
@@ -902,6 +1010,30 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith("Invalid turns: 0")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("急所率で混ぜる指定をコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--critical",
+                    "--critical-by-chance",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith(
+            "Invalid isCriticalByChance: always critical",
+        )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })

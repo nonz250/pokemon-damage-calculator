@@ -64,6 +64,7 @@ export interface CalcOptions {
     steelySpiritAlly?: boolean
     critical?: boolean
     criticalStage?: string
+    criticalByChance?: boolean
     defenderSwitchedIn?: boolean
     defenderMinimized?: boolean
     defenderProtected?: boolean
