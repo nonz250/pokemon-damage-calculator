@@ -42,6 +42,7 @@ describe("公開 API", () => {
             "calculateKnockOutDamage",
             "calculateKnockOutProbability",
             "calculateResidualDamage",
+            "calculateSurvivalStatPoints",
             "createBuild",
             "getAbility",
             "getItem",
@@ -110,5 +111,30 @@ describe("公開 API", () => {
             itemId: "Kangaskhanite",
         })
         expect(api.megaPokemon(build)?.pokemonId).toBe("Mega-Kangaskhan")
+    })
+
+    it("公開 API だけで耐久調整ができること", () => {
+        expect(
+            api.calculateSurvivalStatPoints(
+                input,
+                {
+                    sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+                    natureId: "Impish",
+                },
+                3,
+            ),
+        ).toStrictEqual({
+            defenseStatKey: "d",
+            statPoints: [
+                { h: 0, a: 0, b: 2, c: 0, d: 18, s: 0 },
+                { h: 1, a: 0, b: 2, c: 0, d: 15, s: 0 },
+                { h: 7, a: 0, b: 2, c: 0, d: 12, s: 0 },
+                { h: 10, a: 0, b: 2, c: 0, d: 10, s: 0 },
+                { h: 16, a: 0, b: 2, c: 0, d: 8, s: 0 },
+                { h: 19, a: 0, b: 2, c: 0, d: 5, s: 0 },
+                { h: 25, a: 0, b: 2, c: 0, d: 3, s: 0 },
+                { h: 28, a: 0, b: 2, c: 0, d: 1, s: 0 },
+            ],
+        })
     })
 })

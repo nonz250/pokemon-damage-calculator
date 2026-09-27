@@ -86,11 +86,11 @@ export interface PokemonReal extends Pokemon {
     itemId?: ItemId
 }
 
-const MINIMUM_STAT_POINT = 0
-const MAXIMUM_STAT_POINT = 32
-const MAXIMUM_TOTAL_STAT_POINTS = 66
+export const MINIMUM_STAT_POINT = 0
+export const MAXIMUM_STAT_POINT = 32
+export const MAXIMUM_TOTAL_STAT_POINTS = 66
 
-const STAT_KEYS: readonly StatKey[] = ["h", "a", "b", "c", "d", "s"]
+export const STAT_KEYS: readonly StatKey[] = ["h", "a", "b", "c", "d", "s"]
 
 /**
  * ja: 能力ポイントの配分が規則どおりかを検証します。違反は例外にします。

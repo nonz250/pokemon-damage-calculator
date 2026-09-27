@@ -17,10 +17,10 @@ const MINIMUM_HP = 1
 const MAXIMUM_HP = 999
 
 /** 撃破確率を計算できる最小発数 */
-const MINIMUM_HIT_COUNT = 1
+export const MINIMUM_HIT_COUNT = 1
 
 /** 撃破確率を計算できる最大発数 */
-const MAXIMUM_HIT_COUNT = 100
+export const MAXIMUM_HIT_COUNT = 100
 
 /** ダメージ乱数配列の要素数と各ダメージ値を検証する。 */
 const validateRolls = (rolls: readonly number[]) => {
