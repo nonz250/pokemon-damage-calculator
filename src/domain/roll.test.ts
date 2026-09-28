@@ -3,6 +3,7 @@ import {
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutProbability,
+    type KnockOutItem,
     toDamageDistribution,
 } from "./roll"
 
@@ -1863,5 +1864,1087 @@ describe("calculateKnockOut: 技以外のHPの増減", () => {
                 30,
             ),
         ).toThrow("Invalid betweenUses: [object Set]")
+    })
+})
+
+describe("calculateKnockOut: きあいのタスキ", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const sash: KnockOutItem = { kind: "survive-at-full-hp" }
+
+    it("満タンなら倒れる発をHP1で耐えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], item: sash }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンでなければ耐えないこと", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 40, item: sash }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回目の使用の前に減ると耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(50)],
+                    item: sash,
+                    hpChanges: { beforeFirstUse: [-1], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("耐えると無くなること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(40)],
+                    item: sash,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[29]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえた発では使わず回復で満タンに戻った次の使用で耐えること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(40)],
+                    item: sash,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[29]] },
+                    endured: true,
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンのまま受けた2発目で耐えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(0), hitOf(50)], item: sash }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("技以外の増減では耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(0)],
+                    item: sash,
+                    hpChanges: { beforeFirstUse: [-30], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("持ち物が残ったまま倒れた組み合わせも倒れた状態に数えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(20)], item: sash }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("持ち物が残ったまま技以外の増減で倒れた組み合わせも倒れた状態に数えること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: sash,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-25]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが壊れた後の満タンの本体への発で耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], substituteHp: 10, item: sash },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("確率を求めるときも耐えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], item: sash },
+                30,
+                1,
+            ),
+        ).toBe(0)
+    })
+})
+
+describe("calculateKnockOut: 回復のきのみ", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("倒れた組み合わせでは食べないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    item: { kind: "heal-at-hp", triggerHp: 5, hpRecovery: 10 },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("技以外の増減で倒れた組み合わせでは食べないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(0)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 10,
+                    },
+                    hpChanges: { beforeFirstUse: [-30], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ちょうど発動のHPで食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(15)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 10,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("食べると無くなること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 20,
+                        hpRecovery: 15,
+                    },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("連続技の発のあいだで食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(21), hitOf(21)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 20,
+                        hpRecovery: 10,
+                    },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("技以外の増減1つずつのあとに食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(0)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 20,
+                        hpRecovery: 10,
+                    },
+                    hpChanges: {
+                        beforeFirstUse: [-21, -25],
+                        betweenUses: [],
+                    },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("技以外の増減で発動しなければ持ったまま次の発のあとに食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 10,
+                    },
+                    hpChanges: { beforeFirstUse: [-5], betweenUses: [] },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("撃破判定を始めるHPでは食べないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(16)],
+                    maxHp: 40,
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 20,
+                        hpRecovery: 10,
+                    },
+                },
+                15,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("回復は最大HPを超えないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(25)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 46,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりの裏で食べると技を受ける前の本体も持ち物が無くなること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    substituteHp: 10,
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 20,
+                        hpRecovery: 10,
+                    },
+                    hpChanges: { beforeFirstUse: [-25], betweenUses: [] },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるでHP1になったあとに食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    maxHp: 30,
+                    endured: true,
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 10,
+                    },
+                },
+                8,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("がんじょうでHP1になったあとに食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(30), hitOf(5)],
+                    survivesAtFullHp: true,
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 10,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("確率を求めるときも発のあいだで食べること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(21), hitOf(21)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 20,
+                        hpRecovery: 10,
+                    },
+                },
+                40,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("本体が最初に受ける発のあとでも食べること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    firstBodyHits: [hitOf(15)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 15,
+                        hpRecovery: 10,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+})
+
+describe("calculateKnockOut: 半減きのみ", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("使った発で無くなり2回目の使用には使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    item: { kind: "reduce-hit", hits: [hitOf(10)] },
+                },
+                40,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが受けた発では使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    substituteHp: 10,
+                    item: { kind: "reduce-hit", hits: [hitOf(4), hitOf(4)] },
+                },
+                22,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("本体が最初に受ける発では使わず次の発で使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20)],
+                    firstBodyHits: [hitOf(4)],
+                    item: { kind: "reduce-hit", hits: [hitOf(10)] },
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回の使用の中でも2発目からは使わないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(20), hitOf(20), hitOf(20)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [hitOf(10), hitOf(10), hitOf(10)],
+                    },
+                },
+                50,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが使用をまたいで残るときは壊れた後に本体が受ける発で使うこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    substituteHp: 15,
+                    item: { kind: "reduce-hit", hits: [hitOf(4)] },
+                },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("確率を求めるときも使うこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(20)],
+                    item: { kind: "reduce-hit", hits: [hitOf(10)] },
+                },
+                40,
+                2,
+            ),
+        ).toBe(0)
+    })
+})
+
+describe("calculateKnockOut: きあいのハチマキ", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const band: KnockOutItem = {
+        kind: "survive-by-chance",
+        survivals: 1,
+        outOf: 10,
+    }
+
+    it("倒れる発を1/10でHP1で耐えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], item: band }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 1,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("連続技は発ごとに耐えるか決まること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50), hitOf(50)], item: band }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 1,
+            possibleHitsProbability: 99 / 100,
+        })
+    })
+
+    it("HP1からもまた耐えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], item: band },
+                30,
+                2,
+            ),
+        ).toBe(99 / 100)
+    })
+
+    it("倒れない発も10通りに分けて数えること", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(10)], item: band }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 3,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("みがわりへの発も10通りに分けて数えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], substituteHp: 10, item: band },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 2,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("みがわりが壊れずに残る遷移も10通りに分けて数えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(4)], substituteHp: 10, item: band },
+                12,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 6,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("こらえた使用では使わないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], endured: true, item: band },
+                30,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("技以外の増減では耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(50)],
+                    item: band,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-1]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 1,
+            possibleHitsProbability: 9 / 10,
+        })
+    })
+
+    it("耐える数が0ならハチマキが無いのと同じであること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(50)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 0,
+                        outOf: 10,
+                    },
+                },
+                30,
+                2,
+            ),
+        ).toStrictEqual(
+            calculateKnockOutProbability({ hits: [hitOf(50)] }, 30, 2),
+        )
+    })
+
+    it("耐える数が分母と同じなら技では倒れないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(50)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 10,
+                        outOf: 10,
+                    },
+                },
+                30,
+                2,
+            ),
+        ).toBe(0)
+    })
+
+    it("本体が最初に受ける発で倒れるときも耐えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(0)],
+                    firstBodyHits: [hitOf(5)],
+                    item: band,
+                },
+                5,
+                1,
+            ),
+        ).toBe(9 / 10)
+    })
+})
+
+describe("calculateKnockOut: 持ち物の入力の検証", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it.each([null, false])("持ち物が%sなら例外になること", (item) => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], item: item as unknown as KnockOutItem },
+                30,
+            ),
+        ).toThrow(`Invalid item: ${item}`)
+    })
+
+    it.each([
+        "unknown",
+        "constructor",
+    ])("種類が%sなら例外になること", (kind) => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind } as unknown as KnockOutItem,
+                },
+                30,
+            ),
+        ).toThrow(`Invalid item kind: ${kind}`)
+    })
+
+    it("種類の無い持ち物は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], item: {} as unknown as KnockOutItem },
+                30,
+            ),
+        ).toThrow("Invalid item kind: undefined")
+    })
+
+    it("みがわりの残りHPの検証は持ち物より先であること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    substituteHp: 0,
+                    item: null as unknown as KnockOutItem,
+                },
+                30,
+            ),
+        ).toThrow("Invalid substituteHp: 0")
+    })
+
+    it("持ち物の検証は発より先であること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [],
+                    item: { kind: "unknown" } as unknown as KnockOutItem,
+                },
+                30,
+            ),
+        ).toThrow("Invalid item kind: unknown")
+    })
+
+    it("確率を求めるときも持ち物を検証すること", () => {
+        expect(() =>
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(10)],
+                    item: null as unknown as KnockOutItem,
+                },
+                30,
+                1,
+            ),
+        ).toThrow("Invalid item: null")
+    })
+
+    it("回復する残りHPが0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "heal-at-hp", triggerHp: 0, hpRecovery: 10 },
+                },
+                30,
+            ),
+        ).toThrow("Invalid triggerHp: 0")
+    })
+
+    it("回復する残りHPが上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 1000,
+                        hpRecovery: 10,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid triggerHp: 1000")
+    })
+
+    it("整数でない回復する残りHPは例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 1.5,
+                        hpRecovery: 10,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid triggerHp: 1.5")
+    })
+
+    it("回復量が0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "heal-at-hp", triggerHp: 10, hpRecovery: 0 },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpRecovery: 0")
+    })
+
+    it("回復量が上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 10,
+                        hpRecovery: 1000,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpRecovery: 1000")
+    })
+
+    it("回復する残りHPの検証は回復量より先であること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "heal-at-hp", triggerHp: 0, hpRecovery: 0 },
+                },
+                30,
+            ),
+        ).toThrow("Invalid triggerHp: 0")
+    })
+
+    it("回復する残りHPと回復量が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "heal-at-hp",
+                        triggerHp: 999,
+                        hpRecovery: 999,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("持ち物の分布が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit" } as unknown as KnockOutItem,
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits: undefined")
+    })
+
+    it("持ち物の分布の穴は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit", hits: new Array(1) },
+                },
+                30,
+            ),
+        ).toThrow(TypeError)
+    })
+
+    it("持ち物の分布も検証すること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [
+                            {
+                                outcomes: [{ damage: -1, count: 1n }],
+                                total: 1n,
+                            },
+                        ],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid damage: -1")
+    })
+
+    it("持ち物の分布の数が発の数と違うと例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10), hitOf(10)],
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits length: 1")
+    })
+
+    it("持ち物の分布の数が上限の10を超えると分布より先に例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [
+                            {
+                                outcomes: [{ damage: -1, count: 1n }],
+                                total: 1n,
+                            },
+                            ...Array.from({ length: 10 }, () => hitOf(5)),
+                        ],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits length: 11")
+    })
+
+    it("みがわりが無くても持ち物の分布の組み合わせ数が違えば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "reduce-hit",
+                        hits: [toDamageDistribution([[5, 6]])],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid item hits total: 2")
+    })
+
+    it("分母が0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "survive-by-chance", survivals: 0, outOf: 0 },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 0")
+    })
+
+    it("分母が上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 1,
+                        outOf: 101,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 101")
+    })
+
+    it("整数でない分母は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 1,
+                        outOf: 1.5,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 1.5")
+    })
+
+    it("負の耐える数は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: -1,
+                        outOf: 10,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid survivals: -1")
+    })
+
+    it("耐える数が分母を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 11,
+                        outOf: 10,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid survivals: 11")
+    })
+
+    it("分母の検証は耐える数より先であること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: -1,
+                        outOf: 0,
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid outOf: 0")
+    })
+
+    it("分母と耐える数が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(50)],
+                    item: {
+                        kind: "survive-by-chance",
+                        survivals: 100,
+                        outOf: 100,
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
     })
 })

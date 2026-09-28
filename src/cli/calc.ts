@@ -1,13 +1,18 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
-import { type CalcOptions, toCalculateDamageInput } from "@/cli/damage-input"
-import { formatDamage, formatResidualDamage } from "@/cli/format"
+import {
+    type CalcOptions,
+    parseTurns,
+    toCalculateDamageInput,
+} from "@/cli/damage-input"
+import { formatDamage, formatPercent, formatResidualDamage } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutDamage,
+    calculateKnockOutProbability,
     calculateResidualDamage,
     GENDERS,
     STATUS_CONDITIONS,
@@ -26,6 +31,8 @@ export const runCalc = (
 ): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
+        const turns =
+            options.turns === undefined ? undefined : parseTurns(options.turns)
         const rolls = calculateDamage(input)
         const maxHp = input.defender.realStats.h
         // 割合は最大 HP に対して、確定数は残っている HP に対して出す
@@ -35,11 +42,20 @@ export const runCalc = (
         // 呼び出し側の責務。2 ターン目は残り HP などを指定して計算し直す
         const summary = calculateDamageSummary(rolls, maxHp)
         // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布と
-        // 防御側の生存系とくせい・みがわり・こらえると、指定したときは定数ダメージから出す
-        const knockOut = calculateKnockOut(
-            calculateKnockOutDamage(input),
-            remainingHp,
-        )
+        // 防御側の生存系とくせい・持ち物・みがわり・こらえると、指定したときは定数ダメージから出す
+        const knockOutDamage = calculateKnockOutDamage(input)
+        const knockOut = calculateKnockOut(knockOutDamage, remainingHp)
+        const knockOutWithinTurns =
+            turns === undefined
+                ? undefined
+                : {
+                      turns,
+                      probability: calculateKnockOutProbability(
+                          knockOutDamage,
+                          remainingHp,
+                          turns,
+                      ),
+                  }
         const residualDamage = calculateResidualDamage(input)
         return {
             stdout:
@@ -48,12 +64,20 @@ export const runCalc = (
                           rolls,
                           summary,
                           knockOut,
+                          ...(knockOutWithinTurns !== undefined && {
+                              knockOutWithinTurns,
+                          }),
                           ...(residualDamage !== undefined && {
                               residualDamage,
                           }),
                       })
                     : [
                           formatDamage(rolls, summary, knockOut),
+                          ...(knockOutWithinTurns === undefined
+                              ? []
+                              : [
+                                    `${knockOutWithinTurns.turns} 回の使用までに倒せる確率: ${formatPercent(knockOutWithinTurns.probability)}`,
+                                ]),
                           ...(residualDamage === undefined
                               ? []
                               : [formatResidualDamage(residualDamage)]),
@@ -259,6 +283,10 @@ export const createCalcCommand = (): Command =>
             "Party Pokemon IDs that join Beat Up.",
         )
         .option("--stockpile-count <n>", "Times the attacker used Stockpile.")
+        .option(
+            "--turns <n>",
+            "Also print the chance to knock out within n uses of the move (1 to 100).",
+        )
         .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {
             const result = runCalc(moveId, options)

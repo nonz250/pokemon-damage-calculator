@@ -96,6 +96,7 @@ export interface CalcOptions {
     damageTakenThisTurn?: string
     party?: string
     stockpileCount?: string
+    turns?: string
     json?: boolean
 }
 
@@ -117,6 +118,10 @@ const RANK_COUNT = 5
 const MINIMUM_CRITICAL_STAGE = 0
 const INTEGER_PATTERN = /^-?\d+$/
 const BATTLE_FORMATS: readonly BattleFormat[] = ["singles", "doubles"]
+// ドメインは使用の回数を hits の名前で検証するので、そのまま渡すと --hits（1 回の使用の発数）の誤りと
+// 区別できない。範囲はドメインの使用の回数の上限に合わせて CLI で見る
+const MINIMUM_TURNS = 1
+const MAXIMUM_TURNS = 100
 
 const parseInteger = (field: string, raw: string): number => {
     const text = raw.trim()
@@ -154,6 +159,17 @@ const parseCriticalStage = (raw: string): number => {
     if (stage < MINIMUM_CRITICAL_STAGE)
         throw new Error(`Invalid criticalStage: ${stage}`)
     return stage
+}
+
+/**
+ * ja: n 回の使用までに倒せる確率を出す回数を整数にします。1 から 100 の外は例外です。
+ * en: Parses the uses for the knock out chance. Throws outside 1 to 100.
+ */
+export const parseTurns = (raw: string): number => {
+    const turns = parseInteger("turns", raw)
+    if (turns < MINIMUM_TURNS || turns > MAXIMUM_TURNS)
+        throw new Error(`Invalid turns: ${turns}`)
+    return turns
 }
 
 const parseStatus = (raw: string): StatusCondition => {
