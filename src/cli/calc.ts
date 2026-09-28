@@ -1,13 +1,14 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
 import { type CalcOptions, toCalculateDamageInput } from "@/cli/damage-input"
-import { formatDamage } from "@/cli/format"
+import { formatDamage, formatResidualDamage } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutDamage,
+    calculateResidualDamage,
     GENDERS,
     STATUS_CONDITIONS,
 } from "@/index"
@@ -29,21 +30,34 @@ export const runCalc = (
         const maxHp = input.defender.realStats.h
         // 割合は最大 HP に対して、確定数は残っている HP に対して出す
         const remainingHp = input.defender.currentHp ?? maxHp
-        // 確定数はこの状態のまま撃ち続けたときの発数（5-2）。ダメージ計算は
-        // 攻撃 1 回分で、ターンを進めるのは呼び出し側の責務。2 ターン目は
-        // 残り HP などを指定して計算し直す
+        // 確定数は、定数ダメージを指定しなければこの状態のまま撃ち続けたときの発数（5-2）。
+        // ダメージ計算は攻撃 1 回分で、ターン終わりの定数ダメージのほかにターンを進めるのは
+        // 呼び出し側の責務。2 ターン目は残り HP などを指定して計算し直す
         const summary = calculateDamageSummary(rolls, maxHp)
         // 表示の最小・最大は合算した 16 通り、撃破判定は発ごとに独立した乱数の分布と
-        // 防御側の生存系とくせい・みがわり・こらえるから出す
+        // 防御側の生存系とくせい・みがわり・こらえると、指定したときは定数ダメージから出す
         const knockOut = calculateKnockOut(
             calculateKnockOutDamage(input),
             remainingHp,
         )
+        const residualDamage = calculateResidualDamage(input)
         return {
             stdout:
                 options.json === true
-                    ? JSON.stringify({ rolls, summary, knockOut })
-                    : formatDamage(rolls, summary, knockOut),
+                    ? JSON.stringify({
+                          rolls,
+                          summary,
+                          knockOut,
+                          ...(residualDamage !== undefined && {
+                              residualDamage,
+                          }),
+                      })
+                    : [
+                          formatDamage(rolls, summary, knockOut),
+                          ...(residualDamage === undefined
+                              ? []
+                              : [formatResidualDamage(residualDamage)]),
+                      ].join("\n"),
             stderr: "",
             exitCode: EXIT_SUCCESS,
         }
@@ -160,6 +174,35 @@ export const createCalcCommand = (): Command =>
             "Remaining HP of the defender's substitute. Defaults to one the defender just made. For one passed by Shed Tail or Baton Pass, give the HP it had.",
         )
         .option("--defender-endured", "The defender used Endure this turn.")
+        .option(
+            "--residual-damage",
+            "Count residual damage and healing in the knock out: hazards, weather, terrain, status, binding, items and abilities. Any residual option below turns this on.",
+        )
+        .option(
+            "--stealth-rock",
+            "The defender switches in onto Stealth Rock and takes it before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out.",
+        )
+        .option(
+            "--spikes <layers>",
+            "Layers of Spikes the defender switches in onto (0 to 3), taken before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out.",
+        )
+        .option(
+            "--defender-toxic-turns <n>",
+            "Turn of the defender's bad poison at the end of the first use (1 to 15). Defaults to 1.",
+        )
+        .option("--defender-bound", "The attacker has bound the defender.")
+        .option(
+            "--defender-bound-turns <n>",
+            "Turns left for the binding damage (1 to 5). Defaults to 4, a bind that starts at the first use. Pass the turns left for an ongoing bind.",
+        )
+        .option(
+            "--defender-attacks",
+            "The defender hits the attacker with a move every turn. It moves first with --attacker-moving-after-defender. Not counted on any turn with --defender-protected, nor on the first turn with --defender-endured or --defender-switched-in.",
+        )
+        .option(
+            "--defender-contacts",
+            "The defender's move makes contact. Pass with --defender-attacks.",
+        )
         .option(
             "--attacker-moving-after-defender",
             "The attacker moves after the defender.",

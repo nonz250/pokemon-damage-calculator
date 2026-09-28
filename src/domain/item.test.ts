@@ -7,7 +7,11 @@ import {
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
+    getAttackHpChangeByItem,
+    getBindHpChangeByItem,
+    getContactHpChangeByItem,
     getDefenderItemDamageModifier,
+    getEndOfTurnHpChangeByItem,
     getItem,
     getSpeedModifierByItem,
     getTerrainBoostedRankKeyByItem,
@@ -917,6 +921,96 @@ describe("getTerrainBoostedRankKeyByItem", () => {
         expect(
             getTerrainBoostedRankKeyByItem(undefined, "Electric-Terrain"),
         ).toBe(undefined)
+    })
+})
+
+describe("getEndOfTurnHpChangeByItem", () => {
+    it("たべのこしはターン終わりに最大HPの1/16回復すること", () => {
+        expect(getEndOfTurnHpChangeByItem("Leftovers", 112)).toBe(7)
+    })
+
+    it("たべのこしの回復は切り捨てること", () => {
+        expect(getEndOfTurnHpChangeByItem("Leftovers", 202)).toBe(12)
+    })
+
+    it("フックを持たないもちものは増減しないこと", () => {
+        expect(getEndOfTurnHpChangeByItem("Life-Orb", 112)).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは増減しないこと", () => {
+        expect(getEndOfTurnHpChangeByItem(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のitemIdは増減しないこと", () => {
+        expect(getEndOfTurnHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("getBindHpChangeByItem", () => {
+    it("しめつけバンドはバインドを相手の最大HPの1/6にすること", () => {
+        expect(getBindHpChangeByItem("Binding-Band", 112)).toBe(-18)
+    })
+
+    it("しめつけバンドのバインドは切り捨てること", () => {
+        expect(getBindHpChangeByItem("Binding-Band", 202)).toBe(-33)
+    })
+
+    it("フックを持たないもちものは置き換えないこと", () => {
+        expect(getBindHpChangeByItem("Leftovers", 112)).toBe(undefined)
+    })
+
+    it("itemIdがundefinedのときは置き換えないこと", () => {
+        expect(getBindHpChangeByItem(undefined, 112)).toBe(undefined)
+    })
+
+    it("未登録のitemIdは置き換えないこと", () => {
+        expect(getBindHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(
+            undefined,
+        )
+    })
+})
+
+describe("getContactHpChangeByItem", () => {
+    it("ゴツゴツメットは接触した相手を最大HPの1/6削ること", () => {
+        expect(getContactHpChangeByItem("Rocky-Helmet", 112)).toBe(-18)
+    })
+
+    it("ゴツゴツメットの量は切り捨てること", () => {
+        expect(getContactHpChangeByItem("Rocky-Helmet", 202)).toBe(-33)
+    })
+
+    it("フックを持たないもちものは増減しないこと", () => {
+        expect(getContactHpChangeByItem("Leftovers", 112)).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは増減しないこと", () => {
+        expect(getContactHpChangeByItem(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のitemIdは増減しないこと", () => {
+        expect(getContactHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("getAttackHpChangeByItem", () => {
+    it("いのちのたまは攻撃技を当てるたびに最大HPの1/10削られること", () => {
+        expect(getAttackHpChangeByItem("Life-Orb", 112)).toBe(-11)
+    })
+
+    it("いのちのたまの反動は切り捨てること", () => {
+        expect(getAttackHpChangeByItem("Life-Orb", 202)).toBe(-20)
+    })
+
+    it("フックを持たないもちものは増減しないこと", () => {
+        expect(getAttackHpChangeByItem("Leftovers", 112)).toBe(0)
+    })
+
+    it("itemIdがundefinedのときは増減しないこと", () => {
+        expect(getAttackHpChangeByItem(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のitemIdは増減しないこと", () => {
+        expect(getAttackHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
     })
 })
 

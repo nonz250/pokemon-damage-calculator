@@ -1,4 +1,13 @@
-import type { DamageSummary, KnockOut, StatsValues } from "@/index"
+import {
+    type DamageSummary,
+    getAbility,
+    getItem,
+    type KnockOut,
+    type ResidualDamage,
+    type ResidualEffectId,
+    type ResidualHpChange,
+    type StatsValues,
+} from "@/index"
 
 /**
  * ja: 実数値を H から S まで 1 行ずつ並べます。末尾に改行は付けません。
@@ -39,7 +48,7 @@ export const formatKnockOut = ({
     possibleHits,
     possibleHitsProbability,
 }: KnockOut): string => {
-    // 確率 0 は上限の発数を撃っても最大乱数が HP に届かないことを指す（5-2）
+    // 確率 0 は上限の発数まで倒せないか、確率が極めて小さく計算の途中で 0 に丸まったことを指す（5-2）
     if (possibleHitsProbability === NO_KNOCK_OUT_PROBABILITY) return "倒せない"
     if (guaranteedHits === possibleHits) return `確定 ${guaranteedHits} 発`
     const rate = formatPercent(possibleHitsProbability)
@@ -62,4 +71,65 @@ export const formatDamage = (
         `${minDamage} - ${maxDamage} (${minRatio} - ${maxRatio})`,
         formatKnockOut(knockOut),
     ].join("\n")
+}
+
+/** 使用の回数を数え始める値。 */
+const FIRST_USE = 1
+
+/** とくせい・もちもの以外の、定数ダメージの出どころの名前。 */
+const RESIDUAL_EFFECT_NAMES: Readonly<Record<ResidualEffectId, string>> = {
+    "stealth-rock": "ステルスロック",
+    spikes: "まきびし",
+    sandstorm: "すなあらし",
+    "grassy-terrain": "グラスフィールド",
+    poison: "どく",
+    "badly-poisoned": "もうどく",
+    burn: "やけど",
+    bind: "バインド",
+}
+
+const residualSourceName = (change: ResidualHpChange): string => {
+    if ("abilityId" in change)
+        return getAbility(change.abilityId)?.name.ja ?? change.abilityId
+    if ("itemId" in change)
+        return getItem(change.itemId)?.name.ja ?? change.itemId
+    return RESIDUAL_EFFECT_NAMES[change.effectId]
+}
+
+const formatHpChanges = (changes: readonly ResidualHpChange[]): string =>
+    changes.length === 0
+        ? "なし"
+        : changes
+              .map(
+                  (change) =>
+                      `${residualSourceName(change)} ${change.hpChange > 0 ? "+" : ""}${change.hpChange}`,
+              )
+              .join("、")
+
+/**
+ * ja: 撃破判定に入れた定数ダメージを、受ける時点ごとに 1 行ずつ並べます。同じ並びが続く回は 1 行にまとめます。末尾に改行は付けません。
+ * en: Lays out the residual damage by when it is taken, merging repeated uses. No trailing newline.
+ */
+export const formatResidualDamage = ({
+    beforeFirstUse,
+    betweenUses,
+}: ResidualDamage): string => {
+    const lines = [
+        `1 回目の使用の前の定数ダメージ: ${formatHpChanges(beforeFirstUse)}`,
+    ]
+    const texts = betweenUses.map(formatHpChanges)
+    let first = FIRST_USE
+    for (const [index, text] of texts.entries()) {
+        const use = index + FIRST_USE
+        // 最後の要素はそれより後の使用のあいだにも続く
+        if (use === texts.length) {
+            lines.push(`${first} 回目以降の使用のあとの定数ダメージ: ${text}`)
+            break
+        }
+        if (texts[index + 1] === text) continue
+        const uses = first === use ? `${use}` : `${first}〜${use}`
+        lines.push(`${uses} 回目の使用のあとの定数ダメージ: ${text}`)
+        first = use + 1
+    }
+    return lines.join("\n")
 }

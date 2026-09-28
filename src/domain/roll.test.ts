@@ -175,6 +175,12 @@ describe("calculateDamageSummary: 入力の検証", () => {
             maxRemainingHp: 954,
         })
     })
+
+    it("乱数と最大HPがどちらも範囲外なら乱数の例外になること", () => {
+        expect(() => calculateDamageSummary([], 0)).toThrow(
+            "Invalid rolls length: 0",
+        )
+    })
 })
 
 describe("calculateKnockOut", () => {
@@ -1195,5 +1201,667 @@ describe("calculateKnockOut: こらえる", () => {
             possibleHits: 1,
             possibleHitsProbability: 1,
         })
+    })
+})
+
+describe("calculateKnockOut: 満タンで耐える", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("満タンなら倒れる発をHP1で耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンでなければ耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], survivesAtFullHp: true, maxHp: 40 },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1発目で満タンでなくなった連続技の2発目では耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10), hitOf(50)], survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンのまま受けた次の発でも耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(0), hitOf(50)], survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが壊れた後の満タンの本体への発で耐えること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(30)], substituteHp: 10, survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンで耐える入力が明示的にfalseなら耐えないこと", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], survivesAtFullHp: false },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("満タンで耐えると1回目の使用では倒れないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], survivesAtFullHp: true },
+                30,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("こらえると満タンで耐えるが重なってもHP1が残るだけであること", () => {
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(50)], endured: true, survivesAtFullHp: true },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("HPが最大HPを超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 29 }, 30),
+        ).toThrow("Invalid hp: 30")
+    })
+
+    it("HPが最大HPと同じなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 30 }, 30),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("最大HPが上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 1000 }, 30),
+        ).toThrow("Invalid maxHp: 1000")
+    })
+
+    it("最大HPが0は例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 0 }, 30),
+        ).toThrow("Invalid maxHp: 0")
+    })
+
+    it("整数でない最大HPは例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 1.5 }, 30),
+        ).toThrow("Invalid maxHp: 1.5")
+    })
+
+    it("確率を求めるときもHPと最大HPを検証すること", () => {
+        expect(() =>
+            calculateKnockOutProbability(
+                { hits: [hitOf(50)], maxHp: 29 },
+                30,
+                1,
+            ),
+        ).toThrow("Invalid hp: 30")
+    })
+
+    it("発の検証は最大HPより先であること", () => {
+        expect(() => calculateKnockOut({ hits: [], maxHp: 0 }, 30)).toThrow(
+            "Invalid hits length: 0",
+        )
+    })
+
+    it("最大HPの検証はHPより先であること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(50)], maxHp: 0 }, 0),
+        ).toThrow("Invalid maxHp: 0")
+    })
+})
+
+describe("calculateKnockOut: 技以外のHPの増減", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("1回目の使用の前に増減を受けること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: { beforeFirstUse: [-5], betweenUses: [] },
+                },
+                45,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("使用のあいだに毎回増減を受けること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-5]] },
+                },
+                25,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("使用のあとの増減で倒れる組み合わせは次の使用に数えること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-5]] },
+                },
+                15,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("使用のあとの増減で倒れてもその使用までの確率には入らないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-5]] },
+                },
+                15,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("回復は最大HPを超えないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    maxHp: 20,
+                    hpChanges: { beforeFirstUse: [20], betweenUses: [] },
+                },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("技を受けた本体も始めのHPより上まで回復すること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(25)],
+                    maxHp: 40,
+                    hpChanges: { beforeFirstUse: [10], betweenUses: [[22]] },
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("倒れたあとの回復で生き返らないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    maxHp: 40,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-20, 30]] },
+                },
+                15,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("同じあいだの回復は1つずつ最大HPで頭打ちにしてから次の増減を受けること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(5)],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[10, -15]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("列が尽きたら最後の要素を繰り返すこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(5)],
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: [[-1], [-5]],
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが残っていても本体が増減を受けること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    substituteHp: 15,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-1]] },
+                },
+                12,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが残っていても本体が増減で倒れること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(1)],
+                    substituteHp: 100,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-5]] },
+                },
+                12,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりが残ったまま増減で倒れた組み合わせはあとの回数の確率でも1回だけ数えること", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(1)],
+                    substituteHp: 100,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-5]] },
+                },
+                12,
+                5,
+            ),
+        ).toBe(1)
+    })
+
+    it("回復で満タンに戻ると満タンで耐える下限が再び効くこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(40)],
+                    survivesAtFullHp: true,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[29]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 100,
+            possibleHits: 100,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("満タンに戻らなければ満タンで耐える下限は効かないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(40)],
+                    survivesAtFullHp: true,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[28]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("1回目の使用の前に減ると満タンで耐える下限が効かないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(40)],
+                    survivesAtFullHp: true,
+                    hpChanges: { beforeFirstUse: [-1], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるは使用のあとの増減を止めないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(0)],
+                    firstBodyHits: [hitOf(40)],
+                    endured: true,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-1]] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえた後の増減で倒れても1回目の使用までの確率には入らないこと", () => {
+        expect(
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(40)],
+                    endured: true,
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-1]] },
+                },
+                30,
+                1,
+            ),
+        ).toBe(0)
+    })
+
+    it("1回目の使用の前に倒れた組み合わせは1回目に数えること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(0)],
+                    hpChanges: { beforeFirstUse: [-30], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("こらえるの下限で1回目の使用の前に倒れた組み合わせを生き返らせないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(0)],
+                    endured: true,
+                    hpChanges: { beforeFirstUse: [-30], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("本体が最初に受ける発は増減を受けたあとのHPから受けること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    firstBodyHits: [hitOf(4)],
+                    hpChanges: { beforeFirstUse: [-6], betweenUses: [] },
+                },
+                10,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 1,
+            possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("乱数の分布と増減が重なったときの確率を求めること", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [toDamageDistribution([[5, 10]])],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[-3]] },
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 2,
+            possibleHitsProbability: 1 / 4,
+        })
+    })
+
+    it("整数でない増減は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: { beforeFirstUse: [1.5], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpChange: 1.5")
+    })
+
+    it("NaNの増減は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: [[Number.NaN]],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpChange: NaN")
+    })
+
+    it("1回ぶんの増減が上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: Array.from({ length: 17 }, () => -1),
+                        betweenUses: [],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpChanges length: 17")
+    })
+
+    it("1回ぶんの増減が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: Array.from({ length: 16 }, () => -1),
+                        betweenUses: [],
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("使用のあいだの列が上限を超えると例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: Array.from({ length: 101 }, () => [-1]),
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid betweenUses length: 101")
+    })
+
+    it("使用のあいだの列が上限ちょうどなら例外にならないこと", () => {
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: Array.from({ length: 100 }, () => [-1]),
+                    },
+                },
+                30,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("使用のあいだの列の穴は例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: new Array<readonly number[]>(2),
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpChanges: undefined")
+    })
+
+    it("増減の検証は最大HPより先であること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    maxHp: 0,
+                    hpChanges: { beforeFirstUse: [1.5], betweenUses: [] },
+                },
+                30,
+            ),
+        ).toThrow("Invalid hpChange: 1.5")
+    })
+
+    it("確率を求めるときも増減を検証すること", () => {
+        expect(() =>
+            calculateKnockOutProbability(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: { beforeFirstUse: [1.5], betweenUses: [] },
+                },
+                30,
+                1,
+            ),
+        ).toThrow("Invalid hpChange: 1.5")
+    })
+
+    it("使用のあいだの列が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: new Set([
+                            [-100],
+                        ]) as unknown as readonly (readonly number[])[],
+                    },
+                },
+                30,
+            ),
+        ).toThrow("Invalid betweenUses: [object Set]")
     })
 })

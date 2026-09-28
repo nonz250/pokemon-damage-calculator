@@ -4,6 +4,7 @@ import {
     formatKnockOut,
     formatPercent,
     formatRealStats,
+    formatResidualDamage,
 } from "@/cli/format"
 import type { DamageSummary, KnockOut } from "@/index"
 
@@ -114,6 +115,118 @@ describe("formatDamage", () => {
                 luminaCrashSummary,
                 luminaCrashKnockOut,
             ).endsWith("\n"),
+        ).toBe(false)
+    })
+})
+
+describe("formatResidualDamage", () => {
+    it("使用のあいだの列が無ければ1回目の使用の前の1行だけにすること", () => {
+        expect(
+            formatResidualDamage({ beforeFirstUse: [], betweenUses: [] }),
+        ).toBe("1 回目の使用の前の定数ダメージ: なし")
+    })
+
+    it("出どころと増減を読点でつなぎ何も無ければなしと出すこと", () => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [
+                    { effectId: "stealth-rock", hpChange: -26 },
+                    { effectId: "spikes", hpChange: -26 },
+                ],
+                betweenUses: [[]],
+            }),
+        ).toBe(
+            [
+                "1 回目の使用の前の定数ダメージ: ステルスロック -26、まきびし -26",
+                "1 回目以降の使用のあとの定数ダメージ: なし",
+            ].join("\n"),
+        )
+    })
+
+    it("同じ並びが続く回を1行にまとめること", () => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [],
+                betweenUses: [
+                    [{ effectId: "bind", hpChange: -26 }],
+                    [{ effectId: "bind", hpChange: -26 }],
+                    [{ effectId: "bind", hpChange: -26 }],
+                    [{ effectId: "bind", hpChange: -26 }],
+                    [],
+                    [],
+                ],
+            }),
+        ).toBe(
+            [
+                "1 回目の使用の前の定数ダメージ: なし",
+                "1〜4 回目の使用のあとの定数ダメージ: バインド -26",
+                "5 回目以降の使用のあとの定数ダメージ: なし",
+            ].join("\n"),
+        )
+    })
+
+    it("変わる回は1行ずつ出し最後に続く回を以降にまとめること", () => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [],
+                betweenUses: [
+                    [{ effectId: "badly-poisoned", hpChange: -7 }],
+                    [{ effectId: "badly-poisoned", hpChange: -14 }],
+                    [{ effectId: "badly-poisoned", hpChange: -14 }],
+                ],
+            }),
+        ).toBe(
+            [
+                "1 回目の使用の前の定数ダメージ: なし",
+                "1 回目の使用のあとの定数ダメージ: もうどく -7",
+                "2 回目以降の使用のあとの定数ダメージ: もうどく -14",
+            ].join("\n"),
+        )
+    })
+
+    it("とくせいともちものはデータの名前で出し回復に＋を付けること", () => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [],
+                betweenUses: [
+                    [
+                        { abilityId: "Poison-Heal", hpChange: 14 },
+                        { itemId: "Leftovers", hpChange: 7 },
+                    ],
+                ],
+            }),
+        ).toBe(
+            [
+                "1 回目の使用の前の定数ダメージ: なし",
+                "1 回目以降の使用のあとの定数ダメージ: ポイズンヒール +14、たべのこし +7",
+            ].join("\n"),
+        )
+    })
+
+    it.each([
+        ["sandstorm", -7, "1 回目の使用の前の定数ダメージ: すなあらし -7"],
+        [
+            "grassy-terrain",
+            7,
+            "1 回目の使用の前の定数ダメージ: グラスフィールド +7",
+        ],
+        ["poison", -14, "1 回目の使用の前の定数ダメージ: どく -14"],
+        ["burn", -7, "1 回目の使用の前の定数ダメージ: やけど -7"],
+    ] as const)("%sの出どころを日本語の名前で出すこと", (effectId, hpChange, expected) => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [{ effectId, hpChange }],
+                betweenUses: [],
+            }),
+        ).toBe(expected)
+    })
+
+    it("末尾に改行を付けないこと", () => {
+        expect(
+            formatResidualDamage({
+                beforeFirstUse: [],
+                betweenUses: [[]],
+            }).endsWith("\n"),
         ).toBe(false)
     })
 })
