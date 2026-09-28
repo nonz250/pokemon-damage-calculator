@@ -180,6 +180,83 @@ describe("runCalc", () => {
         })
     })
 
+    it("ステルスロックを指定すると定数ダメージの行を足すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, stealthRock: true }),
+        ).toStrictEqual({
+            stdout: [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 5 発 / 乱数 4 発 (15.2%)",
+                "1 回目の使用の前の定数ダメージ: ステルスロック -13",
+                "1 回目以降の使用のあとの定数ダメージ: なし",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("同じ定数ダメージが続く回を1行にまとめること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, defenderBound: true })
+                .stdout,
+        ).toBe(
+            [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 4 発",
+                "1 回目の使用の前の定数ダメージ: なし",
+                "1〜4 回目の使用のあとの定数ダメージ: バインド -26",
+                "5 回目以降の使用のあとの定数ダメージ: なし",
+            ].join("\n"),
+        )
+    })
+
+    it("定数ダメージを指定するとjsonにresidualDamageを足すこと", () => {
+        expect(
+            Object.keys(
+                JSON.parse(
+                    runCalc("Lumina-Crash", {
+                        ...baseOptions,
+                        residualDamage: true,
+                        json: true,
+                    }).stdout,
+                ),
+            ),
+        ).toStrictEqual(["rolls", "summary", "knockOut", "residualDamage"])
+    })
+
+    it("jsonのresidualDamageは出どころつきの列であること", () => {
+        expect(
+            JSON.parse(
+                runCalc("Lumina-Crash", {
+                    ...baseOptions,
+                    stealthRock: true,
+                    json: true,
+                }).stdout,
+            ).residualDamage,
+        ).toStrictEqual({
+            beforeFirstUse: [{ effectId: "stealth-rock", hpChange: -13 }],
+            betweenUses: [
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+                [],
+            ],
+        })
+    })
+
     it("メガストーンを持たせた攻撃側がメガシンカ後で計算されること", () => {
         const absolWithAbsoliteZ: CalcOptions = {
             attacker: "Absol",
@@ -253,6 +330,26 @@ describe("runCalc", () => {
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid substituteHp: 1000",
+            exitCode: 2,
+        })
+    })
+
+    it("範囲外のまきびしの層は標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, spikes: "4" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid spikesLayers: 4",
+            exitCode: 2,
+        })
+    })
+
+    it("攻撃しないのに接触を指定すると標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, defenderContacts: true }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Invalid defenderContacts: no attack",
             exitCode: 2,
         })
     })
@@ -635,6 +732,77 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith("Invalid substituteHp: 1000")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("バインドの残りターンをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--defender-bound",
+                    "--defender-bound-turns",
+                    "6",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid boundTurns: 6")
+        expect(log).not.toHaveBeenCalled()
+        expect(process.exitCode).toBe(2)
+    })
+
+    it("まきびしをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--spikes",
+                    "1",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            expect.stringContaining(
+                "1 回目の使用の前の定数ダメージ: まきびし -26",
+            ),
+        )
+        expect(process.exitCode).toBe(0)
+    })
+
+    it("もうどくの経過ターンをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--defender-status",
+                    "badly-poisoned",
+                    "--defender-toxic-turns",
+                    "16",
+                ],
+                { from: "user" },
+            )
+
+        expect(error).toHaveBeenCalledWith("Invalid toxicTurns: 16")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })

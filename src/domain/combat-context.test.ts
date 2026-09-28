@@ -433,6 +433,56 @@ describe("combat context resolution", () => {
         expect(ctx.weatherId).toBe("Sunny")
     })
 
+    it("メガソーラーは場の天候を変えないこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Mega-Sol" },
+            defender: espathra(),
+            weatherId: "Sandstorm",
+        })
+        expect(ctx.fieldWeatherId).toBe("Sandstorm")
+    })
+
+    it("天候が無ければメガソーラーでも場の天候は無いこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Mega-Sol" },
+            defender: espathra(),
+        })
+        expect(ctx.fieldWeatherId).toBeUndefined()
+    })
+
+    it("ノーてんきは場の天候も無くすこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: { ...espathra(), abilityId: "Cloud-Nine" },
+            weatherId: "Sandstorm",
+        })
+        expect(ctx.fieldWeatherId).toBeUndefined()
+    })
+
+    it("場の第三者のノーてんきも場の天候を無くすこと", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: espathra(),
+            weatherEffectsNegated: true,
+            weatherId: "Sandstorm",
+        })
+        expect(ctx.fieldWeatherId).toBeUndefined()
+    })
+
+    it("天候に触れないとくせい同士なら入力の天候が場の天候になること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: espathra(),
+            defender: espathra(),
+            weatherId: "Sandstorm",
+        })
+        expect(ctx.fieldWeatherId).toBe("Sandstorm")
+    })
+
     it("未知の天候 ID を拒否する", () => {
         expect(() =>
             resolveCombatContext({

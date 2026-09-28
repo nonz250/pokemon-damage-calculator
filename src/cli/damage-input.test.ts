@@ -152,6 +152,11 @@ describe("toCalculateDamageInput", () => {
         defenderDefenseless: true,
         defenderSubstitute: true,
         defenderEndured: true,
+        residualDamage: true,
+        stealthRock: true,
+        defenderBound: true,
+        defenderAttacks: true,
+        defenderContacts: true,
         attackerMovingAfterDefender: true,
         attackerMovingLast: true,
         attackerDamagedThisTurn: true,
@@ -254,6 +259,12 @@ describe("toCalculateDamageInput", () => {
             isMoveAlreadyUsedThisTurn: true,
             isAttackerCharged: true,
             isAttackerLiberoOrProteanUsed: true,
+            residualDamage: {
+                stealthRock: true,
+                bound: true,
+                defenderAttacks: true,
+                defenderContacts: true,
+            },
         })
     })
 
@@ -339,6 +350,68 @@ describe("toCalculateDamageInput", () => {
                 defenderSubstituteHp: "1.5",
             }),
         ).toThrow("Invalid substituteHp: 1.5")
+    })
+
+    it("定数ダメージの数値のオプションを整数にしてresidualDamageに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                spikes: "3",
+                defenderToxicTurns: "2",
+                defenderBound: true,
+                defenderBoundTurns: "5",
+            }).residualDamage,
+        ).toStrictEqual({
+            spikesLayers: 3,
+            toxicTurns: 2,
+            bound: true,
+            boundTurns: 5,
+        })
+    })
+
+    it("residual-damageだけなら空のresidualDamageを載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                residualDamage: true,
+            }).residualDamage,
+        ).toStrictEqual({})
+    })
+
+    it("定数ダメージのオプションが無ければresidualDamageを持たないこと", () => {
+        expect(
+            Object.hasOwn(
+                toCalculateDamageInput("Lumina-Crash", baseOptions),
+                "residualDamage",
+            ),
+        ).toBe(false)
+    })
+
+    it("整数でないまきびしの層は例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                spikes: "1.5",
+            }),
+        ).toThrow("Invalid spikesLayers: 1.5")
+    })
+
+    it("整数でないもうどくの経過ターンは例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderToxicTurns: "x",
+            }),
+        ).toThrow("Invalid toxicTurns: x")
+    })
+
+    it("整数でないバインドの残りターンは例外になること", () => {
+        expect(() =>
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                defenderBoundTurns: "2.5",
+            }),
+        ).toThrow("Invalid boundTurns: 2.5")
     })
 
     it("能力ランクを5個に分けてポケモンに載せること", () => {

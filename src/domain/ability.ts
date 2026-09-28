@@ -52,7 +52,7 @@ type PredicateHook = (ctx: AbilityContext) => boolean
 type IgnoresAbilitiesHook = () => boolean
 /**
  * 撃破判定で本体が最初に受ける 1 発だけに掛かる、防御側の生存効果。
- * ダメージ補正の倍率では「HP を 1 残す」を表せないので別に持つ
+ * ダメージ補正の倍率では「ダメージの代わりに HP を消費する」を表せないので別に持つ
  */
 export interface Survival {
     /** 本体が最初に受ける 1 発のダメージの上限。 */
@@ -66,6 +66,7 @@ interface MoveTypeChange {
 }
 type MoveTypeHook = (move: Move) => MoveTypeChange | undefined
 type RemovesContactHook = () => boolean
+type RemovesAddedEffectsHook = () => boolean
 type WeatherHook = () => WeatherId
 /**
  * 攻撃側のタイプを差し替える段で とくせい が読む状態。「登場ごとに 1 回」はフック全体の
@@ -82,6 +83,12 @@ type AttackerTypesHook = (
 type WeightHook = (weightHg: WeightHg) => WeightHg
 type FieldPowerModifierHook = (move: Move) => number
 type TerrainTypesHook = (terrainId: TerrainId) => readonly TypeId[] | undefined
+type WeatherHpChangeHook = (weatherId: WeatherId, maxHp: number) => number
+type StatusHpChangeHook = (
+    status: StatusCondition,
+    maxHp: number,
+) => number | undefined
+type ContactHpChangeHook = (contactorMaxHp: number) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -97,6 +104,8 @@ interface AttackerHooks {
     weatherOverride?: WeatherHook
     moveType?: MoveTypeHook
     removesContact?: RemovesContactHook
+    /** 追加効果のある技から追加効果を無くす。いのちのたまの反動も追加効果に数える */
+    removesAddedEffects?: RemovesAddedEffectsHook
     types?: AttackerTypesHook
     powerModifier?: PowerModifierHook
     attackModifier?: ModifierHook
@@ -133,6 +142,8 @@ interface DefenderHooks {
     immune?: PredicateHook
     blocksCritical?: PredicateHook
     survival?: SurvivalHook
+    /** HP が満タンのときに受ける技では倒れず HP が 1 残る。満タンかは撃破判定が発ごとに見る */
+    survivesAtFullHp?: PredicateHook
 }
 
 interface AbilityHooks {
@@ -180,6 +191,16 @@ interface AbilityHooks {
      * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
      */
     invertsRankChanges?: boolean
+    /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
+    blocksIndirectDamage?: boolean
+    /** すなあらしのダメージを受けない。 */
+    ignoresSandstorm?: boolean
+    /** 場の天候による、ターン終わりの持ち主の HP の増減。正が回復 */
+    weatherHpChange?: WeatherHpChangeHook
+    /** 状態異常による、ターン終わりの持ち主の HP の増減を置き換える。置き換えなければ undefined */
+    statusHpChange?: StatusHpChangeHook
+    /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
+    contactHpChange?: ContactHpChangeHook
 }
 
 // pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
@@ -206,14 +227,22 @@ const SPEED_MODIFIER_1_5X = 6144 / 4096
 const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
 const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
-/** がんじょうが残す HP。 */
-const STURDY_REMAINING_HP = 1
 /** ばけのかわが、本体が最初に受ける 1 発に通すダメージ。 */
 const DISGUISE_DAMAGE_CAP = 0
-/** HP を消費しない生存効果の消費量。 */
-const NO_HP_COST = 0
 /** ばけのかわが消費する最大 HP の分母。 */
 const DISGUISE_HP_COST_DENOMINATOR = 8
+/** あめうけざら・アイスボディがターン終わりに回復する最大 HP の割合の分母。 */
+const WEATHER_HEAL_DENOMINATOR = 16
+/** かんそうはだがあめで回復し、にほんばれで削られる最大 HP の割合の分母。 */
+const DRY_SKIN_WEATHER_DENOMINATOR = 8
+/** サンパワーがにほんばれで削る最大 HP の割合の分母。 */
+const SOLAR_POWER_DENOMINATOR = 8
+/** ポイズンヒールがどく・もうどくで回復する最大 HP の割合の分母。 */
+const POISON_HEAL_DENOMINATOR = 8
+/** たいねつの持ち主がやけどで削られる最大 HP の割合の分母。やけどの 1/16 の半分 */
+const HEATPROOF_BURN_DENOMINATOR = 32
+/** さめはだが接触した相手を削る最大 HP の割合の分母。 */
+const ROUGH_SKIN_DENOMINATOR = 8
 
 // pokewiki【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
 const POWER_MODIFIER_1_5X = 6144 / 4096
@@ -386,6 +415,13 @@ const abilityHooks = {
             powerModifier: ({ move }) =>
                 move.type === "Fire" ? DRY_SKIN_FIRE_MODIFIER : 1.0,
         },
+        weatherHpChange: (weatherId, maxHp) => {
+            if (weatherId === "Rain")
+                return Math.floor(maxHp / DRY_SKIN_WEATHER_DENOMINATOR)
+            if (weatherId === "Sunny")
+                return -Math.floor(maxHp / DRY_SKIN_WEATHER_DENOMINATOR)
+            return 0
+        },
     },
     Soundproof: {
         defender: {
@@ -461,13 +497,7 @@ const abilityHooks = {
         defender: {
             immune: ({ move }) =>
                 move.fixedDamage === ONE_HIT_KNOCK_OUT_FIXED_DAMAGE,
-            survival: ({ defender }) =>
-                defender.currentHp === defender.realStats.h
-                    ? {
-                          damageCap: defender.currentHp - STURDY_REMAINING_HP,
-                          hpCost: NO_HP_COST,
-                      }
-                    : undefined,
+            survivesAtFullHp: () => true,
         },
     },
     Disguise: {
@@ -526,6 +556,7 @@ const abilityHooks = {
         attacker: {
             powerModifier: ({ move }) =>
                 move.sheerForceEligible === true ? POWER_MODIFIER_1_3X : 1.0,
+            removesAddedEffects: () => true,
         },
     },
     "Sand-Force": {
@@ -536,6 +567,7 @@ const abilityHooks = {
                     ? POWER_MODIFIER_1_3X
                     : 1.0,
         },
+        ignoresSandstorm: true,
     },
     "Supreme-Overlord": {
         attacker: {
@@ -601,6 +633,10 @@ const abilityHooks = {
                     ? ATTACK_MODIFIER_1_5X
                     : 1.0,
         },
+        weatherHpChange: (weatherId, maxHp) =>
+            weatherId === "Sunny"
+                ? -Math.floor(maxHp / SOLAR_POWER_DENOMINATOR)
+                : 0,
     },
     "Thick-Fat": {
         defender: {
@@ -614,6 +650,10 @@ const abilityHooks = {
         defender: {
             attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
         },
+        statusHpChange: (status, maxHp) =>
+            status === "burn"
+                ? -Math.floor(maxHp / HEATPROOF_BURN_DENOMINATOR)
+                : undefined,
     },
     "Purifying-Salt": {
         defender: {
@@ -705,7 +745,10 @@ const abilityHooks = {
             ),
     },
     "Swift-Swim": weatherSpeedAbilityHooks("Rain"),
-    "Sand-Rush": weatherSpeedAbilityHooks("Sandstorm"),
+    "Sand-Rush": {
+        ...weatherSpeedAbilityHooks("Sandstorm"),
+        ignoresSandstorm: true,
+    },
     Chlorophyll: weatherSpeedAbilityHooks("Sunny"),
     "Slush-Rush": weatherSpeedAbilityHooks("Snow"),
     "Surge-Surfer": {
@@ -758,6 +801,37 @@ const abilityHooks = {
     },
     Contrary: {
         invertsRankChanges: true,
+    },
+    "Magic-Guard": {
+        blocksIndirectDamage: true,
+    },
+    "Sand-Veil": {
+        ignoresSandstorm: true,
+    },
+    Overcoat: {
+        ignoresSandstorm: true,
+    },
+    "Rain-Dish": {
+        weatherHpChange: (weatherId, maxHp) =>
+            weatherId === "Rain"
+                ? Math.floor(maxHp / WEATHER_HEAL_DENOMINATOR)
+                : 0,
+    },
+    "Ice-Body": {
+        weatherHpChange: (weatherId, maxHp) =>
+            weatherId === "Snow"
+                ? Math.floor(maxHp / WEATHER_HEAL_DENOMINATOR)
+                : 0,
+    },
+    "Poison-Heal": {
+        statusHpChange: (status, maxHp) =>
+            POISONED_STATUSES.includes(status)
+                ? Math.floor(maxHp / POISON_HEAL_DENOMINATOR)
+                : undefined,
+    },
+    "Rough-Skin": {
+        contactHpChange: (contactorMaxHp) =>
+            -Math.floor(contactorMaxHp / ROUGH_SKIN_DENOMINATOR),
     },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
@@ -926,6 +1000,17 @@ export const getDefenderSurvival = (
     return getAbilityHooks(abilityId)?.defender?.survival?.(ctx)
 }
 
+/** 防御側特性が、HP が満タンのときに受ける技を HP 1 で耐えるか判定する。 */
+export const survivesAtFullHpByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.defender?.survivesAtFullHp?.(ctx) ?? false
+    )
+}
+
 /** 攻撃側特性によるタイプ一致補正値を取得する。 */
 export const getAttackerStabValue = (
     abilityId: AbilityId | undefined,
@@ -1005,6 +1090,16 @@ export const removesContactByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.attacker?.removesContact?.() ?? false
+}
+
+/** 攻撃側特性が使う技から追加効果を無くすか判定する。 */
+export const removesAddedEffectsByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.attacker?.removesAddedEffects?.() ?? false
+    )
 }
 
 /** 防御側特性がその技を無効化するか判定する。 */
@@ -1114,6 +1209,51 @@ export const invertsRankChangesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.invertsRankChanges === true
+}
+
+/** とくせいが技以外のダメージを受けないか判定する。 */
+export const blocksIndirectDamageByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.blocksIndirectDamage === true
+}
+
+/** とくせいがすなあらしのダメージを受けないか判定する。 */
+export const ignoresSandstormByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.ignoresSandstorm === true
+}
+
+/** とくせいによる、場の天候でのターン終わりの持ち主の HP の増減を取得する。 */
+export const getWeatherHpChangeByAbility = (
+    abilityId: AbilityId | undefined,
+    weatherId: WeatherId,
+    maxHp: number,
+): number => {
+    if (abilityId === undefined) return 0
+    return getAbilityHooks(abilityId)?.weatherHpChange?.(weatherId, maxHp) ?? 0
+}
+
+/** とくせいが置き換える、状態異常でのターン終わりの持ち主の HP の増減を取得する。置き換えなければ undefined。 */
+export const getStatusHpChangeByAbility = (
+    abilityId: AbilityId | undefined,
+    status: StatusCondition,
+    maxHp: number,
+): number | undefined => {
+    if (abilityId === undefined) return undefined
+    return getAbilityHooks(abilityId)?.statusHpChange?.(status, maxHp)
+}
+
+/** とくせいの持ち主に接触した相手の HP の増減を取得する。 */
+export const getContactHpChangeByAbility = (
+    abilityId: AbilityId | undefined,
+    contactorMaxHp: number,
+): number => {
+    if (abilityId === undefined) return 0
+    return getAbilityHooks(abilityId)?.contactHpChange?.(contactorMaxHp) ?? 0
 }
 
 /** 防御側特性が急所を無効化するか判定する。 */

@@ -6,6 +6,7 @@ import {
     applyWeightHgByAbility,
     blocksCriticalByAbility,
     blocksExplosiveMovesByAbility,
+    blocksIndirectDamageByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -18,6 +19,7 @@ import {
     getAttackerStabValue,
     getAttackerTypes,
     getAttackerWeatherOverride,
+    getContactHpChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -26,11 +28,14 @@ import {
     getFieldPowerModifier,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
+    getStatusHpChangeByAbility,
+    getWeatherHpChangeByAbility,
     guaranteesCriticalByAbility,
     ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
     ignoresParalysisByAbility,
+    ignoresSandstormByAbility,
     ignoresScreensByAbility,
     ignoresSubstituteByAbility,
     invertsRankChangesByAbility,
@@ -40,7 +45,9 @@ import {
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
+    removesAddedEffectsByAbility,
     removesContactByAbility,
+    survivesAtFullHpByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { Gender } from "@/domain/gender"
@@ -635,15 +642,8 @@ describe("getDefenderSurvival", () => {
             ...(disguiseBroken === true && { defenderDisguiseBroken: true }),
         })
 
-    it("がんじょうはHP満タンなら1発目のダメージに上限を掛けること", () => {
-        expect(getDefenderSurvival("Sturdy", survivalCtx())).toStrictEqual({
-            damageCap: 201,
-            hpCost: 0,
-        })
-    })
-
-    it("がんじょうはHPが減っていれば効かないこと", () => {
-        expect(getDefenderSurvival("Sturdy", survivalCtx(201))).toBe(undefined)
+    it("がんじょうは本体が最初に受ける発の生存効果を持たないこと", () => {
+        expect(getDefenderSurvival("Sturdy", survivalCtx())).toBe(undefined)
     })
 
     it("ばけのかわは1発目のダメージを0にして最大HPの1/8を消費すること", () => {
@@ -662,6 +662,39 @@ describe("getDefenderSurvival", () => {
     it("生存効果を持たないとくせいはundefinedになること", () => {
         expect(getDefenderSurvival("Speed-Boost", survivalCtx())).toBe(
             undefined,
+        )
+    })
+})
+
+describe("survivesAtFullHpByAbility", () => {
+    it("がんじょうは満タンで耐えること", () => {
+        expect(survivesAtFullHpByAbility("Sturdy", ctx)).toBe(true)
+    })
+
+    it("がんじょうは満タンかを撃破判定に任せHPが減っていても立つこと", () => {
+        expect(
+            survivesAtFullHpByAbility(
+                "Sturdy",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: { ...main, currentHp: 201 },
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("ばけのかわは満タンで耐えないこと", () => {
+        expect(survivesAtFullHpByAbility("Disguise", ctx)).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときは耐えないこと", () => {
+        expect(survivesAtFullHpByAbility(undefined, ctx)).toBe(false)
+    })
+
+    it("存在しないとくせいは耐えないこと", () => {
+        expect(survivesAtFullHpByAbility(uncheckedId("Unknown"), ctx)).toBe(
+            false,
         )
     })
 })
@@ -900,6 +933,24 @@ describe("removesContactByAbility", () => {
 
     it("未登録のabilityIdは false を返すこと", () => {
         expect(removesContactByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("removesAddedEffectsByAbility", () => {
+    it("ちからずくは追加効果を無くすこと", () => {
+        expect(removesAddedEffectsByAbility("Sheer-Force")).toBe(true)
+    })
+
+    it("旗を持たないとくせいはfalseを返すこと", () => {
+        expect(removesAddedEffectsByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(removesAddedEffectsByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(removesAddedEffectsByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 
@@ -1144,6 +1195,187 @@ describe("invertsRankChangesByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(invertsRankChangesByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("blocksIndirectDamageByAbility", () => {
+    it("マジックガードは技以外のダメージを受けないこと", () => {
+        expect(blocksIndirectDamageByAbility("Magic-Guard")).toBe(true)
+    })
+
+    it("旗を持たないとくせいはfalseを返すこと", () => {
+        expect(blocksIndirectDamageByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(blocksIndirectDamageByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(blocksIndirectDamageByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
+    })
+})
+
+describe("ignoresSandstormByAbility", () => {
+    it.each([
+        "Sand-Veil",
+        "Sand-Rush",
+        "Sand-Force",
+        "Overcoat",
+    ] as const)("%sはすなあらしのダメージを受けないこと", (abilityId) => {
+        expect(ignoresSandstormByAbility(abilityId)).toBe(true)
+    })
+
+    it("マジックガードはすなあらしの旗を持たないこと", () => {
+        expect(ignoresSandstormByAbility("Magic-Guard")).toBe(false)
+    })
+
+    it("旗を持たないとくせいはfalseを返すこと", () => {
+        expect(ignoresSandstormByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(ignoresSandstormByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(ignoresSandstormByAbility(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("getWeatherHpChangeByAbility", () => {
+    it("あめうけざらはあめで最大HPの1/16回復すること", () => {
+        expect(getWeatherHpChangeByAbility("Rain-Dish", "Rain", 112)).toBe(7)
+    })
+
+    it("あめうけざらの回復は切り捨てること", () => {
+        expect(getWeatherHpChangeByAbility("Rain-Dish", "Rain", 202)).toBe(12)
+    })
+
+    it("あめうけざらはあめ以外で回復しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Rain-Dish", "Sunny", 112)).toBe(0)
+    })
+
+    it("アイスボディはゆきで最大HPの1/16回復すること", () => {
+        expect(getWeatherHpChangeByAbility("Ice-Body", "Snow", 112)).toBe(7)
+    })
+
+    it("アイスボディはゆき以外で回復しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Ice-Body", "Rain", 112)).toBe(0)
+    })
+
+    it("かんそうはだはあめで最大HPの1/8回復すること", () => {
+        expect(getWeatherHpChangeByAbility("Dry-Skin", "Rain", 112)).toBe(14)
+    })
+
+    it("かんそうはだはにほんばれで最大HPの1/8削られること", () => {
+        expect(getWeatherHpChangeByAbility("Dry-Skin", "Sunny", 202)).toBe(-25)
+    })
+
+    it("かんそうはだはすなあらしで増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Dry-Skin", "Sandstorm", 112)).toBe(
+            0,
+        )
+    })
+
+    it("サンパワーはにほんばれで最大HPの1/8削られること", () => {
+        expect(getWeatherHpChangeByAbility("Solar-Power", "Sunny", 112)).toBe(
+            -14,
+        )
+    })
+
+    it("サンパワーはあめで増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Solar-Power", "Rain", 112)).toBe(0)
+    })
+
+    it("フックを持たないとくせいは増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility("Speed-Boost", "Rain", 112)).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは増減しないこと", () => {
+        expect(getWeatherHpChangeByAbility(undefined, "Rain", 112)).toBe(0)
+    })
+
+    it("未登録のabilityIdは増減しないこと", () => {
+        expect(
+            getWeatherHpChangeByAbility(uncheckedId("Unknown"), "Rain", 112),
+        ).toBe(0)
+    })
+})
+
+describe("getStatusHpChangeByAbility", () => {
+    it("ポイズンヒールはどくで最大HPの1/8回復すること", () => {
+        expect(getStatusHpChangeByAbility("Poison-Heal", "poison", 112)).toBe(
+            14,
+        )
+    })
+
+    it("ポイズンヒールはもうどくでも同じだけ回復すること", () => {
+        expect(
+            getStatusHpChangeByAbility("Poison-Heal", "badly-poisoned", 112),
+        ).toBe(14)
+    })
+
+    it("ポイズンヒールはやけどを置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility("Poison-Heal", "burn", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("たいねつはやけどを最大HPの1/32にすること", () => {
+        expect(getStatusHpChangeByAbility("Heatproof", "burn", 112)).toBe(-3)
+    })
+
+    it("たいねつのやけどは切り捨てること", () => {
+        expect(getStatusHpChangeByAbility("Heatproof", "burn", 202)).toBe(-6)
+    })
+
+    it("たいねつはどくを置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility("Heatproof", "poison", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("フックを持たないとくせいは置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility("Speed-Boost", "poison", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("abilityIdがundefinedのときは置き換えないこと", () => {
+        expect(getStatusHpChangeByAbility(undefined, "poison", 112)).toBe(
+            undefined,
+        )
+    })
+
+    it("未登録のabilityIdは置き換えないこと", () => {
+        expect(
+            getStatusHpChangeByAbility(uncheckedId("Unknown"), "poison", 112),
+        ).toBe(undefined)
+    })
+})
+
+describe("getContactHpChangeByAbility", () => {
+    it("さめはだは接触した相手を最大HPの1/8削ること", () => {
+        expect(getContactHpChangeByAbility("Rough-Skin", 112)).toBe(-14)
+    })
+
+    it("さめはだの量は切り捨てること", () => {
+        expect(getContactHpChangeByAbility("Rough-Skin", 202)).toBe(-25)
+    })
+
+    it("フックを持たないとくせいは増減しないこと", () => {
+        expect(getContactHpChangeByAbility("Speed-Boost", 112)).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは増減しないこと", () => {
+        expect(getContactHpChangeByAbility(undefined, 112)).toBe(0)
+    })
+
+    it("未登録のabilityIdは増減しないこと", () => {
+        expect(getContactHpChangeByAbility(uncheckedId("Unknown"), 112)).toBe(0)
     })
 })
 

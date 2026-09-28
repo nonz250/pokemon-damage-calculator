@@ -6,6 +6,7 @@ export {
     calculateDamage,
     calculateDamageDistribution,
     calculateKnockOutDamage,
+    calculateResidualDamage,
     type DefenderTransientState,
 } from "@/domain/damage"
 export { DATA_VERSION, type DataVersion } from "@/domain/data-version"
@@ -34,6 +35,12 @@ export {
     type StatsValues,
     validateStatPoints,
 } from "@/domain/pokemon"
+export type {
+    ResidualDamage,
+    ResidualDamageInput,
+    ResidualEffectId,
+    ResidualHpChange,
+} from "@/domain/residual"
 export {
     calculateDamageSummary,
     calculateKnockOut,
@@ -41,6 +48,7 @@ export {
     type DamageDistribution,
     type DamageOutcome,
     type DamageSummary,
+    type HpChangeSchedule,
     type KnockOut,
     type KnockOutDamage,
     type RepeatedDamage,
