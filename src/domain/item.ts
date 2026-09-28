@@ -2,12 +2,14 @@ import itemsJson from "@/data/items.json"
 import {
     type AbilityId,
     doublesBerryEffectByAbility,
+    getBerryHpRecoveryByAbility,
     negatesItemByAbility,
     negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
 import type { Ranks, ResolvedCombatContext } from "@/domain/combat-context"
 import type { Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
+import type { KnockOutItem } from "@/domain/roll"
 import type { TerrainId } from "@/domain/terrain"
 import type { TypeId } from "@/domain/type"
 
@@ -31,6 +33,7 @@ type DefenderDamageModifierHook = (
     hitIndex: number,
 ) => number
 type StageHook = (ctx: ItemContext) => number
+type KnockOutItemHook = (ctx: ItemContext) => KnockOutItem | undefined
 
 interface AttackerItemHooks {
     powerModifier?: ModifierHook
@@ -41,7 +44,10 @@ interface AttackerItemHooks {
 
 interface DefenderItemHooks {
     defenseModifier?: ModifierHook
+    /** 受けた発で無くなるもちもの（半減きのみ）の補正。撃破判定は無くなった後の発からこの補正を外すので、無くならないもちものの補正は置かない */
     damageModifier?: DefenderDamageModifierHook
+    /** 撃破判定で数える効果。効かせられなければ undefined */
+    knockOutItem?: KnockOutItemHook
 }
 
 interface ItemHooks {
@@ -118,6 +124,18 @@ const BINDING_BAND_DENOMINATOR = 6
 const LIFE_ORB_RECOIL_DENOMINATOR = 10
 /** ゴツゴツメットが接触した相手を削る最大 HP の割合の分母。 */
 const ROCKY_HELMET_DENOMINATOR = 6
+/** きあいのハチマキが倒れる発を耐える通りの数。10% */
+const FOCUS_BAND_SURVIVALS = 1
+/** きあいのハチマキが耐える確率の分母。 */
+const FOCUS_BAND_OUT_OF = 10
+/** オボンのみ・オレンのみを食べる残り HP の、最大 HP に対する割合の分母。1/2 以下で食べる */
+const HEALING_BERRY_TRIGGER_DENOMINATOR = 2
+/** オボンのみが回復する最大 HP の割合の分母。 */
+const SITRUS_BERRY_HEAL_DENOMINATOR = 4
+/** オレンのみが回復する HP。 */
+const ORAN_BERRY_HP_RECOVERY = 10
+/** じゅくせいで回復のきのみの回復量に掛ける倍率。 */
+const RIPENED_BERRY_HEAL_MULTIPLIER = 2
 
 const typeBoostItemHooks = (typeId: TypeId): ItemHooks => ({
     attacker: {
@@ -138,7 +156,7 @@ const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
  * 持ち主は防御側で、攻撃側の きんちょうかん で発動しなくなり、持ち主の じゅくせい で 1/4 になる。
  * どちらも素のとくせいを読む。かたやぶりは自分が技を出すときだけ相手のとくせいを無視するので、
  * 防御側のかたやぶりでは攻撃側の きんちょうかん は消えない。
- * きのみの効き方を変える判定はこの関数に集める
+ * 半減きのみの効き方を変える判定はこの関数に集める
  */
 const resistBerryModifier = (ctx: ItemContext): number => {
     if (negatesOpponentBerriesByAbility(ctx.attacker.abilityId)) return 1.0
@@ -161,6 +179,30 @@ const resistBerryHooks = (typeId: TypeId): ItemHooks => ({
                 : 1.0,
     },
 })
+
+/**
+ * きのみの持ち主と相手のとくせいを反映した、回復のきのみの撃破判定での効果を返す。
+ * 攻撃側の きんちょうかん で食べられず、持ち主の じゅくせい で回復量が 2 倍、ほおぶくろ で最大 HP の 1/3 を足す。
+ * どれも技を受けるときの効果ではないので素のとくせいを読む。
+ * 最大 HP が小さく発動の HP か回復量が 0 になるなら、食べても何も変わらないので効かない持ち物にする
+ */
+const healingBerryItem = (
+    ctx: ItemContext,
+    berryHpRecovery: number,
+): KnockOutItem | undefined => {
+    if (negatesOpponentBerriesByAbility(ctx.attacker.abilityId))
+        return undefined
+    const maxHp = ctx.defender.realStats.h
+    const triggerHp = Math.floor(maxHp / HEALING_BERRY_TRIGGER_DENOMINATOR)
+    // じゅくせいは切り捨てた回復量を 2 倍にする
+    const hpRecovery =
+        (doublesBerryEffectByAbility(ctx.defender.abilityId)
+            ? berryHpRecovery * RIPENED_BERRY_HEAL_MULTIPLIER
+            : berryHpRecovery) +
+        getBerryHpRecoveryByAbility(ctx.defender.abilityId, maxHp)
+    if (triggerHp === 0 || hpRecovery === 0) return undefined
+    return { kind: "heal-at-hp", triggerHp, hpRecovery }
+}
 
 /** もちものごとのダメージ計算フック。 */
 const itemHooks = {
@@ -289,6 +331,38 @@ const itemHooks = {
         contactHpChange: (contactorMaxHp) =>
             -Math.floor(contactorMaxHp / ROCKY_HELMET_DENOMINATOR),
     },
+    "Focus-Sash": {
+        defender: {
+            knockOutItem: () => ({ kind: "survive-at-full-hp" }),
+        },
+    },
+    "Focus-Band": {
+        defender: {
+            knockOutItem: () => ({
+                kind: "survive-by-chance",
+                survivals: FOCUS_BAND_SURVIVALS,
+                outOf: FOCUS_BAND_OUT_OF,
+            }),
+        },
+    },
+    "Sitrus-Berry": {
+        defender: {
+            knockOutItem: (ctx) =>
+                healingBerryItem(
+                    ctx,
+                    Math.floor(
+                        ctx.defender.realStats.h /
+                            SITRUS_BERRY_HEAL_DENOMINATOR,
+                    ),
+                ),
+        },
+    },
+    "Oran-Berry": {
+        defender: {
+            knockOutItem: (ctx) =>
+                healingBerryItem(ctx, ORAN_BERRY_HP_RECOVERY),
+        },
+    },
 } satisfies Partial<Record<ItemId, ItemHooks>>
 
 const getItemHooks = (itemId: ItemId): ItemHooks | undefined =>
@@ -413,6 +487,15 @@ export const getDefenderItemDamageModifier = (
               typeEffectiveness,
               hitIndex,
           ) ?? 1.0)
+
+/** 防御側のもちものの、撃破判定で数える効果を取得する。効かなければ undefined。 */
+export const getDefenderKnockOutItem = (
+    itemId: ItemId | undefined,
+    ctx: ItemContext,
+): KnockOutItem | undefined => {
+    if (itemId === undefined) return undefined
+    return getItemHooks(itemId)?.defender?.knockOutItem?.(ctx)
+}
 
 /** 攻撃側のもちものによる急所ランク補正を取得する。 */
 export const getAttackerItemCriticalStage = (

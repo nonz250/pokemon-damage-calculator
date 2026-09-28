@@ -5,6 +5,7 @@ import {
     type CalcOptions,
     parsePokemonReal,
     parseRanks,
+    parseTurns,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 
@@ -55,6 +56,28 @@ describe("parseRanks", () => {
 
     it("小数は例外になること", () => {
         expect(() => parseRanks("0,1.5,0,0,0")).toThrow("Invalid ranks.b: 1.5")
+    })
+})
+
+describe("parseTurns", () => {
+    it("使用の回数を整数にすること", () => {
+        expect(parseTurns("2")).toBe(2)
+    })
+
+    it("前後の空白を無視すること", () => {
+        expect(parseTurns(" 3 ")).toBe(3)
+    })
+
+    it("上限ちょうどの回数を受け付けること", () => {
+        expect(parseTurns("100")).toBe(100)
+    })
+
+    it.each(["0", "101"])("範囲外の%s回は例外になること", (raw) => {
+        expect(() => parseTurns(raw)).toThrow(`Invalid turns: ${raw}`)
+    })
+
+    it("整数でない回数は例外になること", () => {
+        expect(() => parseTurns("1.5")).toThrow("Invalid turns: 1.5")
     })
 })
 
