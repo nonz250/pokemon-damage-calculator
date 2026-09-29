@@ -1022,7 +1022,11 @@
     "category": "physical",
     "power": 55,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "conditionalPriority": {
+      "condition": "attacker-on-grassy-terrain",
+      "bonus": 1
+    }
   },
   "Grassy-Terrain": {
     "name": { "ja": "グラスフィールド", "en": "Grassy Terrain" },

@@ -18,6 +18,7 @@ import {
     getTerrainTypeId,
     type TerrainId,
 } from "@/domain/terrain"
+import type { FirstInPriorityChance } from "@/domain/turn-order"
 import { NO_EFFECT, type TypeId } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 
@@ -47,6 +48,9 @@ type DamageModifierHook = (
 type ValueHook = (ctx: AbilityContext) => number
 type MatchupHook = (ctx: TypeMatchupContext) => number
 type StageHook = (ctx: AbilityContext) => number
+type FirstInPriorityChanceHook = (
+    ctx: AbilityContext,
+) => FirstInPriorityChance | undefined
 /** 戦闘状態から真偽を返すフック。何を判定するかはプロパティ名が示す */
 type PredicateHook = (ctx: AbilityContext) => boolean
 type IgnoresAbilitiesHook = () => boolean
@@ -116,6 +120,12 @@ interface AttackerHooks {
     damageModifier?: DamageModifierHook
     typeMatchup?: MatchupHook
     criticalStage?: StageHook
+    /** 技の優先度に足す値。 */
+    priorityBonus?: StageHook
+    /** 同じ優先度の中で最初に行動する確率。発動しない技なら undefined */
+    firstInPriorityChance?: FirstInPriorityChanceHook
+    /** 同じ優先度の中で最後に行動する。 */
+    movesLastInPriority?: PredicateHook
     guaranteesCritical?: PredicateHook
     forcesMaxHits?: PredicateHook
     ignoresScreens?: PredicateHook
@@ -217,6 +227,12 @@ const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
 const POISONED_STATUSES: StatusCondition[] = ["poison", "badly-poisoned"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
+/** いたずらごころが変化技の優先度に足す値。 */
+const PRANKSTER_PRIORITY_BONUS = 1
+/** はやてのつばさが HP が満タンのときにひこうタイプの技の優先度に足す値。 */
+const GALE_WINGS_PRIORITY_BONUS = 1
+/** クイックドロウが攻撃技で同じ優先度の中で最初に行動する確率。30% */
+const QUICK_DRAW_CHANCE: FirstInPriorityChance = { activations: 3, outOf: 10 }
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
 /** ヘビーメタルがおもさに掛ける倍率。 */
@@ -842,6 +858,33 @@ const abilityHooks = {
         berryHpRecovery: (maxHp) =>
             Math.floor(maxHp / CHEEK_POUCH_HEAL_DENOMINATOR),
     },
+    Prankster: {
+        attacker: {
+            priorityBonus: ({ move }) =>
+                move.category === "status" ? PRANKSTER_PRIORITY_BONUS : 0,
+        },
+    },
+    "Gale-Wings": {
+        attacker: {
+            // 設置技を受けて場に出る防御側でも、入力の現在の HP（場に出る前の HP）で見る
+            priorityBonus: ({ move, attacker }) =>
+                move.type === "Flying" &&
+                attacker.currentHp === attacker.realStats.h
+                    ? GALE_WINGS_PRIORITY_BONUS
+                    : 0,
+        },
+    },
+    "Quick-Draw": {
+        attacker: {
+            firstInPriorityChance: ({ move }) =>
+                move.category === "status" ? undefined : QUICK_DRAW_CHANCE,
+        },
+    },
+    Stall: {
+        attacker: {
+            movesLastInPriority: () => true,
+        },
+    },
 } satisfies Partial<Record<AbilityId, AbilityHooks>>
 
 const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
@@ -1036,6 +1079,36 @@ export const getAttackerCriticalStage = (
 ): number => {
     if (abilityId === undefined) return 0
     return getAbilityHooks(abilityId)?.attacker?.criticalStage?.(ctx) ?? 0
+}
+
+/** 攻撃側特性による技の優先度の加算を取得する。 */
+export const getAttackerPriorityBonus = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): number => {
+    if (abilityId === undefined) return 0
+    return getAbilityHooks(abilityId)?.attacker?.priorityBonus?.(ctx) ?? 0
+}
+
+/** 攻撃側特性が同じ優先度の中で最初に行動する確率を取得する。効果が無ければ undefined。 */
+export const getAttackerFirstInPriorityChance = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): FirstInPriorityChance | undefined => {
+    if (abilityId === undefined) return undefined
+    return getAbilityHooks(abilityId)?.attacker?.firstInPriorityChance?.(ctx)
+}
+
+/** 攻撃側特性が同じ優先度の中で最後に行動させるか判定する。 */
+export const movesLastInPriorityByAbility = (
+    abilityId: AbilityId | undefined,
+    ctx: AbilityContext,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.attacker?.movesLastInPriority?.(ctx) ??
+        false
+    )
 }
 
 /** 攻撃側特性が連続技を最大回数に固定するか判定する。 */

@@ -124,6 +124,10 @@ export interface CombatContext {
     readonly terrainId?: TerrainId | undefined
     /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
     readonly gravity?: boolean
+    /** 攻撃側の場がおいかぜ状態。攻撃側の素早さが 2 倍になる */
+    readonly attackerTailwind?: boolean
+    /** 防御側の場がおいかぜ状態。防御側の素早さが 2 倍になる */
+    readonly defenderTailwind?: boolean
 }
 
 /**

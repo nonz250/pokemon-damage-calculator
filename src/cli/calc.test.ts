@@ -746,6 +746,145 @@ describe("runCalc", () => {
             exitCode: 2,
         })
     })
+
+    it("防御側の技を渡すと素早さと先に動く確率の2行を最後に足すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Earthquake",
+            }),
+        ).toStrictEqual({
+            stdout: [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "素早さ: 攻撃側 144 / 防御側 67",
+                "攻撃側が防御側より先に動く確率: 100.0%",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("行動順の行は定数ダメージの行の後に出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Earthquake",
+                stealthRock: true,
+            }).stdout,
+        ).toBe(
+            [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "確定 5 発 / 乱数 4 発 (15.2%)",
+                "1 回目の使用の前の定数ダメージ: ステルスロック -13",
+                "1 回目以降の使用のあとの定数ダメージ: なし",
+                "素早さ: 攻撃側 144 / 防御側 67",
+                "攻撃側が防御側より先に動く確率: 100.0%",
+            ].join("\n"),
+        )
+    })
+
+    it("jsonは最後にturnOrderを足すこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Earthquake",
+                stealthRock: true,
+                json: true,
+            }).stdout,
+        )
+        expect(Object.keys(parsed)).toStrictEqual([
+            "rolls",
+            "summary",
+            "knockOut",
+            "residualDamage",
+            "turnOrder",
+        ])
+        expect(Object.keys(parsed.turnOrder)).toStrictEqual([
+            "attackerSpeed",
+            "defenderSpeed",
+            "attackerMovingBeforeDefenderProbability",
+        ])
+        expect(parsed.turnOrder).toStrictEqual({
+            attackerSpeed: 144,
+            defenderSpeed: 67,
+            attackerMovingBeforeDefenderProbability: 1,
+        })
+    })
+
+    it("トリックルームとおいかぜを行動順に渡すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Earthquake",
+                trickRoom: true,
+                defenderTailwind: true,
+            })
+                .stdout.split("\n")
+                .slice(3),
+        ).toStrictEqual([
+            "素早さ: 攻撃側 144 / 防御側 134",
+            "攻撃側が防御側より先に動く確率: 0.0%",
+        ])
+    })
+
+    it("先に動く確率を小数第1位の百分率で出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                ...espathraDefender,
+                defenderMove: "Lumina-Crash",
+                attackerItem: "Quick-Claw",
+            })
+                .stdout.split("\n")
+                .slice(3),
+        ).toStrictEqual([
+            "素早さ: 攻撃側 144 / 防御側 144",
+            "攻撃側が防御側より先に動く確率: 60.0%",
+        ])
+    })
+
+    it("未登録の防御側の技は標準エラーと終了コード2になること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Unknown",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown move: Unknown",
+            exitCode: 2,
+        })
+    })
+
+    it("未登録の防御側の技と攻撃側の入力の誤りが両方あるとき防御側の技のエラーになること", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                attackerRanks: "7,0,0,0,0",
+                defenderMove: "Unknown",
+            }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown move: Unknown",
+            exitCode: 2,
+        })
+    })
+
+    it.each([
+        "trickRoom",
+        "attackerTailwind",
+        "defenderTailwind",
+    ] as const)("防御側の技を渡さなければ%sを渡しても行動順を出さないこと", (option) => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                [option]: true,
+            }).stdout,
+        ).toBe(runCalc("Lumina-Crash", baseOptions).stdout)
+    })
 })
 
 describe("createCalcCommand", () => {
@@ -1036,6 +1175,35 @@ describe("createCalcCommand", () => {
         )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
+    })
+
+    it("防御側の技とトリックルームとおいかぜをコマンドラインから受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createCalcCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    ...attackerArgv,
+                    ...hippowdonArgv,
+                    "--defender-move",
+                    "Earthquake",
+                    "--trick-room",
+                    "--defender-tailwind",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            expect.stringContaining(
+                [
+                    "素早さ: 攻撃側 144 / 防御側 134",
+                    "攻撃側が防御側より先に動く確率: 0.0%",
+                ].join("\n"),
+            ),
+        )
+        expect(process.exitCode).toBe(0)
     })
 
     it("バインドの残りターンをコマンドラインから受け取ること", async () => {

@@ -306,7 +306,11 @@ describe("createSpCommand", () => {
             .sort()
         const calcFlags = createCalcCommand()
             .options.map((option) => option.long)
-            .filter((flag) => flag !== "--critical-by-chance")
+            .filter(
+                (flag) =>
+                    flag !== "--critical-by-chance" &&
+                    flag !== "--defender-move",
+            )
             .sort()
         expect(spFlags).toStrictEqual(calcFlags)
     })

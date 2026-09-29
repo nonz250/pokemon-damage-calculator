@@ -44,6 +44,7 @@ describe("公開 API", () => {
             "calculateKnockOutStatPoints",
             "calculateResidualDamage",
             "calculateSurvivalStatPoints",
+            "calculateTurnOrder",
             "createBuild",
             "getAbility",
             "getItem",
@@ -152,6 +153,14 @@ describe("公開 API", () => {
         ).toStrictEqual({
             attackStatKey: "c",
             statPoints: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+        })
+    })
+
+    it("公開APIだけで行動順が求まること", () => {
+        expect(api.calculateTurnOrder(input, "Earthquake")).toStrictEqual({
+            attackerSpeed: 144,
+            defenderSpeed: 67,
+            attackerMovingBeforeDefenderProbability: 1,
         })
     })
 })

@@ -30,7 +30,7 @@ const hdHippowdon = (abilityId: AbilityId = "Sand-Stream") =>
         abilityId,
     }) as PokemonReal
 
-const noField = { weatherId: undefined, terrainId: undefined }
+const noField = { weatherId: undefined, terrainId: undefined, tailwind: false }
 
 describe("resolveSpeed", () => {
     it("ランク補正が無ければ実数値をそのまま返すこと", () => {
@@ -80,6 +80,7 @@ describe("resolveSpeed", () => {
             resolveSpeed(attacker, "Swift-Swim", {
                 weatherId: "Rain",
                 terrainId: undefined,
+                tailwind: false,
             }),
         ).toBe(312)
     })
@@ -93,6 +94,7 @@ describe("resolveSpeed", () => {
             resolveSpeed(attacker, "Swift-Swim", {
                 weatherId: "Rain",
                 terrainId: undefined,
+                tailwind: false,
             }),
         ).toBe(468)
     })
@@ -106,6 +108,7 @@ describe("resolveSpeed", () => {
             resolveSpeed(attacker, "Swift-Swim", {
                 weatherId: "Rain",
                 terrainId: undefined,
+                tailwind: false,
             }),
         ).toBe(156)
     })
@@ -237,6 +240,80 @@ describe("resolveSpeed", () => {
             itemId: "Choice-Scarf",
         })
         expect(resolveSpeed(attacker, undefined, noField)).toBe(50)
+    })
+
+    it("おいかぜは2倍になること", () => {
+        const attacker = resolveBattlePokemon("attacker", csPikachu())
+        expect(
+            resolveSpeed(attacker, undefined, { ...noField, tailwind: true }),
+        ).toBe(312)
+    })
+
+    it("おいかぜとこだわりスカーフの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            itemId: "Choice-Scarf",
+        })
+        expect(
+            resolveSpeed(attacker, undefined, { ...noField, tailwind: true }),
+        ).toBe(201)
+    })
+
+    it("おいかぜとくろいてっきゅうの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            itemId: "Iron-Ball",
+        })
+        expect(
+            resolveSpeed(attacker, undefined, { ...noField, tailwind: true }),
+        ).toBe(67)
+    })
+
+    it("おいかぜとはやあしの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon("Quick-Feet"),
+            status: "burn",
+        })
+        expect(
+            resolveSpeed(attacker, "Quick-Feet", {
+                ...noField,
+                tailwind: true,
+            }),
+        ).toBe(201)
+    })
+
+    it("おいかぜを掛けたあとにまひの半減を掛けること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            status: "paralysis",
+        })
+        expect(
+            resolveSpeed(attacker, undefined, { ...noField, tailwind: true }),
+        ).toBe(67)
+    })
+
+    it("あめのすいすいとおいかぜはどちらも掛かること", () => {
+        const attacker = resolveBattlePokemon(
+            "attacker",
+            csPikachu("Swift-Swim"),
+        )
+        expect(
+            resolveSpeed(attacker, "Swift-Swim", {
+                weatherId: "Rain",
+                terrainId: undefined,
+                tailwind: true,
+            }),
+        ).toBe(624)
+    })
+
+    it("ランク補正で切り捨てたあとにおいかぜを掛けること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            ranks: { s: -1 },
+        })
+        expect(
+            resolveSpeed(attacker, undefined, { ...noField, tailwind: true }),
+        ).toBe(88)
     })
 })
 
