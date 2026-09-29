@@ -4,6 +4,7 @@ import type { BattlePokemon } from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
     criticalRate,
+    getCriticalChance,
     getCriticalRate,
     resolveCriticalHit,
 } from "@/domain/critical"
@@ -31,6 +32,21 @@ const rateOf = (
     criticalStage?: number,
 ) =>
     getCriticalRate(
+        resolveCombatContext({
+            moveId,
+            attacker,
+            defender,
+        }),
+        criticalStage,
+    )
+
+const chanceOf = (
+    moveId: MoveId,
+    attacker: BattlePokemon,
+    defender: BattlePokemon,
+    criticalStage?: number,
+) =>
+    getCriticalChance(
         resolveCombatContext({
             moveId,
             attacker,
@@ -231,6 +247,92 @@ describe("getCriticalRate", () => {
                 2,
             ),
         ).toBe(1)
+    })
+
+    it("固定ダメージの技の急所率は0であること", () => {
+        expect(rateOf("Seismic-Toss", espathra, espathra)).toBe(0)
+    })
+})
+
+describe("getCriticalChance", () => {
+    it("加算要素が無いときは24通りのうち1通りであること", () => {
+        expect(chanceOf("Lumina-Crash", espathra, espathra)).toStrictEqual({
+            criticals: 1,
+            outOf: 24,
+        })
+    })
+
+    it("技の急所ランク1は8通りのうち1通りであること", () => {
+        expect(chanceOf("Psycho-Cut", espathra, espathra)).toStrictEqual({
+            criticals: 1,
+            outOf: 8,
+        })
+    })
+
+    it("入力の急所ランク2は2通りのうち1通りであること", () => {
+        expect(chanceOf("Lumina-Crash", espathra, espathra, 2)).toStrictEqual({
+            criticals: 1,
+            outOf: 2,
+        })
+    })
+
+    it("必ず急所に当たる技は1通りのうち1通りであること", () => {
+        expect(chanceOf("Storm-Throw", espathra, espathra)).toStrictEqual({
+            criticals: 1,
+            outOf: 1,
+        })
+    })
+
+    it("シェルアーマーには急所が当たらないこと", () => {
+        expect(
+            chanceOf(
+                "Lumina-Crash",
+                espathra,
+                build("Espathra", "Shell-Armor"),
+            ),
+        ).toStrictEqual({ criticals: 0, outOf: 1 })
+    })
+
+    it("ひとでなしはどく状態の相手に必ず急所になること", () => {
+        expect(
+            chanceOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                ...espathra,
+                status: "poison",
+            }),
+        ).toStrictEqual({ criticals: 1, outOf: 1 })
+    })
+
+    it("かたやぶりの攻撃はシェルアーマーにも急所が当たること", () => {
+        expect(
+            chanceOf(
+                "Lumina-Crash",
+                build("Espathra", "Mold-Breaker"),
+                build("Espathra", "Shell-Armor"),
+            ),
+        ).toStrictEqual({ criticals: 1, outOf: 24 })
+    })
+
+    it("固定ダメージの技は急所に当たらないこと", () => {
+        expect(chanceOf("Seismic-Toss", espathra, espathra)).toStrictEqual({
+            criticals: 0,
+            outOf: 1,
+        })
+    })
+
+    it("固定ダメージの技は急所ランク3でも急所に当たらないこと", () => {
+        expect(chanceOf("Seismic-Toss", espathra, espathra, 3)).toStrictEqual({
+            criticals: 0,
+            outOf: 1,
+        })
+    })
+
+    it("ひとでなしでも固定ダメージの技は急所に当たらないこと", () => {
+        expect(
+            chanceOf("Seismic-Toss", build("Espathra", "Merciless"), {
+                ...espathra,
+                status: "poison",
+            }),
+        ).toStrictEqual({ criticals: 0, outOf: 1 })
     })
 })
 

@@ -5,6 +5,7 @@ import {
     calculateKnockOutProbability,
     type KnockOutItem,
     toDamageDistribution,
+    toWeightedDamageDistribution,
 } from "./roll"
 
 describe("calculateDamageSummary", () => {
@@ -480,6 +481,80 @@ describe("toDamageDistribution", () => {
 
     it("負のダメージを含むと例外になること", () => {
         expect(() => toDamageDistribution([[-1]])).toThrow("Invalid roll: -1")
+    })
+})
+
+describe("toWeightedDamageDistribution", () => {
+    it("同じダメージは組をまたいでまとめ小さい順に並べること", () => {
+        expect(
+            toWeightedDamageDistribution([
+                { rolls: [3, 1], weight: 2n },
+                { rolls: [2, 3], weight: 1n },
+            ]),
+        ).toStrictEqual({
+            outcomes: [
+                { damage: 1, count: 2n },
+                { damage: 2, count: 1n },
+                { damage: 3, count: 3n },
+            ],
+            total: 6n,
+        })
+    })
+
+    it("重みが0の組は分布に入れないこと", () => {
+        expect(
+            toWeightedDamageDistribution([
+                { rolls: [1, 2], weight: 1n },
+                { rolls: [5], weight: 0n },
+            ]),
+        ).toStrictEqual({
+            outcomes: [
+                { damage: 1, count: 1n },
+                { damage: 2, count: 1n },
+            ],
+            total: 2n,
+        })
+    })
+
+    it("重みが0の組の乱数は検証しないこと", () => {
+        expect(
+            toWeightedDamageDistribution([
+                { rolls: [1, 2], weight: 1n },
+                { rolls: [], weight: 0n },
+            ]),
+        ).toStrictEqual(toDamageDistribution([[1, 2]]))
+    })
+
+    it("重みが1と0なら乱数配列の分布と同じであること", () => {
+        expect(
+            toWeightedDamageDistribution([
+                { rolls: [45, 45, 46], weight: 1n },
+                { rolls: [60], weight: 0n },
+            ]),
+        ).toStrictEqual(toDamageDistribution([[45, 45, 46]]))
+    })
+
+    it("負の重みの組は例外になること", () => {
+        expect(() =>
+            toWeightedDamageDistribution([
+                { rolls: [3], weight: 2n },
+                { rolls: [3], weight: -1n },
+            ]),
+        ).toThrow("Invalid weight: -1")
+    })
+
+    it.each<
+        [
+            string,
+            { readonly rolls: readonly number[]; readonly weight: bigint }[],
+        ]
+    >([
+        ["空の並び", []],
+        ["重みがすべて0の並び", [{ rolls: [1], weight: 0n }]],
+    ])("%sは例外になること", (_label, weightedRolls) => {
+        expect(() => toWeightedDamageDistribution(weightedRolls)).toThrow(
+            "Invalid weighted rolls length: 0",
+        )
     })
 })
 
