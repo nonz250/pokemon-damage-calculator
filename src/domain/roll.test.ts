@@ -3,6 +3,8 @@ import {
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutProbability,
+    isKnockOutGuaranteedWithin,
+    isKnockOutPossibleWithin,
     type KnockOutItem,
     toDamageDistribution,
     toWeightedDamageDistribution,
@@ -3021,5 +3023,93 @@ describe("calculateKnockOut: 持ち物の入力の検証", () => {
             possibleHits: 100,
             possibleHitsProbability: 0,
         })
+    })
+})
+
+describe("isKnockOutPossibleWithin", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const tinyChance = {
+        outcomes: [
+            { damage: 0, count: 2n ** 1100n - 1n },
+            { damage: 10, count: 1n },
+        ],
+        total: 2n ** 1100n,
+    }
+
+    it("使用の回数までに倒せる組み合わせが無ければ倒せないとすること", () => {
+        expect(isKnockOutPossibleWithin({ hits: [hitOf(10)] }, 30, 2)).toBe(
+            false,
+        )
+    })
+
+    it("使用の回数ちょうどで倒せる組み合わせがあれば倒せるとすること", () => {
+        expect(isKnockOutPossibleWithin({ hits: [hitOf(10)] }, 30, 3)).toBe(
+            true,
+        )
+    })
+
+    it("0に丸まる確率でも倒せる組み合わせがあれば倒せるとすること", () => {
+        expect(isKnockOutPossibleWithin(tinyChance, 10, 1)).toBe(true)
+        expect(calculateKnockOutProbability(tinyChance, 10, 1)).toBe(0)
+    })
+
+    it.each([0, 101, 1.5])("使用の回数%sは例外になること", (hits) => {
+        expect(() =>
+            isKnockOutPossibleWithin({ hits: [hitOf(10)] }, 30, hits),
+        ).toThrow(`Invalid hits: ${hits}`)
+    })
+
+    it("撃破判定の入力は使用の回数より先に見ること", () => {
+        expect(() => isKnockOutPossibleWithin({ hits: [] }, 30, 0)).toThrow(
+            "Invalid hits length: 0",
+        )
+    })
+})
+
+describe("isKnockOutGuaranteedWithin", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const nearlyCertain = {
+        outcomes: [
+            { damage: 0, count: 1n },
+            { damage: 10, count: 2n ** 60n - 1n },
+        ],
+        total: 2n ** 60n,
+    }
+
+    it("一部の組み合わせでしか倒せなければすべてとしないこと", () => {
+        expect(
+            isKnockOutGuaranteedWithin(
+                { hits: [toDamageDistribution([[9, 10]])] },
+                30,
+                3,
+            ),
+        ).toBe(false)
+    })
+
+    it("すべての組み合わせで倒せる使用の回数ならすべてとすること", () => {
+        expect(
+            isKnockOutGuaranteedWithin(
+                { hits: [toDamageDistribution([[9, 10]])] },
+                30,
+                4,
+            ),
+        ).toBe(true)
+    })
+
+    it("1に丸まる確率でも倒せない組み合わせが残ればすべてとしないこと", () => {
+        expect(isKnockOutGuaranteedWithin(nearlyCertain, 10, 1)).toBe(false)
+        expect(calculateKnockOutProbability(nearlyCertain, 10, 1)).toBe(1)
+    })
+
+    it.each([0, 101, 1.5])("使用の回数%sは例外になること", (hits) => {
+        expect(() =>
+            isKnockOutGuaranteedWithin({ hits: [hitOf(10)] }, 30, hits),
+        ).toThrow(`Invalid hits: ${hits}`)
+    })
+
+    it("撃破判定の入力は使用の回数より先に見ること", () => {
+        expect(() => isKnockOutGuaranteedWithin({ hits: [] }, 30, 0)).toThrow(
+            "Invalid hits length: 0",
+        )
     })
 })

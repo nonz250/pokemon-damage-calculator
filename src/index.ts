@@ -56,6 +56,12 @@ export {
 } from "@/domain/roll"
 export type { ScreenState } from "@/domain/screen"
 export {
+    calculateKnockOutStatPoints,
+    calculateSurvivalStatPoints,
+    type KnockOutStatPoints,
+    type SurvivalStatPoints,
+} from "@/domain/stat-point-search"
+export {
     STATUS_CONDITIONS,
     type StatusCondition,
 } from "@/domain/status-condition"
