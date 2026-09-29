@@ -350,6 +350,13 @@ describe("getMoves", () => {
         expect(getMoves("Misty-Explosion")?.range).toBe("all-adjacent")
     })
 
+    it("グラススライダーはグラスフィールドの地面で優先度が1上がること", () => {
+        expect(getMoves("Grassy-Glide")?.conditionalPriority).toStrictEqual({
+            condition: "attacker-on-grassy-terrain",
+            bonus: 1,
+        })
+    })
+
     it("アイアンローラーはフィールドが無いと失敗すること", () => {
         expect(getMoves("Steel-Roller")?.failsUnless).toBe("terrain-exists")
         expect(getMoves("Steel-Roller")?.power).toBe(130)
@@ -1138,6 +1145,18 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
+    it("条件で上がる優先度は0でない整数であること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.conditionalPriority !== undefined &&
+                    (!Number.isInteger(move.conditionalPriority.bonus) ||
+                        move.conditionalPriority.bonus === 0),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
     it("日本語名と英語名が空でないこと", () => {
         const invalid = Object.entries(moves)
             .filter(([, move]) => move.name.ja === "" || move.name.en === "")
@@ -1405,12 +1424,32 @@ describe("moves.json のデータ整合性", () => {
         ])
     })
 
+    it("条件で優先度が上がる技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.conditionalPriority !== undefined)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Grassy-Glide"])
+    })
+
     it("失敗条件は既知のものだけであること", () => {
         const invalid = Object.entries(moves)
             .filter(
                 ([, move]) =>
                     move.failsUnless !== undefined &&
                     !POWER_CONDITION_IDS.includes(move.failsUnless),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("優先度の条件は既知のものだけであること", () => {
+        const invalid = Object.entries(moves)
+            .filter(
+                ([, move]) =>
+                    move.conditionalPriority !== undefined &&
+                    !POWER_CONDITION_IDS.includes(
+                        move.conditionalPriority.condition,
+                    ),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])

@@ -2,6 +2,7 @@ import { Command } from "commander"
 import {
     addDamageInputOptions,
     type CalcOptions,
+    parseMoveId,
     parseTurns,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
@@ -10,6 +11,7 @@ import {
     formatKnockOut,
     formatPercent,
     formatResidualDamage,
+    formatTurnOrder,
 } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
@@ -19,6 +21,7 @@ import {
     calculateKnockOutDamage,
     calculateKnockOutProbability,
     calculateResidualDamage,
+    calculateTurnOrder,
     type KnockOutDamage,
 } from "@/index"
 
@@ -42,6 +45,10 @@ export const runCalc = (
         const input = toCalculateDamageInput(moveId, options)
         const turns =
             options.turns === undefined ? undefined : parseTurns(options.turns)
+        const defenderMoveId =
+            options.defenderMove === undefined
+                ? undefined
+                : parseMoveId(options.defenderMove)
         const rolls = calculateDamage(input)
         const maxHp = input.defender.realStats.h
         // 割合は最大 HP に対して、確定数は残っている HP に対して出す
@@ -79,6 +86,10 @@ export const runCalc = (
                   )
                 : undefined
         const residualDamage = calculateResidualDamage(input)
+        const turnOrder =
+            defenderMoveId === undefined
+                ? undefined
+                : calculateTurnOrder(input, defenderMoveId)
         return {
             stdout:
                 options.json === true
@@ -95,6 +106,7 @@ export const runCalc = (
                           ...(residualDamage !== undefined && {
                               residualDamage,
                           }),
+                          ...(turnOrder !== undefined && { turnOrder }),
                       })
                     : [
                           formatDamage(rolls, summary, knockOut),
@@ -119,6 +131,9 @@ export const runCalc = (
                           ...(residualDamage === undefined
                               ? []
                               : [formatResidualDamage(residualDamage)]),
+                          ...(turnOrder === undefined
+                              ? []
+                              : [formatTurnOrder(turnOrder)]),
                       ].join("\n"),
             stderr: "",
             exitCode: EXIT_SUCCESS,
@@ -141,6 +156,10 @@ export const createCalcCommand = (): Command =>
         .option(
             "--critical-by-chance",
             "Also print the knock out with each hit landing a critical hit at its rate (1/24 at stage 0) from the move, abilities, items and --critical-stage. Can't be used with --critical.",
+        )
+        .option(
+            "--defender-move <moveId>",
+            "The defender's move this turn. Also print both Speed stats and the chance that the attacker moves before the defender. Changes neither the damage nor the knock out: sets none of --attacker-moving-after-defender, --defender-attacks and --defender-contacts, and is not checked against --defender-switched-in, --defender-protected or --defender-endured. Gale Wings reads --attacker-current-hp and --defender-current-hp, so with --stealth-rock or --spikes it reads the HP before switching in.",
         )
         .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {

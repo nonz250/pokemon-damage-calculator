@@ -65,7 +65,7 @@ export const HIT_POWER_FORMULA_IDS = [
     "party-base-attack",
 ] as const
 export type HitPowerFormulaId = (typeof HIT_POWER_FORMULA_IDS)[number]
-/** 条件付きの威力変化と技の成否を判定する既知の条件。 */
+/** 条件付きの威力・優先度の変化と技の成否を判定する既知の条件。 */
 export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
     "defender-has-item",
@@ -80,6 +80,7 @@ export const POWER_CONDITION_IDS = [
     "attacker-on-psychic-terrain",
     "defender-on-electric-terrain",
     "attacker-on-misty-terrain",
+    "attacker-on-grassy-terrain",
     "terrain-changes-move-type",
     "terrain-exists",
     "attacker-has-move-type",
@@ -102,6 +103,12 @@ export interface ConditionalPower {
     readonly modifier: number
 }
 
+/** 条件を満たすと優先度に bonus を足す。 */
+export interface ConditionalPriority {
+    readonly condition: PowerConditionId
+    readonly bonus: number
+}
+
 /** どちら側のどの能力値を使うか。 */
 export interface CombatStatRef {
     readonly side: CombatSide
@@ -117,6 +124,8 @@ export interface Move {
     readonly accuracy?: number
     /** 優先度。省略時は 0 */
     readonly priority?: number
+    /** 条件を満たすと優先度が上がる */
+    readonly conditionalPriority?: ConditionalPriority
     readonly fixedDamage?: FixedDamageId
     /** こうげきに使う能力値。省略時は技分類どおり（物理はこうげき・特殊はとくこう） */
     readonly attackStat?: CombatStatRef

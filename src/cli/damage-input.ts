@@ -59,6 +59,9 @@ export interface CalcOptions {
     weatherNegated?: boolean
     terrain?: string
     gravity?: boolean
+    trickRoom?: boolean
+    attackerTailwind?: boolean
+    defenderTailwind?: boolean
     battleFormat?: string
     loneTarget?: boolean
     reflect?: boolean
@@ -104,6 +107,7 @@ export interface CalcOptions {
     party?: string
     stockpileCount?: string
     turns?: string
+    defenderMove?: string
     json?: boolean
 }
 
@@ -199,7 +203,11 @@ const parseBattleFormat = (raw: string): BattleFormat => {
     return format
 }
 
-const parseMoveId = (raw: string): MoveId => {
+/**
+ * ja: 技の ID を確かめます。未登録は例外です。
+ * en: Checks a move ID. Throws when it is not registered.
+ */
+export const parseMoveId = (raw: string): MoveId => {
     if (!isMoveId(raw)) throw new Error(`Unknown move: ${raw}`)
     return raw
 }
@@ -366,6 +374,13 @@ export const toCalculateDamageInput = (
             terrainId: parseTerrainId(options.terrain),
         }),
         ...(options.gravity === true && { isGravity: true }),
+        ...(options.trickRoom === true && { isTrickRoom: true }),
+        ...(options.attackerTailwind === true && {
+            isAttackerTailwind: true,
+        }),
+        ...(options.defenderTailwind === true && {
+            isDefenderTailwind: true,
+        }),
         ...(options.battleFormat !== undefined && {
             battleFormat: parseBattleFormat(options.battleFormat),
         }),
@@ -486,6 +501,18 @@ export const addDamageInputOptions = (command: Command): Command =>
         )
         .option("--terrain <terrainId>", "Terrain ID.")
         .option("--gravity", "Gravity is in effect on the field.")
+        .option(
+            "--trick-room",
+            "Trick Room is in effect on the field. Only changes the turn order that pdc calc prints with --defender-move, not the damage.",
+        )
+        .option(
+            "--attacker-tailwind",
+            "Tailwind is in effect on the attacker side. Doubles the attacker's Speed.",
+        )
+        .option(
+            "--defender-tailwind",
+            "Tailwind is in effect on the defender side. Doubles the defender's Speed.",
+        )
         .option("--battle-format <format>", "singles or doubles.")
         .option("--lone-target", "The defender is the only Pokemon in range.")
         .option("--reflect", "Reflect is up on the defender side.")

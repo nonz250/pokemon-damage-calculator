@@ -14,8 +14,10 @@ import {
     getAttackerAttackFloorModifier,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
+    getAttackerFirstInPriorityChance,
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
+    getAttackerPriorityBonus,
     getAttackerStabValue,
     getAttackerTypes,
     getAttackerWeatherOverride,
@@ -42,6 +44,7 @@ import {
     invertsRankChangesByAbility,
     isImmuneByAbility,
     isUngroundedByAbility,
+    movesLastInPriorityByAbility,
     negatesItemByAbility,
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
@@ -715,6 +718,89 @@ describe("getAttackerCriticalStage", () => {
 
     it("未登録のabilityIdは0を返すこと", () => {
         expect(getAttackerCriticalStage(uncheckedId("Unknown"), ctx)).toBe(0)
+    })
+})
+
+describe("getAttackerPriorityBonus", () => {
+    const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) =>
+        resolveCombatContext({
+            moveId,
+            attacker: { ...main, currentHp: attackerCurrentHp },
+            defender: main,
+        })
+
+    it("いたずらごころは変化技の優先度に1を足すこと", () => {
+        expect(
+            getAttackerPriorityBonus("Prankster", ctxOf("Thunder-Wave")),
+        ).toBe(1)
+    })
+
+    it("いたずらごころは攻撃技の優先度に足さないこと", () => {
+        expect(
+            getAttackerPriorityBonus("Prankster", ctxOf("Lumina-Crash")),
+        ).toBe(0)
+    })
+
+    it("はやてのつばさはHPが満タンならひこう技の優先度に1を足すこと", () => {
+        expect(
+            getAttackerPriorityBonus("Gale-Wings", ctxOf("Brave-Bird")),
+        ).toBe(1)
+    })
+
+    it("はやてのつばさはHPが満タンでなければ優先度に足さないこと", () => {
+        expect(
+            getAttackerPriorityBonus("Gale-Wings", ctxOf("Brave-Bird", 201)),
+        ).toBe(0)
+    })
+
+    it.each([
+        "Speed-Boost",
+        undefined,
+    ] as const)("優先度のフックを持たないとくせい%sは優先度に足さないこと", (abilityId) => {
+        expect(getAttackerPriorityBonus(abilityId, ctx)).toBe(0)
+    })
+})
+
+describe("getAttackerFirstInPriorityChance", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("クイックドロウは攻撃技で3/10の確率を返すこと", () => {
+        expect(
+            getAttackerFirstInPriorityChance(
+                "Quick-Draw",
+                ctxOf("Lumina-Crash"),
+            ),
+        ).toStrictEqual({ activations: 3, outOf: 10 })
+    })
+
+    it("クイックドロウは変化技では確率を返さないこと", () => {
+        expect(
+            getAttackerFirstInPriorityChance(
+                "Quick-Draw",
+                ctxOf("Swords-Dance"),
+            ),
+        ).toBeUndefined()
+    })
+
+    it.each([
+        "Speed-Boost",
+        undefined,
+    ] as const)("同じ優先度の中で最初に行動するフックを持たないとくせい%sは確率を返さないこと", (abilityId) => {
+        expect(getAttackerFirstInPriorityChance(abilityId, ctx)).toBeUndefined()
+    })
+})
+
+describe("movesLastInPriorityByAbility", () => {
+    it("あとだしは同じ優先度の中で最後に動くこと", () => {
+        expect(movesLastInPriorityByAbility("Stall", ctx)).toBe(true)
+    })
+
+    it.each([
+        "Speed-Boost",
+        undefined,
+    ] as const)("同じ優先度の中で最後に行動するフックを持たないとくせい%sはfalseを返すこと", (abilityId) => {
+        expect(movesLastInPriorityByAbility(abilityId, ctx)).toBe(false)
     })
 })
 
