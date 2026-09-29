@@ -17,10 +17,10 @@ const MINIMUM_HP = 1
 const MAXIMUM_HP = 999
 
 /** 撃破確率を計算できる最小発数 */
-const MINIMUM_HIT_COUNT = 1
+export const MINIMUM_HIT_COUNT = 1
 
 /** 撃破確率を計算できる最大発数 */
-const MAXIMUM_HIT_COUNT = 100
+export const MAXIMUM_HIT_COUNT = 100
 
 /** ダメージ乱数配列の要素数と各ダメージ値を検証する。 */
 const validateRolls = (rolls: readonly number[]) => {
@@ -42,6 +42,16 @@ const validateHp = (hp: number) => {
 const validateMaxHp = (maxHp: number) => {
     if (!Number.isInteger(maxHp) || maxHp < MINIMUM_HP || maxHp > MAXIMUM_HP)
         throw new Error(`Invalid maxHp: ${maxHp}`)
+}
+
+/** 使用の回数が撃破判定で扱える整数の範囲内か検証する。 */
+const validateHitCount = (hits: number) => {
+    if (
+        !Number.isInteger(hits) ||
+        hits < MINIMUM_HIT_COUNT ||
+        hits > MAXIMUM_HIT_COUNT
+    )
+        throw new Error(`Invalid hits: ${hits}`)
 }
 
 /** 畳み込みの初期値。まだ 1 発も加えていない状態の合計ダメージ */
@@ -872,6 +882,23 @@ const knockOutHitsOf = (
 }
 
 /**
+ * 使用を 1 回ずつ重ね、reached を満たした使用で数えるのをやめる。指定した回数までに満たせば true。
+ * 倒れた状態は吸収状態なので、倒せる組み合わせが出たこともすべて倒れたことも、それより後の使用で覆らない
+ */
+const reachesWithin = (
+    damage: ResolvedKnockOutDamage,
+    hits: number,
+    reached: (counts: KnockOutCounts) => boolean,
+): boolean => {
+    let counts = initialCounts(damage)
+    for (let used = FIRST_HIT_COUNT; used <= hits; used++) {
+        counts = advanceUse(counts, damage, used)
+        if (reached(counts)) return true
+    }
+    return false
+}
+
+/**
  * ダメージ乱数配列と現在 HP から、確定数、乱数 n 発、その撃破確率を求める。
  */
 export const calculateKnockOut = (
@@ -902,11 +929,50 @@ export const calculateKnockOutProbability = (
     hits: number,
 ): number => {
     const resolved = resolveKnockOutDamage(damage, hp)
-    if (
-        !Number.isInteger(hits) ||
-        hits < MINIMUM_HIT_COUNT ||
-        hits > MAXIMUM_HIT_COUNT
-    )
-        throw new Error(`Invalid hits: ${hits}`)
+    validateHitCount(hits)
     return knockOutProbabilityOf(resolved, hits)
+}
+
+/**
+ * 指定した回数の使用までに倒せる組み合わせが 1 つでもあるか。hits は使用の回数で、KnockOutDamage の hits（1 回の使用の中の発）とは別。
+ * 確率に割ると極めて小さい値が 0 に丸まるので、組み合わせ数で見る
+ */
+export const isKnockOutPossibleWithin = (
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
+    hp: number,
+    hits: number,
+): boolean => {
+    const resolved = resolveKnockOutDamage(damage, hp)
+    validateHitCount(hits)
+    return reachesWithin(
+        resolved,
+        hits,
+        ({ body }) => (body[KNOCKED_OUT_HP] ?? 0n) !== 0n,
+    )
+}
+
+/**
+ * 指定した回数の使用までに、すべての組み合わせで倒せるか。hits は使用の回数で、KnockOutDamage の hits（1 回の使用の中の発）とは別。
+ * 確率に割ると 1 に近い値が 1 に丸まるので、組み合わせ数で比べる
+ */
+export const isKnockOutGuaranteedWithin = (
+    damage:
+        | readonly number[]
+        | DamageDistribution
+        | RepeatedDamage
+        | KnockOutDamage,
+    hp: number,
+    hits: number,
+): boolean => {
+    const resolved = resolveKnockOutDamage(damage, hp)
+    validateHitCount(hits)
+    return reachesWithin(
+        resolved,
+        hits,
+        ({ body, total }) => (body[KNOCKED_OUT_HP] ?? 0n) === total,
+    )
 }

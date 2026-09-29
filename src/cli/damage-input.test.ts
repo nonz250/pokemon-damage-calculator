@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest"
 import type { BuildOptions } from "@/cli/build"
 import { createCalcCommand } from "@/cli/calc"
 import {
+    attackerBuildOptions,
     type CalcOptions,
+    defenderBuildOptions,
     parsePokemonReal,
     parseRanks,
     parseTurns,
@@ -133,6 +135,54 @@ describe("parsePokemonReal", () => {
         expect(() =>
             parsePokemonReal({ ...espathra, pokemonId: "Unknown" }),
         ).toThrow("Unknown pokemon: Unknown")
+    })
+})
+
+describe("attackerBuildOptions", () => {
+    const options: CalcOptions = {
+        attacker: "Espathra",
+        attackerNature: "Timid",
+        attackerSp: "32,0,28,0,0,6",
+        attackerAbility: "Speed-Boost",
+        defender: "Hippowdon",
+        defenderNature: "Impish",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+        defenderItem: "Leftovers",
+    }
+
+    it("攻撃側の育成のオプションを取り出すこと", () => {
+        expect(attackerBuildOptions(options)).toStrictEqual({
+            pokemonId: "Espathra",
+            natureId: "Timid",
+            sp: "32,0,28,0,0,6",
+            abilityId: "Speed-Boost",
+            itemId: undefined,
+        })
+    })
+})
+
+describe("defenderBuildOptions", () => {
+    const options: CalcOptions = {
+        attacker: "Espathra",
+        attackerNature: "Timid",
+        attackerSp: "32,0,28,0,0,6",
+        attackerAbility: "Speed-Boost",
+        defender: "Hippowdon",
+        defenderNature: "Impish",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+        defenderItem: "Leftovers",
+    }
+
+    it("防御側の育成のオプションを取り出すこと", () => {
+        expect(defenderBuildOptions(options)).toStrictEqual({
+            pokemonId: "Hippowdon",
+            natureId: "Impish",
+            sp: "32,0,2,0,32,0",
+            abilityId: "Sand-Stream",
+            itemId: "Leftovers",
+        })
     })
 })
 

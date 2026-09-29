@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest"
 import {
     formatDamage,
     formatKnockOut,
+    formatKnockOutStatPoints,
     formatPercent,
     formatRealStats,
     formatResidualDamage,
+    formatSurvivalStatPoints,
 } from "@/cli/format"
 import type { DamageSummary, KnockOut } from "@/index"
 
@@ -228,5 +230,61 @@ describe("formatResidualDamage", () => {
                 betweenUses: [[]],
             }).endsWith("\n"),
         ).toBe(false)
+    })
+})
+
+describe("formatSurvivalStatPoints", () => {
+    const spOf = (h: number, b: number) => ({
+        h,
+        a: 0,
+        b,
+        c: 0,
+        d: 0,
+        s: 0,
+    })
+
+    it("合計が最小の組が複数あればどれにも印を付けること", () => {
+        expect(
+            formatSurvivalStatPoints(2, {
+                defenseStatKey: "b",
+                statPoints: [spOf(0, 10), spOf(4, 6), spOf(9, 2)],
+            }),
+        ).toBe(
+            [
+                "2 回の使用まで確定で耐える H と B の能力ポイント",
+                "H 0 + B 10 = 10 (最小)",
+                "H 4 + B 6 = 10 (最小)",
+                "H 9 + B 2 = 11",
+            ].join("\n"),
+        )
+    })
+
+    it("満たす組が無ければなしの行を出すこと", () => {
+        expect(
+            formatSurvivalStatPoints(4, {
+                defenseStatKey: "d",
+                statPoints: [],
+            }),
+        ).toBe("4 回の使用まで確定で耐える H と D の能力ポイント\nなし")
+    })
+})
+
+describe("formatKnockOutStatPoints", () => {
+    it("火力調整の最小の能力ポイントを1行にすること", () => {
+        expect(
+            formatKnockOutStatPoints(4, {
+                attackStatKey: "a",
+                statPoints: { h: 2, a: 9, b: 0, c: 0, d: 0, s: 32 },
+            }),
+        ).toBe("4 回の使用までに確定で倒す A の能力ポイント: 9")
+    })
+
+    it("火力調整で満たす値が無ければなしと書くこと", () => {
+        expect(
+            formatKnockOutStatPoints(3, {
+                attackStatKey: "a",
+                statPoints: undefined,
+            }),
+        ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
     })
 })

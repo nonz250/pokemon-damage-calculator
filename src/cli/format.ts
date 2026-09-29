@@ -3,10 +3,13 @@ import {
     getAbility,
     getItem,
     type KnockOut,
+    type KnockOutStatPoints,
     type ResidualDamage,
     type ResidualEffectId,
     type ResidualHpChange,
+    type StatPoints,
     type StatsValues,
+    type SurvivalStatPoints,
 } from "@/index"
 
 /**
@@ -133,3 +136,46 @@ export const formatResidualDamage = ({
     }
     return lines.join("\n")
 }
+
+const STAT_LABELS: Readonly<Record<keyof StatPoints, string>> = {
+    h: "H",
+    a: "A",
+    b: "B",
+    c: "C",
+    d: "D",
+    s: "S",
+}
+const SMALLEST_SUM_MARK = " (最小)"
+
+/**
+ * ja: 耐久調整の結果を、説明の行と HP の小さい順の組の行に並べます。HP と防御の和が最小の組に印を付けます。末尾に改行は付けません。
+ * en: Lays out the survival stat points under a header, marking the pairs with the smallest sum. No trailing newline.
+ */
+export const formatSurvivalStatPoints = (
+    uses: number,
+    { defenseStatKey, statPoints }: SurvivalStatPoints,
+): string => {
+    const label = STAT_LABELS[defenseStatKey]
+    const header = `${uses} 回の使用まで確定で耐える H と ${label} の能力ポイント`
+    if (statPoints.length === 0) return [header, "なし"].join("\n")
+    const sumOf = (sp: StatPoints) => sp.h + sp[defenseStatKey]
+    const smallestSum = Math.min(...statPoints.map(sumOf))
+    return [
+        header,
+        ...statPoints.map((sp) => {
+            const sum = sumOf(sp)
+            const mark = sum === smallestSum ? SMALLEST_SUM_MARK : ""
+            return `H ${sp.h} + ${label} ${sp[defenseStatKey]} = ${sum}${mark}`
+        }),
+    ].join("\n")
+}
+
+/**
+ * ja: 火力調整の結果を 1 行にします。
+ * en: Formats the knock out stat points in one line.
+ */
+export const formatKnockOutStatPoints = (
+    uses: number,
+    { attackStatKey, statPoints }: KnockOutStatPoints,
+): string =>
+    `${uses} 回の使用までに確定で倒す ${STAT_LABELS[attackStatKey]} の能力ポイント: ${statPoints === undefined ? "なし" : statPoints[attackStatKey]}`
