@@ -4,6 +4,8 @@ import {
     getItem,
     type KnockOut,
     type KnockOutStatPoints,
+    type MoveId,
+    type PokemonId,
     type ResidualDamage,
     type ResidualEffectId,
     type ResidualHpChange,
@@ -60,22 +62,31 @@ export const formatKnockOut = ({
 }
 
 /**
+ * ja: 最小・最大ダメージと、最大 HP に対する割合を 1 行にします。
+ * en: Formats the damage range and its ratios to the max HP in one line.
+ */
+export const formatDamageRange = ({
+    minDamage,
+    maxDamage,
+    minDamageRatio,
+    maxDamageRatio,
+}: DamageSummary): string =>
+    `${minDamage} - ${maxDamage} (${formatPercent(minDamageRatio)} - ${formatPercent(maxDamageRatio)})`
+
+/**
  * ja: 乱数・最小最大と割合・確定数を 3 行に並べます。末尾に改行は付けません。
  * en: Lays out the rolls, the range and the knock out. No trailing newline.
  */
 export const formatDamage = (
     rolls: readonly number[],
-    { minDamage, maxDamage, minDamageRatio, maxDamageRatio }: DamageSummary,
+    summary: DamageSummary,
     knockOut: KnockOut,
-): string => {
-    const minRatio = formatPercent(minDamageRatio)
-    const maxRatio = formatPercent(maxDamageRatio)
-    return [
+): string =>
+    [
         rolls.join(" "),
-        `${minDamage} - ${maxDamage} (${minRatio} - ${maxRatio})`,
+        formatDamageRange(summary),
         formatKnockOut(knockOut),
     ].join("\n")
-}
 
 /** 使用の回数を数え始める値。 */
 const FIRST_USE = 1
@@ -194,3 +205,45 @@ export const formatTurnOrder = ({
         `素早さ: 攻撃側 ${attackerSpeed} / 防御側 ${defenderSpeed}`,
         `攻撃側が防御側より先に動く確率: ${formatPercent(attackerMovingBeforeDefenderProbability)}`,
     ].join("\n")
+
+/** 一括計算の並びの要素。index はファイルの配列の 0 始まりの位置、pokemonId は計算に使ったポケモン（メガシンカ後） */
+export interface BatchMember {
+    readonly index: number
+    readonly pokemonId: PokemonId
+}
+
+/** 一括計算の 1 つの組み合わせの結果。--json もこの形のまま出す */
+export interface BatchResult {
+    readonly attacker: BatchMember
+    readonly defender: BatchMember
+    readonly moveId: MoveId
+    readonly summary: DamageSummary
+    readonly knockOut: KnockOut
+}
+
+/**
+ * ja: 一括計算の結果を、攻撃側と防御側の位置が同じ行ごとに見出しを付けて並べます。組のあいだは空行 1 つで、末尾に改行は付けません。
+ * en: Lays out the batch results under a heading per attacker and defender, with a blank line between. No trailing newline.
+ */
+export const formatBatch = (results: readonly BatchResult[]): string => {
+    const lines: string[] = []
+    let previous: BatchResult | undefined
+    for (const result of results) {
+        // 同じポケモンを育成違いで並べられるので、ポケモンの ID でなく位置で組を分ける
+        const startsGroup =
+            previous === undefined ||
+            previous.attacker.index !== result.attacker.index ||
+            previous.defender.index !== result.defender.index
+        if (startsGroup) {
+            if (previous !== undefined) lines.push("")
+            lines.push(
+                `attackers[${result.attacker.index}] ${result.attacker.pokemonId} → defenders[${result.defender.index}] ${result.defender.pokemonId}`,
+            )
+        }
+        lines.push(
+            `${result.moveId}: ${formatDamageRange(result.summary)} ${formatKnockOut(result.knockOut)}`,
+        )
+        previous = result
+    }
+    return lines.join("\n")
+}

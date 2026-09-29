@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 import {
+    type BatchResult,
+    formatBatch,
     formatDamage,
+    formatDamageRange,
     formatKnockOut,
     formatKnockOutStatPoints,
     formatPercent,
@@ -9,7 +12,21 @@ import {
     formatSurvivalStatPoints,
     formatTurnOrder,
 } from "@/cli/format"
-import type { DamageSummary, KnockOut } from "@/index"
+import type { DamageSummary, KnockOut, MoveId, PokemonId } from "@/index"
+
+const luminaCrashSummary: DamageSummary = {
+    minDamage: 45,
+    maxDamage: 54,
+    minDamageRatio: 45 / 215,
+    maxDamageRatio: 54 / 215,
+    minRemainingHp: 161,
+    maxRemainingHp: 170,
+}
+const luminaCrashKnockOut: KnockOut = {
+    guaranteedHits: 5,
+    possibleHits: 4,
+    possibleHitsProbability: 1 / 65536,
+}
 
 describe("formatRealStats", () => {
     it("桁が揃っていれば余分な空白を入れずHからSの順に並べること", () => {
@@ -81,19 +98,6 @@ describe("formatDamage", () => {
     const luminaCrashRolls = [
         45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
     ]
-    const luminaCrashSummary: DamageSummary = {
-        minDamage: 45,
-        maxDamage: 54,
-        minDamageRatio: 45 / 215,
-        maxDamageRatio: 54 / 215,
-        minRemainingHp: 161,
-        maxRemainingHp: 170,
-    }
-    const luminaCrashKnockOut: KnockOut = {
-        guaranteedHits: 5,
-        possibleHits: 4,
-        possibleHitsProbability: 1 / 65536,
-    }
 
     it("乱数と最小最大と確定数を3行にすること", () => {
         expect(
@@ -119,6 +123,14 @@ describe("formatDamage", () => {
                 luminaCrashKnockOut,
             ).endsWith("\n"),
         ).toBe(false)
+    })
+})
+
+describe("formatDamageRange", () => {
+    it("最小最大と割合を1行にすること", () => {
+        expect(formatDamageRange(luminaCrashSummary)).toBe(
+            "45 - 54 (20.9% - 25.1%)",
+        )
     })
 })
 
@@ -313,5 +325,43 @@ describe("formatTurnOrder", () => {
         ).toBe(
             "素早さ: 攻撃側 144 / 防御側 144\n攻撃側が防御側より先に動く確率: 60.0%",
         )
+    })
+})
+
+describe("formatBatch", () => {
+    const row = (
+        attackerIndex: number,
+        attackerId: PokemonId,
+        defenderIndex: number,
+        defenderId: PokemonId,
+        moveId: MoveId,
+    ): BatchResult => ({
+        attacker: { index: attackerIndex, pokemonId: attackerId },
+        defender: { index: defenderIndex, pokemonId: defenderId },
+        moveId,
+        summary: luminaCrashSummary,
+        knockOut: luminaCrashKnockOut,
+    })
+    const rows = [
+        row(0, "Espathra", 0, "Hippowdon", "Lumina-Crash"),
+        row(0, "Espathra", 0, "Hippowdon", "Shadow-Ball"),
+        row(1, "Espathra", 0, "Hippowdon", "Lumina-Crash"),
+    ]
+
+    it("攻撃側と防御側の位置が同じ行をまとめて見出しを付けること", () => {
+        expect(formatBatch(rows)).toBe(
+            [
+                "attackers[0] Espathra → defenders[0] Hippowdon",
+                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+                "Shadow-Ball: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+                "",
+                "attackers[1] Espathra → defenders[0] Hippowdon",
+                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+            ].join("\n"),
+        )
+    })
+
+    it("末尾に改行を付けないこと", () => {
+        expect(formatBatch(rows).endsWith("\n")).toBe(false)
     })
 })
