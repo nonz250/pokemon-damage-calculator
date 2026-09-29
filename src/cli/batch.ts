@@ -1,0 +1,388 @@
+import { readFileSync } from "node:fs"
+import { Command } from "commander"
+import {
+    type BuildOptions,
+    DEFAULT_NATURE_ID,
+    DEFAULT_STAT_POINTS,
+} from "@/cli/build"
+import {
+    addSituationOptions,
+    type CalcOptions,
+    parseMoveId,
+    parsePokemonReal,
+    toCalculateDamageInput,
+} from "@/cli/damage-input"
+import { type BatchMember, type BatchResult, formatBatch } from "@/cli/format"
+import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    calculateDamage,
+    calculateDamageSummary,
+    calculateKnockOut,
+    calculateKnockOutDamage,
+    type DamageSummary,
+    getLearnset,
+    getMoves,
+    type KnockOutDamage,
+    type MoveId,
+    type PokemonId,
+} from "@/index"
+
+/** batch が受けるオプション。育成は並びの要素で受け、calc だけのオプションは登録しないので、型でも受けない */
+export interface BatchOptions
+    extends Omit<
+        CalcOptions,
+        | "attacker"
+        | "attackerNature"
+        | "attackerSp"
+        | "attackerAbility"
+        | "attackerItem"
+        | "defender"
+        | "defenderNature"
+        | "defenderSp"
+        | "defenderAbility"
+        | "defenderItem"
+        | "turns"
+        | "criticalByChance"
+        | "defenderMove"
+    > {
+    attackers: string
+    defenders: string
+}
+
+type Side = "attackers" | "defenders"
+
+/** 要素に書けるキー。オブジェクトで持って in で見ると __proto__ や constructor も知っているキーになるので、配列の includes で見る */
+const ELEMENT_KEYS: readonly string[] = [
+    "pokemonId",
+    "natureId",
+    "sp",
+    "abilityId",
+    "itemId",
+    "moves",
+]
+const CONTROL_CHARACTERS = /\p{Cc}/gu
+const HEX_RADIX = 16
+const UNICODE_ESCAPE_DIGITS = 4
+
+/** 他人が書いたファイルの中身が端末の制御シーケンスとして働かないよう、制御文字を \u001b の形にする */
+const escapeControlCharacters = (text: string): string =>
+    text.replace(
+        CONTROL_CHARACTERS,
+        (character) =>
+            `\\u${character.charCodeAt(0).toString(HEX_RADIX).padStart(UNICODE_ESCAPE_DIGITS, "0")}`,
+    )
+
+/** 知らないキーの名前もファイルから来るので、位置も含めてエスケープする */
+const invalid = (position: string, reason: string): Error =>
+    new Error(escapeControlCharacters(`Invalid ${position}: ${reason}`))
+
+/**
+ * ja: 処理を呼び、投げた例外の message の先頭に位置を付けて投げ直します。例外の型は変えません。
+ * en: Runs the process and rethrows its error with the position in front of the message, keeping the error type.
+ */
+export const withPosition = <T>(position: string, run: () => T): T => {
+    try {
+        return run()
+    } catch (error) {
+        // exitCodeOf は型で入力の誤り（2）と計算側の不具合（3）を分けるので、包み直さずに message だけを書き換える
+        if (error instanceof Error)
+            error.message = escapeControlCharacters(
+                `${position}: ${error.message}`,
+            )
+        throw error
+    }
+}
+
+const elementPosition = (side: Side, index: number): string =>
+    `${side}[${index}]`
+
+/** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず素の Error にする */
+const readJson = (side: Side, path: string): unknown => {
+    try {
+        return JSON.parse(readFileSync(path, "utf8"))
+    } catch (error) {
+        throw invalid(
+            side,
+            error instanceof Error ? error.message : String(error),
+        )
+    }
+}
+
+const readList = (side: Side, path: string): readonly unknown[] => {
+    const list = readJson(side, path)
+    if (!Array.isArray(list)) throw invalid(side, "not an array")
+    // 計算するものが無く、ファイルの取り違えか書きかけなので、0 件の出力を返さずに止める
+    if (list.length === 0) throw invalid(side, "empty")
+    return list
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+    typeof value === "object" && value !== null && !Array.isArray(value)
+
+const stringAt = (
+    element: Record<string, unknown>,
+    position: string,
+    key: string,
+): string | undefined => {
+    if (!Object.hasOwn(element, key)) return undefined
+    const value = element[key]
+    if (typeof value !== "string")
+        throw invalid(`${position}.${key}`, "not a string")
+    return value
+}
+
+const movesAt = (
+    element: Record<string, unknown>,
+    position: string,
+): readonly string[] | undefined => {
+    if (!Object.hasOwn(element, "moves")) return undefined
+    const moves: unknown = element.moves
+    if (!Array.isArray(moves))
+        throw invalid(`${position}.moves`, "not an array")
+    // 空の並びは、技を省いた（全技の）要素と紛れる
+    if (moves.length === 0) throw invalid(`${position}.moves`, "empty")
+    return moves.map((move: unknown, moveIndex) => {
+        if (typeof move !== "string")
+            throw invalid(`${position}.moves[${moveIndex}]`, "not a string")
+        return move
+    })
+}
+
+/** 同じ技が 2 つあると、同じ攻撃側・技・防御側の行が 2 つできて区別できない */
+const moveIdsOf = (
+    position: string,
+    moves: readonly string[],
+): readonly MoveId[] => {
+    const moveIds: MoveId[] = []
+    for (const move of moves) {
+        const moveId = withPosition(position, () => parseMoveId(move))
+        if (moveIds.includes(moveId))
+            throw invalid(`${position}.moves`, `duplicate ${moveId}`)
+        moveIds.push(moveId)
+    }
+    return moveIds
+}
+
+interface Member {
+    readonly build: BuildOptions
+    /** 計算に使うポケモン。メガストーンを持てばメガシンカ後で、要素に書いた pokemonId と違う */
+    readonly pokemonId: PokemonId
+    readonly moves: readonly MoveId[] | undefined
+}
+
+const parseMember = (side: Side, index: number, element: unknown): Member => {
+    const position = elementPosition(side, index)
+    if (!isRecord(element)) throw invalid(position, "not an object")
+    const unknownKey = Object.keys(element).find(
+        (key) => !ELEMENT_KEYS.includes(key),
+    )
+    if (unknownKey !== undefined)
+        throw invalid(`${position}.${unknownKey}`, "unknown key")
+    const pokemonId = stringAt(element, position, "pokemonId")
+    if (pokemonId === undefined)
+        throw invalid(`${position}.pokemonId`, "missing")
+    const natureId = stringAt(element, position, "natureId")
+    const sp = stringAt(element, position, "sp")
+    const abilityId = stringAt(element, position, "abilityId")
+    const itemId = stringAt(element, position, "itemId")
+    const moves = movesAt(element, position)
+    const build: BuildOptions = {
+        pokemonId,
+        natureId: natureId ?? DEFAULT_NATURE_ID,
+        sp: sp ?? DEFAULT_STAT_POINTS,
+        abilityId,
+        itemId,
+    }
+    const real = withPosition(position, () => parsePokemonReal(build))
+    return {
+        build,
+        pokemonId: real.pokemonId,
+        moves: moves === undefined ? undefined : moveIdsOf(position, moves),
+    }
+}
+
+/** 計算する技が無い攻撃側を 0 行にすると、その攻撃側が黙って出力から消える */
+const damagingMovesOf = (
+    position: string,
+    pokemonId: PokemonId,
+): readonly MoveId[] => {
+    const learnset = getLearnset(pokemonId)
+    if (learnset === undefined)
+        throw invalid(position, `${pokemonId} has no learnset`)
+    const moves = learnset.filter(
+        (moveId) => getMoves(moveId)?.category !== "status",
+    )
+    if (moves.length === 0)
+        throw invalid(position, `${pokemonId} learns no damaging moves`)
+    return moves
+}
+
+interface Attacker {
+    readonly build: BuildOptions
+    readonly moves: readonly MoveId[]
+    /** 技を省いた要素。組ごとにダメージの大きい順に並べ替える */
+    readonly sortsMoves: boolean
+}
+
+const parseAttacker = (element: unknown, index: number): Attacker => {
+    const { build, pokemonId, moves } = parseMember("attackers", index, element)
+    if (moves !== undefined) return { build, moves, sortsMoves: false }
+    return {
+        build,
+        moves: damagingMovesOf(elementPosition("attackers", index), pokemonId),
+        sortsMoves: true,
+    }
+}
+
+/** 要素の育成を calc の育成のオプションの値に写し、共有のオプションと一緒に toCalculateDamageInput で読む */
+const calcBuildOptionsOf = (
+    attacker: BuildOptions,
+    defender: BuildOptions,
+) => ({
+    attacker: attacker.pokemonId,
+    attackerNature: attacker.natureId,
+    attackerSp: attacker.sp,
+    ...(attacker.abilityId !== undefined && {
+        attackerAbility: attacker.abilityId,
+    }),
+    ...(attacker.itemId !== undefined && { attackerItem: attacker.itemId }),
+    defender: defender.pokemonId,
+    defenderNature: defender.natureId,
+    defenderSp: defender.sp,
+    ...(defender.abilityId !== undefined && {
+        defenderAbility: defender.abilityId,
+    }),
+    ...(defender.itemId !== undefined && { defenderItem: defender.itemId }),
+})
+
+/** 検証の段で作り、撃破判定を回すまで持つ組み合わせ */
+interface Combination {
+    readonly position: string
+    readonly attacker: BatchMember
+    readonly defender: BatchMember
+    readonly moveId: MoveId
+    readonly summary: DamageSummary
+    readonly knockOutDamage: KnockOutDamage
+    readonly remainingHp: number
+}
+
+const combinationsOf = (
+    options: BatchOptions,
+    attacker: Attacker,
+    attackerIndex: number,
+    defender: BuildOptions,
+    defenderIndex: number,
+): Combination[] => {
+    const combinations = attacker.moves.map((moveId) => {
+        const position = `${elementPosition("attackers", attackerIndex)} ${moveId} → ${elementPosition("defenders", defenderIndex)}`
+        return withPosition(position, (): Combination => {
+            const input = toCalculateDamageInput(moveId, {
+                ...options,
+                ...calcBuildOptionsOf(attacker.build, defender),
+            })
+            // 割合は最大 HP に対して、確定数は残っている HP に対して出す（calc と同じ）
+            const maxHp = input.defender.realStats.h
+            return {
+                position,
+                attacker: {
+                    index: attackerIndex,
+                    pokemonId: input.attacker.pokemonId,
+                },
+                defender: {
+                    index: defenderIndex,
+                    pokemonId: input.defender.pokemonId,
+                },
+                moveId,
+                summary: calculateDamageSummary(calculateDamage(input), maxHp),
+                // みがわり・定数ダメージの入力の誤りもここで出し、撃破判定の前に検証を終える
+                knockOutDamage: calculateKnockOutDamage(input),
+                remainingHp: input.defender.currentHp ?? maxHp,
+            }
+        })
+    })
+    // 全技はこの組で強い技を探すためのものなので、防御側ごとに並べる。同じ値は習得技の並びのまま
+    return attacker.sortsMoves
+        ? [...combinations].sort(
+              (a, b) => b.summary.maxDamage - a.summary.maxDamage,
+          )
+        : combinations
+}
+
+/**
+ * ja: batch の処理です。例外は投げず、出力と終了コードにして返します。
+ * en: Runs batch. Never throws; returns the output and the exit code.
+ */
+export const runBatch = (options: BatchOptions): CommandResult => {
+    try {
+        const attackers = readList("attackers", options.attackers).map(
+            (element, index) => parseAttacker(element, index),
+        )
+        const defenders = readList("defenders", options.defenders).map(
+            (element, index) => parseMember("defenders", index, element).build,
+        )
+        const combinations = attackers.flatMap((attacker, attackerIndex) =>
+            defenders.flatMap((defender, defenderIndex) =>
+                combinationsOf(
+                    options,
+                    attacker,
+                    attackerIndex,
+                    defender,
+                    defenderIndex,
+                ),
+            ),
+        )
+        // 重い撃破判定は、すべての組み合わせの検証を終えてから回す
+        const results = combinations.map(
+            ({
+                position,
+                attacker,
+                defender,
+                moveId,
+                summary,
+                knockOutDamage,
+                remainingHp,
+            }): BatchResult => ({
+                attacker,
+                defender,
+                moveId,
+                summary,
+                knockOut: withPosition(position, () =>
+                    calculateKnockOut(knockOutDamage, remainingHp),
+                ),
+            }),
+        )
+        return {
+            stdout:
+                options.json === true
+                    ? JSON.stringify(results)
+                    : formatBatch(results),
+            stderr: "",
+            exitCode: EXIT_SUCCESS,
+        }
+    } catch (error) {
+        return errorResult(error, options.json === true)
+    }
+}
+
+export const createBatchCommand = (): Command =>
+    addSituationOptions(
+        new Command("batch")
+            .description(
+                "Calculate the damage of the attackers' moves on every defender.",
+            )
+            .requiredOption(
+                "--attackers <file>",
+                "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender.",
+            )
+            .requiredOption(
+                "--defenders <file>",
+                "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both.",
+            ),
+    )
+        .option("--json", "Print the result as JSON.")
+        .action((options: BatchOptions) => {
+            const result = runBatch(options)
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            process.exitCode = result.exitCode
+        })
