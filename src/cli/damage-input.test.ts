@@ -136,8 +136,11 @@ describe("parsePokemonReal", () => {
     })
 })
 
-/** 出力の形を切り替えるだけで計算の入力ではないので、真偽のオプションの総覧から外す */
-const OUTPUT_FORMAT_OPTION = "json" satisfies keyof CalcOptions
+/** 計算の入力ではなく、出力の形か、同じ入力から追加で出す結果を選ぶだけなので、真偽のオプションの総覧から外す */
+const OUTPUT_OPTIONS = [
+    "json",
+    "criticalByChance",
+] as const satisfies readonly (keyof CalcOptions)[]
 
 type BooleanOptionKey = {
     [K in keyof CalcOptions]-?: NonNullable<CalcOptions[K]> extends boolean
@@ -157,7 +160,10 @@ describe("toCalculateDamageInput", () => {
         defenderAbility: "Sand-Stream",
     }
     const allTrueOptions: CalcOptions &
-        Record<Exclude<BooleanOptionKey, typeof OUTPUT_FORMAT_OPTION>, true> = {
+        Record<
+            Exclude<BooleanOptionKey, (typeof OUTPUT_OPTIONS)[number]>,
+            true
+        > = {
         ...baseOptions,
         loneTarget: true,
         reflect: true,
@@ -295,7 +301,7 @@ describe("toCalculateDamageInput", () => {
         const registered = createCalcCommand()
             .options.filter((option) => option.isBoolean())
             .map((option) => option.attributeName())
-            .filter((name) => name !== OUTPUT_FORMAT_OPTION)
+            .filter((name) => !OUTPUT_OPTIONS.some((option) => option === name))
             .sort()
         const listed = Object.entries(allTrueOptions)
             .filter(([, value]) => value === true)
@@ -315,6 +321,15 @@ describe("toCalculateDamageInput", () => {
                 [key]: true,
             }),
         ).not.toStrictEqual(toCalculateDamageInput("Lumina-Crash", baseOptions))
+    })
+
+    it("急所率で混ぜる指定は計算の入力に写さないこと", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                criticalByChance: true,
+            }),
+        ).toStrictEqual(toCalculateDamageInput("Lumina-Crash", baseOptions))
     })
 
     it("壁のオプションをscreensにまとめること", () => {
