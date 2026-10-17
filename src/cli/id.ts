@@ -175,9 +175,11 @@ export const searchCatalog = (
     const entries = getCatalog(kind)
     if (query === undefined) return entries
     const key = normalize(query)
-    const found = entries.filter(({ id, name }) =>
-        [id, name.en, name.ja].some((text) => normalize(text).includes(key)),
-    )
+    // 記号だけの語は空の表記になり、どの名前にも含まれてしまう
+    if (key === "") return []
+    const found = keyedEntriesOf(kind)
+        .filter(({ keys }) => keys.some((candidate) => candidate.includes(key)))
+        .map(({ entry }) => entry)
     if (found.length > 0) return found
     return suggestIds(kind, query).flatMap((suggested) =>
         entries.filter(({ id }) => id === suggested),

@@ -37,6 +37,10 @@ describe("runSearch", () => {
         )
     })
 
+    it("記号だけの語はどの項目にも当たらずなしと出すこと", () => {
+        expect(runSearch("pokemon", "!!", {}).stdout).toBe("なし")
+    })
+
     it("近いIDも無ければなしと出すこと", () => {
         expect(runSearch("pokemon", "Zzzzzz", {}).stdout).toBe("なし")
     })
