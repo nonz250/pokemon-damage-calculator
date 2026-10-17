@@ -487,6 +487,7 @@ export const toCalculateDamageInput = (
  */
 export const addSituationOptions = (command: Command): Command =>
     command
+        .optionsGroup("Field options:")
         .option("--weather <weatherId>", "Weather ID.")
         .option(
             "--weather-negated",
@@ -518,8 +519,10 @@ export const addSituationOptions = (command: Command): Command =>
             "--steely-spirit-ally",
             "The attacker has a Steely Spirit ally.",
         )
+        .optionsGroup("Move options:")
         .option("--critical", "The move lands a critical hit.")
         .option("--critical-stage <n>", "Extra critical hit stage.")
+        .optionsGroup("Battle state options:")
         .option(
             "--attacker-status <statusId>",
             `Attacker status ID (${STATUS_IDS_HELP}).`,
@@ -577,6 +580,7 @@ export const addSituationOptions = (command: Command): Command =>
             "Remaining HP of the defender's substitute. Defaults to one the defender just made. For one passed by Shed Tail or Baton Pass, give the HP it had.",
         )
         .option("--defender-endured", "The defender used Endure this turn.")
+        .optionsGroup("Residual damage options:")
         .option(
             "--residual-damage",
             "Count residual damage and healing in the knock out: hazards, weather, terrain, status, binding, items and abilities. Any residual option below turns this on.",
@@ -606,6 +610,7 @@ export const addSituationOptions = (command: Command): Command =>
             "--defender-contacts",
             "The defender's move makes contact. Pass with --defender-attacks.",
         )
+        .optionsGroup("Battle state options:")
         .option(
             "--attacker-moving-after-defender",
             "The attacker moves after the defender.",
@@ -646,6 +651,7 @@ export const addSituationOptions = (command: Command): Command =>
             "--attacker-libero-or-protean-used",
             "The attacker already used Libero or Protean since it switched in. Types stay as built.",
         )
+        .optionsGroup("Move options:")
         .option("--hits <n>", "Hit count of a multi hit move.")
         .option("--consecutive-uses <n>", "Times the move was used in a row.")
         .option("--times-hit <n>", "Times the attacker was hit this battle.")
@@ -662,6 +668,8 @@ export const addSituationOptions = (command: Command): Command =>
             "Party Pokemon IDs that join Beat Up.",
         )
         .option("--stockpile-count <n>", "Times the attacker used Stockpile.")
+        // 呼び出し側があとから足すオプションは既定の見出しに出す
+        .optionsGroup("Options:")
 
 /**
  * ja: 計算の入力になるオプション（toCalculateDamageInput が読むもの）を登録します。calc と sp で共有します。
@@ -670,6 +678,7 @@ export const addSituationOptions = (command: Command): Command =>
 export const addDamageInputOptions = (command: Command): Command =>
     addSituationOptions(
         command
+            .optionsGroup("Build options:")
             .requiredOption("--attacker <pokemonId>", "Attacker Pokemon ID.")
             .option(
                 "--attacker-nature <natureId>",
