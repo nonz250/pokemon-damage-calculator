@@ -942,11 +942,15 @@ describe("runCalc", () => {
             "turnOrder",
         ])
         expect(Object.keys(parsed.turnOrder)).toStrictEqual([
+            "attackerPriority",
+            "defenderPriority",
             "attackerSpeed",
             "defenderSpeed",
             "attackerMovingBeforeDefenderProbability",
         ])
         expect(parsed.turnOrder).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 144,
             defenderSpeed: 67,
             attackerMovingBeforeDefenderProbability: 1,

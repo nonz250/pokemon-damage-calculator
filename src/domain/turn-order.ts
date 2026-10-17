@@ -14,6 +14,10 @@ import { isPowerConditionMet } from "@/domain/power"
 import { resolveSpeed } from "@/domain/speed"
 
 export interface TurnOrder {
+    /** 行動順に使った攻撃側の技の優先度。技のデータ・条件付きの優先度・とくせいの加算を足したもの */
+    readonly attackerPriority: number
+    /** 行動順に使った防御側の技の優先度。 */
+    readonly defenderPriority: number
     /** 行動順に使った攻撃側の素早さ。ランク・とくせい・もちもの・おいかぜ・まひを反映し、トリックルームでは変わらない */
     readonly attackerSpeed: number
     /** 行動順に使った防御側の素早さ。 */
@@ -212,6 +216,8 @@ export const calculateTurnOrder = (
     const attacker = sideActionOf(attackerContext)
     const defender = sideActionOf(defenderContext)
     return {
+        attackerPriority: attacker.priority,
+        defenderPriority: defender.priority,
         attackerSpeed: attacker.speed,
         defenderSpeed: defender.speed,
         attackerMovingBeforeDefenderProbability: movingBeforeProbabilityOf(

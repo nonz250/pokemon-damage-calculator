@@ -351,6 +351,8 @@ describe("formatTurnOrder", () => {
     it("素早さと先に動く確率を2行にすること", () => {
         expect(
             formatTurnOrder({
+                attackerPriority: 0,
+                defenderPriority: 0,
                 attackerSpeed: 144,
                 defenderSpeed: 67,
                 attackerMovingBeforeDefenderProbability: 1,
@@ -363,6 +365,8 @@ describe("formatTurnOrder", () => {
     it("先に動く確率を小数第1位の百分率にすること", () => {
         expect(
             formatTurnOrder({
+                attackerPriority: 0,
+                defenderPriority: 0,
                 attackerSpeed: 144,
                 defenderSpeed: 144,
                 attackerMovingBeforeDefenderProbability: 3 / 5,
