@@ -264,8 +264,11 @@ export const formatKnockOutStatPoints = (
 ): string =>
     `${uses} 回の使用までに確定で倒す ${STAT_LABELS[attackStatKey]} の能力ポイント: ${statPoints === undefined ? "なし" : statPoints[attackStatKey]}`
 
+/** 技のデータに優先度が無い技の優先度。これより大きければ + を付ける */
+const NORMAL_PRIORITY = 0
+
 const formatPriority = (priority: number): string =>
-    priority > 0 ? `+${priority}` : String(priority)
+    priority > NORMAL_PRIORITY ? `+${priority}` : String(priority)
 
 /**
  * ja: 優先度・素早さと、攻撃側が防御側より先に動く確率を 3 行にします。末尾に改行は付けません。
