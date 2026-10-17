@@ -5,6 +5,7 @@ import {
     DEFAULT_STAT_POINTS,
     parseBuild,
 } from "@/cli/build"
+import { resolveId } from "@/cli/id"
 import {
     type BattleFormat,
     type BattlePokemon,
@@ -162,7 +163,7 @@ export const parseRanks = (raw: string): Ranks => {
 
 const parseParty = (raw: string): readonly PokemonId[] =>
     raw.split(",").map((part) => {
-        const pokemonId = part.trim()
+        const pokemonId = resolveId("pokemon", part.trim())
         if (!isPokemonId(pokemonId))
             throw new Error(`Unknown pokemon: ${pokemonId}`)
         return pokemonId
@@ -205,22 +206,25 @@ const parseBattleFormat = (raw: string): BattleFormat => {
 }
 
 /**
- * ja: 技の ID を確かめます。未登録は例外です。
- * en: Checks a move ID. Throws when it is not registered.
+ * ja: 表記揺れのある技の ID を解決して確かめます。未登録は例外です。
+ * en: Resolves a loosely written move ID and checks it. Throws when it is not registered.
  */
 export const parseMoveId = (raw: string): MoveId => {
-    if (!isMoveId(raw)) throw new Error(`Unknown move: ${raw}`)
-    return raw
+    const moveId = resolveId("move", raw)
+    if (!isMoveId(moveId)) throw new Error(`Unknown move: ${raw}`)
+    return moveId
 }
 
 const parseWeatherId = (raw: string): WeatherId => {
-    if (!isWeatherId(raw)) throw new Error(`Unknown weather: ${raw}`)
-    return raw
+    const weatherId = resolveId("weather", raw)
+    if (!isWeatherId(weatherId)) throw new Error(`Unknown weather: ${raw}`)
+    return weatherId
 }
 
 const parseTerrainId = (raw: string): TerrainId => {
-    if (!isTerrainId(raw)) throw new Error(`Unknown terrain: ${raw}`)
-    return raw
+    const terrainId = resolveId("terrain", raw)
+    if (!isTerrainId(terrainId)) throw new Error(`Unknown terrain: ${raw}`)
+    return terrainId
 }
 
 const toScreens = (options: CalcOptions): ScreenState | undefined => {
