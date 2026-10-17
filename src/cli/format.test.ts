@@ -348,7 +348,7 @@ describe("formatKnockOutStatPoints", () => {
 })
 
 describe("formatTurnOrder", () => {
-    it("素早さと先に動く確率を2行にすること", () => {
+    it("優先度と素早さと先に動く確率を3行にすること", () => {
         expect(
             formatTurnOrder({
                 attackerPriority: 0,
@@ -358,8 +358,20 @@ describe("formatTurnOrder", () => {
                 attackerMovingBeforeDefenderProbability: 1,
             }),
         ).toBe(
-            "素早さ: 攻撃側 144 / 防御側 67\n攻撃側が防御側より先に動く確率: 100.0%",
+            "優先度: 攻撃側 0 / 防御側 0\n素早さ: 攻撃側 144 / 防御側 67\n攻撃側が防御側より先に動く確率: 100.0%",
         )
+    })
+
+    it("正の優先度に+を付け負の優先度は-のまま出すこと", () => {
+        expect(
+            formatTurnOrder({
+                attackerPriority: 2,
+                defenderPriority: -7,
+                attackerSpeed: 67,
+                defenderSpeed: 144,
+                attackerMovingBeforeDefenderProbability: 1,
+            }).split("\n")[0],
+        ).toBe("優先度: 攻撃側 +2 / 防御側 -7")
     })
 
     it("先に動く確率を小数第1位の百分率にすること", () => {
@@ -372,7 +384,7 @@ describe("formatTurnOrder", () => {
                 attackerMovingBeforeDefenderProbability: 3 / 5,
             }),
         ).toBe(
-            "素早さ: 攻撃側 144 / 防御側 144\n攻撃側が防御側より先に動く確率: 60.0%",
+            "優先度: 攻撃側 0 / 防御側 0\n素早さ: 攻撃側 144 / 防御側 144\n攻撃側が防御側より先に動く確率: 60.0%",
         )
     })
 })

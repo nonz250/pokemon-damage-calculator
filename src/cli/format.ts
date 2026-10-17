@@ -264,16 +264,22 @@ export const formatKnockOutStatPoints = (
 ): string =>
     `${uses} 回の使用までに確定で倒す ${STAT_LABELS[attackStatKey]} の能力ポイント: ${statPoints === undefined ? "なし" : statPoints[attackStatKey]}`
 
+const formatPriority = (priority: number): string =>
+    priority > 0 ? `+${priority}` : String(priority)
+
 /**
- * ja: 素早さと、攻撃側が防御側より先に動く確率を 2 行にします。末尾に改行は付けません。
- * en: Lays out both Speed stats and the chance that the attacker moves before the defender. No trailing newline.
+ * ja: 優先度・素早さと、攻撃側が防御側より先に動く確率を 3 行にします。末尾に改行は付けません。
+ * en: Lays out both priorities, both Speed stats and the chance that the attacker moves before the defender. No trailing newline.
  */
 export const formatTurnOrder = ({
+    attackerPriority,
+    defenderPriority,
     attackerSpeed,
     defenderSpeed,
     attackerMovingBeforeDefenderProbability,
 }: TurnOrder): string =>
     [
+        `優先度: 攻撃側 ${formatPriority(attackerPriority)} / 防御側 ${formatPriority(defenderPriority)}`,
         `素早さ: 攻撃側 ${attackerSpeed} / 防御側 ${defenderSpeed}`,
         `攻撃側が防御側より先に動く確率: ${formatPercent(attackerMovingBeforeDefenderProbability)}`,
     ].join("\n")
