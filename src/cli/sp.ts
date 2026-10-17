@@ -1,5 +1,5 @@
 import { Command } from "commander"
-import { parseBuild } from "@/cli/build"
+import { abilityWarningsOf, parseBuild } from "@/cli/build"
 import {
     addDamageInputOptions,
     attackerBuildOptions,
@@ -12,7 +12,12 @@ import {
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
-import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_SUCCESS,
+    errorResult,
+    formatWarnings,
+} from "@/cli/result"
 import {
     calculateKnockOutStatPoints,
     calculateSurvivalStatPoints,
@@ -42,6 +47,13 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
         const goal = parseGoal(options.goal)
+        const stderr = formatWarnings(
+            [
+                ...abilityWarningsOf("attacker", input.attacker),
+                ...abilityWarningsOf("defender", input.defender),
+            ],
+            options.json === true,
+        )
         const turns = parseTurns(options.turns)
         if (goal === "survive") {
             const survival = calculateSurvivalStatPoints(
@@ -54,7 +66,7 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
                     options.json === true
                         ? JSON.stringify(survival)
                         : formatSurvivalStatPoints(turns, survival),
-                stderr: "",
+                stderr,
                 exitCode: EXIT_SUCCESS,
             }
         }
@@ -70,7 +82,7 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
                 options.json === true
                     ? JSON.stringify(json)
                     : formatKnockOutStatPoints(turns, knockOut),
-            stderr: "",
+            stderr,
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {

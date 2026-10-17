@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs"
 import { Command } from "commander"
 import {
+    abilityWarningsOf,
     type BuildOptions,
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
@@ -18,7 +19,12 @@ import {
     formatBatch,
     toKnockOutJson,
 } from "@/cli/format"
-import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_SUCCESS,
+    errorResult,
+    formatWarnings,
+} from "@/cli/result"
 import {
     calculateDamage,
     calculateDamageSummary,
@@ -174,6 +180,7 @@ interface Member {
     /** 計算に使うポケモン。メガストーンを持てばメガシンカ後で、要素に書いた pokemonId と違う */
     readonly pokemonId: PokemonId
     readonly moves: readonly MoveId[] | undefined
+    readonly warnings: readonly string[]
 }
 
 const parseMember = (side: Side, index: number, element: unknown): Member => {
@@ -204,6 +211,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
+        warnings: abilityWarningsOf(position, real),
     }
 }
 
@@ -226,16 +234,23 @@ const damagingMovesOf = (
 interface Attacker {
     readonly build: BuildOptions
     readonly moves: readonly MoveId[]
+    readonly warnings: readonly string[]
     /** 技を省いた要素。組ごとにダメージの大きい順に並べ替える */
     readonly sortsMoves: boolean
 }
 
 const parseAttacker = (element: unknown, index: number): Attacker => {
-    const { build, pokemonId, moves } = parseMember("attackers", index, element)
-    if (moves !== undefined) return { build, moves, sortsMoves: false }
+    const { build, pokemonId, moves, warnings } = parseMember(
+        "attackers",
+        index,
+        element,
+    )
+    if (moves !== undefined)
+        return { build, moves, warnings, sortsMoves: false }
     return {
         build,
         moves: damagingMovesOf(elementPosition("attackers", index), pokemonId),
+        warnings,
         sortsMoves: true,
     }
 }
@@ -325,9 +340,10 @@ export const runBatch = (options: BatchOptions): CommandResult => {
         const attackers = readList("attackers", options.attackers).map(
             (element, index) => parseAttacker(element, index),
         )
-        const defenders = readList("defenders", options.defenders).map(
-            (element, index) => parseMember("defenders", index, element).build,
+        const defenderMembers = readList("defenders", options.defenders).map(
+            (element, index) => parseMember("defenders", index, element),
         )
+        const defenders = defenderMembers.map(({ build }) => build)
         const combinations = attackers.flatMap((attacker, attackerIndex) =>
             defenders.flatMap((defender, defenderIndex) =>
                 combinationsOf(
@@ -373,7 +389,12 @@ export const runBatch = (options: BatchOptions): CommandResult => {
                           })),
                       )
                     : formatBatch(results),
-            stderr: "",
+            stderr: formatWarnings(
+                [...attackers, ...defenderMembers].flatMap(
+                    ({ warnings }) => warnings,
+                ),
+                options.json === true,
+            ),
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
@@ -389,7 +410,7 @@ export const createBatchCommand = (): Command =>
             )
             .requiredOption(
                 "--attackers <file>",
-                "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender.",
+                "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
             )
             .requiredOption(
                 "--defenders <file>",

@@ -6,6 +6,7 @@ import {
     isItemId,
     isNatureId,
     isPokemonId,
+    type PokemonReal,
     type StatPoints,
 } from "@/index"
 
@@ -22,6 +23,19 @@ export const DEFAULT_STAT_POINTS = "0,0,0,0,0,0"
 // Build はとくせいを必須にしているが、abilities.json に無い ID はどの補正も
 // 掛からない。未指定のとくせいはこの ID で表す。登録済みの ID ではないので型は偽る
 export const NO_ABILITY_ID = "" as AbilityId
+
+/**
+ * ja: とくせいを指定しなかったポケモンの警告を返します。メガシンカでとくせいが決まったポケモンには出しません。
+ * en: Warns when the Pokemon got no ability, unless mega evolution gave it one.
+ */
+export const abilityWarningsOf = (
+    who: string,
+    real: PokemonReal,
+): readonly string[] =>
+    // 未指定は どの補正も掛からない とくせいとして計算できてしまい、出力からは気づけない
+    real.abilityId === NO_ABILITY_ID
+        ? [`${who} has no ability given; calculated without an ability.`]
+        : []
 
 const STAT_POINT_COUNT = 6
 const INTEGER_PATTERN = /^-?\d+$/

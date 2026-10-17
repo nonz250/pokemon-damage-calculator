@@ -42,6 +42,16 @@ describe("runSp", () => {
         })
     })
 
+    it("とくせいを省いた側があれば標準エラーに警告を出すこと", () => {
+        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
+        const result = runSp("Lumina-Crash", withoutAttackerAbility)
+
+        expect(result.stderr).toBe(
+            "Warning: attacker has no ability given; calculated without an ability.",
+        )
+        expect(result.exitCode).toBe(0)
+    })
+
     it("耐久調整のjsonは探した能力と配分を出すこと", () => {
         const parsed = JSON.parse(
             runSp("Lumina-Crash", { ...baseOptions, json: true }).stdout,

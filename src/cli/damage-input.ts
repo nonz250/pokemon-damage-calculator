@@ -662,7 +662,10 @@ export const addDamageInputOptions = (command: Command): Command =>
                 "Attacker stat points.",
                 DEFAULT_STAT_POINTS,
             )
-            .option("--attacker-ability <abilityId>", "Attacker ability ID.")
+            .option(
+                "--attacker-ability <abilityId>",
+                "Attacker ability ID. Leaving it out calculates without an ability and prints a warning.",
+            )
             .option("--attacker-item <itemId>", "Attacker item ID.")
             .requiredOption("--defender <pokemonId>", "Defender Pokemon ID.")
             .option(
@@ -675,6 +678,9 @@ export const addDamageInputOptions = (command: Command): Command =>
                 "Defender stat points.",
                 DEFAULT_STAT_POINTS,
             )
-            .option("--defender-ability <abilityId>", "Defender ability ID.")
+            .option(
+                "--defender-ability <abilityId>",
+                "Defender ability ID. Leaving it out calculates without an ability and prints a warning.",
+            )
             .option("--defender-item <itemId>", "Defender item ID."),
     )
