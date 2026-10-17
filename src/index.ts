@@ -1,4 +1,10 @@
 export { type AbilityId, getAbility, isAbilityId } from "@/domain/ability"
+export {
+    CATALOG_KINDS,
+    type CatalogEntry,
+    type CatalogKind,
+    getCatalog,
+} from "@/domain/catalog"
 export type { BattlePokemon, Ranks } from "@/domain/combat-context"
 export {
     type CalculateDamageInput,
