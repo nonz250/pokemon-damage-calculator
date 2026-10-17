@@ -61,6 +61,27 @@ export const formatKnockOut = ({
     return `確定 ${guaranteedHits} 発 / 乱数 ${possibleHits} 発 (${rate})`
 }
 
+/** JSON に出す確定数。倒せないときの発数は null にする */
+export interface KnockOutJson {
+    readonly guaranteedHits: number | null
+    readonly possibleHits: number | null
+    readonly possibleHitsProbability: number
+}
+
+/**
+ * ja: 確定数を JSON に出す形にします。倒せない扱いの入力は発数を null にします。
+ * en: Shapes the knock out for JSON. Nulls the hits when it can't knock out.
+ */
+export const toKnockOutJson = (knockOut: KnockOut): KnockOutJson =>
+    // 倒せないときの発数は上限の 100 で、100 発で倒せると読める
+    knockOut.possibleHitsProbability === NO_KNOCK_OUT_PROBABILITY
+        ? {
+              guaranteedHits: null,
+              possibleHits: null,
+              possibleHitsProbability: knockOut.possibleHitsProbability,
+          }
+        : knockOut
+
 /**
  * ja: 最小・最大ダメージと、最大 HP に対する割合を 1 行にします。
  * en: Formats the damage range and its ratios to the max HP in one line.
@@ -212,7 +233,7 @@ export interface BatchMember {
     readonly pokemonId: PokemonId
 }
 
-/** 一括計算の 1 つの組み合わせの結果。--json もこの形のまま出す */
+/** 一括計算の 1 つの組み合わせの結果。--json は確定数だけ toKnockOutJson の形にして出す */
 export interface BatchResult {
     readonly attacker: BatchMember
     readonly defender: BatchMember

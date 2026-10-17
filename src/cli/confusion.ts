@@ -1,7 +1,7 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
 import { parseBattlePokemon } from "@/cli/damage-input"
-import { formatDamage } from "@/cli/format"
+import { formatDamage, toKnockOutJson } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateConfusionSelfDamage,
@@ -55,7 +55,11 @@ export const runConfusion = (
         return {
             stdout:
                 options.json === true
-                    ? JSON.stringify({ rolls, summary, knockOut })
+                    ? JSON.stringify({
+                          rolls,
+                          summary,
+                          knockOut: toKnockOutJson(knockOut),
+                      })
                     : formatDamage(rolls, summary, knockOut),
             stderr: "",
             exitCode: EXIT_SUCCESS,

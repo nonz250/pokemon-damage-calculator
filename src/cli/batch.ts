@@ -12,7 +12,12 @@ import {
     parsePokemonReal,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
-import { type BatchMember, type BatchResult, formatBatch } from "@/cli/format"
+import {
+    type BatchMember,
+    type BatchResult,
+    formatBatch,
+    toKnockOutJson,
+} from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
     calculateDamage,
@@ -354,7 +359,12 @@ export const runBatch = (options: BatchOptions): CommandResult => {
         return {
             stdout:
                 options.json === true
-                    ? JSON.stringify(results)
+                    ? JSON.stringify(
+                          results.map((result) => ({
+                              ...result,
+                              knockOut: toKnockOutJson(result.knockOut),
+                          })),
+                      )
                     : formatBatch(results),
             stderr: "",
             exitCode: EXIT_SUCCESS,
