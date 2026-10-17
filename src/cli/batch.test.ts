@@ -312,6 +312,32 @@ describe("runBatch", () => {
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
     })
 
+    it("ファイルに-を渡すと標準入力から読むこと", () => {
+        expect(
+            runBatch({ attackers: "-", defenders: listFile([hippowdon]) }, () =>
+                JSON.stringify([lumina]),
+            ),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("両方に-を渡すと標準入力を1回だけ読んで両方に使うこと", () => {
+        const readStdin = vi.fn(() => JSON.stringify([lumina]))
+
+        expect(
+            runBatch({ attackers: "-", defenders: "-" }, readStdin),
+        ).toStrictEqual(batchOf([lumina], [lumina]))
+        expect(readStdin).toHaveBeenCalledTimes(1)
+    })
+
+    it("標準入力の壊れたJSONは位置つきの入力の誤りになること", () => {
+        expect(
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                () => "[",
+            ).stderr,
+        ).toMatch(/^Invalid attackers: /)
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(
