@@ -145,6 +145,45 @@ const stringAt = (
     return value
 }
 
+/** 能力ポイントのオブジェクトに書けるキー。--attacker-sp の並びと同じ順で文字列にする */
+const STAT_POINT_KEYS: readonly string[] = ["h", "a", "b", "c", "d", "s"]
+const OMITTED_STAT_POINT = 0
+
+/**
+ * ja: 能力ポイントを calc と同じ "h,a,b,c,d,s" の文字列にします。配列と、省いた能力を 0 にするオブジェクトも受けます。値の検証は parseBuild に任せます。
+ * en: Turns the stat points into the "h,a,b,c,d,s" string of calc, also from an array or an object leaving out 0. parseBuild checks the values.
+ */
+const spAt = (
+    element: Record<string, unknown>,
+    position: string,
+): string | undefined => {
+    if (!Object.hasOwn(element, "sp")) return undefined
+    const sp: unknown = element.sp
+    if (typeof sp === "string") return sp
+    if (Array.isArray(sp))
+        return sp
+            .map((value: unknown, index) => {
+                if (typeof value !== "number")
+                    throw invalid(`${position}.sp[${index}]`, "not a number")
+                return value
+            })
+            .join(",")
+    if (!isRecord(sp))
+        throw invalid(`${position}.sp`, "not a string, an array or an object")
+    const unknownKey = Object.keys(sp).find(
+        (key) => !STAT_POINT_KEYS.includes(key),
+    )
+    if (unknownKey !== undefined)
+        throw invalid(`${position}.sp.${unknownKey}`, "unknown key")
+    return STAT_POINT_KEYS.map((key) => {
+        if (!Object.hasOwn(sp, key)) return OMITTED_STAT_POINT
+        const value = sp[key]
+        if (typeof value !== "number")
+            throw invalid(`${position}.sp.${key}`, "not a number")
+        return value
+    }).join(",")
+}
+
 const movesAt = (
     element: Record<string, unknown>,
     position: string,
@@ -197,7 +236,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
     if (pokemonId === undefined)
         throw invalid(`${position}.pokemonId`, "missing")
     const natureId = stringAt(element, position, "natureId")
-    const sp = stringAt(element, position, "sp")
+    const sp = spAt(element, position)
     const abilityId = stringAt(element, position, "abilityId")
     const itemId = stringAt(element, position, "itemId")
     const moves = movesAt(element, position)
@@ -427,7 +466,7 @@ export const createBatchCommand = (): Command =>
                 )
                 .requiredOption(
                     "--attackers <file>",
-                    "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                    "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, and sp also as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
                 )
                 .requiredOption(
                     "--defenders <file>",
