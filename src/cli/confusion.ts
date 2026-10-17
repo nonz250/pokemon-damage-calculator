@@ -90,10 +90,7 @@ export const createConfusionCommand = (): Command =>
             )
             .option("--ranks <a,b,c,d,s>", "Stat ranks.")
             .option("--current-hp <n>", "Current HP.")
-            .option(
-                "--json",
-                "Print the result, the warnings and the errors as JSON.",
-            )
+            .option("--json", "Print the result and the errors as JSON.")
             .action((pokemonId: string, options: ConfusionOptions) => {
                 const result = runConfusion(pokemonId, options)
                 if (result.stdout !== "") console.log(result.stdout)

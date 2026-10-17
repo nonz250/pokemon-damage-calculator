@@ -62,10 +62,7 @@ export const createSearchCommand = (): Command =>
                 "[query]",
                 "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
             )
-            .option(
-                "--json",
-                "Print the result, the warnings and the errors as JSON.",
-            )
+            .option("--json", "Print the result and the errors as JSON.")
             .action(
                 (
                     kind: string,
