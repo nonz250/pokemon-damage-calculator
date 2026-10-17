@@ -163,3 +163,23 @@ export const unknownIdError = (kind: CatalogKind, raw: string): Error => {
             : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(", ")}?)`,
     )
 }
+
+/**
+ * ja: ID・英語名・日本語名のどれかに語を含む項目を data の並びで返します。表記揺れは無視し、語を含む項目が無ければ近い ID の項目を返します。語を省くとすべて返します。
+ * en: Returns the entries whose ID or names contain the query, ignoring loose spelling, or the close IDs when none does. Returns all without a query.
+ */
+export const searchCatalog = (
+    kind: CatalogKind,
+    query: string | undefined,
+): readonly CatalogEntry[] => {
+    const entries = getCatalog(kind)
+    if (query === undefined) return entries
+    const key = normalize(query)
+    const found = entries.filter(({ id, name }) =>
+        [id, name.en, name.ja].some((text) => normalize(text).includes(key)),
+    )
+    if (found.length > 0) return found
+    return suggestIds(kind, query).flatMap((suggested) =>
+        entries.filter(({ id }) => id === suggested),
+    )
+}
