@@ -223,7 +223,14 @@ describe("runCalc", () => {
                     }).stdout,
                 ),
             ),
-        ).toStrictEqual(["rolls", "summary", "knockOut", "residualDamage"])
+        ).toStrictEqual([
+            "attacker",
+            "defender",
+            "rolls",
+            "summary",
+            "knockOut",
+            "residualDamage",
+        ])
     })
 
     it("jsonのresidualDamageは出どころつきの列であること", () => {
@@ -439,16 +446,75 @@ describe("runCalc", () => {
         })
     })
 
-    it("jsonの出力が乱数と集計と確定数の3つを持つこと", () => {
+    it("jsonの出力が両者と乱数と集計と確定数を持つこと", () => {
         const result = runCalc("Lumina-Crash", { ...baseOptions, json: true })
 
         expect(Object.keys(JSON.parse(result.stdout))).toStrictEqual([
+            "attacker",
+            "defender",
             "rolls",
             "summary",
             "knockOut",
         ])
         expect(result.stderr).toBe("")
         expect(result.exitCode).toBe(0)
+    })
+
+    it("jsonの両者は計算に使った育成と実数値を持つこと", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+        )
+
+        expect(parsed.attacker).toStrictEqual({
+            pokemonId: "Espathra",
+            types: ["Psychic"],
+            natureId: "Timid",
+            sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+            abilityId: "Speed-Boost",
+            itemId: null,
+            realStats: { h: 202, a: 72, b: 108, c: 121, d: 80, s: 144 },
+        })
+        expect(parsed.defender).toStrictEqual({
+            pokemonId: "Hippowdon",
+            types: ["Ground"],
+            natureId: "Impish",
+            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+            abilityId: "Sand-Stream",
+            itemId: null,
+            realStats: { h: 215, a: 132, b: 154, c: 79, d: 124, s: 67 },
+        })
+    })
+
+    it("jsonでとくせいを省いた側はとくせいをnullにすること", () => {
+        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", {
+                ...withoutAttackerAbility,
+                json: true,
+            }).stdout,
+        )
+
+        expect(parsed.attacker.abilityId).toBeNull()
+    })
+
+    it("jsonのメガストーンを持つ側はメガシンカ後のポケモンととくせいを出すこと", () => {
+        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
+        const parsed = JSON.parse(
+            runCalc("Night-Slash", {
+                ...withoutAttackerAbility,
+                attacker: "Absol",
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                attackerItem: "Absolite-Z",
+                json: true,
+            }).stdout,
+        )
+
+        expect(parsed.attacker).toMatchObject({
+            pokemonId: "Mega-Absol-Z",
+            abilityId: "Sharpness",
+            itemId: "Absolite-Z",
+        })
     })
 
     it("jsonの乱数と割合が丸められていないこと", () => {
@@ -602,6 +668,8 @@ describe("runCalc", () => {
         )
 
         expect(Object.keys(parsed)).toStrictEqual([
+            "attacker",
+            "defender",
             "rolls",
             "summary",
             "knockOut",
@@ -721,6 +789,8 @@ describe("runCalc", () => {
             }).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
+            "attacker",
+            "defender",
             "rolls",
             "summary",
             "knockOut",
@@ -821,6 +891,8 @@ describe("runCalc", () => {
             }).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
+            "attacker",
+            "defender",
             "rolls",
             "summary",
             "knockOut",
@@ -1315,6 +1387,8 @@ describe("createCalcCommand", () => {
         const parsed = JSON.parse(log.mock.calls[0]?.[0])
 
         expect(Object.keys(parsed)).toStrictEqual([
+            "attacker",
+            "defender",
             "rolls",
             "summary",
             "knockOut",

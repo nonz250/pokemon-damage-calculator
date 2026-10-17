@@ -1,4 +1,6 @@
+import { NO_ABILITY_ID } from "@/cli/build"
 import {
+    type Build,
     type DamageSummary,
     getAbility,
     getItem,
@@ -6,6 +8,7 @@ import {
     type KnockOutStatPoints,
     type MoveId,
     type PokemonId,
+    type PokemonReal,
     type ResidualDamage,
     type ResidualEffectId,
     type ResidualHpChange,
@@ -84,6 +87,34 @@ export const toKnockOutJson = (knockOut: KnockOut): KnockOutJson => {
         }
     return { guaranteedHits, possibleHits, possibleHitsProbability }
 }
+
+/** JSON に出す、計算に使ったポケモン。指定しなかったとくせい・もちものは null にする */
+export interface PokemonJson {
+    readonly pokemonId: PokemonReal["pokemonId"]
+    readonly types: PokemonReal["types"]
+    readonly natureId: Build["natureId"]
+    readonly sp: Build["sp"]
+    readonly abilityId: PokemonReal["abilityId"] | null
+    readonly itemId: NonNullable<PokemonReal["itemId"]> | null
+    readonly realStats: PokemonReal["realStats"]
+}
+
+/**
+ * ja: 育成内容と計算に使ったポケモンを JSON に出す形にします。メガシンカ後のポケモンととくせいを出します。
+ * en: Shapes the build and the Pokemon used in the calculation for JSON, after mega evolution.
+ */
+export const toPokemonJson = (
+    build: Build,
+    real: PokemonReal,
+): PokemonJson => ({
+    pokemonId: real.pokemonId,
+    types: real.types,
+    natureId: build.natureId,
+    sp: build.sp,
+    abilityId: real.abilityId === NO_ABILITY_ID ? null : real.abilityId,
+    itemId: real.itemId ?? null,
+    realStats: real.realStats,
+})
 
 /**
  * ja: 最小・最大ダメージと、最大 HP に対する割合を 1 行にします。
