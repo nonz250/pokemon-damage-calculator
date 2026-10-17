@@ -522,22 +522,21 @@ export const createBatchCommand = (): Command =>
                 .requiredOption(
                     "--defenders <file>",
                     "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - reads the standard input, and - for both reads it once for both.",
-                ),
-        )
-            .option(
-                "--json",
-                "Print the result, the warnings and the errors as JSON.",
-            )
-            .action(async (options: BatchOptions) => {
-                // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
-                const result = runBatch(
-                    options,
-                    readsStdin(options)
-                        ? await readStdinFrom(process.stdin)
-                        : NO_STDIN,
                 )
-                if (result.stdout !== "") console.log(result.stdout)
-                if (result.stderr !== "") console.error(result.stderr)
-                process.exitCode = result.exitCode
-            }),
+                .option(
+                    "--json",
+                    "Print the result, the warnings and the errors as JSON.",
+                ),
+        ).action(async (options: BatchOptions) => {
+            // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
+            const result = runBatch(
+                options,
+                readsStdin(options)
+                    ? await readStdinFrom(process.stdin)
+                    : NO_STDIN,
+            )
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            process.exitCode = result.exitCode
+        }),
     )
