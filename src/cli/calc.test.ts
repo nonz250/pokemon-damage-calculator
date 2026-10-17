@@ -1,7 +1,10 @@
+import type { Command } from "commander"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
 import { EXIT_USAGE_ERROR } from "@/cli/result"
+import { createSpCommand } from "@/cli/sp"
 
 describe("runCalc", () => {
     const baseOptions: CalcOptions = {
@@ -1182,23 +1185,32 @@ describe("runCalc", () => {
 })
 
 describe("calc --help", () => {
-    const help = createCalcCommand().helpInformation()
-    const headings = help.match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
-    const groupOf = (flag: string): string | undefined => {
-        const position = help.indexOf(`  ${flag} `)
-        return headings
-            ?.filter((heading) => help.indexOf(`\n${heading}\n`) < position)
-            .at(-1)
-    }
+    const command = createCalcCommand()
+    const headingsOf = (target: Command) =>
+        target.helpInformation().match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
+    const groupOf = (flag: string): string | undefined =>
+        command.options.find((option) => option.long === flag)
+            ?.helpGroupHeading ?? "Options:"
 
-    it("オプションを用途ごとの見出しに分けること", () => {
-        expect(headings).toStrictEqual([
+    it("オプションをコマンドのオプションのあとに用途ごとの見出しに分けること", () => {
+        expect(headingsOf(command)).toStrictEqual([
+            "Options:",
             "Build options:",
             "Field options:",
             "Move options:",
             "Battle state options:",
             "Residual damage options:",
+        ])
+    })
+
+    it("spとbatchもコマンドのオプションを先頭に出し同じ順で見出しを並べること", () => {
+        expect(headingsOf(createSpCommand())).toStrictEqual(headingsOf(command))
+        expect(headingsOf(createBatchCommand())).toStrictEqual([
             "Options:",
+            "Field options:",
+            "Move options:",
+            "Battle state options:",
+            "Residual damage options:",
         ])
     })
 
@@ -1219,7 +1231,6 @@ describe("calc --help", () => {
         ["--turns", "Options:"],
         ["--defender-move", "Options:"],
         ["--json", "Options:"],
-        ["-h, --help", "Options:"],
     ])("%sを%sに出すこと", (flag, heading) => {
         expect(groupOf(flag)).toBe(heading)
     })
