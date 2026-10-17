@@ -320,6 +320,14 @@ describe("runBatch", () => {
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
     })
 
+    it("防御側だけに-を渡すと防御側を標準入力から読むこと", () => {
+        expect(
+            runBatch({ attackers: listFile([lumina]), defenders: "-" }, () =>
+                JSON.stringify([hippowdon]),
+            ),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
     it("両方に-を渡すと標準入力を1回だけ読んで両方に使うこと", () => {
         const readStdin = vi.fn(() => JSON.stringify([lumina]))
 
@@ -335,7 +343,7 @@ describe("runBatch", () => {
                 { attackers: "-", defenders: listFile([hippowdon]) },
                 () => "[",
             ).stderr,
-        ).toMatch(/^Invalid attackers: /)
+        ).toMatch(/^Invalid attackers: standard input: /)
     })
 
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {

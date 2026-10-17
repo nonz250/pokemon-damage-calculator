@@ -120,15 +120,13 @@ const readStdinOf: ReadStdin = () => readFileSync(STDIN_FD, "utf8")
 
 /** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず素の Error にする */
 const readJson = (side: Side, path: string, readStdin: ReadStdin): unknown => {
+    const fromStdin = path === STDIN_PATH
     try {
-        return JSON.parse(
-            path === STDIN_PATH ? readStdin() : readFileSync(path, "utf8"),
-        )
+        return JSON.parse(fromStdin ? readStdin() : readFileSync(path, "utf8"))
     } catch (error) {
-        throw invalid(
-            side,
-            error instanceof Error ? error.message : String(error),
-        )
+        const message = error instanceof Error ? error.message : String(error)
+        // ファイルの誤りは開けなかったパスを含むが、JSON の誤りと標準入力の誤りは出どころを含まない
+        throw invalid(side, fromStdin ? `standard input: ${message}` : message)
     }
 }
 
@@ -497,11 +495,11 @@ export const createBatchCommand = (): Command =>
                 )
                 .requiredOption(
                     "--attackers <file>",
-                    "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, and sp also as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                    "JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, and sp also as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
                 )
                 .requiredOption(
                     "--defenders <file>",
-                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - for either or both reads the standard input.",
+                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - reads the standard input, and - for both reads it once for both.",
                 ),
         )
             .option(
