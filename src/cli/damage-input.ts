@@ -485,8 +485,10 @@ export const toCalculateDamageInput = (
  * ja: 育成を除いた計算の入力のオプション（戦闘中の状態・場の状況・技の入力）を登録します。calc・sp・batch で共有します。
  * en: Registers the damage input options other than the builds. Shared by calc, sp and batch.
  */
-export const addSituationOptions = (command: Command): Command =>
-    command
+export const addSituationOptions = (command: Command): Command => {
+    // 呼び出し側があとから足すオプションに、ここで決めた見出しを残さない
+    const callerGroup = command.optionsGroup()
+    return command
         .optionsGroup("Field options:")
         .option("--weather <weatherId>", "Weather ID.")
         .option(
@@ -668,15 +670,16 @@ export const addSituationOptions = (command: Command): Command =>
             "Party Pokemon IDs that join Beat Up.",
         )
         .option("--stockpile-count <n>", "Times the attacker used Stockpile.")
-        // 呼び出し側があとから足すオプションは既定の見出しに出す
-        .optionsGroup("Options:")
+        .optionsGroup(callerGroup)
+}
 
 /**
  * ja: 計算の入力になるオプション（toCalculateDamageInput が読むもの）を登録します。calc と sp で共有します。
  * en: Registers the options that toCalculateDamageInput reads. Shared by calc and sp.
  */
-export const addDamageInputOptions = (command: Command): Command =>
-    addSituationOptions(
+export const addDamageInputOptions = (command: Command): Command => {
+    const callerGroup = command.optionsGroup()
+    return addSituationOptions(
         command
             .optionsGroup("Build options:")
             .requiredOption("--attacker <pokemonId>", "Attacker Pokemon ID.")
@@ -711,4 +714,5 @@ export const addDamageInputOptions = (command: Command): Command =>
                 "Defender ability ID. Leaving it out calculates without an ability and prints a warning.",
             )
             .option("--defender-item <itemId>", "Defender item ID."),
-    )
+    ).optionsGroup(callerGroup)
+}

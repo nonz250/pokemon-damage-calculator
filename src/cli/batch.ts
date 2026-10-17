@@ -500,16 +500,15 @@ export const createBatchCommand = (): Command =>
                 .requiredOption(
                     "--defenders <file>",
                     "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - reads the standard input, and - for both reads it once for both.",
+                )
+                .option(
+                    "--json",
+                    "Print the result, the warnings and the errors as JSON.",
                 ),
-        )
-            .option(
-                "--json",
-                "Print the result, the warnings and the errors as JSON.",
-            )
-            .action((options: BatchOptions) => {
-                const result = runBatch(options)
-                if (result.stdout !== "") console.log(result.stdout)
-                if (result.stderr !== "") console.error(result.stderr)
-                process.exitCode = result.exitCode
-            }),
+        ).action((options: BatchOptions) => {
+            const result = runBatch(options)
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            process.exitCode = result.exitCode
+        }),
     )
