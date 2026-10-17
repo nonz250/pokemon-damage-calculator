@@ -754,6 +754,11 @@ describe("runBatch", () => {
             "Invalid attackers[0].sp[5]: not a number",
         ],
         [
+            [{ ...espathra, sp: [32, 0, 28, 0, 0] }],
+            "Invalid attackers[0].sp: not six numbers",
+        ],
+        [[{ ...espathra, sp: [] }], "Invalid attackers[0].sp: not six numbers"],
+        [
             [{ ...espathra, sp: { h: 32, x: 6 } }],
             "Invalid attackers[0].sp.x: unknown key",
         ],
@@ -807,10 +812,7 @@ describe("runBatch", () => {
             [{ ...espathra, sp: "32,32,32,0,0,0" }],
             "attackers[0]: Invalid sp total: 96",
         ],
-        [
-            [{ ...espathra, sp: [32, 0, 28, 0, 0] }],
-            "attackers[0]: Invalid sp: 32,0,28,0,0",
-        ],
+
         [
             [{ ...espathra, sp: [32, 0, 28, 0, 0, 6.5] }],
             "attackers[0]: Invalid sp.s: 6.5",

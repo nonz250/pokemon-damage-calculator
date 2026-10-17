@@ -160,7 +160,10 @@ const spAt = (
     if (!Object.hasOwn(element, "sp")) return undefined
     const sp: unknown = element.sp
     if (typeof sp === "string") return sp
-    if (Array.isArray(sp))
+    if (Array.isArray(sp)) {
+        // 数の並びのまま長さを見ないと、"h,a,b,c,d,s" に直した文字列の誤りとして出て、何が足りないのか分からない
+        if (sp.length !== STAT_POINT_KEYS.length)
+            throw invalid(`${position}.sp`, "not six numbers")
         return sp
             .map((value: unknown, index) => {
                 if (typeof value !== "number")
@@ -168,6 +171,7 @@ const spAt = (
                 return value
             })
             .join(",")
+    }
     if (!isRecord(sp))
         throw invalid(`${position}.sp`, "not a string, an array or an object")
     const unknownKey = Object.keys(sp).find(
