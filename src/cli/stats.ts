@@ -1,7 +1,12 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS, parseBuild } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
-import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_SUCCESS,
+    errorResult,
+    withJsonUsageErrors,
+} from "@/cli/result"
 import { pokemon } from "@/index"
 
 export interface StatsOptions {
@@ -45,17 +50,22 @@ export const runStats = (
 }
 
 export const createStatsCommand = (): Command =>
-    new Command("stats")
-        .description("Print the real stats of a build.")
-        .argument("<pokemonId>", "Pokemon ID.")
-        .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
-        .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
-        .option("--ability <abilityId>", "Ability ID.")
-        .option("--json", "Print the result as JSON.")
-        .action((pokemonId: string, options: StatsOptions) => {
-            const result = runStats(pokemonId, options)
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            // process.exit は書き込みの途中でも終了するため、コードだけ立てる
-            process.exitCode = result.exitCode
-        })
+    withJsonUsageErrors(
+        new Command("stats")
+            .description("Print the real stats of a build.")
+            .argument("<pokemonId>", "Pokemon ID.")
+            .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
+            .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
+            .option("--ability <abilityId>", "Ability ID.")
+            .option(
+                "--json",
+                "Print the result, the warnings and the errors as JSON.",
+            )
+            .action((pokemonId: string, options: StatsOptions) => {
+                const result = runStats(pokemonId, options)
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                // process.exit は書き込みの途中でも終了するため、コードだけ立てる
+                process.exitCode = result.exitCode
+            }),
+    )

@@ -1,5 +1,17 @@
+import type { Command } from "commander"
 import { describe, expect, it } from "vitest"
-import { errorResult, exitCodeOf, formatWarnings } from "./result.js"
+import { createBatchCommand } from "@/cli/batch"
+import { createCalcCommand } from "@/cli/calc"
+import { createConfusionCommand } from "@/cli/confusion"
+import { createSearchCommand } from "@/cli/search"
+import { createSpCommand } from "@/cli/sp"
+import { createStatsCommand } from "@/cli/stats"
+import {
+    EXIT_USAGE_ERROR,
+    errorResult,
+    exitCodeOf,
+    formatWarnings,
+} from "./result.js"
 
 describe("exitCodeOf", () => {
     it("素のErrorは入力値の誤りになること", () => {
@@ -74,5 +86,82 @@ describe("formatWarnings", () => {
 
     it("警告が無ければ空文字にすること", () => {
         expect(formatWarnings([], false)).toBe("")
+    })
+})
+
+describe("withJsonUsageErrors", () => {
+    const commandsWithJson: readonly (readonly [string, () => Command])[] = [
+        ["batch", createBatchCommand],
+        ["calc", createCalcCommand],
+        ["confusion", createConfusionCommand],
+        ["search", createSearchCommand],
+        ["sp", createSpCommand],
+        ["stats", createStatsCommand],
+    ]
+
+    const usageErrorOf = async (
+        command: Command,
+        argv: readonly string[],
+    ): Promise<{ readonly written: string; readonly exitCode: unknown }> => {
+        let written = ""
+        try {
+            await command
+                .exitOverride()
+                .configureOutput({
+                    writeErr: (text) => {
+                        written += text
+                    },
+                })
+                .parseAsync(argv, { from: "user" })
+        } catch (error) {
+            return {
+                written,
+                exitCode: (error as { exitCode?: unknown }).exitCode,
+            }
+        }
+        throw new Error("Expected a usage error")
+    }
+
+    it.each(
+        commandsWithJson,
+    )("%sはjsonを渡すと使い方の誤りも標準エラーにJSONで出すこと", async (_, create) => {
+        const { written, exitCode } = await usageErrorOf(create(), [
+            "--json",
+            "--unknown-flag",
+        ])
+
+        expect(JSON.parse(written)).toStrictEqual({
+            error: {
+                code: EXIT_USAGE_ERROR,
+                message: expect.any(String),
+            },
+        })
+        expect(written.endsWith("\n")).toBe(true)
+        expect(exitCode).toBe(EXIT_USAGE_ERROR)
+    })
+
+    it("必須のオプションが無い誤りもJSONで出すこと", async () => {
+        const { written } = await usageErrorOf(createCalcCommand(), [
+            "Lumina-Crash",
+            "--attacker",
+            "Espathra",
+            "--json",
+        ])
+
+        expect(JSON.parse(written)).toStrictEqual({
+            error: {
+                code: EXIT_USAGE_ERROR,
+                message:
+                    "required option '--defender <pokemonId>' not specified",
+            },
+        })
+    })
+
+    it("jsonを渡さなければ使い方の誤りはcommanderの文言のままであること", async () => {
+        const { written } = await usageErrorOf(createStatsCommand(), [
+            "--unknown-flag",
+        ])
+
+        expect(written).toBe("error: unknown option '--unknown-flag'\n")
     })
 })
