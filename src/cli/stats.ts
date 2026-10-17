@@ -57,10 +57,7 @@ export const createStatsCommand = (): Command =>
             .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
             .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
             .option("--ability <abilityId>", "Ability ID.")
-            .option(
-                "--json",
-                "Print the result, the warnings and the errors as JSON.",
-            )
+            .option("--json", "Print the result and the errors as JSON.")
             .action((pokemonId: string, options: StatsOptions) => {
                 const result = runStats(pokemonId, options)
                 if (result.stdout !== "") console.log(result.stdout)
