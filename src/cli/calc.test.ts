@@ -863,6 +863,15 @@ describe("runCalc", () => {
         })
     })
 
+    it("使用の回数までに倒せる0でない確率は0.1%未満と出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                turns: "4",
+            }).stdout.split("\n")[3],
+        ).toBe("4 回の使用までに倒せる確率: 0.1% 未満")
+    })
+
     it("使用の回数の上限100を受け付けること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, turns: "100" }).exitCode,
