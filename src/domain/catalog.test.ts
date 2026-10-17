@@ -40,7 +40,8 @@ describe("getCatalog", () => {
     })
 
     it("せいかくは 25 種類すべてを持つこと", () => {
-        expect(getCatalog("nature")).toHaveLength(25)
+        const NATURE_COUNT = 25
+        expect(getCatalog("nature")).toHaveLength(NATURE_COUNT)
     })
 
     it("一覧は凍結され書き換えられないこと", () => {
