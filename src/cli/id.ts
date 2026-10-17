@@ -80,11 +80,20 @@ const MAX_EDIT_DISTANCE = 2
 const TOKEN_MATCH_SCORE = MAX_EDIT_DISTANCE + 1
 const MAX_SUGGESTIONS = 5
 
-const editDistance = (a: string, b: string): number => {
-    let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
-    for (const [i, charA] of [...a].entries()) {
+/**
+ * ja: 2 つの表記のあいだの編集距離です。サロゲートペアの文字も 1 文字として数えます。
+ * en: The edit distance between two spellings, counting a surrogate pair as one character.
+ */
+export const editDistance = (a: string, b: string): number => {
+    const charsA = [...a]
+    const charsB = [...b]
+    let previous = Array.from(
+        { length: charsB.length + 1 },
+        (_, index) => index,
+    )
+    for (const [i, charA] of charsA.entries()) {
         const current = [i + 1]
-        for (const [j, charB] of [...b].entries()) {
+        for (const [j, charB] of charsB.entries()) {
             current.push(
                 Math.min(
                     (previous[j + 1] ?? 0) + 1,
@@ -95,7 +104,7 @@ const editDistance = (a: string, b: string): number => {
         }
         previous = current
     }
-    return previous[b.length] ?? 0
+    return previous[charsB.length] ?? 0
 }
 
 /**

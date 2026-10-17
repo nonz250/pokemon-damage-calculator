@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { resolveId, suggestIds, unknownIdError } from "@/cli/id"
+import { editDistance, resolveId, suggestIds, unknownIdError } from "@/cli/id"
 
 describe("resolveId", () => {
     it("登録済みの ID はそのまま返すこと", () => {
@@ -120,5 +120,17 @@ describe("unknownIdError", () => {
 
     it("入力の誤りとして素のErrorを返すこと", () => {
         expect(unknownIdError("move", "Zzzzzz").constructor).toBe(Error)
+    })
+})
+
+describe("editDistance", () => {
+    it("1文字の置き換えと抜けを1つずつ数えること", () => {
+        expect(editDistance("garchomb", "garchomp")).toBe(1)
+        expect(editDistance("garchmp", "garchomp")).toBe(1)
+    })
+
+    it("サロゲートペアの文字を1文字として数えること", () => {
+        expect(editDistance("\u{20BB7}野家", "吉野家")).toBe(1)
+        expect(editDistance("a", "\u{20BB7}")).toBe(1)
     })
 })
