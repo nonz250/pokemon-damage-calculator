@@ -5,7 +5,7 @@ import {
     DEFAULT_STAT_POINTS,
     parseBuild,
 } from "@/cli/build"
-import { resolveId } from "@/cli/id"
+import { resolveId, unknownIdError } from "@/cli/id"
 import {
     type BattleFormat,
     type BattlePokemon,
@@ -164,8 +164,7 @@ export const parseRanks = (raw: string): Ranks => {
 const parseParty = (raw: string): readonly PokemonId[] =>
     raw.split(",").map((part) => {
         const pokemonId = resolveId("pokemon", part.trim())
-        if (!isPokemonId(pokemonId))
-            throw new Error(`Unknown pokemon: ${pokemonId}`)
+        if (!isPokemonId(pokemonId)) throw unknownIdError("pokemon", pokemonId)
         return pokemonId
     })
 
@@ -211,19 +210,19 @@ const parseBattleFormat = (raw: string): BattleFormat => {
  */
 export const parseMoveId = (raw: string): MoveId => {
     const moveId = resolveId("move", raw)
-    if (!isMoveId(moveId)) throw new Error(`Unknown move: ${raw}`)
+    if (!isMoveId(moveId)) throw unknownIdError("move", raw)
     return moveId
 }
 
 const parseWeatherId = (raw: string): WeatherId => {
     const weatherId = resolveId("weather", raw)
-    if (!isWeatherId(weatherId)) throw new Error(`Unknown weather: ${raw}`)
+    if (!isWeatherId(weatherId)) throw unknownIdError("weather", raw)
     return weatherId
 }
 
 const parseTerrainId = (raw: string): TerrainId => {
     const terrainId = resolveId("terrain", raw)
-    if (!isTerrainId(terrainId)) throw new Error(`Unknown terrain: ${raw}`)
+    if (!isTerrainId(terrainId)) throw unknownIdError("terrain", raw)
     return terrainId
 }
 

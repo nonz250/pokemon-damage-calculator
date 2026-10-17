@@ -46,3 +46,74 @@ const lookupOf = (kind: CatalogKind): ReadonlyMap<string, string | null> => {
  */
 export const resolveId = (kind: CatalogKind, raw: string): string =>
     lookupOf(kind).get(normalize(raw)) ?? raw
+
+/** 候補にする表記の違いの上限。1 文字の打ち間違いと 1 文字の抜けが重なっても拾う */
+const MAX_EDIT_DISTANCE = 2
+/** 語をすべて含む候補の順位。打ち間違いの候補より後ろに並べる */
+const TOKEN_MATCH_SCORE = MAX_EDIT_DISTANCE + 1
+const MAX_SUGGESTIONS = 5
+
+const editDistance = (a: string, b: string): number => {
+    let previous = Array.from({ length: b.length + 1 }, (_, index) => index)
+    for (const [i, charA] of [...a].entries()) {
+        const current = [i + 1]
+        for (const [j, charB] of [...b].entries()) {
+            current.push(
+                Math.min(
+                    (previous[j + 1] ?? 0) + 1,
+                    (current[j] ?? 0) + 1,
+                    (previous[j] ?? 0) + (charA === charB ? 0 : 1),
+                ),
+            )
+        }
+        previous = current
+    }
+    return previous[b.length] ?? 0
+}
+
+/**
+ * ja: 未登録の表記に近い登録済みの ID を、近い順に 5 件まで返します。打ち間違いと、語順の違うフォルム名を拾います。
+ * en: Returns up to five registered IDs close to an unknown spelling, catching typos and form names in another order.
+ */
+export const suggestIds = (
+    kind: CatalogKind,
+    raw: string,
+): readonly string[] => {
+    const key = normalize(raw)
+    if (key === "") return []
+    const tokens = raw
+        .split(/[^\p{L}\p{N}]+/u)
+        .map(normalize)
+        .filter((token) => token !== "")
+    const scored: { readonly id: string; readonly score: number }[] = []
+    for (const { id, name } of getCatalog(kind)) {
+        const keys = [normalize(id), normalize(name.en), normalize(name.ja)]
+        const distance = Math.min(
+            ...keys.map((candidate) => editDistance(key, candidate)),
+        )
+        if (distance <= MAX_EDIT_DISTANCE) scored.push({ id, score: distance })
+        else if (
+            keys.some((candidate) =>
+                tokens.every((token) => candidate.includes(token)),
+            )
+        )
+            scored.push({ id, score: TOKEN_MATCH_SCORE })
+    }
+    return scored
+        .sort((a, b) => a.score - b.score)
+        .slice(0, MAX_SUGGESTIONS)
+        .map(({ id }) => id)
+}
+
+/**
+ * ja: 未登録の ID のエラーを作ります。近い ID があれば候補として message に足します。
+ * en: Creates the error for an unknown ID, adding close IDs to the message.
+ */
+export const unknownIdError = (kind: CatalogKind, raw: string): Error => {
+    const suggestions = suggestIds(kind, raw)
+    return new Error(
+        suggestions.length === 0
+            ? `Unknown ${kind}: ${raw}`
+            : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(", ")}?)`,
+    )
+}
