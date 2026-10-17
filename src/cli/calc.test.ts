@@ -1181,6 +1181,50 @@ describe("runCalc", () => {
     })
 })
 
+describe("calc --help", () => {
+    const help = createCalcCommand().helpInformation()
+    const headings = help.match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
+    const groupOf = (flag: string): string | undefined => {
+        const position = help.indexOf(`  ${flag} `)
+        return headings
+            ?.filter((heading) => help.indexOf(`\n${heading}\n`) < position)
+            .at(-1)
+    }
+
+    it("オプションを用途ごとの見出しに分けること", () => {
+        expect(headings).toStrictEqual([
+            "Build options:",
+            "Field options:",
+            "Move options:",
+            "Battle state options:",
+            "Residual damage options:",
+            "Options:",
+        ])
+    })
+
+    it.each([
+        ["--attacker", "Build options:"],
+        ["--defender-item", "Build options:"],
+        ["--weather", "Field options:"],
+        ["--steely-spirit-ally", "Field options:"],
+        ["--critical", "Move options:"],
+        ["--hits", "Move options:"],
+        ["--stockpile-count", "Move options:"],
+        ["--attacker-status", "Battle state options:"],
+        ["--defender-endured", "Battle state options:"],
+        ["--attacker-moving-after-defender", "Battle state options:"],
+        ["--attacker-libero-or-protean-used", "Battle state options:"],
+        ["--residual-damage", "Residual damage options:"],
+        ["--defender-contacts", "Residual damage options:"],
+        ["--turns", "Options:"],
+        ["--defender-move", "Options:"],
+        ["--json", "Options:"],
+        ["-h, --help", "Options:"],
+    ])("%sを%sに出すこと", (flag, heading) => {
+        expect(groupOf(flag)).toBe(heading)
+    })
+})
+
 describe("createCalcCommand", () => {
     const attackerArgv = [
         "--attacker",
