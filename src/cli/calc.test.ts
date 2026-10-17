@@ -356,6 +356,18 @@ describe("runCalc", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("jsonの覚えない技の警告は標準エラーにJSONで出すこと", () => {
+        expect(
+            JSON.parse(
+                runCalc("Night-Slash", { ...baseOptions, json: true }).stderr,
+            ),
+        ).toStrictEqual({
+            warning: {
+                message: "attacker (Espathra) does not learn Night-Slash.",
+            },
+        })
+    })
+
     it("防御側が覚えない防御側の技にも警告を出すこと", () => {
         expect(
             runCalc("Lumina-Crash", {

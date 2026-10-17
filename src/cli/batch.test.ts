@@ -284,6 +284,13 @@ describe("runBatch", () => {
         ).toBe("Warning: attackers[0] (Pidgeot) does not learn Lumina-Crash.")
     })
 
+    it("防御側の要素に書いた技は使わないので覚えなくても警告しないこと", () => {
+        expect(
+            batchOf([lumina], [{ ...hippowdon, moves: ["Lumina-Crash"] }])
+                .stderr,
+        ).toBe("")
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(
