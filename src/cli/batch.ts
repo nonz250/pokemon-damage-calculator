@@ -110,10 +110,20 @@ export const withPosition = <T>(position: string, run: () => T): T => {
 const elementPosition = (side: Side, index: number): string =>
     `${side}[${index}]`
 
+/** 標準入力から読むことを表すファイルの指定。 */
+const STDIN_PATH = "-"
+const STDIN_FD = 0
+
+/** 標準入力をすべて読む。テストでは差し替える */
+export type ReadStdin = () => string
+const readStdinOf: ReadStdin = () => readFileSync(STDIN_FD, "utf8")
+
 /** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず素の Error にする */
-const readJson = (side: Side, path: string): unknown => {
+const readJson = (side: Side, path: string, readStdin: ReadStdin): unknown => {
     try {
-        return JSON.parse(readFileSync(path, "utf8"))
+        return JSON.parse(
+            path === STDIN_PATH ? readStdin() : readFileSync(path, "utf8"),
+        )
     } catch (error) {
         throw invalid(
             side,
@@ -122,8 +132,12 @@ const readJson = (side: Side, path: string): unknown => {
     }
 }
 
-const readList = (side: Side, path: string): readonly unknown[] => {
-    const list = readJson(side, path)
+const readList = (
+    side: Side,
+    path: string,
+    readStdin: ReadStdin,
+): readonly unknown[] => {
+    const list = readJson(side, path, readStdin)
     if (!Array.isArray(list)) throw invalid(side, "not an array")
     // 計算するものが無く、ファイルの取り違えか書きかけなので、0 件の出力を返さずに止める
     if (list.length === 0) throw invalid(side, "empty")
@@ -394,14 +408,27 @@ const combinationsOf = (
  * ja: batch の処理です。例外は投げず、出力と終了コードにして返します。
  * en: Runs batch. Never throws; returns the output and the exit code.
  */
-export const runBatch = (options: BatchOptions): CommandResult => {
+export const runBatch = (
+    options: BatchOptions,
+    readStdin: ReadStdin = readStdinOf,
+): CommandResult => {
+    // 両方に - を渡したとき、2 回目の読み込みは空になるので 1 回だけ読んで使い回す
+    let stdinText: string | undefined
+    const readStdinOnce: ReadStdin = () => {
+        stdinText ??= readStdin()
+        return stdinText
+    }
     try {
-        const attackers = readList("attackers", options.attackers).map(
-            (element, index) => parseAttacker(element, index),
-        )
-        const defenderMembers = readList("defenders", options.defenders).map(
-            (element, index) => parseMember("defenders", index, element),
-        )
+        const attackers = readList(
+            "attackers",
+            options.attackers,
+            readStdinOnce,
+        ).map((element, index) => parseAttacker(element, index))
+        const defenderMembers = readList(
+            "defenders",
+            options.defenders,
+            readStdinOnce,
+        ).map((element, index) => parseMember("defenders", index, element))
         const defenders = defenderMembers.map(({ build }) => build)
         const combinations = attackers.flatMap((attacker, attackerIndex) =>
             defenders.flatMap((defender, defenderIndex) =>
@@ -474,7 +501,7 @@ export const createBatchCommand = (): Command =>
                 )
                 .requiredOption(
                     "--defenders <file>",
-                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both.",
+                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - for either or both reads the standard input.",
                 ),
         )
             .option(
