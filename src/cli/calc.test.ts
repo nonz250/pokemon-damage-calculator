@@ -31,7 +31,7 @@ describe("runCalc", () => {
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -810,7 +810,7 @@ describe("runCalc", () => {
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "1 回の使用までに倒せる確率: 0.0%",
             ].join("\n"),
             stderr: "",
@@ -1034,7 +1034,7 @@ describe("runCalc", () => {
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "優先度: 攻撃側 0 / 防御側 0",
                 "素早さ: 攻撃側 144 / 防御側 67",
                 "攻撃側が防御側より先に動く確率: 100.0%",
@@ -1287,7 +1287,7 @@ describe("createCalcCommand", () => {
             [
                 "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54",
                 "45 - 54 (20.9% - 25.1%)",
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
         )
         expect(process.exitCode).toBe(0)
