@@ -7,6 +7,7 @@ export {
     calculateDamageDistribution,
     calculateKnockOutDamage,
     calculateResidualDamage,
+    calculateTypeEffectiveness,
     type DefenderTransientState,
 } from "@/domain/damage"
 export { DATA_VERSION, type DataVersion } from "@/domain/data-version"

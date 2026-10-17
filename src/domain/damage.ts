@@ -932,6 +932,18 @@ export const calculateDamage = (input: CalculateDamageInput): number[] =>
     resolveHits(input, "first-hit").hitRolls.reduce(sumRolls, uniformRolls(0))
 
 /**
+ * 技・両者のとくせい・防御側の接地を反映した最終タイプ相性を返す。ダメージ計算が掛ける倍率と同じ値で、0 は無効。
+ * 変化技は相性を掛けないので undefined
+ */
+export const calculateTypeEffectiveness = (
+    input: CalculateDamageInput,
+): number | undefined => {
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    if (combatCtx.move.category === "status") return undefined
+    return getFinalTypeEffectiveness(combatCtx)
+}
+
+/**
  * 1 回の技で与える合計ダメージの分布を返す。
  * 発ごとに乱数は独立なので、同じ番号を合算した 16 通りでは表せない組み合わせを含む。
  */

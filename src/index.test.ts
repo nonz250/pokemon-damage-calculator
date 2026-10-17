@@ -45,6 +45,7 @@ describe("公開 API", () => {
             "calculateResidualDamage",
             "calculateSurvivalStatPoints",
             "calculateTurnOrder",
+            "calculateTypeEffectiveness",
             "createBuild",
             "getAbility",
             "getItem",
