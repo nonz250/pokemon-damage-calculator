@@ -132,6 +132,25 @@ describe("runSp", () => {
         )
     })
 
+    it("火力調整のjsonは目的と使用の回数と探した能力と値を出すこと", () => {
+        const parsed = JSON.parse(
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, json: true })
+                .stdout,
+        )
+        expect(Object.keys(parsed)).toStrictEqual([
+            "goal",
+            "turns",
+            "attackStatKey",
+            "statPoints",
+        ])
+        expect(parsed).toMatchObject({
+            goal: "knock-out",
+            turns: 4,
+            attackStatKey: "a",
+            statPoints: { a: 9 },
+        })
+    })
+
     it("火力調整で満たす値が無ければなしと出すこと", () => {
         expect(
             runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" })
