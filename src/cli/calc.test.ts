@@ -439,6 +439,16 @@ describe("runCalc", () => {
         })
     })
 
+    it("未登録のIDに近いIDがあれば候補を標準エラーに出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", { ...baseOptions, attacker: "Espatra" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown pokemon: Espatra (did you mean Espathra?)",
+            exitCode: 2,
+        })
+    })
+
     it("未登録の技は標準エラーと終了コード2になること", () => {
         expect(runCalc("Unknown", baseOptions)).toStrictEqual({
             stdout: "",
