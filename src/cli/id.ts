@@ -76,6 +76,10 @@ export const resolveId = (kind: CatalogKind, raw: string): string =>
 
 /** 候補にする表記の違いの上限。1 文字の打ち間違いと 1 文字の抜けが重なっても拾う */
 const MAX_EDIT_DISTANCE = 2
+/** 表記の長さをこれで割った数までの違いを拾う。短い表記はほとんどの名前と 2 文字以内の差になるため */
+const EDIT_DISTANCE_LENGTH_DIVISOR = 3
+/** 語をすべて含むかで候補を探す表記の最短の長さ。短い語はほとんどの名前に含まれるため */
+const MIN_TOKEN_MATCH_LENGTH = 3
 /** 語をすべて含む候補の順位。打ち間違いの候補より後ろに並べる */
 const TOKEN_MATCH_SCORE = MAX_EDIT_DISTANCE + 1
 const MAX_SUGGESTIONS = 5
@@ -116,19 +120,25 @@ export const suggestIds = (
     raw: string,
 ): readonly string[] => {
     const key = normalize(raw)
-    if (key === "") return []
+    const keyLength = [...key].length
+    const maxDistance = Math.min(
+        MAX_EDIT_DISTANCE,
+        Math.floor(keyLength / EDIT_DISTANCE_LENGTH_DIVISOR),
+    )
     const tokens = raw
         .split(/[^\p{L}\p{N}]+/u)
         .map(normalize)
         .filter((token) => token !== "")
+    const matchesTokens = keyLength >= MIN_TOKEN_MATCH_LENGTH
     const scored: { readonly id: string; readonly score: number }[] = []
     for (const { entry, keys } of keyedEntriesOf(kind)) {
         const distance = Math.min(
             ...keys.map((candidate) => editDistance(key, candidate)),
         )
-        if (distance <= MAX_EDIT_DISTANCE)
+        if (distance <= maxDistance)
             scored.push({ id: entry.id, score: distance })
         else if (
+            matchesTokens &&
             keys.some((candidate) =>
                 tokens.every((token) => candidate.includes(token)),
             )

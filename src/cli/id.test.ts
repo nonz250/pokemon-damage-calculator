@@ -93,6 +93,11 @@ describe("suggestIds", () => {
         expect(suggestIds("pokemon", "Mega").length).toBe(5)
     })
 
+    it("2文字以下の短い表記は打ち間違いとも語とも見ないこと", () => {
+        expect(suggestIds("pokemon", "ab")).toStrictEqual([])
+        expect(suggestIds("move", "a b")).toStrictEqual([])
+    })
+
     it("近い ID が無ければ候補を出さないこと", () => {
         expect(suggestIds("pokemon", "Zzzzzz")).toStrictEqual([])
         expect(suggestIds("pokemon", "")).toStrictEqual([])
