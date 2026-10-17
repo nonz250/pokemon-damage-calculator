@@ -90,6 +90,20 @@ describe("runCalc", () => {
         })
     })
 
+    it("相性で無効でも定数ダメージで倒せるなら確定数を出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defender: "Tyranitar",
+                defenderNature: "Adamant",
+                defenderSp: "32,27,0,0,0,7",
+                defenderAbility: "Sand-Stream",
+                defenderStatus: "burn",
+                residualDamage: true,
+            }).stdout.split("\n")[2],
+        ).toMatch(/^確定 \d+ 発/)
+    })
+
     it("連続技の乱数n発の確率が発ごとの独立した乱数から出ること", () => {
         expect(
             runCalc("Dual-Wingbeat", {
