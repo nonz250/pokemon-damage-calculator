@@ -275,6 +275,15 @@ describe("runBatch", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("書いた技のうち攻撃側が覚えない技ごとに位置を付けた警告を出すこと", () => {
+        expect(
+            batchOf(
+                [{ ...pidgeot, moves: ["Roost", "Lumina-Crash"] }],
+                [hippowdon, gengar],
+            ).stderr,
+        ).toBe("Warning: attackers[0] (Pidgeot) does not learn Lumina-Crash.")
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(

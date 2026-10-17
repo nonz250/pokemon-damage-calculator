@@ -12,6 +12,7 @@ import {
     type DefenderTransientState,
     GENDERS,
     type Gender,
+    getLearnset,
     isMoveId,
     isPokemonId,
     isTerrainId,
@@ -289,6 +290,21 @@ export const parsePokemonReal = (options: BuildOptions): PokemonReal => {
     if (real === undefined)
         throw new Error(`Unknown pokemon: ${options.pokemonId}`)
     return real
+}
+
+/**
+ * ja: ポケモンが覚えない技の警告を返します。習得技のデータが無いポケモンには出しません。
+ * en: Warns when the Pokemon does not learn the move, unless its learnset is unknown.
+ */
+export const learnsetWarningsOf = (
+    who: string,
+    pokemonId: PokemonId,
+    moveId: MoveId,
+): readonly string[] => {
+    const learnset = getLearnset(pokemonId)
+    // 覚えない技も計算はできるので止めない。技の打ち間違いや取り違えに気づけるようにする
+    if (learnset === undefined || learnset.includes(moveId)) return []
+    return [`${who} (${pokemonId}) does not learn ${moveId}.`]
 }
 
 /**

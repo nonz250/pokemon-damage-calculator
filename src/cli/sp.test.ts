@@ -68,6 +68,12 @@ describe("runSp", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("攻撃側が覚えない技は標準エラーに警告を出すこと", () => {
+        expect(runSp("Night-Slash", baseOptions).stderr).toBe(
+            "Warning: attacker (Espathra) does not learn Night-Slash.",
+        )
+    })
+
     it("耐久調整のjsonは探した能力と配分を出すこと", () => {
         const parsed = JSON.parse(
             runSp("Lumina-Crash", { ...baseOptions, json: true }).stdout,
