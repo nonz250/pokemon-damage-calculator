@@ -54,8 +54,26 @@ describe("formatPercent", () => {
         expect(formatPercent(1)).toBe("100.0%")
     })
 
-    it("非常に小さい確率は0.0%になること", () => {
-        expect(formatPercent(1 / 65536)).toBe("0.0%")
+    it("0.0%に丸まる0でない割合は0.1%未満と出すこと", () => {
+        expect(formatPercent(1 / 65536)).toBe("0.1% 未満")
+        expect(formatPercent(0.0004999)).toBe("0.1% 未満")
+    })
+
+    it("0.05%からは0.1%と出すこと", () => {
+        expect(formatPercent(0.0005)).toBe("0.1%")
+    })
+
+    it("100.0%に丸まる1未満の割合は99.9%超と出すこと", () => {
+        expect(formatPercent(1 - 1 / 65536)).toBe("99.9% 超")
+        expect(formatPercent(0.9995)).toBe("99.9% 超")
+    })
+
+    it("99.95%未満は99.9%と出すこと", () => {
+        expect(formatPercent(0.99949)).toBe("99.9%")
+    })
+
+    it("1を超える割合はそのまま出すこと", () => {
+        expect(formatPercent(188 / 166)).toBe("113.3%")
     })
 
     it("0は0.0%になること", () => {
@@ -81,7 +99,7 @@ describe("formatKnockOut", () => {
                 possibleHits: 4,
                 possibleHitsProbability: 1 / 65536,
             }),
-        ).toBe("確定 5 発 / 乱数 4 発 (0.0%)")
+        ).toBe("確定 5 発 / 乱数 4 発 (0.1% 未満)")
     })
 
     it("確率0は倒せないと出すこと", () => {
@@ -133,7 +151,7 @@ describe("formatDamage", () => {
             [
                 "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54",
                 "45 - 54 (20.9% - 25.1%)",
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
         )
     })
@@ -414,11 +432,11 @@ describe("formatBatch", () => {
         expect(formatBatch(rows)).toBe(
             [
                 "attackers[0] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
-                "Shadow-Ball: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "Shadow-Ball: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "",
                 "attackers[1] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
         )
     })
@@ -448,7 +466,7 @@ describe("formatBatch", () => {
                 },
             ]).split("\n")[1],
         ).toBe(
-            "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+            "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
         )
     })
 
