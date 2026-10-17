@@ -405,6 +405,18 @@ describe("formatTurnOrder", () => {
             "優先度: 攻撃側 0 / 防御側 0\n素早さ: 攻撃側 144 / 防御側 144\n攻撃側が防御側より先に動く確率: 60.0%",
         )
     })
+
+    it("0でない先に動く確率は0.1%未満と出すこと", () => {
+        expect(
+            formatTurnOrder({
+                attackerPriority: 0,
+                defenderPriority: 0,
+                attackerSpeed: 144,
+                defenderSpeed: 144,
+                attackerMovingBeforeDefenderProbability: 1 / 20000,
+            }).split("\n")[2],
+        ).toBe("攻撃側が防御側より先に動く確率: 0.1% 未満")
+    })
 })
 
 describe("formatBatch", () => {
