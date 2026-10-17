@@ -5,6 +5,7 @@ import {
     attackerBuildOptions,
     type CalcOptions,
     defenderBuildOptions,
+    learnsetWarningsOf,
     parseTurns,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
@@ -51,6 +52,11 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
             [
                 ...abilityWarningsOf("attacker", input.attacker),
                 ...abilityWarningsOf("defender", input.defender),
+                ...learnsetWarningsOf(
+                    "attacker",
+                    input.attacker.pokemonId,
+                    input.moveId,
+                ),
             ],
             options.json === true,
         )

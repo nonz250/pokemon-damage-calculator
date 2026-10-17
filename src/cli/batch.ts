@@ -9,6 +9,7 @@ import {
 import {
     addSituationOptions,
     type CalcOptions,
+    learnsetWarningsOf,
     parseMoveId,
     parsePokemonReal,
     toCalculateDamageInput,
@@ -246,7 +247,21 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
         element,
     )
     if (moves !== undefined)
-        return { build, moves, warnings, sortsMoves: false }
+        return {
+            build,
+            moves,
+            warnings: [
+                ...warnings,
+                ...moves.flatMap((moveId) =>
+                    learnsetWarningsOf(
+                        elementPosition("attackers", index),
+                        pokemonId,
+                        moveId,
+                    ),
+                ),
+            ],
+            sortsMoves: false,
+        }
     return {
         build,
         moves: damagingMovesOf(elementPosition("attackers", index), pokemonId),
