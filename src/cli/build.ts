@@ -1,3 +1,4 @@
+import { resolveId } from "@/cli/id"
 import {
     type AbilityId,
     type Build,
@@ -68,11 +69,20 @@ export const parseStatPoints = (raw: string): StatPoints => {
 }
 
 /**
- * ja: コマンドラインの文字列を育成内容にします。ID が登録済みかもここで見ます。
- * en: Turns command line strings into a build. Checks the IDs are registered.
+ * ja: コマンドラインの文字列を育成内容にします。表記揺れのある ID を解決し、登録済みかもここで見ます。
+ * en: Turns command line strings into a build. Resolves loosely written IDs and checks they are registered.
  */
 export const parseBuild = (options: BuildOptions): Build => {
-    const { pokemonId, natureId, abilityId, itemId } = options
+    const pokemonId = resolveId("pokemon", options.pokemonId)
+    const natureId = resolveId("nature", options.natureId)
+    const abilityId =
+        options.abilityId === undefined
+            ? undefined
+            : resolveId("ability", options.abilityId)
+    const itemId =
+        options.itemId === undefined
+            ? undefined
+            : resolveId("item", options.itemId)
     const sp = parseStatPoints(options.sp)
     if (!isNatureId(natureId)) throw new Error(`Unknown nature: ${natureId}`)
     if (abilityId !== undefined && !isAbilityId(abilityId))

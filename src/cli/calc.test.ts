@@ -387,6 +387,48 @@ describe("runCalc", () => {
         ).toBe("")
     })
 
+    it("表記揺れのあるIDを登録済みのIDとして計算すること", () => {
+        expect(
+            runCalc("lumina crash", {
+                ...baseOptions,
+                attacker: "espathra",
+                attackerNature: "TIMID",
+                attackerAbility: "speed boost",
+                attackerItem: "twisted spoon",
+                defender: "hippowdon",
+                defenderNature: "impish",
+                defenderAbility: "Sand Stream",
+                weather: "sunny",
+                terrain: "psychic terrain",
+                json: true,
+            }),
+        ).toStrictEqual(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                attackerItem: "Twisted-Spoon",
+                weather: "Sunny",
+                terrain: "Psychic-Terrain",
+                json: true,
+            }),
+        )
+    })
+
+    it("表記揺れのある防御側の技と手持ちも登録済みのIDにすること", () => {
+        expect(
+            runCalc("Beat-Up", {
+                ...baseOptions,
+                party: "garchomp, Mr. Mime",
+                defenderMove: "quick attack",
+            }),
+        ).toStrictEqual(
+            runCalc("Beat-Up", {
+                ...baseOptions,
+                party: "Garchomp,Mr-Mime",
+                defenderMove: "Quick-Attack",
+            }),
+        )
+    })
+
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),
