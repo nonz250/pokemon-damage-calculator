@@ -185,7 +185,7 @@ export const createCalcCommand = (): Command =>
         )
         .option(
             "--defender-move <moveId>",
-            "The defender's move this turn. Also print both Speed stats and the chance that the attacker moves before the defender. Changes neither the damage nor the knock out: sets none of --attacker-moving-after-defender, --defender-attacks and --defender-contacts, and is not checked against --defender-switched-in, --defender-protected or --defender-endured. Gale Wings reads --attacker-current-hp and --defender-current-hp, so with --stealth-rock or --spikes it reads the HP before switching in.",
+            "The defender's move this turn. Also print both priorities, both Speed stats and the chance that the attacker moves before the defender. Changes neither the damage nor the knock out: sets none of --attacker-moving-after-defender, --defender-attacks and --defender-contacts, and is not checked against --defender-switched-in, --defender-protected or --defender-endured. Gale Wings reads --attacker-current-hp and --defender-current-hp, so with --stealth-rock or --spikes it reads the HP before switching in.",
         )
         .option("--json", "Print the result as JSON.")
         .action((moveId: string, options: CalcOptions) => {
