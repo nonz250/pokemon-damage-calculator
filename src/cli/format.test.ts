@@ -138,6 +138,28 @@ describe("formatDamage", () => {
         )
     })
 
+    it("相性が0なら確定数の代わりに効果なしと出すこと", () => {
+        expect(
+            formatDamage(
+                Array.from({ length: 16 }, () => 0),
+                {
+                    minDamage: 0,
+                    maxDamage: 0,
+                    minDamageRatio: 0,
+                    maxDamageRatio: 0,
+                    minRemainingHp: 215,
+                    maxRemainingHp: 215,
+                },
+                {
+                    guaranteedHits: 100,
+                    possibleHits: 100,
+                    possibleHitsProbability: 0,
+                },
+                0,
+            ).split("\n")[2],
+        ).toBe("効果なし")
+    })
+
     it("末尾に改行を付けないこと", () => {
         expect(
             formatDamage(
@@ -362,6 +384,7 @@ describe("formatBatch", () => {
         attacker: { index: attackerIndex, pokemonId: attackerId },
         defender: { index: defenderIndex, pokemonId: defenderId },
         moveId,
+        typeEffectiveness: 1,
         summary: luminaCrashSummary,
         knockOut: luminaCrashKnockOut,
     })
@@ -382,6 +405,17 @@ describe("formatBatch", () => {
                 "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
             ].join("\n"),
         )
+    })
+
+    it("相性が0の行は確定数の代わりに効果なしと出すこと", () => {
+        expect(
+            formatBatch([
+                {
+                    ...row(0, "Espathra", 0, "Tyranitar", "Lumina-Crash"),
+                    typeEffectiveness: 0,
+                },
+            ]).split("\n")[1],
+        ).toBe("Lumina-Crash: 45 - 54 (20.9% - 25.1%) 効果なし")
     })
 
     it("末尾に改行を付けないこと", () => {

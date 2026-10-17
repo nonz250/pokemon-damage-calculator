@@ -24,6 +24,7 @@ import {
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutDamage,
+    calculateTypeEffectiveness,
     type DamageSummary,
     getLearnset,
     getMoves,
@@ -266,6 +267,7 @@ interface Combination {
     readonly attacker: BatchMember
     readonly defender: BatchMember
     readonly moveId: MoveId
+    readonly typeEffectiveness: number | undefined
     readonly summary: DamageSummary
     readonly knockOutDamage: KnockOutDamage
     readonly remainingHp: number
@@ -298,6 +300,7 @@ const combinationsOf = (
                     pokemonId: input.defender.pokemonId,
                 },
                 moveId,
+                typeEffectiveness: calculateTypeEffectiveness(input),
                 summary: calculateDamageSummary(calculateDamage(input), maxHp),
                 // みがわり・定数ダメージの入力の誤りもここで出し、撃破判定の前に検証を終える
                 knockOutDamage: calculateKnockOutDamage(input),
@@ -343,6 +346,7 @@ export const runBatch = (options: BatchOptions): CommandResult => {
                 attacker,
                 defender,
                 moveId,
+                typeEffectiveness,
                 summary,
                 knockOutDamage,
                 remainingHp,
@@ -350,6 +354,7 @@ export const runBatch = (options: BatchOptions): CommandResult => {
                 attacker,
                 defender,
                 moveId,
+                typeEffectiveness,
                 summary,
                 knockOut: withPosition(position, () =>
                     calculateKnockOut(knockOutDamage, remainingHp),
@@ -362,6 +367,8 @@ export const runBatch = (options: BatchOptions): CommandResult => {
                     ? JSON.stringify(
                           results.map((result) => ({
                               ...result,
+                              typeEffectiveness:
+                                  result.typeEffectiveness ?? null,
                               knockOut: toKnockOutJson(result.knockOut),
                           })),
                       )

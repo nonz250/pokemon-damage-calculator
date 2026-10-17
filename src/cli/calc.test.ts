@@ -70,7 +70,7 @@ describe("runCalc", () => {
         })
     })
 
-    it("相性で無効な技は倒せないと出すこと", () => {
+    it("相性で無効な技は効果なしと出すこと", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -83,7 +83,7 @@ describe("runCalc", () => {
             stdout: [
                 "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
                 "0 - 0 (0.0% - 0.0%)",
-                "倒せない",
+                "効果なし",
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -226,6 +226,7 @@ describe("runCalc", () => {
         ).toStrictEqual([
             "attacker",
             "defender",
+            "typeEffectiveness",
             "rolls",
             "summary",
             "knockOut",
@@ -452,6 +453,7 @@ describe("runCalc", () => {
         expect(Object.keys(JSON.parse(result.stdout))).toStrictEqual([
             "attacker",
             "defender",
+            "typeEffectiveness",
             "rolls",
             "summary",
             "knockOut",
@@ -545,6 +547,29 @@ describe("runCalc", () => {
             possibleHits: 4,
             possibleHitsProbability: 1 / 65536,
         })
+    })
+
+    it("jsonは技の最終的なタイプ相性を出すこと", () => {
+        const typeEffectivenessOf = (options: CalcOptions) =>
+            JSON.parse(
+                runCalc("Lumina-Crash", { ...options, json: true }).stdout,
+            ).typeEffectiveness
+
+        expect(typeEffectivenessOf(baseOptions)).toBe(1)
+        expect(
+            typeEffectivenessOf({ ...baseOptions, defender: "Tyranitar" }),
+        ).toBe(0)
+        expect(
+            typeEffectivenessOf({ ...baseOptions, defender: "Toxicroak" }),
+        ).toBe(4)
+    })
+
+    it("jsonで変化技のタイプ相性はnullにすること", () => {
+        expect(
+            JSON.parse(
+                runCalc("Protect", { ...baseOptions, json: true }).stdout,
+            ).typeEffectiveness,
+        ).toBeNull()
     })
 
     it("jsonで倒せない技は確定数と乱数n発をnullにすること", () => {
@@ -670,6 +695,7 @@ describe("runCalc", () => {
         expect(Object.keys(parsed)).toStrictEqual([
             "attacker",
             "defender",
+            "typeEffectiveness",
             "rolls",
             "summary",
             "knockOut",
@@ -791,6 +817,7 @@ describe("runCalc", () => {
         expect(Object.keys(parsed)).toStrictEqual([
             "attacker",
             "defender",
+            "typeEffectiveness",
             "rolls",
             "summary",
             "knockOut",
@@ -893,6 +920,7 @@ describe("runCalc", () => {
         expect(Object.keys(parsed)).toStrictEqual([
             "attacker",
             "defender",
+            "typeEffectiveness",
             "rolls",
             "summary",
             "knockOut",
@@ -1389,6 +1417,7 @@ describe("createCalcCommand", () => {
         expect(Object.keys(parsed)).toStrictEqual([
             "attacker",
             "defender",
+            "typeEffectiveness",
             "rolls",
             "summary",
             "knockOut",
