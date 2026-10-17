@@ -138,7 +138,7 @@ describe("formatDamage", () => {
         )
     })
 
-    it("相性が0なら確定数の代わりに効果なしと出すこと", () => {
+    it("相性が0で倒せなければ確定数の代わりに効果なしと出すこと", () => {
         expect(
             formatDamage(
                 Array.from({ length: 16 }, () => 0),
@@ -407,7 +407,23 @@ describe("formatBatch", () => {
         )
     })
 
-    it("相性が0の行は確定数の代わりに効果なしと出すこと", () => {
+    it("相性が0で倒せない行は確定数の代わりに効果なしと出すこと", () => {
+        expect(
+            formatBatch([
+                {
+                    ...row(0, "Espathra", 0, "Tyranitar", "Lumina-Crash"),
+                    typeEffectiveness: 0,
+                    knockOut: {
+                        guaranteedHits: 100,
+                        possibleHits: 100,
+                        possibleHitsProbability: 0,
+                    },
+                },
+            ]).split("\n")[1],
+        ).toBe("Lumina-Crash: 45 - 54 (20.9% - 25.1%) 効果なし")
+    })
+
+    it("相性が0でも倒せる行は確定数を出すこと", () => {
         expect(
             formatBatch([
                 {
@@ -415,7 +431,9 @@ describe("formatBatch", () => {
                     typeEffectiveness: 0,
                 },
             ]).split("\n")[1],
-        ).toBe("Lumina-Crash: 45 - 54 (20.9% - 25.1%) 効果なし")
+        ).toBe(
+            "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
+        )
     })
 
     it("末尾に改行を付けないこと", () => {

@@ -131,15 +131,18 @@ export const formatDamageRange = ({
 const NO_EFFECT = 0
 
 /**
- * ja: 確定数を 1 行にします。相性が 0 の技は効果なしと出します。
- * en: Formats the knock out line, or no effect for an immune move.
+ * ja: 確定数を 1 行にします。相性が 0 で倒せない技は効果なしと出します。
+ * en: Formats the knock out line, or no effect for an immune move that can't knock out.
  */
 const formatOutcome = (
     knockOut: KnockOut,
     typeEffectiveness: number | undefined,
 ): string =>
-    // 倒せないだけでは、相性で無効なのか威力が足りないのかを区別できない
-    typeEffectiveness === NO_EFFECT ? "効果なし" : formatKnockOut(knockOut)
+    // 倒せないだけでは相性で無効なのか威力が足りないのかを区別できない。
+    // 無効でも定数ダメージで倒せることはあるので、そのときは確定数を隠さない
+    typeEffectiveness === NO_EFFECT && cannotKnockOut(knockOut)
+        ? "効果なし"
+        : formatKnockOut(knockOut)
 
 /**
  * ja: 乱数・最小最大と割合・確定数を 3 行に並べます。相性が 0 の技は確定数の代わりに効果なしと出します。末尾に改行は付けません。
