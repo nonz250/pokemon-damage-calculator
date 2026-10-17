@@ -1,4 +1,4 @@
-import { type CatalogKind, getCatalog } from "@/index"
+import { type CatalogEntry, type CatalogKind, getCatalog } from "@/index"
 
 /** 同じ表記に複数の ID が当たることを表す。 */
 const AMBIGUOUS = null
@@ -19,20 +19,47 @@ const normalize = (text: string): string =>
         )
         .replace(/[^\p{L}\p{N}]/gu, "")
 
+/** 項目と、その ID・英語名・日本語名を比べるための表記にしたもの。 */
+interface KeyedEntry {
+    readonly entry: CatalogEntry
+    readonly keys: readonly string[]
+}
+
+const keyedEntries = new Map<CatalogKind, readonly KeyedEntry[]>()
+
+/** 解決・候補・検索で同じ表記を使い、毎回すべての項目を正規化し直さないよう、種類ごとに 1 回だけ作る */
+const keyedEntriesOf = (kind: CatalogKind): readonly KeyedEntry[] => {
+    const cached = keyedEntries.get(kind)
+    if (cached !== undefined) return cached
+    const entries = getCatalog(kind).map((entry) => ({
+        entry,
+        keys: [
+            ...new Set([
+                normalize(entry.id),
+                normalize(entry.name.en),
+                normalize(entry.name.ja),
+            ]),
+        ],
+    }))
+    keyedEntries.set(kind, entries)
+    return entries
+}
+
 const lookups = new Map<CatalogKind, ReadonlyMap<string, string | null>>()
 
 const lookupOf = (kind: CatalogKind): ReadonlyMap<string, string | null> => {
     const cached = lookups.get(kind)
     if (cached !== undefined) return cached
     const lookup = new Map<string, string | null>()
-    for (const { id, name } of getCatalog(kind)) {
-        const keys = [normalize(id), normalize(name.en), normalize(name.ja)]
-        for (const key of new Set(keys)) {
+    for (const { entry, keys } of keyedEntriesOf(kind)) {
+        for (const key of keys) {
             const found = lookup.get(key)
             // ♂ と ♀ だけが違う名前は同じ表記になる。どちらかに決めず、解決しない
             lookup.set(
                 key,
-                found === undefined || found === id ? id : AMBIGUOUS,
+                found === undefined || found === entry.id
+                    ? entry.id
+                    : AMBIGUOUS,
             )
         }
     }
@@ -86,18 +113,18 @@ export const suggestIds = (
         .map(normalize)
         .filter((token) => token !== "")
     const scored: { readonly id: string; readonly score: number }[] = []
-    for (const { id, name } of getCatalog(kind)) {
-        const keys = [normalize(id), normalize(name.en), normalize(name.ja)]
+    for (const { entry, keys } of keyedEntriesOf(kind)) {
         const distance = Math.min(
             ...keys.map((candidate) => editDistance(key, candidate)),
         )
-        if (distance <= MAX_EDIT_DISTANCE) scored.push({ id, score: distance })
+        if (distance <= MAX_EDIT_DISTANCE)
+            scored.push({ id: entry.id, score: distance })
         else if (
             keys.some((candidate) =>
                 tokens.every((token) => candidate.includes(token)),
             )
         )
-            scored.push({ id, score: TOKEN_MATCH_SCORE })
+            scored.push({ id: entry.id, score: TOKEN_MATCH_SCORE })
     }
     return scored
         .sort((a, b) => a.score - b.score)
