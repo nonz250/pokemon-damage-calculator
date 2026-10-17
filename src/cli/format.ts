@@ -41,19 +41,26 @@ const PERCENT_SCALE = 100
 const PERCENT_FRACTION_DIGITS = 1
 const NO_KNOCK_OUT_PROBABILITY = 0
 
-const ZERO_PERCENT = (0).toFixed(PERCENT_FRACTION_DIGITS)
-const FULL_PERCENT = PERCENT_SCALE.toFixed(PERCENT_FRACTION_DIGITS)
+const ZERO_RATIO = 0
 const FULL_RATIO = 1
+const toPercentText = (percent: number): string =>
+    percent.toFixed(PERCENT_FRACTION_DIGITS)
+const ZERO_PERCENT = toPercentText(ZERO_RATIO)
+const FULL_PERCENT = toPercentText(PERCENT_SCALE)
+/** 表記できる最小の刻み（小数第 1 位なら 0.1）。 */
+const PERCENT_STEP = 10 ** -PERCENT_FRACTION_DIGITS
 
 /**
  * ja: 割合を小数第 1 位までの % 表記にします。四捨五入します。0 でないのに 0.0%、1 未満なのに 100.0% に丸まる割合は、0.1% 未満・99.9% 超と出します。
  * en: Formats a ratio as a percentage with one decimal, rounding half up. A ratio that would round to 0.0% or 100.0% without being 0 or 1 reads as under 0.1% or over 99.9%.
  */
 export const formatPercent = (ratio: number): string => {
-    const text = (ratio * PERCENT_SCALE).toFixed(PERCENT_FRACTION_DIGITS)
-    // 乱数 n 発の 0.0% や、1 未満の 100.0% は、確定数の行と食い違って読める
-    if (ratio > 0 && text === ZERO_PERCENT) return "0.1% 未満"
-    if (ratio < FULL_RATIO && text === FULL_PERCENT) return "99.9% 超"
+    const text = toPercentText(ratio * PERCENT_SCALE)
+    // 0 でない確率の 0.0% や 1 未満の 100.0% は、起こりうるのか・必ず起きるのかを逆に読ませる
+    if (ratio > ZERO_RATIO && text === ZERO_PERCENT)
+        return `${toPercentText(PERCENT_STEP)}% 未満`
+    if (ratio < FULL_RATIO && text === FULL_PERCENT)
+        return `${toPercentText(PERCENT_SCALE - PERCENT_STEP)}% 超`
     return `${text}%`
 }
 
