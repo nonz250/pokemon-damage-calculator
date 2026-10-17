@@ -12,7 +12,7 @@ const program = new Command()
 program
     .name("pdc")
     .description(
-        "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English names, ignoring case, spaces and symbols.",
+        "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",
     )
     .version("0.0.1")
 program.addCommand(createBatchCommand())
