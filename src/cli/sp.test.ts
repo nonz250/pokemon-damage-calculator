@@ -52,6 +52,22 @@ describe("runSp", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("防御側のとくせいを省いてもjsonなら標準エラーにJSONの警告を出すこと", () => {
+        const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
+        const result = runSp("Lumina-Crash", {
+            ...withoutDefenderAbility,
+            json: true,
+        })
+
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            warning: {
+                message:
+                    "defender has no ability given; calculated without an ability.",
+            },
+        })
+        expect(result.exitCode).toBe(0)
+    })
+
     it("耐久調整のjsonは探した能力と配分を出すこと", () => {
         const parsed = JSON.parse(
             runSp("Lumina-Crash", { ...baseOptions, json: true }).stdout,

@@ -259,6 +259,22 @@ describe("runBatch", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("jsonのとくせいの警告は要素ごとに標準エラーへJSONで出すこと", () => {
+        const result = batchOf([lumina], [hippowdon, pikachu], { json: true })
+
+        expect(
+            result.stderr.split("\n").map((line) => JSON.parse(line)),
+        ).toStrictEqual([
+            {
+                warning: {
+                    message:
+                        "defenders[1] has no ability given; calculated without an ability.",
+                },
+            },
+        ])
+        expect(result.exitCode).toBe(0)
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(

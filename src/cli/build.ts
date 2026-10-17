@@ -32,7 +32,7 @@ export const abilityWarningsOf = (
     who: string,
     real: PokemonReal,
 ): readonly string[] =>
-    // 未指定は どの補正も掛からない とくせいとして計算できてしまい、出力からは気づけない
+    // 未指定のとくせいはどの補正も掛からないまま計算できてしまい、出力からは気づけない
     real.abilityId === NO_ABILITY_ID
         ? [`${who} has no ability given; calculated without an ability.`]
         : []
