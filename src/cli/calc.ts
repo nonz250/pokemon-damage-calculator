@@ -1,5 +1,5 @@
 import { Command } from "commander"
-import { parseBuild } from "@/cli/build"
+import { abilityWarningsOf, parseBuild } from "@/cli/build"
 import {
     addDamageInputOptions,
     attackerBuildOptions,
@@ -18,7 +18,12 @@ import {
     toKnockOutJson,
     toPokemonJson,
 } from "@/cli/format"
-import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_SUCCESS,
+    errorResult,
+    formatWarnings,
+} from "@/cli/result"
 import {
     calculateDamage,
     calculateDamageSummary,
@@ -161,7 +166,13 @@ export const runCalc = (
                               ? []
                               : [formatTurnOrder(turnOrder)]),
                       ].join("\n"),
-            stderr: "",
+            stderr: formatWarnings(
+                [
+                    ...abilityWarningsOf("attacker", input.attacker),
+                    ...abilityWarningsOf("defender", input.defender),
+                ],
+                options.json === true,
+            ),
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {

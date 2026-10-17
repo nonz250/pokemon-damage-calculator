@@ -244,6 +244,21 @@ describe("runBatch", () => {
         ])
     })
 
+    it("とくせいを省いた要素ごとに位置を付けた警告を1回だけ出すこと", () => {
+        const result = batchOf(
+            [lumina, { pokemonId: "Pikachu", moves: ["Thunderbolt"] }],
+            [hippowdon, pikachu],
+        )
+
+        expect(result.stderr).toBe(
+            [
+                "Warning: attackers[1] has no ability given; calculated without an ability.",
+                "Warning: defenders[1] has no ability given; calculated without an ability.",
+            ].join("\n"),
+        )
+        expect(result.exitCode).toBe(0)
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(
