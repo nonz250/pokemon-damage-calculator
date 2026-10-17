@@ -1,6 +1,11 @@
 import { Command } from "commander"
 import { searchCatalog } from "@/cli/id"
-import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_SUCCESS,
+    errorResult,
+    withJsonUsageErrors,
+} from "@/cli/result"
 import { CATALOG_KINDS, type CatalogKind } from "@/index"
 
 export interface SearchOptions {
@@ -47,25 +52,30 @@ export const runSearch = (
 }
 
 export const createSearchCommand = (): Command =>
-    new Command("search")
-        .description(
-            "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the Japanese name and the English name, tab separated.",
-        )
-        .argument("<kind>", `One of ${CATALOG_KINDS.join(", ")}.`)
-        .argument(
-            "[query]",
-            "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
-        )
-        .option("--json", "Print the result as JSON.")
-        .action(
-            (
-                kind: string,
-                query: string | undefined,
-                options: SearchOptions,
-            ) => {
-                const result = runSearch(kind, query, options)
-                if (result.stdout !== "") console.log(result.stdout)
-                if (result.stderr !== "") console.error(result.stderr)
-                process.exitCode = result.exitCode
-            },
-        )
+    withJsonUsageErrors(
+        new Command("search")
+            .description(
+                "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the Japanese name and the English name, tab separated.",
+            )
+            .argument("<kind>", `One of ${CATALOG_KINDS.join(", ")}.`)
+            .argument(
+                "[query]",
+                "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
+            )
+            .option(
+                "--json",
+                "Print the result, the warnings and the errors as JSON.",
+            )
+            .action(
+                (
+                    kind: string,
+                    query: string | undefined,
+                    options: SearchOptions,
+                ) => {
+                    const result = runSearch(kind, query, options)
+                    if (result.stdout !== "") console.log(result.stdout)
+                    if (result.stderr !== "") console.error(result.stderr)
+                    process.exitCode = result.exitCode
+                },
+            ),
+    )
