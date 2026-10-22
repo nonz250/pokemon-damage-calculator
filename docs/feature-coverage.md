@@ -109,6 +109,7 @@
 | 6-2 | npm 公開（version・files・publish。declarationMap / sourceMap の整理） | ― | なし | △ | × |
 | 6-3 | ライブラリ公開 API（index.ts・exports・型公開） | ― | ― | ― | ○ |
 | 6-4 | CLI（pdc stats、pdc calc と場の状態オプション、pdc confusion、pdc sp、pdc batch、JSON 出力、終了コード） | ― | ― | ― | ○ |
+| 6-5 | JSON の確定数で、倒せない結果の発数を null にする。条件はテキストの「倒せない」と同じで、上限の 100 発をそのまま出さない | ― | ― | ― | ○ |
 
 ## 7 保守・リファクタ
 

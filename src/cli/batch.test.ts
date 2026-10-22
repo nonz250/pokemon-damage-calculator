@@ -211,8 +211,8 @@ describe("runBatch", () => {
             "Lumina-Crash",
         ])
         expect(rows[0]?.knockOut).toStrictEqual({
-            guaranteedHits: 100,
-            possibleHits: 100,
+            guaranteedHits: null,
+            possibleHits: null,
             possibleHitsProbability: 0,
         })
     })

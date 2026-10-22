@@ -12,6 +12,7 @@ import {
     formatPercent,
     formatResidualDamage,
     formatTurnOrder,
+    toKnockOutJson,
 } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
@@ -96,12 +97,17 @@ export const runCalc = (
                     ? JSON.stringify({
                           rolls,
                           summary,
-                          knockOut,
+                          knockOut: toKnockOutJson(knockOut),
                           ...(knockOutWithinTurns !== undefined && {
                               knockOutWithinTurns,
                           }),
                           ...(criticalByChance !== undefined && {
-                              criticalByChance,
+                              criticalByChance: {
+                                  ...criticalByChance,
+                                  knockOut: toKnockOutJson(
+                                      criticalByChance.knockOut,
+                                  ),
+                              },
                           }),
                           ...(residualDamage !== undefined && {
                               residualDamage,
