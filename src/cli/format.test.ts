@@ -11,6 +11,7 @@ import {
     formatResidualDamage,
     formatSurvivalStatPoints,
     formatTurnOrder,
+    toKnockOutJson,
 } from "@/cli/format"
 import type { DamageSummary, KnockOut, MoveId, PokemonId } from "@/index"
 
@@ -91,6 +92,28 @@ describe("formatKnockOut", () => {
                 possibleHitsProbability: 0,
             }),
         ).toBe("倒せない")
+    })
+})
+
+describe("toKnockOutJson", () => {
+    it("確率0は確定数と乱数n発をnullにすること", () => {
+        expect(
+            toKnockOutJson({
+                guaranteedHits: 100,
+                possibleHits: 100,
+                possibleHitsProbability: 0,
+            }),
+        ).toStrictEqual({
+            guaranteedHits: null,
+            possibleHits: null,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("倒せる見込みがあれば確定数と乱数n発をそのまま返すこと", () => {
+        expect(toKnockOutJson(luminaCrashKnockOut)).toStrictEqual(
+            luminaCrashKnockOut,
+        )
     })
 })
 

@@ -481,6 +481,31 @@ describe("runCalc", () => {
         })
     })
 
+    it("jsonで倒せない技は確定数と乱数n発をnullにすること", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defender: "Tyranitar",
+                defenderNature: "Adamant",
+                defenderSp: "32,27,0,0,0,7",
+                defenderAbility: "Sand-Stream",
+                criticalByChance: true,
+                json: true,
+            }).stdout,
+        )
+
+        expect(parsed.knockOut).toStrictEqual({
+            guaranteedHits: null,
+            possibleHits: null,
+            possibleHitsProbability: 0,
+        })
+        expect(parsed.criticalByChance.knockOut).toStrictEqual({
+            guaranteedHits: null,
+            possibleHits: null,
+            possibleHitsProbability: 0,
+        })
+    })
+
     it("jsonのエラーは標準エラーにJSONを出すこと", () => {
         const result = runCalc("Unknown", { ...baseOptions, json: true })
 

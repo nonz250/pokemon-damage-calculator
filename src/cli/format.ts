@@ -45,20 +45,44 @@ const NO_KNOCK_OUT_PROBABILITY = 0
 export const formatPercent = (ratio: number): string =>
     `${(ratio * PERCENT_SCALE).toFixed(PERCENT_FRACTION_DIGITS)}%`
 
+/** テキストの「倒せない」と JSON の null が同じ条件になるよう、判定をここに置く */
+const cannotKnockOut = (knockOut: KnockOut): boolean =>
+    // 確率 0 は上限の発数まで倒せないか、確率が極めて小さく計算の途中で 0 に丸まったことを指す（5-2）
+    knockOut.possibleHitsProbability === NO_KNOCK_OUT_PROBABILITY
+
 /**
  * ja: 確定数と乱数 n 発を 1 行にします。倒しきれない入力は倒せない扱いです。
  * en: Formats the knock out line. Treats an unreachable input as no knock out.
  */
-export const formatKnockOut = ({
-    guaranteedHits,
-    possibleHits,
-    possibleHitsProbability,
-}: KnockOut): string => {
-    // 確率 0 は上限の発数まで倒せないか、確率が極めて小さく計算の途中で 0 に丸まったことを指す（5-2）
-    if (possibleHitsProbability === NO_KNOCK_OUT_PROBABILITY) return "倒せない"
+export const formatKnockOut = (knockOut: KnockOut): string => {
+    if (cannotKnockOut(knockOut)) return "倒せない"
+    const { guaranteedHits, possibleHits, possibleHitsProbability } = knockOut
     if (guaranteedHits === possibleHits) return `確定 ${guaranteedHits} 発`
     const rate = formatPercent(possibleHitsProbability)
     return `確定 ${guaranteedHits} 発 / 乱数 ${possibleHits} 発 (${rate})`
+}
+
+/** JSON に出す確定数。倒せないときの発数は null にする */
+export interface KnockOutJson {
+    readonly guaranteedHits: number | null
+    readonly possibleHits: number | null
+    readonly possibleHitsProbability: number
+}
+
+/**
+ * ja: 確定数を JSON に出す形にします。倒せない扱いの入力は発数を null にします。
+ * en: Shapes the knock out for JSON. Nulls the hits when it can't knock out.
+ */
+export const toKnockOutJson = (knockOut: KnockOut): KnockOutJson => {
+    const { guaranteedHits, possibleHits, possibleHitsProbability } = knockOut
+    // 倒せないときの発数は上限の 100 で、100 発で倒せると読める
+    if (cannotKnockOut(knockOut))
+        return {
+            guaranteedHits: null,
+            possibleHits: null,
+            possibleHitsProbability,
+        }
+    return { guaranteedHits, possibleHits, possibleHitsProbability }
 }
 
 /**
@@ -212,7 +236,7 @@ export interface BatchMember {
     readonly pokemonId: PokemonId
 }
 
-/** 一括計算の 1 つの組み合わせの結果。--json もこの形のまま出す */
+/** 一括計算の 1 つの組み合わせの結果。--json は確定数だけ toKnockOutJson の形にして出す */
 export interface BatchResult {
     readonly attacker: BatchMember
     readonly defender: BatchMember
