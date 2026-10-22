@@ -128,19 +128,36 @@ export const formatDamageRange = ({
 }: DamageSummary): string =>
     `${minDamage} - ${maxDamage} (${formatPercent(minDamageRatio)} - ${formatPercent(maxDamageRatio)})`
 
+const NO_EFFECT = 0
+
 /**
- * ja: 乱数・最小最大と割合・確定数を 3 行に並べます。末尾に改行は付けません。
- * en: Lays out the rolls, the range and the knock out. No trailing newline.
+ * ja: 確定数を 1 行にします。相性が 0 で倒せない技は効果なしと出します。
+ * en: Formats the knock out line, or no effect for an immune move that can't knock out.
+ */
+const formatOutcome = (
+    knockOut: KnockOut,
+    typeEffectiveness: number | undefined,
+): string =>
+    // 倒せないだけでは相性で無効なのか威力が足りないのかを区別できない。
+    // 無効でも定数ダメージで倒せることはあるので、そのときは確定数を隠さない
+    typeEffectiveness === NO_EFFECT && cannotKnockOut(knockOut)
+        ? "効果なし"
+        : formatKnockOut(knockOut)
+
+/**
+ * ja: 乱数・最小最大と割合・確定数を 3 行に並べます。相性が 0 の技は確定数の代わりに効果なしと出します。末尾に改行は付けません。
+ * en: Lays out the rolls, the range and the knock out, or no effect for an immune move. No trailing newline.
  */
 export const formatDamage = (
     rolls: readonly number[],
     summary: DamageSummary,
     knockOut: KnockOut,
+    typeEffectiveness?: number,
 ): string =>
     [
         rolls.join(" "),
         formatDamageRange(summary),
-        formatKnockOut(knockOut),
+        formatOutcome(knockOut, typeEffectiveness),
     ].join("\n")
 
 /** 使用の回数を数え始める値。 */
@@ -267,11 +284,13 @@ export interface BatchMember {
     readonly pokemonId: PokemonId
 }
 
-/** 一括計算の 1 つの組み合わせの結果。--json は確定数だけ toKnockOutJson の形にして出す */
+/** 一括計算の 1 つの組み合わせの結果。--json は相性と確定数を JSON の形にして出す */
 export interface BatchResult {
     readonly attacker: BatchMember
     readonly defender: BatchMember
     readonly moveId: MoveId
+    /** 変化技は相性を持たないので undefined。--json では null にする */
+    readonly typeEffectiveness: number | undefined
     readonly summary: DamageSummary
     readonly knockOut: KnockOut
 }
@@ -296,7 +315,7 @@ export const formatBatch = (results: readonly BatchResult[]): string => {
             )
         }
         lines.push(
-            `${result.moveId}: ${formatDamageRange(result.summary)} ${formatKnockOut(result.knockOut)}`,
+            `${result.moveId}: ${formatDamageRange(result.summary)} ${formatOutcome(result.knockOut, result.typeEffectiveness)}`,
         )
         previous = result
     }
