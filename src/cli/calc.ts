@@ -1,7 +1,10 @@
 import { Command } from "commander"
+import { parseBuild } from "@/cli/build"
 import {
     addDamageInputOptions,
+    attackerBuildOptions,
     type CalcOptions,
+    defenderBuildOptions,
     parseMoveId,
     parseTurns,
     toCalculateDamageInput,
@@ -13,6 +16,7 @@ import {
     formatResidualDamage,
     formatTurnOrder,
     toKnockOutJson,
+    toPokemonJson,
 } from "@/cli/format"
 import { type CommandResult, EXIT_SUCCESS, errorResult } from "@/cli/result"
 import {
@@ -95,6 +99,14 @@ export const runCalc = (
             stdout:
                 options.json === true
                     ? JSON.stringify({
+                          attacker: toPokemonJson(
+                              parseBuild(attackerBuildOptions(options)),
+                              input.attacker,
+                          ),
+                          defender: toPokemonJson(
+                              parseBuild(defenderBuildOptions(options)),
+                              input.defender,
+                          ),
                           rolls,
                           summary,
                           knockOut: toKnockOutJson(knockOut),
