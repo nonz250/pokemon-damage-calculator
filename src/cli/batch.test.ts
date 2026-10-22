@@ -217,6 +217,33 @@ describe("runBatch", () => {
         })
     })
 
+    it("相性で無効な技は効果なしと出すこと", () => {
+        expect(
+            batchOf([{ ...pidgeot, moves: ["Facade"] }], [gengar]).stdout,
+        ).toBe(
+            [
+                "attackers[0] Pidgeot → defenders[0] Gengar",
+                "Facade: 0 - 0 (0.0% - 0.0%) 効果なし",
+            ].join("\n"),
+        )
+    })
+
+    it("jsonは組み合わせごとに技の最終的なタイプ相性を持つこと", () => {
+        expect(
+            rowsOf(
+                batchOf(
+                    [{ ...pidgeot, moves: ["Facade", "Brave-Bird", "Roost"] }],
+                    [gengar],
+                    { json: true },
+                ),
+            ).map((row) => [row.moveId, row.typeEffectiveness]),
+        ).toStrictEqual([
+            ["Facade", 0],
+            ["Brave-Bird", 1],
+            ["Roost", null],
+        ])
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(
@@ -546,6 +573,7 @@ describe("runBatch", () => {
             "attacker",
             "defender",
             "moveId",
+            "typeEffectiveness",
             "summary",
             "knockOut",
         ])

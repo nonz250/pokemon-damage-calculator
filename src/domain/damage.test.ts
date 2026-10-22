@@ -33,6 +33,7 @@ import {
     calculateKnockOutDamage,
     calculateResidualDamage,
     calculateSingleHitRolls,
+    calculateTypeEffectiveness,
     getSameTypeAttackBonus,
     getStatusPowerModifier,
     isSpreadHit,
@@ -1208,6 +1209,58 @@ describe("calculateDamage", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
+    })
+})
+
+describe("calculateTypeEffectiveness", () => {
+    it("2つのタイプの相性を掛け合わせること", () => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Surf",
+                attacker: myEspathra(),
+                defender: adRhyperior(),
+            }),
+        ).toBe(4)
+    })
+
+    it("タイプで無効な技は0になること", () => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: myTyranitar(),
+            }),
+        ).toBe(0)
+    })
+
+    it("接地していないひこうタイプへのじめん技は0になること", () => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Earthquake",
+                attacker: myTyranitar(),
+                defender: hdCorviknight(),
+            }),
+        ).toBe(0)
+    })
+
+    it("とくせいで無効な技は0になること", () => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Earthquake",
+                attacker: myTyranitar(),
+                defender: hdHippowdon({ abilityId: "Levitate" }),
+            }),
+        ).toBe(0)
+    })
+
+    it("変化技は相性を持たないこと", () => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Protect",
+                attacker: myEspathra(),
+                defender: myTyranitar(),
+            }),
+        ).toBeUndefined()
     })
 })
 

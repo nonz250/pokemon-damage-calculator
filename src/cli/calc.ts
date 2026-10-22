@@ -27,6 +27,7 @@ import {
     calculateKnockOutProbability,
     calculateResidualDamage,
     calculateTurnOrder,
+    calculateTypeEffectiveness,
     type KnockOutDamage,
 } from "@/index"
 
@@ -55,6 +56,7 @@ export const runCalc = (
                 ? undefined
                 : parseMoveId(options.defenderMove)
         const rolls = calculateDamage(input)
+        const typeEffectiveness = calculateTypeEffectiveness(input)
         const maxHp = input.defender.realStats.h
         // 割合は最大 HP に対して、確定数は残っている HP に対して出す
         const remainingHp = input.defender.currentHp ?? maxHp
@@ -107,6 +109,7 @@ export const runCalc = (
                               parseBuild(defenderBuildOptions(options)),
                               input.defender,
                           ),
+                          typeEffectiveness: typeEffectiveness ?? null,
                           rolls,
                           summary,
                           knockOut: toKnockOutJson(knockOut),
@@ -127,7 +130,12 @@ export const runCalc = (
                           ...(turnOrder !== undefined && { turnOrder }),
                       })
                     : [
-                          formatDamage(rolls, summary, knockOut),
+                          formatDamage(
+                              rolls,
+                              summary,
+                              knockOut,
+                              typeEffectiveness,
+                          ),
                           ...(knockOutWithinTurns === undefined
                               ? []
                               : [
