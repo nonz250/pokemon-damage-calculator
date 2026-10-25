@@ -30,6 +30,7 @@ describe("公開 API", () => {
 
     it("公開している関数と定数の一覧が変わっていないこと", () => {
         expect(Object.keys(api).sort()).toStrictEqual([
+            "CATALOG_KINDS",
             "DATA_VERSION",
             "GENDERS",
             "POKEMON_CHAMPIONS_LEVEL",
@@ -48,6 +49,7 @@ describe("公開 API", () => {
             "calculateTypeEffectiveness",
             "createBuild",
             "getAbility",
+            "getCatalog",
             "getItem",
             "getLearnset",
             "getMega",
