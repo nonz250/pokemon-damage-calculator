@@ -291,6 +291,15 @@ describe("runBatch", () => {
         ).toBe("")
     })
 
+    it("表記揺れで同じ技を2つ書くと重複になること", () => {
+        expect(
+            batchOf(
+                [{ ...espathra, moves: ["Lumina-Crash", "lumina crash"] }],
+                [hippowdon],
+            ).stderr,
+        ).toBe("Invalid attackers[0].moves: duplicate Lumina-Crash")
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(
