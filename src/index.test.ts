@@ -159,6 +159,8 @@ describe("公開 API", () => {
 
     it("公開APIだけで行動順が求まること", () => {
         expect(api.calculateTurnOrder(input, "Earthquake")).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 144,
             defenderSpeed: 67,
             attackerMovingBeforeDefenderProbability: 1,

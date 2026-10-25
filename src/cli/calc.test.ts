@@ -883,7 +883,7 @@ describe("runCalc", () => {
         })
     })
 
-    it("防御側の技を渡すと素早さと先に動く確率の2行を最後に足すこと", () => {
+    it("防御側の技を渡すと優先度と素早さと先に動く確率の3行を最後に足すこと", () => {
         expect(
             runCalc("Lumina-Crash", {
                 ...baseOptions,
@@ -894,6 +894,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.0%)",
+                "優先度: 攻撃側 0 / 防御側 0",
                 "素早さ: 攻撃側 144 / 防御側 67",
                 "攻撃側が防御側より先に動く確率: 100.0%",
             ].join("\n"),
@@ -916,6 +917,7 @@ describe("runCalc", () => {
                 "確定 5 発 / 乱数 4 発 (15.2%)",
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
+                "優先度: 攻撃側 0 / 防御側 0",
                 "素早さ: 攻撃側 144 / 防御側 67",
                 "攻撃側が防御側より先に動く確率: 100.0%",
             ].join("\n"),
@@ -942,15 +944,28 @@ describe("runCalc", () => {
             "turnOrder",
         ])
         expect(Object.keys(parsed.turnOrder)).toStrictEqual([
+            "attackerPriority",
+            "defenderPriority",
             "attackerSpeed",
             "defenderSpeed",
             "attackerMovingBeforeDefenderProbability",
         ])
         expect(parsed.turnOrder).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 144,
             defenderSpeed: 67,
             attackerMovingBeforeDefenderProbability: 1,
         })
+    })
+
+    it("行動順の優先度は技ととくせいの加算を足した値を符号付きで出すこと", () => {
+        expect(
+            runCalc("Quick-Attack", {
+                ...baseOptions,
+                defenderMove: "Trick-Room",
+            }).stdout.split("\n")[3],
+        ).toBe("優先度: 攻撃側 +1 / 防御側 -7")
     })
 
     it("トリックルームとおいかぜを行動順に渡すこと", () => {
@@ -964,6 +979,7 @@ describe("runCalc", () => {
                 .stdout.split("\n")
                 .slice(3),
         ).toStrictEqual([
+            "優先度: 攻撃側 0 / 防御側 0",
             "素早さ: 攻撃側 144 / 防御側 134",
             "攻撃側が防御側より先に動く確率: 0.0%",
         ])
@@ -980,6 +996,7 @@ describe("runCalc", () => {
                 .stdout.split("\n")
                 .slice(3),
         ).toStrictEqual([
+            "優先度: 攻撃側 0 / 防御側 0",
             "素早さ: 攻撃側 144 / 防御側 144",
             "攻撃側が防御側より先に動く確率: 60.0%",
         ])
@@ -1337,6 +1354,7 @@ describe("createCalcCommand", () => {
         expect(log).toHaveBeenCalledWith(
             expect.stringContaining(
                 [
+                    "優先度: 攻撃側 0 / 防御側 0",
                     "素早さ: 攻撃側 144 / 防御側 134",
                     "攻撃側が防御側より先に動く確率: 0.0%",
                 ].join("\n"),
