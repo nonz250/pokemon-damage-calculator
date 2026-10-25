@@ -1,4 +1,4 @@
-import { type CatalogKind, getCatalog } from "@/index"
+import { type CatalogEntry, type CatalogKind, getCatalog } from "@/index"
 
 /** 同じ表記に複数の ID が当たることを表す。 */
 const AMBIGUOUS = null
@@ -19,20 +19,47 @@ const normalize = (text: string): string =>
         )
         .replace(/[^\p{L}\p{N}]/gu, "")
 
+/** 項目と、その ID・英語名・日本語名を比べるための表記にしたもの。 */
+interface KeyedEntry {
+    readonly entry: CatalogEntry
+    readonly keys: readonly string[]
+}
+
+const keyedEntries = new Map<CatalogKind, readonly KeyedEntry[]>()
+
+/** 解決・候補・検索で同じ表記を使い、毎回すべての項目を正規化し直さないよう、種類ごとに 1 回だけ作る */
+const keyedEntriesOf = (kind: CatalogKind): readonly KeyedEntry[] => {
+    const cached = keyedEntries.get(kind)
+    if (cached !== undefined) return cached
+    const entries = getCatalog(kind).map((entry) => ({
+        entry,
+        keys: [
+            ...new Set([
+                normalize(entry.id),
+                normalize(entry.name.en),
+                normalize(entry.name.ja),
+            ]),
+        ],
+    }))
+    keyedEntries.set(kind, entries)
+    return entries
+}
+
 const lookups = new Map<CatalogKind, ReadonlyMap<string, string | null>>()
 
 const lookupOf = (kind: CatalogKind): ReadonlyMap<string, string | null> => {
     const cached = lookups.get(kind)
     if (cached !== undefined) return cached
     const lookup = new Map<string, string | null>()
-    for (const { id, name } of getCatalog(kind)) {
-        const keys = [normalize(id), normalize(name.en), normalize(name.ja)]
-        for (const key of new Set(keys)) {
+    for (const { entry, keys } of keyedEntriesOf(kind)) {
+        for (const key of keys) {
             const found = lookup.get(key)
             // ♂ と ♀ だけが違う名前は同じ表記になる。どちらかに決めず、解決しない
             lookup.set(
                 key,
-                found === undefined || found === id ? id : AMBIGUOUS,
+                found === undefined || found === entry.id
+                    ? entry.id
+                    : AMBIGUOUS,
             )
         }
     }
@@ -46,3 +73,93 @@ const lookupOf = (kind: CatalogKind): ReadonlyMap<string, string | null> => {
  */
 export const resolveId = (kind: CatalogKind, raw: string): string =>
     lookupOf(kind).get(normalize(raw)) ?? raw
+
+/** 候補にする表記の違いの上限。1 文字の打ち間違いと 1 文字の抜けが重なっても拾う */
+const MAX_EDIT_DISTANCE = 2
+/** 表記の長さをこれで割った数までの違いを拾う。短い表記はほとんどの名前と 2 文字以内の差になるため */
+const EDIT_DISTANCE_LENGTH_DIVISOR = 3
+/** 語をすべて含むかで候補を探す表記の最短の長さ。短い語はほとんどの名前に含まれるため */
+const MIN_TOKEN_MATCH_LENGTH = 3
+/** 語をすべて含む候補の順位。打ち間違いの候補より後ろに並べる */
+const TOKEN_MATCH_SCORE = MAX_EDIT_DISTANCE + 1
+const MAX_SUGGESTIONS = 5
+
+/**
+ * ja: 2 つの表記のあいだの編集距離です。サロゲートペアの文字も 1 文字として数えます。
+ * en: The edit distance between two spellings, counting a surrogate pair as one character.
+ */
+export const editDistance = (a: string, b: string): number => {
+    const charsA = [...a]
+    const charsB = [...b]
+    let previous = Array.from(
+        { length: charsB.length + 1 },
+        (_, index) => index,
+    )
+    for (const [i, charA] of charsA.entries()) {
+        const current = [i + 1]
+        for (const [j, charB] of charsB.entries()) {
+            current.push(
+                Math.min(
+                    (previous[j + 1] ?? 0) + 1,
+                    (current[j] ?? 0) + 1,
+                    (previous[j] ?? 0) + (charA === charB ? 0 : 1),
+                ),
+            )
+        }
+        previous = current
+    }
+    return previous[charsB.length] ?? 0
+}
+
+/**
+ * ja: 未登録の表記に近い登録済みの ID を、近い順に 5 件まで返します。打ち間違いと、語順の違うフォルム名を拾います。
+ * en: Returns up to five registered IDs close to an unknown spelling, catching typos and form names in another order.
+ */
+export const suggestIds = (
+    kind: CatalogKind,
+    raw: string,
+): readonly string[] => {
+    const key = normalize(raw)
+    const keyLength = [...key].length
+    const maxDistance = Math.min(
+        MAX_EDIT_DISTANCE,
+        Math.floor(keyLength / EDIT_DISTANCE_LENGTH_DIVISOR),
+    )
+    const tokens = raw
+        .split(/[^\p{L}\p{N}]+/u)
+        .map(normalize)
+        .filter((token) => token !== "")
+    const matchesTokens = keyLength >= MIN_TOKEN_MATCH_LENGTH
+    const scored: { readonly id: string; readonly score: number }[] = []
+    for (const { entry, keys } of keyedEntriesOf(kind)) {
+        const distance = Math.min(
+            ...keys.map((candidate) => editDistance(key, candidate)),
+        )
+        if (distance <= maxDistance)
+            scored.push({ id: entry.id, score: distance })
+        else if (
+            matchesTokens &&
+            keys.some((candidate) =>
+                tokens.every((token) => candidate.includes(token)),
+            )
+        )
+            scored.push({ id: entry.id, score: TOKEN_MATCH_SCORE })
+    }
+    return scored
+        .sort((a, b) => a.score - b.score)
+        .slice(0, MAX_SUGGESTIONS)
+        .map(({ id }) => id)
+}
+
+/**
+ * ja: 未登録の ID のエラーを作ります。近い ID があれば候補として message に足します。
+ * en: Creates the error for an unknown ID, adding close IDs to the message.
+ */
+export const unknownIdError = (kind: CatalogKind, raw: string): Error => {
+    const suggestions = suggestIds(kind, raw)
+    return new Error(
+        suggestions.length === 0
+            ? `Unknown ${kind}: ${raw}`
+            : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(", ")}?)`,
+    )
+}

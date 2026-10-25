@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { resolveId } from "@/cli/id"
+import { editDistance, resolveId, suggestIds, unknownIdError } from "@/cli/id"
 
 describe("resolveId", () => {
     it("登録済みの ID はそのまま返すこと", () => {
@@ -60,5 +60,82 @@ describe("resolveId", () => {
 
     it("種類の違う ID には当たらないこと", () => {
         expect(resolveId("move", "garchomp")).toBe("garchomp")
+    })
+})
+
+describe("suggestIds", () => {
+    it("1文字違いの ID を候補にすること", () => {
+        expect(suggestIds("pokemon", "Garchomb")).toStrictEqual(["Garchomp"])
+    })
+
+    it("日本語名の1文字違いも候補にすること", () => {
+        expect(suggestIds("pokemon", "ガブリアズ")).toStrictEqual(["Garchomp"])
+    })
+
+    it("フォルムの語順が違っても語をすべて含む ID を候補にすること", () => {
+        expect(suggestIds("pokemon", "Charizard-Mega-X")).toStrictEqual([
+            "Mega-Charizard-X",
+        ])
+        expect(suggestIds("pokemon", "Raichu-Alola")).toStrictEqual([
+            "Alolan-Raichu",
+        ])
+    })
+
+    it("解決できない表記は当てはまる ID をすべて候補にすること", () => {
+        expect(suggestIds("pokemon", "Pyroar")).toStrictEqual([
+            "Pyroar-Male",
+            "Pyroar-Female",
+            "Mega-Pyroar",
+        ])
+    })
+
+    it("候補は5件までにすること", () => {
+        expect(suggestIds("pokemon", "Mega").length).toBe(5)
+    })
+
+    it("2文字以下の短い表記は打ち間違いとも語とも見ないこと", () => {
+        expect(suggestIds("pokemon", "ab")).toStrictEqual([])
+        expect(suggestIds("move", "a b")).toStrictEqual([])
+    })
+
+    it("近い ID が無ければ候補を出さないこと", () => {
+        expect(suggestIds("pokemon", "Zzzzzz")).toStrictEqual([])
+        expect(suggestIds("pokemon", "")).toStrictEqual([])
+    })
+})
+
+describe("unknownIdError", () => {
+    it("候補があれば未登録のエラーに候補を足すこと", () => {
+        expect(unknownIdError("pokemon", "Garchomb").message).toBe(
+            "Unknown pokemon: Garchomb (did you mean Garchomp?)",
+        )
+    })
+
+    it("候補が複数なら並べること", () => {
+        expect(unknownIdError("pokemon", "Pyroar").message).toBe(
+            "Unknown pokemon: Pyroar (did you mean Pyroar-Male, Pyroar-Female, Mega-Pyroar?)",
+        )
+    })
+
+    it("候補が無ければ未登録のエラーだけにすること", () => {
+        expect(unknownIdError("move", "Zzzzzz").message).toBe(
+            "Unknown move: Zzzzzz",
+        )
+    })
+
+    it("入力の誤りとして素のErrorを返すこと", () => {
+        expect(unknownIdError("move", "Zzzzzz").constructor).toBe(Error)
+    })
+})
+
+describe("editDistance", () => {
+    it("1文字の置き換えと抜けを1つずつ数えること", () => {
+        expect(editDistance("garchomb", "garchomp")).toBe(1)
+        expect(editDistance("garchmp", "garchomp")).toBe(1)
+    })
+
+    it("サロゲートペアの文字を1文字として数えること", () => {
+        expect(editDistance("\u{20BB7}野家", "吉野家")).toBe(1)
+        expect(editDistance("a", "\u{20BB7}")).toBe(1)
     })
 })
