@@ -346,6 +346,47 @@ describe("runCalc", () => {
         ).toBe("")
     })
 
+    it("攻撃側が覚えない技は計算したうえで標準エラーに警告を出すこと", () => {
+        const result = runCalc("Night-Slash", baseOptions)
+
+        expect(result.stdout).not.toBe("")
+        expect(result.stderr).toBe(
+            "Warning: attacker (Espathra) does not learn Night-Slash.",
+        )
+        expect(result.exitCode).toBe(0)
+    })
+
+    it("jsonの覚えない技の警告は標準エラーにJSONで出すこと", () => {
+        expect(
+            JSON.parse(
+                runCalc("Night-Slash", { ...baseOptions, json: true }).stderr,
+            ),
+        ).toStrictEqual({
+            warning: {
+                message: "attacker (Espathra) does not learn Night-Slash.",
+            },
+        })
+    })
+
+    it("防御側が覚えない防御側の技にも警告を出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                defenderMove: "Thunderbolt",
+            }).stderr,
+        ).toBe("Warning: defender (Hippowdon) does not learn Thunderbolt.")
+    })
+
+    it("習得技のデータが無いポケモンには覚えない技の警告を出さないこと", () => {
+        expect(
+            runCalc("Night-Slash", {
+                ...baseOptions,
+                attacker: "Xatu",
+                attackerAbility: "Synchronize",
+            }).stderr,
+        ).toBe("")
+    })
+
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),

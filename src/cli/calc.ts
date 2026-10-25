@@ -5,6 +5,7 @@ import {
     attackerBuildOptions,
     type CalcOptions,
     defenderBuildOptions,
+    learnsetWarningsOf,
     parseMoveId,
     parseTurns,
     toCalculateDamageInput,
@@ -170,6 +171,18 @@ export const runCalc = (
                 [
                     ...abilityWarningsOf("attacker", input.attacker),
                     ...abilityWarningsOf("defender", input.defender),
+                    ...learnsetWarningsOf(
+                        "attacker",
+                        input.attacker.pokemonId,
+                        input.moveId,
+                    ),
+                    ...(defenderMoveId === undefined
+                        ? []
+                        : learnsetWarningsOf(
+                              "defender",
+                              input.defender.pokemonId,
+                              defenderMoveId,
+                          )),
                 ],
                 options.json === true,
             ),
