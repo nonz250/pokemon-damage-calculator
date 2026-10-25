@@ -1,0 +1,87 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createSearchCommand, runSearch } from "@/cli/search"
+
+describe("runSearch", () => {
+    it("種類と語で絞り込んでIDと日本語名と英語名を1行ずつ出すこと", () => {
+        expect(runSearch("nature", "いじ", {})).toStrictEqual({
+            stdout: "Adamant\tいじっぱり\tAdamant",
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it("語はIDと英語名と日本語名のどれに含まれても当たり表記揺れを無視すること", () => {
+        const idsOf = (query: string) =>
+            runSearch("pokemon", query, {})
+                .stdout.split("\n")
+                .map((line) => line.split("\t")[0])
+
+        expect(idsOf("charizard")).toStrictEqual([
+            "Charizard",
+            "Mega-Charizard-X",
+            "Mega-Charizard-Y",
+        ])
+        expect(idsOf("リザードン")).toStrictEqual(idsOf("charizard"))
+        expect(idsOf("mr mime")).toStrictEqual(["Mr-Mime"])
+    })
+
+    it("語を省くとその種類をすべて出すこと", () => {
+        expect(
+            runSearch("nature", undefined, {}).stdout.split("\n"),
+        ).toHaveLength(25)
+    })
+
+    it("語を含むものが無ければ近いIDを出すこと", () => {
+        expect(runSearch("pokemon", "Garchomb", {}).stdout).toBe(
+            "Garchomp\tガブリアス\tGarchomp",
+        )
+    })
+
+    it("記号だけの語はどの項目にも当たらずなしと出すこと", () => {
+        expect(runSearch("pokemon", "!!", {}).stdout).toBe("なし")
+    })
+
+    it("近いIDも無ければなしと出すこと", () => {
+        expect(runSearch("pokemon", "Zzzzzz", {}).stdout).toBe("なし")
+    })
+
+    it("jsonはIDと名前の配列を出すこと", () => {
+        expect(
+            JSON.parse(runSearch("nature", "いじ", { json: true }).stdout),
+        ).toStrictEqual([
+            { id: "Adamant", name: { ja: "いじっぱり", en: "Adamant" } },
+        ])
+    })
+
+    it("jsonで当たるものが無ければ空の配列を出すこと", () => {
+        expect(
+            JSON.parse(runSearch("pokemon", "Zzzzzz", { json: true }).stdout),
+        ).toStrictEqual([])
+    })
+
+    it("未知の種類は種類の一覧を添えて標準エラーと終了コード2になること", () => {
+        expect(runSearch("pokemons", "Garchomp", {})).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown kind: pokemons (one of pokemon, move, ability, item, nature, weather, terrain)",
+            exitCode: 2,
+        })
+    })
+})
+
+describe("createSearchCommand", () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        process.exitCode = undefined
+    })
+
+    it("コマンドラインから種類と語を受け取ること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createSearchCommand()
+            .exitOverride()
+            .parseAsync(["nature", "いじ"], { from: "user" })
+
+        expect(log).toHaveBeenCalledWith("Adamant\tいじっぱり\tAdamant")
+        expect(process.exitCode).toBe(0)
+    })
+})
