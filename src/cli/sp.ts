@@ -18,6 +18,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
+    withJsonUsageErrors,
 } from "@/cli/result"
 import {
     calculateKnockOutStatPoints,
@@ -97,25 +98,30 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
 }
 
 export const createSpCommand = (): Command =>
-    addDamageInputOptions(
-        new Command("sp")
-            .description(
-                "Find the stat points to survive a move or to knock out with it.",
+    withJsonUsageErrors(
+        addDamageInputOptions(
+            new Command("sp")
+                .description(
+                    "Find the stat points to survive a move or to knock out with it.",
+                )
+                .argument("<moveId>", "Move ID.")
+                .requiredOption(
+                    "--goal <goal>",
+                    "survive finds the defender's HP and defense stat points to survive the uses. knock-out finds the attacker's stat points to knock out within the uses. survive starts the defender at full HP, so it doesn't take --defender-current-hp.",
+                )
+                .requiredOption(
+                    "--turns <n>",
+                    "Uses of the move to survive or to knock out within (1 to 100).",
+                ),
+        )
+            .option(
+                "--json",
+                "Print the result, the warnings and the errors as JSON.",
             )
-            .argument("<moveId>", "Move ID.")
-            .requiredOption(
-                "--goal <goal>",
-                "survive finds the defender's HP and defense stat points to survive the uses. knock-out finds the attacker's stat points to knock out within the uses. survive starts the defender at full HP, so it doesn't take --defender-current-hp.",
-            )
-            .requiredOption(
-                "--turns <n>",
-                "Uses of the move to survive or to knock out within (1 to 100).",
-            ),
+            .action((moveId: string, options: SpOptions) => {
+                const result = runSp(moveId, options)
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                process.exitCode = result.exitCode
+            }),
     )
-        .option("--json", "Print the result as JSON.")
-        .action((moveId: string, options: SpOptions) => {
-            const result = runSp(moveId, options)
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            process.exitCode = result.exitCode
-        })

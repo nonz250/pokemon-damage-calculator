@@ -25,6 +25,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
+    withJsonUsageErrors,
 } from "@/cli/result"
 import {
     calculateDamage,
@@ -418,24 +419,29 @@ export const runBatch = (options: BatchOptions): CommandResult => {
 }
 
 export const createBatchCommand = (): Command =>
-    addSituationOptions(
-        new Command("batch")
-            .description(
-                "Calculate the damage of the attackers' moves on every defender.",
+    withJsonUsageErrors(
+        addSituationOptions(
+            new Command("batch")
+                .description(
+                    "Calculate the damage of the attackers' moves on every defender.",
+                )
+                .requiredOption(
+                    "--attackers <file>",
+                    "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                )
+                .requiredOption(
+                    "--defenders <file>",
+                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both.",
+                ),
+        )
+            .option(
+                "--json",
+                "Print the result, the warnings and the errors as JSON.",
             )
-            .requiredOption(
-                "--attackers <file>",
-                "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
-            )
-            .requiredOption(
-                "--defenders <file>",
-                "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both.",
-            ),
+            .action((options: BatchOptions) => {
+                const result = runBatch(options)
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                process.exitCode = result.exitCode
+            }),
     )
-        .option("--json", "Print the result as JSON.")
-        .action((options: BatchOptions) => {
-            const result = runBatch(options)
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            process.exitCode = result.exitCode
-        })
