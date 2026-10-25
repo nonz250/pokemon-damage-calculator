@@ -42,3 +42,19 @@ export const errorResult = (error: unknown, json: boolean): CommandResult => {
         exitCode,
     }
 }
+
+/**
+ * ja: 計算は続けた警告を標準エラーの形にします。json のときは警告ごとに JSON 1 行にします。
+ * en: Formats the warnings for stderr, one line each. JSON lines when asked.
+ */
+export const formatWarnings = (
+    warnings: readonly string[],
+    json: boolean,
+): string =>
+    warnings
+        .map((message) =>
+            json
+                ? JSON.stringify({ warning: { message } })
+                : `Warning: ${message}`,
+        )
+        .join("\n")
