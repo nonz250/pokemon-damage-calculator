@@ -301,6 +301,51 @@ describe("runCalc", () => {
         ])
     })
 
+    it("とくせいを省いた側があれば計算したうえで標準エラーに警告を出すこと", () => {
+        const {
+            attackerAbility: _attacker,
+            defenderAbility: _defender,
+            ...withoutAbilities
+        } = baseOptions
+        const result = runCalc("Lumina-Crash", withoutAbilities)
+
+        expect(result.stdout.split("\n")[0]).toBe(luminaCrashRolls)
+        expect(result.stderr).toBe(
+            [
+                "Warning: attacker has no ability given; calculated without an ability.",
+                "Warning: defender has no ability given; calculated without an ability.",
+            ].join("\n"),
+        )
+        expect(result.exitCode).toBe(0)
+    })
+
+    it("jsonのとくせいの警告は標準エラーにJSONで出すこと", () => {
+        const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
+        const result = runCalc("Lumina-Crash", {
+            ...withoutDefenderAbility,
+            json: true,
+        })
+
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            warning: {
+                message:
+                    "defender has no ability given; calculated without an ability.",
+            },
+        })
+        expect(result.exitCode).toBe(0)
+    })
+
+    it("メガシンカでとくせいが決まる側には警告を出さないこと", () => {
+        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
+        expect(
+            runCalc("Night-Slash", {
+                ...withoutAttackerAbility,
+                attacker: "Absol",
+                attackerItem: "Absolite-Z",
+            }).stderr,
+        ).toBe("")
+    })
+
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
             runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),

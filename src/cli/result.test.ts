@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { errorResult, exitCodeOf } from "./result.js"
+import { errorResult, exitCodeOf, formatWarnings } from "./result.js"
 
 describe("exitCodeOf", () => {
     it("素のErrorは入力値の誤りになること", () => {
@@ -53,5 +53,26 @@ describe("errorResult", () => {
         expect(JSON.parse(result.stderr)).toStrictEqual({
             error: { code: 3, message: "boom" },
         })
+    })
+})
+
+describe("formatWarnings", () => {
+    it("警告を1行ずつWarningを付けて並べること", () => {
+        expect(formatWarnings(["first", "second"], false)).toBe(
+            "Warning: first\nWarning: second",
+        )
+    })
+
+    it("jsonのときは警告ごとに1行のJSONにすること", () => {
+        expect(formatWarnings(["first", "second"], true)).toBe(
+            [
+                JSON.stringify({ warning: { message: "first" } }),
+                JSON.stringify({ warning: { message: "second" } }),
+            ].join("\n"),
+        )
+    })
+
+    it("警告が無ければ空文字にすること", () => {
+        expect(formatWarnings([], false)).toBe("")
     })
 })
