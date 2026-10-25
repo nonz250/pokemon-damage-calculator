@@ -300,6 +300,18 @@ describe("runBatch", () => {
         ).toBe("Invalid attackers[0].moves: duplicate Lumina-Crash")
     })
 
+    it("能力ポイントは6個の数の配列でも文字列と同じに受け取ること", () => {
+        expect(
+            batchOf([{ ...lumina, sp: [32, 0, 28, 0, 0, 6] }], [hippowdon]),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("能力ポイントは能力ごとのオブジェクトでも受け取り省いた能力を0にすること", () => {
+        expect(
+            batchOf([{ ...lumina, sp: { h: 32, b: 28, s: 6 } }], [hippowdon]),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
         expect(
             keysOf(
@@ -734,8 +746,25 @@ describe("runBatch", () => {
         [[{ natureId: "Timid" }], "Invalid attackers[0].pokemonId: missing"],
         [[{ pokemonId: 1 }], "Invalid attackers[0].pokemonId: not a string"],
         [
-            [{ ...espathra, sp: [32, 0, 28, 0, 0, 6] }],
-            "Invalid attackers[0].sp: not a string",
+            [{ ...espathra, sp: 32 }],
+            "Invalid attackers[0].sp: not a string, an array or an object",
+        ],
+        [
+            [{ ...espathra, sp: [32, 0, 28, 0, 0, "6"] }],
+            "Invalid attackers[0].sp[5]: not a number",
+        ],
+        [
+            [{ ...espathra, sp: [32, 0, 28, 0, 0] }],
+            "Invalid attackers[0].sp: not six numbers",
+        ],
+        [[{ ...espathra, sp: [] }], "Invalid attackers[0].sp: not six numbers"],
+        [
+            [{ ...espathra, sp: { h: 32, x: 6 } }],
+            "Invalid attackers[0].sp.x: unknown key",
+        ],
+        [
+            [{ ...espathra, sp: { h: "32" } }],
+            "Invalid attackers[0].sp.h: not a number",
         ],
         [
             [{ ...espathra, itemId: null }],
@@ -781,6 +810,15 @@ describe("runBatch", () => {
         ],
         [
             [{ ...espathra, sp: "32,32,32,0,0,0" }],
+            "attackers[0]: Invalid sp total: 96",
+        ],
+
+        [
+            [{ ...espathra, sp: [32, 0, 28, 0, 0, 6.5] }],
+            "attackers[0]: Invalid sp.s: 6.5",
+        ],
+        [
+            [{ ...espathra, sp: { h: 32, a: 32, b: 32 } }],
             "attackers[0]: Invalid sp total: 96",
         ],
         [
