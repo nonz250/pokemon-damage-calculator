@@ -26,6 +26,30 @@ describe("resolveId", () => {
         expect(resolveId("item", "Kíngs Róck")).toBe("Kings-Rock")
     })
 
+    it("日本語名で引けること", () => {
+        expect(resolveId("pokemon", "ガブリアス")).toBe("Garchomp")
+        expect(resolveId("pokemon", "メガガブリアス")).toBe("Mega-Garchomp")
+        expect(resolveId("move", "じしん")).toBe("Earthquake")
+        expect(resolveId("ability", "さめはだ")).toBe("Rough-Skin")
+        expect(resolveId("nature", "いじっぱり")).toBe("Adamant")
+    })
+
+    it("日本語名のひらがなとカタカナを区別しないこと", () => {
+        expect(resolveId("nature", "イジッパリ")).toBe("Adamant")
+        expect(resolveId("pokemon", "がぶりあす")).toBe("Garchomp")
+    })
+
+    it("日本語名の濁点と半濁点は落とさないこと", () => {
+        expect(resolveId("pokemon", "カフリアス")).toBe("カフリアス")
+    })
+
+    it("日本語名の全角の英数字と記号の違いを吸収すること", () => {
+        expect(resolveId("move", "ＤＤラリアット")).toBe("Darkest-Lariat")
+        expect(resolveId("pokemon", "パルデアケンタロス（かくとう）")).toBe(
+            "Paldean-Tauros-Combat-Breed",
+        )
+    })
+
     it("同じ表記に複数の ID が当たるときは解決しないこと", () => {
         expect(resolveId("pokemon", "Pyroar")).toBe("Pyroar")
     })
