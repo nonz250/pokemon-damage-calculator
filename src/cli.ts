@@ -23,4 +23,4 @@ program.addCommand(createSearchCommand())
 program.addCommand(createSpCommand())
 program.addCommand(createStatsCommand())
 
-program.parse()
+await program.parseAsync()
