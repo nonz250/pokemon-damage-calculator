@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { PassThrough } from "node:stream"
 import type { Command } from "commander"
 import {
     afterAll,
@@ -14,6 +15,7 @@ import {
 import {
     type BatchOptions,
     createBatchCommand,
+    readStdinFrom,
     runBatch,
     withPosition,
 } from "@/cli/batch"
@@ -344,6 +346,34 @@ describe("runBatch", () => {
                 () => "[",
             ).stderr,
         ).toMatch(/^Invalid attackers: standard input: /)
+    })
+
+    it("遅れて届く標準入力を最後まで読んでから計算すること", async () => {
+        const stdin = new PassThrough()
+        const reading = readStdinFrom(stdin)
+        stdin.write("[")
+        await new Promise(setImmediate)
+        stdin.end(`${JSON.stringify(lumina)}]`)
+
+        expect(
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                await reading,
+            ),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("読めなかった標準入力は位置つきの入力の誤りになること", async () => {
+        const stdin = new PassThrough()
+        const reading = readStdinFrom(stdin)
+        stdin.destroy(new Error("broken pipe"))
+
+        expect(
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                await reading,
+            ).stderr,
+        ).toBe("Invalid attackers: standard input: broken pipe")
     })
 
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
