@@ -24,6 +24,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
+    withJsonUsageErrors,
 } from "@/cli/result"
 import {
     calculateDamage,
@@ -194,27 +195,32 @@ export const runCalc = (
 }
 
 export const createCalcCommand = (): Command =>
-    addDamageInputOptions(
-        new Command("calc")
-            .description("Calculate the damage of one move.")
-            .argument("<moveId>", "Move ID."),
+    withJsonUsageErrors(
+        addDamageInputOptions(
+            new Command("calc")
+                .description("Calculate the damage of one move.")
+                .argument("<moveId>", "Move ID."),
+        )
+            .option(
+                "--turns <n>",
+                "Also print the chance to knock out within n uses of the move (1 to 100).",
+            )
+            .option(
+                "--critical-by-chance",
+                "Also print the knock out with each hit landing a critical hit at its rate (1/24 at stage 0) from the move, abilities, items and --critical-stage. Can't be used with --critical.",
+            )
+            .option(
+                "--defender-move <moveId>",
+                "The defender's move this turn. Also print both priorities, both Speed stats and the chance that the attacker moves before the defender. Changes neither the damage nor the knock out: sets none of --attacker-moving-after-defender, --defender-attacks and --defender-contacts, and is not checked against --defender-switched-in, --defender-protected or --defender-endured. Gale Wings reads --attacker-current-hp and --defender-current-hp, so with --stealth-rock or --spikes it reads the HP before switching in.",
+            )
+            .option(
+                "--json",
+                "Print the result, the warnings and the errors as JSON.",
+            )
+            .action((moveId: string, options: CalcOptions) => {
+                const result = runCalc(moveId, options)
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                process.exitCode = result.exitCode
+            }),
     )
-        .option(
-            "--turns <n>",
-            "Also print the chance to knock out within n uses of the move (1 to 100).",
-        )
-        .option(
-            "--critical-by-chance",
-            "Also print the knock out with each hit landing a critical hit at its rate (1/24 at stage 0) from the move, abilities, items and --critical-stage. Can't be used with --critical.",
-        )
-        .option(
-            "--defender-move <moveId>",
-            "The defender's move this turn. Also print both priorities, both Speed stats and the chance that the attacker moves before the defender. Changes neither the damage nor the knock out: sets none of --attacker-moving-after-defender, --defender-attacks and --defender-contacts, and is not checked against --defender-switched-in, --defender-protected or --defender-endured. Gale Wings reads --attacker-current-hp and --defender-current-hp, so with --stealth-rock or --spikes it reads the HP before switching in.",
-        )
-        .option("--json", "Print the result as JSON.")
-        .action((moveId: string, options: CalcOptions) => {
-            const result = runCalc(moveId, options)
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            process.exitCode = result.exitCode
-        })

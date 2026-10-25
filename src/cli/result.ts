@@ -1,3 +1,5 @@
+import type { Command } from "commander"
+
 export const EXIT_SUCCESS = 0
 // commander は引数の誤りをアクションの手前で自分で process.exit(1) する。
 // 1 はその意味に明け渡し、こちらからは立てない
@@ -58,3 +60,24 @@ export const formatWarnings = (
                 : `Warning: ${message}`,
         )
         .join("\n")
+
+const COMMANDER_ERROR_PREFIX = /^error: /
+
+/**
+ * ja: --json を渡したときは commander の使い方の誤りも標準エラーに JSON 1 行で出すようにします。
+ * en: Makes commander print usage errors as one JSON line when --json is given.
+ */
+export const withJsonUsageErrors = (command: Command): Command =>
+    command.configureOutput({
+        outputError: (text, write) => {
+            // 使い方の誤りは commander がアクションの手前で出すため、errorResult を通らない
+            if (command.opts().json !== true) {
+                write(text)
+                return
+            }
+            const message = text.replace(COMMANDER_ERROR_PREFIX, "").trimEnd()
+            write(
+                `${JSON.stringify({ error: { code: EXIT_USAGE_ERROR, message } })}\n`,
+            )
+        },
+    })
