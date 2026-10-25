@@ -1,4 +1,4 @@
-import { resolveId } from "@/cli/id"
+import { resolveId, unknownIdError } from "@/cli/id"
 import {
     type AbilityId,
     type Build,
@@ -84,13 +84,12 @@ export const parseBuild = (options: BuildOptions): Build => {
             ? undefined
             : resolveId("item", options.itemId)
     const sp = parseStatPoints(options.sp)
-    if (!isNatureId(natureId)) throw new Error(`Unknown nature: ${natureId}`)
+    if (!isNatureId(natureId)) throw unknownIdError("nature", natureId)
     if (abilityId !== undefined && !isAbilityId(abilityId))
-        throw new Error(`Unknown ability: ${abilityId}`)
+        throw unknownIdError("ability", abilityId)
     if (itemId !== undefined && !isItemId(itemId))
-        throw new Error(`Unknown item: ${itemId}`)
-    if (!isPokemonId(pokemonId))
-        throw new Error(`Unknown pokemon: ${pokemonId}`)
+        throw unknownIdError("item", itemId)
+    if (!isPokemonId(pokemonId)) throw unknownIdError("pokemon", pokemonId)
     return createBuild({
         pokemonId,
         sp,
