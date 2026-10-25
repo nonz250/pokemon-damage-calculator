@@ -56,6 +56,8 @@ describe("calculateTurnOrder: 素早さと優先度", () => {
                 "Zen-Headbutt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 156,
             defenderSpeed: 67,
             attackerMovingBeforeDefenderProbability: 1,
@@ -73,6 +75,8 @@ describe("calculateTurnOrder: 素早さと優先度", () => {
                 "Thunderbolt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 67,
             defenderSpeed: 156,
             attackerMovingBeforeDefenderProbability: 0,
@@ -105,6 +109,8 @@ describe("calculateTurnOrder: 素早さと優先度", () => {
                 "Thunderbolt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 156,
             defenderSpeed: 156,
             attackerMovingBeforeDefenderProbability: 1 / 2,
@@ -164,6 +170,48 @@ describe("calculateTurnOrder: 素早さと優先度", () => {
     })
 })
 
+describe("calculateTurnOrder: 優先度の値", () => {
+    it("両側の技の優先度を返すこと", () => {
+        expect(
+            calculateTurnOrder(
+                {
+                    moveId: "Quick-Attack",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu(),
+                },
+                "Trick-Room",
+            ),
+        ).toMatchObject({ attackerPriority: 1, defenderPriority: -7 })
+    })
+
+    it("条件を満たした条件付きの優先度を足して返すこと", () => {
+        expect(
+            calculateTurnOrder(
+                {
+                    moveId: "Grassy-Glide",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu(),
+                    terrainId: "Grassy-Terrain",
+                },
+                "Thunderbolt",
+            ),
+        ).toMatchObject({ attackerPriority: 1, defenderPriority: 0 })
+    })
+
+    it("とくせいの加算を足して返すこと", () => {
+        expect(
+            calculateTurnOrder(
+                {
+                    moveId: "Thunderbolt",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu({ abilityId: "Prankster" }),
+                },
+                "Thunder-Wave",
+            ),
+        ).toMatchObject({ attackerPriority: 0, defenderPriority: 1 })
+    })
+})
+
 describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", () => {
     it("トリックルームでは遅い側が先に動き素早さの値は変わらないこと", () => {
         expect(
@@ -177,6 +225,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Thunderbolt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 67,
             defenderSpeed: 156,
             attackerMovingBeforeDefenderProbability: 1,
@@ -224,6 +274,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 134,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 0,
@@ -242,6 +294,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 134,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 1,
@@ -260,6 +314,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 156,
             defenderSpeed: 174,
             attackerMovingBeforeDefenderProbability: 0,
@@ -279,6 +335,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 312,
             defenderSpeed: 174,
             attackerMovingBeforeDefenderProbability: 1,
@@ -297,6 +355,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Thunderbolt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 201,
             defenderSpeed: 156,
             attackerMovingBeforeDefenderProbability: 1,
@@ -315,6 +375,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 88,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 1,
@@ -332,6 +394,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 78,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 0,
@@ -352,6 +416,8 @@ describe("calculateTurnOrder: トリックルーム・おいかぜ・まひ", ()
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 234,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 1,
@@ -371,6 +437,8 @@ describe("calculateTurnOrder: 素早さの解決", () => {
                 "Zen-Headbutt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 156,
             defenderSpeed: 67,
             attackerMovingBeforeDefenderProbability: 1,
@@ -389,6 +457,8 @@ describe("calculateTurnOrder: 素早さの解決", () => {
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 67,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 0,
@@ -410,6 +480,8 @@ describe("calculateTurnOrder: 素早さの解決", () => {
                 "Brave-Bird",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 134,
             defenderSpeed: 87,
             attackerMovingBeforeDefenderProbability: 1,
@@ -428,6 +500,8 @@ describe("calculateTurnOrder: 素早さの解決", () => {
                 "Zen-Headbutt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 156,
             defenderSpeed: 134,
             attackerMovingBeforeDefenderProbability: 1,
@@ -447,6 +521,8 @@ describe("calculateTurnOrder: 素早さの解決", () => {
                 "Zen-Headbutt",
             ),
         ).toStrictEqual({
+            attackerPriority: 0,
+            defenderPriority: 0,
             attackerSpeed: 156,
             defenderSpeed: 67,
             attackerMovingBeforeDefenderProbability: 1,
