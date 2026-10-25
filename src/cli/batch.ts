@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs"
+import type { Readable } from "node:stream"
+import { text } from "node:stream/consumers"
 import { Command } from "commander"
 import {
     abilityWarningsOf,
@@ -112,11 +114,31 @@ const elementPosition = (side: Side, index: number): string =>
 
 /** 標準入力から読むことを表すファイルの指定。 */
 const STDIN_PATH = "-"
-const STDIN_FD = 0
 
 /** 標準入力をすべて読む。テストでは差し替える */
 export type ReadStdin = () => string
-const readStdinOf: ReadStdin = () => readFileSync(STDIN_FD, "utf8")
+/** - を渡さないときは読まないので、空の標準入力として扱う */
+const NO_STDIN: ReadStdin = () => ""
+
+/**
+ * 標準入力を読み切って、runBatch に渡す読み手にする。
+ * readFileSync(0) で同期に読まないのは、commander が import の時点で process.stdin を初期化して
+ * パイプを非ブロッキングにするため。入力が遅れて届くと、空のパイプを読んで EAGAIN で失敗する
+ */
+export const readStdinFrom = async (stdin: Readable): Promise<ReadStdin> => {
+    try {
+        const stdinText = await text(stdin)
+        return () => stdinText
+    } catch (error) {
+        // readJson が側と標準入力を付けた入力の誤りにするので、読み手が呼ばれたときに投げる
+        return () => {
+            throw error
+        }
+    }
+}
+
+const readsStdin = (options: BatchOptions): boolean =>
+    options.attackers === STDIN_PATH || options.defenders === STDIN_PATH
 
 /** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず素の Error にする */
 const readJson = (side: Side, path: string, readStdin: ReadStdin): unknown => {
@@ -408,7 +430,7 @@ const combinationsOf = (
  */
 export const runBatch = (
     options: BatchOptions,
-    readStdin: ReadStdin = readStdinOf,
+    readStdin: ReadStdin = NO_STDIN,
 ): CommandResult => {
     // 両方に - を渡したとき、2 回目の読み込みは空になるので 1 回だけ読んで使い回す
     let stdinText: string | undefined
@@ -506,8 +528,14 @@ export const createBatchCommand = (): Command =>
                 "--json",
                 "Print the result, the warnings and the errors as JSON.",
             )
-            .action((options: BatchOptions) => {
-                const result = runBatch(options)
+            .action(async (options: BatchOptions) => {
+                // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
+                const result = runBatch(
+                    options,
+                    readsStdin(options)
+                        ? await readStdinFrom(process.stdin)
+                        : NO_STDIN,
+                )
                 if (result.stdout !== "") console.log(result.stdout)
                 if (result.stderr !== "") console.error(result.stderr)
                 process.exitCode = result.exitCode
