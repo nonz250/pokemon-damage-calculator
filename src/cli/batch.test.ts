@@ -1,6 +1,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
+import { PassThrough } from "node:stream"
 import type { Command } from "commander"
 import {
     afterAll,
@@ -14,6 +15,7 @@ import {
 import {
     type BatchOptions,
     createBatchCommand,
+    readStdinFrom,
     runBatch,
     withPosition,
 } from "@/cli/batch"
@@ -310,6 +312,68 @@ describe("runBatch", () => {
         expect(
             batchOf([{ ...lumina, sp: { h: 32, b: 28, s: 6 } }], [hippowdon]),
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("ファイルに-を渡すと標準入力から読むこと", () => {
+        expect(
+            runBatch({ attackers: "-", defenders: listFile([hippowdon]) }, () =>
+                JSON.stringify([lumina]),
+            ),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("防御側だけに-を渡すと防御側を標準入力から読むこと", () => {
+        expect(
+            runBatch({ attackers: listFile([lumina]), defenders: "-" }, () =>
+                JSON.stringify([hippowdon]),
+            ),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("両方に-を渡すと標準入力を1回だけ読んで両方に使うこと", () => {
+        const readStdin = vi.fn(() => JSON.stringify([lumina]))
+
+        expect(
+            runBatch({ attackers: "-", defenders: "-" }, readStdin),
+        ).toStrictEqual(batchOf([lumina], [lumina]))
+        expect(readStdin).toHaveBeenCalledTimes(1)
+    })
+
+    it("標準入力の壊れたJSONは位置つきの入力の誤りになること", () => {
+        expect(
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                () => "[",
+            ).stderr,
+        ).toMatch(/^Invalid attackers: standard input: /)
+    })
+
+    it("遅れて届く標準入力を最後まで読んでから計算すること", async () => {
+        const stdin = new PassThrough()
+        const reading = readStdinFrom(stdin)
+        stdin.write("[")
+        await new Promise(setImmediate)
+        stdin.end(`${JSON.stringify(lumina)}]`)
+
+        expect(
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                await reading,
+            ),
+        ).toStrictEqual(batchOf([lumina], [hippowdon]))
+    })
+
+    it("読めなかった標準入力は位置つきの入力の誤りになること", async () => {
+        const stdin = new PassThrough()
+        const reading = readStdinFrom(stdin)
+        stdin.destroy(new Error("broken pipe"))
+
+        expect(
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                await reading,
+            ).stderr,
+        ).toBe("Invalid attackers: standard input: broken pipe")
     })
 
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {

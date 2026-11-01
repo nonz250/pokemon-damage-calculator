@@ -1,4 +1,6 @@
 import { readFileSync } from "node:fs"
+import type { Readable } from "node:stream"
+import { text } from "node:stream/consumers"
 import { Command } from "commander"
 import {
     abilityWarningsOf,
@@ -110,20 +112,52 @@ export const withPosition = <T>(position: string, run: () => T): T => {
 const elementPosition = (side: Side, index: number): string =>
     `${side}[${index}]`
 
-/** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず素の Error にする */
-const readJson = (side: Side, path: string): unknown => {
+/** 標準入力から読むことを表すファイルの指定。 */
+const STDIN_PATH = "-"
+
+/** 標準入力をすべて読む。テストでは差し替える */
+export type ReadStdin = () => string
+/** - を渡さないときは読まないので、空の標準入力として扱う */
+const NO_STDIN: ReadStdin = () => ""
+
+/**
+ * 標準入力を読み切って、runBatch に渡す読み手にする。
+ * readFileSync(0) で同期に読まないのは、commander が import の時点で process.stdin を初期化して
+ * パイプを非ブロッキングにするため。入力が遅れて届くと、空のパイプを読んで EAGAIN で失敗する
+ */
+export const readStdinFrom = async (stdin: Readable): Promise<ReadStdin> => {
     try {
-        return JSON.parse(readFileSync(path, "utf8"))
+        const stdinText = await text(stdin)
+        return () => stdinText
     } catch (error) {
-        throw invalid(
-            side,
-            error instanceof Error ? error.message : String(error),
-        )
+        // readJson が側と標準入力を付けた入力の誤りにするので、読み手が呼ばれたときに投げる
+        return () => {
+            throw error
+        }
     }
 }
 
-const readList = (side: Side, path: string): readonly unknown[] => {
-    const list = readJson(side, path)
+const readsStdin = (options: BatchOptions): boolean =>
+    options.attackers === STDIN_PATH || options.defenders === STDIN_PATH
+
+/** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず素の Error にする */
+const readJson = (side: Side, path: string, readStdin: ReadStdin): unknown => {
+    const fromStdin = path === STDIN_PATH
+    try {
+        return JSON.parse(fromStdin ? readStdin() : readFileSync(path, "utf8"))
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error)
+        // ファイルの誤りは開けなかったパスを含むが、JSON の誤りと標準入力の誤りは出どころを含まない
+        throw invalid(side, fromStdin ? `standard input: ${message}` : message)
+    }
+}
+
+const readList = (
+    side: Side,
+    path: string,
+    readStdin: ReadStdin,
+): readonly unknown[] => {
+    const list = readJson(side, path, readStdin)
     if (!Array.isArray(list)) throw invalid(side, "not an array")
     // 計算するものが無く、ファイルの取り違えか書きかけなので、0 件の出力を返さずに止める
     if (list.length === 0) throw invalid(side, "empty")
@@ -394,14 +428,27 @@ const combinationsOf = (
  * ja: batch の処理です。例外は投げず、出力と終了コードにして返します。
  * en: Runs batch. Never throws; returns the output and the exit code.
  */
-export const runBatch = (options: BatchOptions): CommandResult => {
+export const runBatch = (
+    options: BatchOptions,
+    readStdin: ReadStdin = NO_STDIN,
+): CommandResult => {
+    // 両方に - を渡したとき、2 回目の読み込みは空になるので 1 回だけ読んで使い回す
+    let stdinText: string | undefined
+    const readStdinOnce: ReadStdin = () => {
+        stdinText ??= readStdin()
+        return stdinText
+    }
     try {
-        const attackers = readList("attackers", options.attackers).map(
-            (element, index) => parseAttacker(element, index),
-        )
-        const defenderMembers = readList("defenders", options.defenders).map(
-            (element, index) => parseMember("defenders", index, element),
-        )
+        const attackers = readList(
+            "attackers",
+            options.attackers,
+            readStdinOnce,
+        ).map((element, index) => parseAttacker(element, index))
+        const defenderMembers = readList(
+            "defenders",
+            options.defenders,
+            readStdinOnce,
+        ).map((element, index) => parseMember("defenders", index, element))
         const defenders = defenderMembers.map(({ build }) => build)
         const combinations = attackers.flatMap((attacker, attackerIndex) =>
             defenders.flatMap((defender, defenderIndex) =>
@@ -470,19 +517,25 @@ export const createBatchCommand = (): Command =>
                 )
                 .requiredOption(
                     "--attackers <file>",
-                    "JSON file of the attackers: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, and sp also as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                    "JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, and sp also as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
                 )
                 .requiredOption(
                     "--defenders <file>",
-                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both.",
+                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - reads the standard input, and - for both reads it once for both.",
                 ),
         )
             .option(
                 "--json",
                 "Print the result, the warnings and the errors as JSON.",
             )
-            .action((options: BatchOptions) => {
-                const result = runBatch(options)
+            .action(async (options: BatchOptions) => {
+                // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
+                const result = runBatch(
+                    options,
+                    readsStdin(options)
+                        ? await readStdinFrom(process.stdin)
+                        : NO_STDIN,
+                )
                 if (result.stdout !== "") console.log(result.stdout)
                 if (result.stderr !== "") console.error(result.stderr)
                 process.exitCode = result.exitCode
