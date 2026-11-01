@@ -15,7 +15,7 @@ describe("runConfusion", () => {
             stdout: [
                 confusionRolls,
                 "14 - 17 (6.5% - 7.9%)",
-                "確定 16 発 / 乱数 13 発 (0.0%)",
+                "確定 16 発 / 乱数 13 発 (0.1% 未満)",
             ].join("\n"),
             stderr: "",
             exitCode: 0,

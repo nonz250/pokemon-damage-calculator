@@ -687,8 +687,8 @@ describe("runBatch", () => {
         ).toStrictEqual({
             stdout: [
                 "attackers[0] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.0%)",
-                "Shadow-Ball: 30 - 36 (14.0% - 16.7%) 確定 8 発 / 乱数 6 発 (0.0%)",
+                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "Shadow-Ball: 30 - 36 (14.0% - 16.7%) 確定 8 発 / 乱数 6 発 (0.1% 未満)",
                 "",
                 "attackers[0] Espathra → defenders[1] Gengar",
                 "Lumina-Crash: 116 - 138 (85.9% - 102.2%) 確定 2 発 / 乱数 1 発 (6.3%)",
