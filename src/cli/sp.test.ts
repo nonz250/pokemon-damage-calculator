@@ -74,15 +74,19 @@ describe("runSp", () => {
         )
     })
 
-    it("耐久調整のjsonは探した能力と配分を出すこと", () => {
+    it("耐久調整のjsonは目的と使用の回数と探した能力と配分を出すこと", () => {
         const parsed = JSON.parse(
             runSp("Lumina-Crash", { ...baseOptions, json: true }).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
+            "goal",
+            "turns",
             "defenseStatKey",
             "statPoints",
         ])
         expect(parsed).toStrictEqual({
+            goal: "survive",
+            turns: 3,
             defenseStatKey: "d",
             statPoints: [
                 { h: 0, a: 0, b: 2, c: 0, d: 8, s: 0 },
@@ -114,13 +118,37 @@ describe("runSp", () => {
                     json: true,
                 }).stdout,
             ),
-        ).toStrictEqual({ defenseStatKey: "d", statPoints: [] })
+        ).toStrictEqual({
+            goal: "survive",
+            turns: 4,
+            defenseStatKey: "d",
+            statPoints: [],
+        })
     })
 
     it("火力調整の最小の能力ポイントを出すこと", () => {
         expect(runSp("Zen-Headbutt", metagrossOnHippowdon).stdout).toBe(
             "4 回の使用までに確定で倒す A の能力ポイント: 9",
         )
+    })
+
+    it("火力調整のjsonは目的と使用の回数と探した能力と値を出すこと", () => {
+        const parsed = JSON.parse(
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, json: true })
+                .stdout,
+        )
+        expect(Object.keys(parsed)).toStrictEqual([
+            "goal",
+            "turns",
+            "attackStatKey",
+            "statPoints",
+        ])
+        expect(parsed).toMatchObject({
+            goal: "knock-out",
+            turns: 4,
+            attackStatKey: "a",
+            statPoints: { a: 9 },
+        })
     })
 
     it("火力調整で満たす値が無ければなしと出すこと", () => {
@@ -139,10 +167,17 @@ describe("runSp", () => {
             }).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
+            "goal",
+            "turns",
             "attackStatKey",
             "statPoints",
         ])
-        expect(parsed).toStrictEqual({ attackStatKey: "a", statPoints: null })
+        expect(parsed).toStrictEqual({
+            goal: "knock-out",
+            turns: 3,
+            attackStatKey: "a",
+            statPoints: null,
+        })
     })
 
     it("未知の目的は標準エラーと終了コード2になること", () => {

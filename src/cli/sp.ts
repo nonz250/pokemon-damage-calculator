@@ -71,7 +71,7 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
             return {
                 stdout:
                     options.json === true
-                        ? JSON.stringify(survival)
+                        ? JSON.stringify({ goal, turns, ...survival })
                         : formatSurvivalStatPoints(turns, survival),
                 stderr,
                 exitCode: EXIT_SUCCESS,
@@ -83,7 +83,12 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
             turns,
         )
         // JSON に undefined は無く、キーを落とすと「無い」と「出していない」が区別できないので、無い配分は null にする
-        const json = { ...knockOut, statPoints: knockOut.statPoints ?? null }
+        const json = {
+            goal,
+            turns,
+            ...knockOut,
+            statPoints: knockOut.statPoints ?? null,
+        }
         return {
             stdout:
                 options.json === true
