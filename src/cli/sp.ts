@@ -117,16 +117,15 @@ export const createSpCommand = (): Command =>
                 .requiredOption(
                     "--turns <n>",
                     "Uses of the move to survive or to knock out within (1 to 100).",
+                )
+                .option(
+                    "--json",
+                    "Print the result, the warnings and the errors as JSON.",
                 ),
-        )
-            .option(
-                "--json",
-                "Print the result, the warnings and the errors as JSON.",
-            )
-            .action((moveId: string, options: SpOptions) => {
-                const result = runSp(moveId, options)
-                if (result.stdout !== "") console.log(result.stdout)
-                if (result.stderr !== "") console.error(result.stderr)
-                process.exitCode = result.exitCode
-            }),
+        ).action((moveId: string, options: SpOptions) => {
+            const result = runSp(moveId, options)
+            if (result.stdout !== "") console.log(result.stdout)
+            if (result.stderr !== "") console.error(result.stderr)
+            process.exitCode = result.exitCode
+        }),
     )

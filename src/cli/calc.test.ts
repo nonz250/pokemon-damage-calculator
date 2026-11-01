@@ -1,7 +1,10 @@
+import type { Command } from "commander"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
 import { EXIT_USAGE_ERROR } from "@/cli/result"
+import { createSpCommand } from "@/cli/sp"
 
 describe("runCalc", () => {
     const baseOptions: CalcOptions = {
@@ -28,7 +31,7 @@ describe("runCalc", () => {
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -807,7 +810,7 @@ describe("runCalc", () => {
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "1 回の使用までに倒せる確率: 0.0%",
             ].join("\n"),
             stderr: "",
@@ -858,6 +861,15 @@ describe("runCalc", () => {
             turns: 4,
             probability: parsed.knockOut.possibleHitsProbability,
         })
+    })
+
+    it("使用の回数までに倒せる0でない確率は0.1%未満と出すこと", () => {
+        expect(
+            runCalc("Lumina-Crash", {
+                ...baseOptions,
+                turns: "4",
+            }).stdout.split("\n")[3],
+        ).toBe("4 回の使用までに倒せる確率: 0.1% 未満")
     })
 
     it("使用の回数の上限100を受け付けること", () => {
@@ -1031,7 +1043,7 @@ describe("runCalc", () => {
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "優先度: 攻撃側 0 / 防御側 0",
                 "素早さ: 攻撃側 144 / 防御側 67",
                 "攻撃側が防御側より先に動く確率: 100.0%",
@@ -1181,6 +1193,58 @@ describe("runCalc", () => {
     })
 })
 
+describe("calc --help", () => {
+    const command = createCalcCommand()
+    const headingsOf = (target: Command) =>
+        target.helpInformation().match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
+    const groupOf = (flag: string): string | undefined =>
+        command.options.find((option) => option.long === flag)
+            ?.helpGroupHeading ?? "Options:"
+
+    it("オプションをコマンドのオプションのあとに用途ごとの見出しに分けること", () => {
+        expect(headingsOf(command)).toStrictEqual([
+            "Options:",
+            "Build options:",
+            "Field options:",
+            "Move options:",
+            "Battle state options:",
+            "Residual damage options:",
+        ])
+    })
+
+    it("spとbatchもコマンドのオプションを先頭に出し同じ順で見出しを並べること", () => {
+        expect(headingsOf(createSpCommand())).toStrictEqual(headingsOf(command))
+        expect(headingsOf(createBatchCommand())).toStrictEqual([
+            "Options:",
+            "Field options:",
+            "Move options:",
+            "Battle state options:",
+            "Residual damage options:",
+        ])
+    })
+
+    it.each([
+        ["--attacker", "Build options:"],
+        ["--defender-item", "Build options:"],
+        ["--weather", "Field options:"],
+        ["--steely-spirit-ally", "Field options:"],
+        ["--critical", "Move options:"],
+        ["--hits", "Move options:"],
+        ["--stockpile-count", "Move options:"],
+        ["--attacker-status", "Battle state options:"],
+        ["--defender-endured", "Battle state options:"],
+        ["--attacker-moving-after-defender", "Battle state options:"],
+        ["--attacker-libero-or-protean-used", "Battle state options:"],
+        ["--residual-damage", "Residual damage options:"],
+        ["--defender-contacts", "Residual damage options:"],
+        ["--turns", "Options:"],
+        ["--defender-move", "Options:"],
+        ["--json", "Options:"],
+    ])("%sを%sに出すこと", (flag, heading) => {
+        expect(groupOf(flag)).toBe(heading)
+    })
+})
+
 describe("createCalcCommand", () => {
     const attackerArgv = [
         "--attacker",
@@ -1232,7 +1296,7 @@ describe("createCalcCommand", () => {
             [
                 "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54",
                 "45 - 54 (20.9% - 25.1%)",
-                "確定 5 発 / 乱数 4 発 (0.0%)",
+                "確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
         )
         expect(process.exitCode).toBe(0)
