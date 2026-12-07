@@ -5,6 +5,7 @@ import {
     parseBuild,
     parseStatPoints,
 } from "@/cli/build"
+import { validateStatPoints } from "@/index"
 
 describe("parseStatPoints", () => {
     it("6個の整数を能力ポイントにすること", () => {
@@ -222,6 +223,60 @@ describe("parseStatPoints", () => {
             expect(() => parseStatPoints("Ａ32")).toThrow("Invalid sp: Ａ32")
         })
     })
+
+    describe("プリセット", () => {
+        const presetNames = "AS, CS, HA, HC, HB, HD"
+
+        it.each([
+            ["AS", { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }],
+            ["CS", { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 }],
+            ["HA", { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 }],
+            ["HC", { h: 32, a: 0, b: 2, c: 32, d: 0, s: 0 }],
+            ["HB", { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 }],
+            ["HD", { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 }],
+        ])("%s は2つの能力に32、残りの2を決まった能力に振ること", (name, sp) => {
+            expect(parseStatPoints(name)).toStrictEqual(sp)
+        })
+
+        it.each([
+            "AS",
+            "CS",
+            "HA",
+            "HC",
+            "HB",
+            "HD",
+        ])("%s は能力ポイントの上限の内側に収まること", (name) => {
+            expect(() =>
+                validateStatPoints(parseStatPoints(name)),
+            ).not.toThrow()
+        })
+
+        it("小文字や大小の混ざった名前も読むこと", () => {
+            const as = parseStatPoints("AS")
+            expect(parseStatPoints("as")).toStrictEqual(as)
+            expect(parseStatPoints("As")).toStrictEqual(as)
+        })
+
+        it("前後の空白は無視すること", () => {
+            expect(parseStatPoints(" AS ")).toStrictEqual(parseStatPoints("AS"))
+        })
+
+        it("一覧に無い名前は一覧を添えて例外になること", () => {
+            expect(() => parseStatPoints("ASX")).toThrow(
+                `Unknown sp preset: ASX (one of ${presetNames})`,
+            )
+        })
+
+        it("1文字の能力の文字だけでもプリセットの名前として読むこと", () => {
+            expect(() => parseStatPoints("h")).toThrow(
+                `Unknown sp preset: h (one of ${presetNames})`,
+            )
+        })
+
+        it("プリセットと部分指定を混ぜると例外になること", () => {
+            expect(() => parseStatPoints("AS,h2")).toThrow("Invalid sp.a: S")
+        })
+    })
 })
 
 describe("parseBuild", () => {
@@ -337,6 +392,17 @@ describe("parseBuild", () => {
             c: 2,
             d: 0,
             s: 0,
+        })
+    })
+
+    it("プリセットの能力ポイントがBuildに載ること", () => {
+        expect(parseBuild({ ...espathra, sp: "AS" }).sp).toStrictEqual({
+            h: 2,
+            a: 32,
+            b: 0,
+            c: 0,
+            d: 0,
+            s: 32,
         })
     })
 
