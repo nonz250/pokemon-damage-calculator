@@ -16881,3 +16881,24 @@ describe("calculateDamage: シード", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: トランジスタ", () => {
+    it("トランジスタはでんき技のとくこうを1.3倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: pokemon({
+                pokemonId: "Regieleki",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Timid",
+                abilityId: "Transistor",
+            }) as PokemonReal,
+            defender: hdCorviknight(),
+        })
+        // とくこう 152 × 5325/4096 = 197.6… を 198 にした値から出す
+        const expected = [
+            150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170,
+            170, 174, 176,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
