@@ -1,5 +1,10 @@
 import { Command } from "commander"
-import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS, parseBuild } from "@/cli/build"
+import {
+    DEFAULT_NATURE_ID,
+    DEFAULT_STAT_POINTS,
+    parseBuild,
+    statPointsDescription,
+} from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
 import {
     type CommandResult,
@@ -55,7 +60,11 @@ export const createStatsCommand = (): Command =>
             .description("Print the real stats of a build.")
             .argument("<pokemonId>", "Pokemon ID.")
             .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
-            .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
+            .option(
+                "--sp <sp>",
+                statPointsDescription("Stat points"),
+                DEFAULT_STAT_POINTS,
+            )
             .option("--ability <abilityId>", "Ability ID.")
             .option("--json", "Print the result and the errors as JSON.")
             .action((pokemonId: string, options: StatsOptions) => {
