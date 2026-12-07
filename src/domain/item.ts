@@ -273,6 +273,7 @@ const itemHooks = {
         speedModifier: CHOICE_SCARF_SPEED_MODIFIER,
     },
     "Choice-Band": choiceItemHooks("physical"),
+    "Choice-Specs": choiceItemHooks("special"),
     "Silver-Powder": typeBoostItemHooks("Bug"),
     "Metal-Coat": typeBoostItemHooks("Steel"),
     "Soft-Sand": typeBoostItemHooks("Ground"),
