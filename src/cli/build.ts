@@ -57,6 +57,7 @@ const parseStatPoint = (
 const PRESET_NAME_PATTERN = /^[a-z]+$/i
 const PARTIAL_STAT_POINTS_PATTERN = /^[a-z]/i
 const PARTIAL_STAT_POINTS_SEPARATOR = /[\s,]+/
+const OUTER_SEPARATORS = /^[\s,]+|[\s,]+$/g
 const OMITTED_STAT_POINT = 0
 
 const emptyStatPoints = (): StatPoints => ({
@@ -122,10 +123,13 @@ const describedPresets = STAT_POINTS_PRESETS.map(describePreset)
 export const statPointsDescription = (subject: string): string =>
     `${subject}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${describedPresets.slice(0, -1).join(", ")} or ${describedPresets.at(-1)}.`
 
-const parsePresetStatPoints = (name: string): StatPoints => {
-    const preset = STAT_POINTS_PRESETS.find(
+const findPreset = (name: string): StatPointsPreset | undefined =>
+    STAT_POINTS_PRESETS.find(
         (candidate) => candidate.name === name.toUpperCase(),
     )
+
+const parsePresetStatPoints = (name: string): StatPoints => {
+    const preset = findPreset(name)
     if (preset === undefined)
         throw new Error(
             `Unknown sp preset: ${name} (one of ${STAT_POINTS_PRESETS.map((candidate) => candidate.name).join(", ")})`,
@@ -136,10 +140,9 @@ const parsePresetStatPoints = (name: string): StatPoints => {
 const parsePartialStatPoints = (text: string): StatPoints => {
     const sp = emptyStatPoints()
     const written = new Set<keyof StatPoints>()
-    const words = text
-        .split(PARTIAL_STAT_POINTS_SEPARATOR)
-        .filter((word) => word !== "")
-    for (const word of words) {
+    for (const word of text.split(PARTIAL_STAT_POINTS_SEPARATOR)) {
+        if (findPreset(word) !== undefined)
+            throw new Error(`Invalid sp: write the preset ${word} alone`)
         const key = word.charAt(0).toLowerCase()
         if (!isStatKey(key)) throw new Error(`Invalid sp: ${word}`)
         if (written.has(key)) throw new Error(`Invalid sp: duplicate ${key}`)
@@ -167,7 +170,7 @@ const parseSixStatPoints = (raw: string): StatPoints => {
  * en: Parses stat points written as six comma separated integers, as stat letters with values (a32,s32) or as a preset name (AS). Ignores ranges.
  */
 export const parseStatPoints = (raw: string): StatPoints => {
-    const text = raw.trim()
+    const text = raw.replace(OUTER_SEPARATORS, "")
     // 部分指定より先に見ないと、AS が「a の値が S」と読まれる
     if (PRESET_NAME_PATTERN.test(text)) return parsePresetStatPoints(text)
     if (PARTIAL_STAT_POINTS_PATTERN.test(text))
