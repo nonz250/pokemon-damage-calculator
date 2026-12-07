@@ -1667,6 +1667,10 @@ describe("ignoresScreensByAbility", () => {
         expect(ignoresScreensByAbility("Infiltrator", ctx)).toBe(true)
     })
 
+    it("すじがねいりは壁を無視しないこと", () => {
+        expect(ignoresScreensByAbility("Stalwart", ctx)).toBe(false)
+    })
+
     it("abilityIdがundefinedのときは無視しないこと", () => {
         expect(ignoresScreensByAbility(undefined, ctx)).toBe(false)
     })
@@ -1691,10 +1695,6 @@ describe("ignoresSubstituteByAbility", () => {
 
     it("すじがねいりはみがわりを無視すること", () => {
         expect(ignoresSubstituteByAbility("Stalwart", ctx)).toBe(true)
-    })
-
-    it("すじがねいりは壁を無視しないこと", () => {
-        expect(ignoresScreensByAbility("Stalwart", ctx)).toBe(false)
     })
 
     it("abilityIdがundefinedのときは無視しないこと", () => {
