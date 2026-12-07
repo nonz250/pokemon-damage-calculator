@@ -1716,6 +1716,23 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
     })
 })
 
+describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("トランジスタはでんき技を1.3倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Thunderbolt")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("トランジスタはでんき以外の技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Flamethrower")),
+        ).toBe(1.0)
+    })
+})
+
 describe("getAttackerAttackModifier: ピンチ特性", () => {
     const ctxOf = (moveId: MoveId, attackerCurrentHp?: number) =>
         resolveCombatContext({
