@@ -32,7 +32,7 @@ npm link
 
 ```console
 $ pdc --version
-0.0.1 (data: game 1.2.0, regulation M-C)
+0.0.1 (データ: ゲーム 1.2.0、レギュレーション M-C)
 ```
 
 ## CLI の使い方
@@ -50,7 +50,7 @@ $ pdc --version
 
 オプションはコマンドごとに多くあるので、ここではよく使うものに絞って紹介します。すべてのオプションは `pdc <コマンド> --help` で確かめてください。
 
-オプションはコマンド名の後ろに書きます。`pdc --json calc …` のようにコマンド名の前に書くと、`error: unknown option '--json'` で失敗します。
+オプションはコマンド名の後ろに書きます。`pdc --json calc …` のようにコマンド名の前に書くと、`unknown option '--json'` の誤りで失敗します。
 
 ### 名前の指定
 
@@ -198,13 +198,24 @@ Mega-Chesnaught	メガブリガロン	Mega Chesnaught
 
 ```console
 $ pdc batch --attackers attackers.json --defenders defenders.json
-attackers[0] Garchomp → defenders[0] Metagross
-Earthquake: 152 - 180 (81.3% - 96.3%) 確定 2 発
-Outrage: 45 - 54 (24.1% - 28.9%) 確定 5 発 / 乱数 4 発 (97.6%)
+attackers[0] ガブリアス → defenders[0] メタグロス
+じしん: 152 - 180 (81.3% - 96.3%) 確定 2 発
+げきりん: 45 - 54 (24.1% - 28.9%) 確定 5 発 / 乱数 4 発 (97.6%)
 
-attackers[0] Garchomp → defenders[1] Gholdengo
-Earthquake: 198 - 234 (102.1% - 120.6%) 確定 1 発
-Outrage: 59 - 69 (30.4% - 35.6%) 確定 4 発 / 乱数 3 発 (36.9%)
+attackers[0] ガブリアス → defenders[1] サーフゴー
+じしん: 198 - 234 (102.1% - 120.6%) 確定 1 発
+げきりん: 59 - 69 (30.4% - 35.6%) 確定 4 発 / 乱数 3 発 (36.9%)
+```
+
+### 表示の言語
+
+結果の文は日本語で出します。`--lang en` を付けるか、環境変数 `PDC_LANG=en` を設定すると英語で出します。両方あるときは `--lang` を優先します。警告・エラー・ヘルプの文はまだ英語です。
+
+```console
+$ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ --lang en
+116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
+116 - 138 (74.8% - 89.0%)
+guaranteed 2HKO
 ```
 
 ### JSON で出す
