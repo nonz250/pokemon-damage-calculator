@@ -11,7 +11,7 @@ import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import {
     calculateConfusionSelfDamage,
@@ -82,7 +82,7 @@ export const runConfusion = (
 }
 
 export const createConfusionCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         new Command("confusion")
             .description(
                 "Calculate the damage a confused Pokemon deals to itself.",

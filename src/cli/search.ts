@@ -6,7 +6,7 @@ import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import { CATALOG_KINDS, type CatalogKind } from "@/index"
 
@@ -61,7 +61,7 @@ export const runSearch = (
 }
 
 export const createSearchCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         new Command("search")
             .description(
                 "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the name in the display language and the name in the other language, tab separated.",

@@ -28,7 +28,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import {
     calculateDamage,
@@ -511,7 +511,7 @@ export const runBatch = (
 }
 
 export const createBatchCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         addSituationOptions(
             new Command("batch")
                 .description(

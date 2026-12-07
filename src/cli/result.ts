@@ -67,7 +67,7 @@ const COMMANDER_ERROR_PREFIX = /^error: /
  * ja: --json を渡したときは commander の使い方の誤りも標準エラーに JSON 1 行で出すようにします。--json を持たないコマンドは、渡されたかを requestsJson で判定します。
  * en: Makes commander print usage errors as one JSON line when --json is given. A command without --json decides it with requestsJson.
  */
-export const withJsonUsageErrors = (
+export const withUsageErrors = (
     command: Command,
     requestsJson: () => boolean = () => command.opts().json === true,
 ): Command =>

@@ -90,7 +90,7 @@ describe("formatWarnings", () => {
     })
 })
 
-describe("withJsonUsageErrors", () => {
+describe("withUsageErrors", () => {
     const commandsWithJson: readonly (readonly [
         string,
         (language: Language) => Command,
