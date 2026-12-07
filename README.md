@@ -50,7 +50,7 @@ $ pdc --version
 
 オプションはコマンドごとに多くあるので、ここではよく使うものに絞って紹介します。すべてのオプションは `pdc <コマンド> --help` で確かめてください。
 
-オプションはコマンド名の後ろに書きます。`pdc --json calc …` のようにコマンド名の前に書くと、`unknown option '--json'` の誤りで失敗します。[表示の言語](#表示の言語)の `--lang` だけは、コマンド名の前にも書けます。
+オプションはコマンド名の後ろに書きます。`pdc --json calc …` のようにコマンド名の前に書くと、`オプション '--json' が見つからない` の誤りで失敗します。[表示の言語](#表示の言語)の `--lang` だけは、コマンド名の前にも書けます。
 
 ### 名前の指定
 
@@ -75,7 +75,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ 
 
 ```console
 $ pdc calc じしん --attacker Charizard-Mega-Y --defender メタグロス
-Unknown pokemon: Charizard-Mega-Y (did you mean Mega-Charizard-Y?)
+ポケモンが見つからない: Charizard-Mega-Y（候補: メガリザードンY）
 ```
 
 `calc`・`sp`・`batch` は、特性を省略すると特性なしで計算し、標準エラーに警告を出します。
@@ -209,7 +209,7 @@ attackers[0] ガブリアス → defenders[1] サーフゴー
 
 ### 表示の言語
 
-結果の文は日本語で出します。`--lang en` を付けるか、環境変数 `PDC_LANG=en` を設定すると英語で出します。両方あるときは `--lang` を優先します。`--lang` は、ほかのオプションと違ってコマンド名の前に書いても効きます。`ja`・`en` 以外の値を渡すと、使える値を示して終了コード 1 で止まります。この誤りを除き、警告・エラー・ヘルプの文はまだ英語です。
+結果・警告・エラーの文は日本語で出します。`--lang en` を付けるか、環境変数 `PDC_LANG=en` を設定すると英語で出します。両方あるときは `--lang` を優先します。`--lang` は、ほかのオプションと違ってコマンド名の前に書いても効きます。`ja`・`en` 以外の値を渡すと、使える値を示して終了コード 1 で止まります。ヘルプの文はまだ英語です。
 
 ```console
 $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ --lang en
