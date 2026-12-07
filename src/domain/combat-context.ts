@@ -100,6 +100,8 @@ export interface CombatContext {
     readonly moveAlreadyUsedThisTurn?: boolean
     /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になるので、とくせいではなく状態で持つ */
     readonly attackerCharged?: boolean
+    /** 攻撃側がほのお威力アップ状態。メガシンカでもらいびを失っても残るので、とくせいではなく状態で持つ */
+    readonly attackerFireBoosted?: boolean
     /** 攻撃側のリベロ・へんげんじざいがこの登場で発動済みの状態。立てると技のタイプに変えないが、ぎたいのフィールドによる差し替えは止めない */
     readonly attackerLiberoOrProteanUsed?: boolean
     /** 攻撃側の味方にプラスかマイナスのとくせいのポケモンがいる状態。味方の判定はしないので入力で受け取る。 */

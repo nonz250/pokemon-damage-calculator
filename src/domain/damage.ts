@@ -119,6 +119,8 @@ const FRIEND_GUARD_MODIFIER = 3072 / 4096
 const HELPING_HAND_MODIFIER = 1.5
 /** じゅうでん状態のでんき技に掛ける【1】威力補正。 */
 const CHARGED_POWER_MODIFIER = 8192 / 4096
+/** ほのお威力アップ状態のほのお技に掛ける【3】攻撃補正。 */
+const FIRE_BOOST_ATTACK_MODIFIER = 6144 / 4096
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
 /** まもるを貫通する技が受けるダメージ補正。 */
@@ -224,6 +226,8 @@ export interface CalculateDamageInput {
     isMoveAlreadyUsedThisTurn?: boolean
     /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になる */
     isAttackerCharged?: boolean
+    /** 攻撃側がほのお威力アップ状態。もらいびで入り、メガシンカしても残る。いまのとくせいは見ない */
+    isAttackerFireBoosted?: boolean
     /** 攻撃側のリベロ・へんげんじざいがこの登場で発動済みの状態。省略時は未発動。前に使った技のタイプのまま戦っている状態は、attacker.types を差し替えて表すのが呼び出し側の責務 */
     isAttackerLiberoOrProteanUsed?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
@@ -291,7 +295,10 @@ export const resolveCombatStats = (
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
         getDefenderAttackModifier(effectiveDefenderAbilityId, ctx) *
-        getAttackerItemAttackModifier(attacker.effectiveItemId, ctx)
+        getAttackerItemAttackModifier(attacker.effectiveItemId, ctx) *
+        (ctx.attackerFireBoosted === true && move.type === "Fire"
+            ? FIRE_BOOST_ATTACK_MODIFIER
+            : 1.0)
     const attack = Math.max(
         roundHalfDown(flooredAttack * attackModifier),
         LOWER_LIMIT,
@@ -718,6 +725,7 @@ export const toCombatContext = ({
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
     isAttackerCharged,
+    isAttackerFireBoosted,
     isAttackerLiberoOrProteanUsed,
     hasPlusMinusAlly,
     hasSteelySpiritAlly,
@@ -747,6 +755,7 @@ export const toCombatContext = ({
     attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
     moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
     attackerCharged: isAttackerCharged === true,
+    attackerFireBoosted: isAttackerFireBoosted === true,
     attackerLiberoOrProteanUsed: isAttackerLiberoOrProteanUsed === true,
     attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
     attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
