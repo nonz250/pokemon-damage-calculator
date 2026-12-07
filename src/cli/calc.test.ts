@@ -403,7 +403,7 @@ describe("runCalc", () => {
             })
         })
 
-        it("防御側の解除を指定すると防御側の素早さが戻り先に動くこと", () => {
+        it("防御側の解除を指定すると防御側の素早さが戻って先に動くこと", () => {
             const parsed = JSON.parse(
                 runCalc("Crunch", {
                     ...tyranitarAttacksRegigigas,
