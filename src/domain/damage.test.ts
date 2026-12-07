@@ -15380,6 +15380,94 @@ describe("calculateDamage: じゅうでん状態", () => {
     })
 })
 
+describe("calculateDamage: ほのお威力アップ状態", () => {
+    const flamethrowerFireBoosted = [
+        99, 100, 100, 102, 103, 105, 105, 106, 108, 109, 111, 111, 112, 114,
+        115, 117,
+    ]
+
+    it("ほのお威力アップ状態はほのおの特殊技の特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        expect(actual).toStrictEqual(flamethrowerFireBoosted)
+    })
+
+    it("ほのお威力アップ状態はほのおの物理技の攻撃も1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Fire-Punch",
+            attacker: asLucario(),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            50, 50, 51, 51, 52, 53, 53, 54, 54, 55, 56, 56, 57, 57, 58, 59,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ほのお威力アップ状態でもほのお技でなければ変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Air-Slash",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        const expected = calculateDamage({
+            moveId: "Air-Slash",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もらいびを持っていてもほのお威力アップ状態でなければ変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Flash-Fire" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もらいびを持っていてもほのお威力アップ状態を重ねて掛けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Flash-Fire" }),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        expect(actual).toStrictEqual(flamethrowerFireBoosted)
+    })
+
+    it("メガシンカでもらいびを失った姿でもほのお威力アップ状態が効くこと", () => {
+        const megaHoundoom = megaPokemon({
+            pokemonId: "Houndoom",
+            sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+            natureId: "Timid",
+            abilityId: "Flash-Fire",
+            itemId: "Houndoominite",
+        }) as PokemonReal
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: megaHoundoom,
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            118, 118, 120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135,
+            136, 138, 139,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: ぎたい", () => {
     const earthquakeUnaffectedByMimicry = [
         102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116,
