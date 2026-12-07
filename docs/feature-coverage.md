@@ -126,6 +126,7 @@
 | 6-19 | sp の JSON の目的と使用の回数。pdc sp --json は先頭に goal と turns を出す。goal は survive か knock-out | ― | ― | ― | ○ |
 | 6-20 | help の見出し。calc・sp・batch の計算の入力のオプションを、育成の Build、場の Field、技の Move、戦闘中の状態の Battle state、定数ダメージの Residual damage の見出しに分けて出す。コマンドごとのオプションと --help は Options に出す | ― | ― | ― | ○ |
 | 6-21 | 丸めで 0.0%・100.0% になる割合の表示。テキストの割合は小数第 1 位までだが、0 でないのに 0.0% に丸まるものは「0.1% 未満」、1 未満なのに 100.0% に丸まるものは「99.9% 超」と出す。JSON は丸めない値のまま | ― | ― | ― | ○ |
+| 6-22 | 対応する Node は 26 以上。package.json の engines が下限で、tsdown のビルドの target もここから node26 になる。CI は Node 26 で動かす | ― | ― | ― | ○ |
 
 ## 7 保守・リファクタ
 
