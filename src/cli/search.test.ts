@@ -71,6 +71,15 @@ describe("runSearch", () => {
         })
     })
 
+    it("英語ではID・英語名・日本語名の順にタブで区切って出すこと", () => {
+        expect(runSearch("nature", "いじ", {}, "en").stdout).toBe(
+            "Adamant\tAdamant\tいじっぱり",
+        )
+        expect(runSearch("pokemon", "mr mime", {}, "en").stdout).toBe(
+            "Mr-Mime\tMr. Mime\tバリヤード",
+        )
+    })
+
     it("英語では当たるものが無ければnoneと出すこと", () => {
         expect(runSearch("pokemon", "Zzzzzz", {}, "en").stdout).toBe("none")
     })

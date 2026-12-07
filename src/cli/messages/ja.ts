@@ -23,6 +23,16 @@ export const ja: Messages = {
             `急所を含めた確定数: ${knockOut}`,
         criticalByChanceKnockOutWithinTurns: (turns, probability) =>
             `急所を含めた ${turns} 回の使用までに倒せる確率: ${probability}`,
+        residualEffects: {
+            "stealth-rock": "ステルスロック",
+            spikes: "まきびし",
+            sandstorm: "すなあらし",
+            "grassy-terrain": "グラスフィールド",
+            poison: "どく",
+            "badly-poisoned": "もうどく",
+            burn: "やけど",
+            bind: "バインド",
+        },
         hpChangeSeparator: "、",
         residualBeforeFirstUse: (changes) =>
             `1 回目の使用の前の定数ダメージ: ${changes}`,

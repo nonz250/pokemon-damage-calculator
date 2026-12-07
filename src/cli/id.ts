@@ -1,3 +1,4 @@
+import type { Language } from "@/cli/language"
 import { type CatalogEntry, type CatalogKind, getCatalog } from "@/index"
 
 /** 同じ表記に複数の ID が当たることを表す。 */
@@ -163,6 +164,31 @@ export const unknownIdError = (kind: CatalogKind, raw: string): Error => {
             : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(", ")}?)`,
     )
 }
+
+const namesById = new Map<
+    CatalogKind,
+    ReadonlyMap<string, CatalogEntry["name"]>
+>()
+
+const namesOf = (
+    kind: CatalogKind,
+): ReadonlyMap<string, CatalogEntry["name"]> => {
+    const cached = namesById.get(kind)
+    if (cached !== undefined) return cached
+    const names = new Map(getCatalog(kind).map(({ id, name }) => [id, name]))
+    namesById.set(kind, names)
+    return names
+}
+
+/**
+ * ja: 登録済みの ID を、表示の言語の名前にします。未登録の ID はそのまま返します。
+ * en: Returns the name of a registered ID in the language, or the ID as is when unregistered.
+ */
+export const displayNameOf = (
+    kind: CatalogKind,
+    id: string,
+    language: Language,
+): string => namesOf(kind).get(id)?.[language] ?? id
 
 /**
  * ja: ID・英語名・日本語名のどれかに語を含む項目を data の並びで返します。表記揺れは無視し、語を含む項目が無ければ近い ID の項目を返します。語を省くとすべて返します。

@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { editDistance, resolveId, suggestIds, unknownIdError } from "@/cli/id"
+import {
+    displayNameOf,
+    editDistance,
+    resolveId,
+    suggestIds,
+    unknownIdError,
+} from "@/cli/id"
 
 describe("resolveId", () => {
     it("登録済みの ID はそのまま返すこと", () => {
@@ -137,5 +143,29 @@ describe("editDistance", () => {
     it("サロゲートペアの文字を1文字として数えること", () => {
         expect(editDistance("\u{20BB7}野家", "吉野家")).toBe(1)
         expect(editDistance("a", "\u{20BB7}")).toBe(1)
+    })
+})
+
+describe("displayNameOf", () => {
+    it("登録済みのIDを表示の言語の名前にすること", () => {
+        expect(displayNameOf("pokemon", "Mega-Charizard-Y", "ja")).toBe(
+            "メガリザードンY",
+        )
+        expect(displayNameOf("pokemon", "Mega-Charizard-Y", "en")).toBe(
+            "Mega Charizard Y",
+        )
+        expect(displayNameOf("move", "Earthquake", "ja")).toBe("じしん")
+        expect(displayNameOf("item", "Leftovers", "ja")).toBe("たべのこし")
+    })
+
+    it("同じIDでも種類ごとに引くこと", () => {
+        expect(displayNameOf("ability", "Poison-Heal", "ja")).toBe(
+            "ポイズンヒール",
+        )
+        expect(displayNameOf("move", "Poison-Heal", "ja")).toBe("Poison-Heal")
+    })
+
+    it("未登録のIDはそのまま返すこと", () => {
+        expect(displayNameOf("pokemon", "Unknown", "en")).toBe("Unknown")
     })
 })
