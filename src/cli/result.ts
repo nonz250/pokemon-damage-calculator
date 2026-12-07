@@ -1,5 +1,5 @@
 import type { Command } from "commander"
-import { displayNameOf } from "@/cli/id"
+import { displayNameOf, inputNameOf } from "@/cli/id"
 import {
     describeInputError,
     type ErrorPosition,
@@ -44,7 +44,7 @@ export const exitCodeOf = (error: unknown): ExitCode =>
 const nameIn =
     (language: Language): NameOf =>
     (kind, id) =>
-        displayNameOf(kind, id, language)
+        inputNameOf(kind, id, language)
 
 const positionText = (position: ErrorPosition, language: Language): string =>
     typeof position === "string"

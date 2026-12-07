@@ -191,6 +191,20 @@ export const displayNameOf = (
 ): string => namesOf(kind).get(id)?.[language] ?? id
 
 /**
+ * ja: 登録済みの ID を、そのまま入力に使える表示の言語の名前にします。名前が元の ID に戻らないときは ID を返します。
+ * en: Returns the name of a registered ID in the language that resolves back to it as input, or the ID when the name does not.
+ */
+export const inputNameOf = (
+    kind: CatalogKind,
+    id: string,
+    language: Language,
+): string => {
+    const name = displayNameOf(kind, id, language)
+    // 英語の Pyroar ♂ と Pyroar ♀ のように記号だけが違う名前は同じ表記になり、どちらにも決まらない
+    return resolveId(kind, name) === id ? name : id
+}
+
+/**
  * ja: ID・英語名・日本語名のどれかに語を含む項目を data の並びで返します。表記揺れは無視し、語を含む項目が無ければ近い ID の項目を返します。語を省くとすべて返します。
  * en: Returns the entries whose ID or names contain the query, ignoring loose spelling, or the close IDs when none does. Returns all without a query.
  */
