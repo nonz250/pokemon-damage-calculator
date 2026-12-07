@@ -789,6 +789,7 @@ const abilityHooks = {
         speedModifier: ({ consumedItem }) =>
             consumedItem ? SPEED_MODIFIER_2X : 1.0,
     },
+    // ターン数を数えず解除済みかどうかだけを受け取るのは、計算が 1 回の場面しか持たないため
     "Slow-Start": {
         attacker: {
             attackModifier: ({ move, attacker }) =>
