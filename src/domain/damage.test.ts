@@ -17015,6 +17015,32 @@ describe("calculateDamage: こだわりハチマキ", () => {
         })
         expect(actual).toStrictEqual(baseZenHeadbutt)
     })
+
+    it("こだわりハチマキは相手のこうげきを使うイカサマにも掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: asMetagross({ itemId: "Choice-Band" }),
+            defender: hdHippowdon(),
+        })
+        // カバルドンのこうげき 132 × 1.5 = 198 から出す
+        const expected = [
+            46, 47, 47, 48, 48, 49, 50, 50, 51, 51, 52, 52, 53, 53, 54, 55,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こだわりハチマキは技の分類で判定するのでボディプレスにも掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdHippowdon({ itemId: "Choice-Band" }),
+            defender: hdCorviknight(),
+        })
+        // カバルドンのぼうぎょ 154 × 1.5 = 231 から出す
+        const expected = [
+            51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })
 
 describe("calculateDamage: こだわりメガネ", () => {
@@ -17068,6 +17094,19 @@ describe("calculateDamage: とつげきチョッキ", () => {
         })
         const expected = [
             60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とつげきチョッキはぼうぎょで受けるサイコショックに掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ itemId: "Assault-Vest" }),
+        })
+        // アーマーガアのぼうぎょ 139 のまま出す
+        const expected = [
+            11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13,
         ]
         expect(actual).toStrictEqual(expected)
     })
