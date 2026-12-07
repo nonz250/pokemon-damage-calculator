@@ -8,6 +8,7 @@ import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
 import { createStatsCommand } from "@/cli/stats"
 import {
+    type CliWarning,
     EXIT_USAGE_ERROR,
     errorResult,
     exitCodeOf,
@@ -70,17 +71,40 @@ describe("errorResult", () => {
 })
 
 describe("formatWarnings", () => {
+    const warnings: readonly CliWarning[] = [
+        { kind: "noAbility", who: "attacker" },
+        {
+            kind: "notLearned",
+            who: { position: "attackers[0]" },
+            pokemonId: "Hippowdon",
+            moveId: "Thunderbolt",
+        },
+    ]
+
     it("警告を1行ずつWarningを付けて並べること", () => {
-        expect(formatWarnings(["first", "second"], false)).toBe(
-            "Warning: first\nWarning: second",
+        expect(formatWarnings(warnings, false)).toBe(
+            [
+                "Warning: attacker has no ability given; calculated without an ability.",
+                "Warning: attackers[0] (Hippowdon) does not learn Thunderbolt.",
+            ].join("\n"),
         )
     })
 
     it("jsonのときは警告ごとに1行のJSONにすること", () => {
-        expect(formatWarnings(["first", "second"], true)).toBe(
+        expect(formatWarnings(warnings, true)).toBe(
             [
-                JSON.stringify({ warning: { message: "first" } }),
-                JSON.stringify({ warning: { message: "second" } }),
+                JSON.stringify({
+                    warning: {
+                        message:
+                            "attacker has no ability given; calculated without an ability.",
+                    },
+                }),
+                JSON.stringify({
+                    warning: {
+                        message:
+                            "attackers[0] (Hippowdon) does not learn Thunderbolt.",
+                    },
+                }),
             ].join("\n"),
         )
     })

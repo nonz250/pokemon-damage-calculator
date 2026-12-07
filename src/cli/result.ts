@@ -1,4 +1,5 @@
 import type { Command } from "commander"
+import type { MoveId, PokemonId } from "@/index"
 
 export const EXIT_SUCCESS = 0
 // commander は引数の誤りをアクションの手前で自分で process.exit(1) する。
@@ -45,15 +46,41 @@ export const errorResult = (error: unknown, json: boolean): CommandResult => {
     }
 }
 
+/** 警告の主語。calc と sp は攻撃側か防御側、batch は並びの中の位置 */
+export type Who = "attacker" | "defender" | { readonly position: string }
+
+/** 計算は続けた警告。文にするのは表示の直前 */
+export type CliWarning =
+    | { readonly kind: "noAbility"; readonly who: Who }
+    | {
+          readonly kind: "notLearned"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly moveId: MoveId
+      }
+
+const whoText = (who: Who): string =>
+    typeof who === "string" ? who : who.position
+
+const warningMessage = (warning: CliWarning): string => {
+    switch (warning.kind) {
+        case "noAbility":
+            return `${whoText(warning.who)} has no ability given; calculated without an ability.`
+        case "notLearned":
+            return `${whoText(warning.who)} (${warning.pokemonId}) does not learn ${warning.moveId}.`
+    }
+}
+
 /**
  * ja: 計算は続けた警告を標準エラーの形にします。json のときは警告ごとに JSON 1 行にします。
  * en: Formats the warnings for stderr, one line each. JSON lines when asked.
  */
 export const formatWarnings = (
-    warnings: readonly string[],
+    warnings: readonly CliWarning[],
     json: boolean,
 ): string =>
     warnings
+        .map(warningMessage)
         .map((message) =>
             json
                 ? JSON.stringify({ warning: { message } })
