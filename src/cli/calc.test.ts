@@ -328,6 +328,99 @@ describe("runCalc", () => {
         ])
     })
 
+    describe("スロースタートの解除", () => {
+        const regigigas = {
+            nature: "Hardy",
+            sp: "0,0,0,0,0,0",
+            ability: "Slow-Start",
+        }
+        const tyranitar = {
+            nature: "Hardy",
+            sp: "0,0,0,0,0,0",
+            ability: "Sand-Stream",
+        }
+        const regigigasAttacksTyranitar: CalcOptions = {
+            attacker: "Regigigas",
+            attackerNature: regigigas.nature,
+            attackerSp: regigigas.sp,
+            attackerAbility: regigigas.ability,
+            defender: "Tyranitar",
+            defenderNature: tyranitar.nature,
+            defenderSp: tyranitar.sp,
+            defenderAbility: tyranitar.ability,
+            json: true,
+        }
+        const tyranitarAttacksRegigigas: CalcOptions = {
+            attacker: "Tyranitar",
+            attackerNature: tyranitar.nature,
+            attackerSp: tyranitar.sp,
+            attackerAbility: tyranitar.ability,
+            defender: "Regigigas",
+            defenderNature: regigigas.nature,
+            defenderSp: regigigas.sp,
+            defenderAbility: regigigas.ability,
+            defenderMove: "Crush-Grip",
+            json: true,
+        }
+
+        it("攻撃側の解除を指定しなければ物理技のこうげきが半分のままであること", () => {
+            const parsed = JSON.parse(
+                runCalc("Crush-Grip", regigigasAttacksTyranitar).stdout,
+            )
+
+            // こうげき 180 を半分の 90 にし、ぼうぎょ 130 のバンギラスに威力 120 で当てた値
+            expect(parsed.rolls).toStrictEqual([
+                24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27, 27, 27, 27, 27, 28,
+            ])
+        })
+
+        it("攻撃側の解除を指定すると物理技のこうげきが半分にならないこと", () => {
+            const parsed = JSON.parse(
+                runCalc("Crush-Grip", {
+                    ...regigigasAttacksTyranitar,
+                    attackerSlowStartEnded: true,
+                }).stdout,
+            )
+
+            // こうげき 180 のまま、ぼうぎょ 130 のバンギラスに威力 120 で当てた値
+            expect(parsed.rolls).toStrictEqual([
+                47, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53, 54, 54, 54, 55, 56,
+            ])
+        })
+
+        it("防御側の解除を指定しなければ防御側の素早さが半分のまま後に動くこと", () => {
+            const parsed = JSON.parse(
+                runCalc("Crunch", tyranitarAttacksRegigigas).stdout,
+            )
+
+            // バンギラスの素早さ 81 に対し、レジギガスは 120 を半分にした 60
+            expect(parsed.turnOrder).toStrictEqual({
+                attackerPriority: 0,
+                defenderPriority: 0,
+                attackerSpeed: 81,
+                defenderSpeed: 60,
+                attackerMovingBeforeDefenderProbability: 1,
+            })
+        })
+
+        it("防御側の解除を指定すると防御側の素早さが戻って先に動くこと", () => {
+            const parsed = JSON.parse(
+                runCalc("Crunch", {
+                    ...tyranitarAttacksRegigigas,
+                    defenderSlowStartEnded: true,
+                }).stdout,
+            )
+
+            expect(parsed.turnOrder).toStrictEqual({
+                attackerPriority: 0,
+                defenderPriority: 0,
+                attackerSpeed: 81,
+                defenderSpeed: 120,
+                attackerMovingBeforeDefenderProbability: 0,
+            })
+        })
+    })
+
     it("とくせいを省いた側があれば計算したうえで標準エラーに警告を出すこと", () => {
         const {
             attackerAbility: _attacker,

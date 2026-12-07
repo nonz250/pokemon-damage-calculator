@@ -53,6 +53,7 @@ export const runConfusion = (
                 consumedItem: undefined,
                 ingrained: undefined,
                 magnetRisen: undefined,
+                slowStartEnded: undefined,
             },
         )
         const rolls = calculateConfusionSelfDamage(target)

@@ -102,6 +102,8 @@ export interface SpeedModifierInput {
     readonly status: StatusCondition | undefined
     /** 持っていた道具が無くなっている状態。 */
     readonly consumedItem: boolean
+    /** スロースタートの半減が解除された状態。 */
+    readonly slowStartEnded: boolean
 }
 type SpeedModifierHook = (input: SpeedModifierInput) => number
 
@@ -242,6 +244,7 @@ const LIGHT_METAL_WEIGHT_DIVISOR = 2
 /** 素早さに掛ける倍率。ダメージ式の補正表と掛かる段階が違うので分けて持つ */
 const SPEED_MODIFIER_2X = 8192 / 4096
 const SPEED_MODIFIER_1_5X = 6144 / 4096
+const SPEED_MODIFIER_HALF = 2048 / 4096
 /** 戦闘中のおもさの最小値（0.1kg）。 */
 const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
@@ -819,6 +822,17 @@ const abilityHooks = {
     Unburden: {
         speedModifier: ({ consumedItem }) =>
             consumedItem ? SPEED_MODIFIER_2X : 1.0,
+    },
+    // ターン数を数えず解除済みかどうかだけを受け取るのは、計算が 1 回の場面しか持たないため
+    "Slow-Start": {
+        attacker: {
+            attackModifier: ({ move, attacker }) =>
+                move.category === "physical" && attacker.slowStartEnded !== true
+                    ? ATTACK_MODIFIER_HALF
+                    : 1.0,
+        },
+        speedModifier: ({ slowStartEnded }) =>
+            slowStartEnded ? 1.0 : SPEED_MODIFIER_HALF,
     },
     "Mold-Breaker": {
         attacker: {
