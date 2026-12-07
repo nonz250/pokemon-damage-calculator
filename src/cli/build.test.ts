@@ -5,6 +5,7 @@ import {
     parseBuild,
     parseStatPoints,
 } from "@/cli/build"
+import { validateStatPoints } from "@/index"
 
 describe("parseStatPoints", () => {
     it("6個の整数を能力ポイントにすること", () => {
@@ -97,6 +98,214 @@ describe("parseStatPoints", () => {
         expect(() => parseStatPoints("+3,0,0,0,0,0")).toThrow(
             "Invalid sp.h: +3",
         )
+    })
+
+    describe("能力の文字と値で書いた部分指定", () => {
+        const asWithH2 = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
+
+        it("書いた能力だけに値が入り、書かなかった能力は0になること", () => {
+            expect(parseStatPoints("a32,s32")).toStrictEqual({
+                h: 0,
+                a: 32,
+                b: 0,
+                c: 0,
+                d: 0,
+                s: 32,
+            })
+        })
+
+        it("大文字の能力の文字も読むこと", () => {
+            expect(parseStatPoints("A32,S32,H2")).toStrictEqual(asWithH2)
+        })
+
+        it("空白で区切っても読むこと", () => {
+            expect(parseStatPoints("a32 s32 h2")).toStrictEqual(asWithH2)
+        })
+
+        it("カンマと空白が混ざっても前後に空白があっても読むこと", () => {
+            expect(parseStatPoints("a32, s32,h2")).toStrictEqual(asWithH2)
+            expect(parseStatPoints(" a32 ,s32  h2 ")).toStrictEqual(asWithH2)
+            expect(parseStatPoints("a32,,s32,h2,")).toStrictEqual(asWithH2)
+        })
+
+        it("書く順番は結果に関わらないこと", () => {
+            expect(parseStatPoints("s32,h2,a32")).toStrictEqual(asWithH2)
+        })
+
+        it("1つの能力に0を書くと全部0になること", () => {
+            expect(parseStatPoints("h0")).toStrictEqual({
+                h: 0,
+                a: 0,
+                b: 0,
+                c: 0,
+                d: 0,
+                s: 0,
+            })
+        })
+
+        it("6つの能力をすべて書いても読むこと", () => {
+            expect(parseStatPoints("h1,a2,b3,c4,d5,s6")).toStrictEqual({
+                h: 1,
+                a: 2,
+                b: 3,
+                c: 4,
+                d: 5,
+                s: 6,
+            })
+        })
+
+        it("値の範囲と合計は見ないこと", () => {
+            expect(parseStatPoints("a33")).toStrictEqual({
+                h: 0,
+                a: 33,
+                b: 0,
+                c: 0,
+                d: 0,
+                s: 0,
+            })
+            expect(parseStatPoints("a32,b32,c32")).toStrictEqual({
+                h: 0,
+                a: 32,
+                b: 32,
+                c: 32,
+                d: 0,
+                s: 0,
+            })
+            expect(parseStatPoints("a-1")).toStrictEqual({
+                h: 0,
+                a: -1,
+                b: 0,
+                c: 0,
+                d: 0,
+                s: 0,
+            })
+        })
+
+        it("値の無い能力は例外になること", () => {
+            expect(() => parseStatPoints("a,s32")).toThrow("Invalid sp.a: ")
+        })
+
+        it("小数の値は例外になること", () => {
+            expect(() => parseStatPoints("a1.5")).toThrow("Invalid sp.a: 1.5")
+        })
+
+        it("先頭に+の付いた値は例外になること", () => {
+            expect(() => parseStatPoints("a+32")).toThrow("Invalid sp.a: +32")
+        })
+
+        it("区切りの無い能力の並びは例外になること", () => {
+            expect(() => parseStatPoints("a32s32")).toThrow(
+                "Invalid sp.a: 32s32",
+            )
+        })
+
+        it("能力の文字ではない語は例外になること", () => {
+            expect(() => parseStatPoints("x32")).toThrow(
+                "Invalid sp: x32 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
+            )
+        })
+
+        it("6つ並べる形の値を混ぜると例外になること", () => {
+            expect(() => parseStatPoints("a32,0")).toThrow(
+                "Invalid sp: 0 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
+            )
+        })
+
+        it("先頭の値が能力の文字の6つ並べる形は、値の無い部分指定として例外になること", () => {
+            expect(() => parseStatPoints("h,0,0,0,0,0")).toThrow(
+                new Error("Invalid sp.h: "),
+            )
+        })
+
+        it("先頭の値が能力の文字ではない英字の6つ並べる形は、能力の文字ではない語として例外になること", () => {
+            expect(() => parseStatPoints("x,0,0,0,0,0")).toThrow(
+                new Error(
+                    "Invalid sp: x (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
+                ),
+            )
+        })
+
+        it("大小違いで同じ能力を2回書くと例外になること", () => {
+            expect(() => parseStatPoints("A32,a2")).toThrow(
+                "Invalid sp: duplicate a",
+            )
+        })
+
+        it("同じ値でも同じ能力を2回書くと例外になること", () => {
+            expect(() => parseStatPoints("s1,s1")).toThrow(
+                "Invalid sp: duplicate s",
+            )
+        })
+
+        it("全角の能力の文字は6つ並べる形として例外になること", () => {
+            expect(() => parseStatPoints("Ａ32")).toThrow("Invalid sp: Ａ32")
+        })
+    })
+
+    describe("プリセット", () => {
+        const presetNames = "AS, CS, HA, HC, HB, HD"
+
+        it.each([
+            ["AS", { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }],
+            ["CS", { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 }],
+            ["HA", { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 }],
+            ["HC", { h: 32, a: 0, b: 2, c: 32, d: 0, s: 0 }],
+            ["HB", { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 }],
+            ["HD", { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 }],
+        ])("%s は2つの能力に32、残りの2を決まった能力に振ること", (name, sp) => {
+            expect(parseStatPoints(name)).toStrictEqual(sp)
+        })
+
+        it.each([
+            "AS",
+            "CS",
+            "HA",
+            "HC",
+            "HB",
+            "HD",
+        ])("%s は能力ポイントの上限の内側に収まること", (name) => {
+            expect(() =>
+                validateStatPoints(parseStatPoints(name)),
+            ).not.toThrow()
+        })
+
+        it("小文字や大小の混ざった名前も読むこと", () => {
+            const as = parseStatPoints("AS")
+            expect(parseStatPoints("as")).toStrictEqual(as)
+            expect(parseStatPoints("As")).toStrictEqual(as)
+        })
+
+        it("前後の空白は無視すること", () => {
+            expect(parseStatPoints(" AS ")).toStrictEqual(parseStatPoints("AS"))
+        })
+
+        it("前後の区切りは無視すること", () => {
+            expect(parseStatPoints("AS,")).toStrictEqual(parseStatPoints("AS"))
+            expect(parseStatPoints(", AS ,")).toStrictEqual(
+                parseStatPoints("AS"),
+            )
+        })
+
+        it("一覧に無い名前は一覧を添えて例外になること", () => {
+            expect(() => parseStatPoints("ASX")).toThrow(
+                `Unknown sp preset: ASX (one of ${presetNames})`,
+            )
+        })
+
+        it("1文字の能力の文字だけでもプリセットの名前として読むこと", () => {
+            expect(() => parseStatPoints("h")).toThrow(
+                `Unknown sp preset: h (one of ${presetNames})`,
+            )
+        })
+
+        it("プリセットと部分指定を混ぜると例外になること", () => {
+            expect(() => parseStatPoints("AS,h2")).toThrow(
+                "Invalid sp: write the preset AS alone",
+            )
+            expect(() => parseStatPoints("d2 hb")).toThrow(
+                "Invalid sp: write the preset hb alone",
+            )
+        })
     })
 })
 
@@ -195,6 +404,40 @@ describe("parseBuild", () => {
 
     it("合計が66を超える能力ポイントは例外になること", () => {
         expect(() => parseBuild({ ...espathra, sp: "32,32,3,0,0,0" })).toThrow(
+            "Invalid sp total: 67",
+        )
+    })
+
+    it("部分指定で32を超える能力ポイントは例外になること", () => {
+        expect(() => parseBuild({ ...espathra, sp: "a33" })).toThrow(
+            "Invalid sp.a: 33",
+        )
+    })
+
+    it("部分指定で合計66ちょうどの能力ポイントはBuildに載ること", () => {
+        expect(parseBuild({ ...espathra, sp: "a32,b32,c2" }).sp).toStrictEqual({
+            h: 0,
+            a: 32,
+            b: 32,
+            c: 2,
+            d: 0,
+            s: 0,
+        })
+    })
+
+    it("プリセットの能力ポイントがBuildに載ること", () => {
+        expect(parseBuild({ ...espathra, sp: "AS" }).sp).toStrictEqual({
+            h: 2,
+            a: 32,
+            b: 0,
+            c: 0,
+            d: 0,
+            s: 32,
+        })
+    })
+
+    it("部分指定で合計が66を超える能力ポイントは例外になること", () => {
+        expect(() => parseBuild({ ...espathra, sp: "a32,b32,c3" })).toThrow(
             "Invalid sp total: 67",
         )
     })

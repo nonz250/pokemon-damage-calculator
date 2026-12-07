@@ -317,6 +317,21 @@ describe("runBatch", () => {
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
     })
 
+    it.each([
+        "h32,b28,s6",
+        "H32 B28 S6",
+    ])("能力ポイントの文字列は部分指定の%sでも受け取ること", (sp) => {
+        expect(batchOf([{ ...lumina, sp }], [hippowdon])).toStrictEqual(
+            batchOf([lumina], [hippowdon]),
+        )
+    })
+
+    it("能力ポイントの文字列はプリセットでも受け取ること", () => {
+        expect(batchOf([lumina], [{ ...hippowdon, sp: "HD" }])).toStrictEqual(
+            batchOf([lumina], [hippowdon]),
+        )
+    })
+
     it("ファイルに-を渡すと標準入力から読むこと", () => {
         expect(
             runBatch(
@@ -960,6 +975,10 @@ describe("runBatch", () => {
         [
             [{ ...espathra, sp: "32,32,32,0,0,0" }],
             "attackers[0]: Invalid sp total: 96",
+        ],
+        [
+            [{ ...espathra, sp: "ASX" }],
+            "attackers[0]: Unknown sp preset: ASX (one of AS, CS, HA, HC, HB, HD)",
         ],
 
         [

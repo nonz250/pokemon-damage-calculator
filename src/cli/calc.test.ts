@@ -1556,6 +1556,29 @@ describe("runCalc", () => {
 
 describe("calc --help", () => {
     const command = createCalcCommand("ja")
+
+    it.each([
+        ["calc", "--attacker-sp", createCalcCommand],
+        ["calc", "--defender-sp", createCalcCommand],
+        ["sp", "--attacker-sp", createSpCommand],
+        ["sp", "--defender-sp", createSpCommand],
+    ])("%sの%sに3通りの書き方とプリセットの内訳を出すこと", (_, flag, create) => {
+        const option = create("ja").options.find(
+            (candidate) => candidate.long === flag,
+        )
+        expect(option?.flags).toBe(`${flag} <sp>`)
+        expect(option?.description).toContain("0,32,0,0,2,32")
+        expect(option?.description).toContain("a32,s32")
+        expect(option?.description).toContain("AS (a32,s32,h2)")
+        expect(option?.description).toContain("HD (h32,d32,b2)")
+    })
+
+    it("batchの--attackersにspの短い書き方も使えることを出すこと", () => {
+        const option = createBatchCommand("ja").options.find(
+            (candidate) => candidate.long === "--attackers",
+        )
+        expect(option?.description).toContain("AS or a32,s32")
+    })
     const headingsOf = (target: Command) =>
         target.helpInformation().match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
     const groupOf = (flag: string): string | undefined =>
@@ -2020,6 +2043,93 @@ describe("createCalcCommand", () => {
             "knockOut",
         ])
         expect(parsed.rolls).toHaveLength(16)
+        expect(process.exitCode).toBe(0)
+    })
+})
+
+describe("calc の能力ポイントの短い書き方", () => {
+    const sixValues: CalcOptions = {
+        attacker: "Espathra",
+        attackerNature: "Timid",
+        attackerSp: "32,0,28,0,0,6",
+        attackerAbility: "Speed-Boost",
+        defender: "Hippowdon",
+        defenderNature: "Impish",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+    }
+    const shortForms: CalcOptions = {
+        ...sixValues,
+        attackerSp: "h32,b28,s6",
+        defenderSp: "HD",
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // 立てたままだと vitest 自身が非ゼロで終了する
+        process.exitCode = undefined
+    })
+
+    it("攻撃側の部分指定と防御側のプリセットが6つ並べた形と同じ結果になること", () => {
+        expect(runCalc("Lumina-Crash", shortForms, "ja")).toStrictEqual(
+            runCalc("Lumina-Crash", sixValues, "ja"),
+        )
+    })
+
+    it("jsonの両者の能力ポイントは短い書き方を展開した値になること", () => {
+        const parsed = JSON.parse(
+            runCalc("Lumina-Crash", { ...shortForms, json: true }, "ja").stdout,
+        )
+
+        expect(parsed.attacker.sp).toStrictEqual({
+            h: 32,
+            a: 0,
+            b: 28,
+            c: 0,
+            d: 0,
+            s: 6,
+        })
+        expect(parsed.defender.sp).toStrictEqual({
+            h: 32,
+            a: 0,
+            b: 2,
+            c: 0,
+            d: 32,
+            s: 0,
+        })
+    })
+
+    it("コマンドラインの--attacker-spと--defender-spでも短い書き方を読むこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createCalcCommand("ja")
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Lumina-Crash",
+                    "--attacker",
+                    "Espathra",
+                    "--attacker-nature",
+                    "Timid",
+                    "--attacker-sp",
+                    "H32 B28 S6",
+                    "--attacker-ability",
+                    "Speed-Boost",
+                    "--defender",
+                    "Hippowdon",
+                    "--defender-nature",
+                    "Impish",
+                    "--defender-sp",
+                    "hd",
+                    "--defender-ability",
+                    "Sand-Stream",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            runCalc("Lumina-Crash", sixValues, "ja").stdout,
+        )
         expect(process.exitCode).toBe(0)
     })
 })

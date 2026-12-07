@@ -7,7 +7,10 @@ import {
     isItemId,
     isNatureId,
     isPokemonId,
+    MAXIMUM_STAT_POINT,
+    MAXIMUM_TOTAL_STAT_POINTS,
     type PokemonReal,
+    STAT_KEYS,
     type StatPoints,
 } from "@/index"
 
@@ -51,11 +54,109 @@ const parseStatPoint = (
     return Number(text)
 }
 
+const PRESET_NAME_PATTERN = /^[a-z]+$/i
+const PARTIAL_STAT_POINTS_PATTERN = /^[a-z]/i
+const PARTIAL_STAT_POINTS_SEPARATOR = /[\s,]+/
+const OUTER_SEPARATORS = /^[\s,]+|[\s,]+$/g
+const OMITTED_STAT_POINT = 0
+const alternatives = new Intl.ListFormat("en", { type: "disjunction" })
+
+const emptyStatPoints = (): StatPoints => ({
+    h: OMITTED_STAT_POINT,
+    a: OMITTED_STAT_POINT,
+    b: OMITTED_STAT_POINT,
+    c: OMITTED_STAT_POINT,
+    d: OMITTED_STAT_POINT,
+    s: OMITTED_STAT_POINT,
+})
+
+const isStatKey = (letter: string): letter is keyof StatPoints =>
+    STAT_KEYS.some((key) => key === letter)
+
+interface StatPointsPreset {
+    readonly name: string
+    readonly maxed: readonly (keyof StatPoints)[]
+}
+
+const STAT_POINTS_PRESETS: readonly StatPointsPreset[] = [
+    { name: "AS", maxed: ["a", "s"] },
+    { name: "CS", maxed: ["c", "s"] },
+    { name: "HA", maxed: ["h", "a"] },
+    { name: "HC", maxed: ["h", "c"] },
+    { name: "HB", maxed: ["h", "b"] },
+    { name: "HD", maxed: ["h", "d"] },
+]
+const REMAINDER_STAT_ORDER: readonly (keyof StatPoints)[] = ["h", "b", "d"]
+
+const presetStatKeys = (
+    preset: StatPointsPreset,
+): readonly (keyof StatPoints)[] => {
+    const remainderKey = REMAINDER_STAT_ORDER.find(
+        (key) => !preset.maxed.includes(key),
+    )
+    return remainderKey === undefined
+        ? preset.maxed
+        : [...preset.maxed, remainderKey]
+}
+
+const presetStatPoints = (preset: StatPointsPreset): StatPoints => {
+    const sp = emptyStatPoints()
+    for (const key of preset.maxed) sp[key] = MAXIMUM_STAT_POINT
+    const [remainderKey] = presetStatKeys(preset).slice(preset.maxed.length)
+    if (remainderKey !== undefined)
+        sp[remainderKey] =
+            MAXIMUM_TOTAL_STAT_POINTS - preset.maxed.length * MAXIMUM_STAT_POINT
+    return sp
+}
+
+const describePreset = (preset: StatPointsPreset): string => {
+    const sp = presetStatPoints(preset)
+    const values = presetStatKeys(preset).map((key) => `${key}${sp[key]}`)
+    return `${preset.name} (${values.join(",")})`
+}
+
+const describedPresets = STAT_POINTS_PRESETS.map(describePreset)
+
 /**
- * ja: カンマ区切りの 6 個の整数を能力ポイントにします。値の範囲は見ません。
- * en: Parses six comma separated integers into stat points. Ignores ranges.
+ * ja: 能力ポイントのオプションの説明を作ります。3 通りの書き方とプリセットの内訳を並べます。
+ * en: Describes a stat points option with its three forms and the values of the presets.
  */
-export const parseStatPoints = (raw: string): StatPoints => {
+export const statPointsDescription = (subject: string): string =>
+    `${subject}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${alternatives.format(describedPresets)}.`
+
+const findPreset = (name: string): StatPointsPreset | undefined =>
+    STAT_POINTS_PRESETS.find(
+        (candidate) => candidate.name === name.toUpperCase(),
+    )
+
+const parsePresetStatPoints = (name: string): StatPoints => {
+    const preset = findPreset(name)
+    if (preset === undefined)
+        throw new Error(
+            `Unknown sp preset: ${name} (one of ${STAT_POINTS_PRESETS.map((candidate) => candidate.name).join(", ")})`,
+        )
+    return presetStatPoints(preset)
+}
+
+const parsePartialStatPoints = (text: string): StatPoints => {
+    const sp = emptyStatPoints()
+    const written = new Set<keyof StatPoints>()
+    for (const word of text.split(PARTIAL_STAT_POINTS_SEPARATOR)) {
+        if (findPreset(word) !== undefined)
+            throw new Error(`Invalid sp: write the preset ${word} alone`)
+        const key = word.charAt(0).toLowerCase()
+        if (!isStatKey(key))
+            throw new Error(
+                `Invalid sp: ${word} (write a stat letter ${alternatives.format(STAT_KEYS)} with its value, such as a32)`,
+            )
+        if (written.has(key)) throw new Error(`Invalid sp: duplicate ${key}`)
+        written.add(key)
+        sp[key] = parseStatPoint(key, word.slice(1))
+    }
+    return sp
+}
+
+const parseSixStatPoints = (raw: string): StatPoints => {
     const parts = raw.split(",")
     if (parts.length !== STAT_POINT_COUNT) throw new Error(`Invalid sp: ${raw}`)
     return {
@@ -66,6 +167,19 @@ export const parseStatPoints = (raw: string): StatPoints => {
         d: parseStatPoint("d", parts[4]),
         s: parseStatPoint("s", parts[5]),
     }
+}
+
+/**
+ * ja: 能力ポイントの文字列を読みます。カンマ区切りの 6 個の整数、a32,s32 のように能力の文字と値で書いた部分指定、AS のようなプリセットの名前を受けます。値の範囲は見ません。
+ * en: Parses stat points written as six comma separated integers, as stat letters with values (a32,s32) or as a preset name (AS). Ignores ranges.
+ */
+export const parseStatPoints = (raw: string): StatPoints => {
+    const text = raw.replace(OUTER_SEPARATORS, "")
+    // 部分指定より先に見ないと、AS が「a の値が S」と読まれる
+    if (PRESET_NAME_PATTERN.test(text)) return parsePresetStatPoints(text)
+    if (PARTIAL_STAT_POINTS_PATTERN.test(text))
+        return parsePartialStatPoints(text)
+    return parseSixStatPoints(raw)
 }
 
 /**
