@@ -11,9 +11,13 @@ export {
     calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
+    calculateDamageFactors,
     calculateKnockOutDamage,
     calculateResidualDamage,
     calculateTypeEffectiveness,
+    type DamageFactors,
+    type DamageFormulaFactors,
+    type DamageHitFactors,
     type DefenderTransientState,
 } from "@/domain/damage"
 export { DATA_VERSION, type DataVersion } from "@/domain/data-version"
