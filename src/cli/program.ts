@@ -23,10 +23,11 @@ import { versionText } from "@/cli/version"
 
 const JSON_OPTION = "--json"
 
-const requestsJson = (argv: readonly string[]): boolean => {
-    const end = argv.indexOf(OPTIONS_END)
-    return (end === -1 ? argv : argv.slice(0, end)).includes(JSON_OPTION)
-}
+const requestsJson = (argv: readonly string[]): boolean =>
+    (argv.includes(OPTIONS_END)
+        ? argv.slice(0, argv.indexOf(OPTIONS_END))
+        : argv
+    ).includes(JSON_OPTION)
 
 /**
  * ja: pdc のプログラムを、言語に合わせた各コマンドを付けて作ります。argv に --json があれば、プログラムの階層の使い方の誤りも JSON 1 行にします。
