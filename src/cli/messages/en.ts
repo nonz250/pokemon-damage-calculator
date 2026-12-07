@@ -20,7 +20,7 @@ export const en: Messages = {
             possibleHits,
             probability,
         ) =>
-            `guaranteed ${hitsKnockOut(guaranteedHits)} / ${hitsKnockOut(possibleHits)} (${probability})`,
+            `guaranteed ${hitsKnockOut(guaranteedHits)} / ${probability} chance to ${hitsKnockOut(possibleHits)}`,
         cannotKnockOut: "can't knock out",
         noEffect: "no effect",
         knockOutWithinTurns: (turns, probability) =>

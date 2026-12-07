@@ -1448,7 +1448,7 @@ describe("runCalc", () => {
             [
                 luminaCrashRolls,
                 luminaCrashRange,
-                "guaranteed 5HKO / 4HKO (under 0.1%)",
+                "guaranteed 5HKO / under 0.1% chance to 4HKO",
             ].join("\n"),
         )
     })
@@ -1489,7 +1489,9 @@ describe("runCalc", () => {
                 },
                 "en",
             ).stdout.split("\n")[3],
-        ).toBe("With critical hits by chance: guaranteed 3HKO / 2HKO (0.5%)")
+        ).toBe(
+            "With critical hits by chance: guaranteed 3HKO / 0.5% chance to 2HKO",
+        )
     })
 
     it("英語では行動順を英語の文で出すこと", () => {
@@ -1525,9 +1527,9 @@ describe("runCalc", () => {
                 .stdout.split("\n")
                 .slice(2),
         ).toStrictEqual([
-            "guaranteed 3HKO / 2HKO (55.5%)",
+            "guaranteed 3HKO / 55.5% chance to 2HKO",
             "Chance to knock out within 2 uses: 55.5%",
-            "With critical hits by chance: guaranteed 3HKO / 2HKO (59.1%)",
+            "With critical hits by chance: guaranteed 3HKO / 59.1% chance to 2HKO",
             "Chance to knock out within 2 uses with critical hits by chance: 59.1%",
             "Residual damage before use 1: Stealth Rock -25",
             "Residual damage after use 1 and later: none",

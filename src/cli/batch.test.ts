@@ -726,7 +726,7 @@ describe("runBatch", () => {
         ).toBe(
             [
                 "attackers[0] Espathra → defenders[0] Gengar",
-                "Lumina Crash: 116 - 138 (85.9% - 102.2%) guaranteed 2HKO / OHKO (6.3%)",
+                "Lumina Crash: 116 - 138 (85.9% - 102.2%) guaranteed 2HKO / 6.3% chance to OHKO",
                 "Shadow Ball: 78 - 92 (57.8% - 68.1%) guaranteed 2HKO",
             ].join("\n"),
         )
