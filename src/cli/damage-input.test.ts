@@ -360,7 +360,7 @@ describe("toCalculateDamageInput", () => {
     })
 
     it("calcに登録した真偽のフラグが総覧のキーと一致すること", () => {
-        const registered = createCalcCommand()
+        const registered = createCalcCommand("ja")
             .options.filter((option) => option.isBoolean())
             .map((option) => option.attributeName())
             .filter((name) => !OUTPUT_OPTIONS.some((option) => option === name))

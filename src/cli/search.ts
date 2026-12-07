@@ -1,5 +1,7 @@
 import { Command } from "commander"
 import { searchCatalog } from "@/cli/id"
+import { LANGUAGES, type Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -29,6 +31,7 @@ export const runSearch = (
     kind: string,
     query: string | undefined,
     options: SearchOptions,
+    language: Language,
 ): CommandResult => {
     try {
         const entries = searchCatalog(parseKind(kind), query)
@@ -37,10 +40,16 @@ export const runSearch = (
                 options.json === true
                     ? JSON.stringify(entries)
                     : entries.length === 0
-                      ? "なし"
+                      ? messagesOf(language).output.none
                       : entries
                             .map(({ id, name }) =>
-                                [id, name.ja, name.en].join("\t"),
+                                [
+                                    id,
+                                    name[language],
+                                    ...LANGUAGES.filter(
+                                        (other) => other !== language,
+                                    ).map((other) => name[other]),
+                                ].join("\t"),
                             )
                             .join("\n"),
             stderr: "",
@@ -51,11 +60,11 @@ export const runSearch = (
     }
 }
 
-export const createSearchCommand = (): Command =>
+export const createSearchCommand = (language: Language): Command =>
     withJsonUsageErrors(
         new Command("search")
             .description(
-                "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the Japanese name and the English name, tab separated.",
+                "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the name in the display language and the name in the other language, tab separated.",
             )
             .argument("<kind>", `One of ${CATALOG_KINDS.join(", ")}.`)
             .argument(
@@ -69,7 +78,7 @@ export const createSearchCommand = (): Command =>
                     query: string | undefined,
                     options: SearchOptions,
                 ) => {
-                    const result = runSearch(kind, query, options)
+                    const result = runSearch(kind, query, options, language)
                     if (result.stdout !== "") console.log(result.stdout)
                     if (result.stderr !== "") console.error(result.stderr)
                     process.exitCode = result.exitCode

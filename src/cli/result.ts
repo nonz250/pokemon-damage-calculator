@@ -64,14 +64,17 @@ export const formatWarnings = (
 const COMMANDER_ERROR_PREFIX = /^error: /
 
 /**
- * ja: --json を渡したときは commander の使い方の誤りも標準エラーに JSON 1 行で出すようにします。
- * en: Makes commander print usage errors as one JSON line when --json is given.
+ * ja: --json を渡したときは commander の使い方の誤りも標準エラーに JSON 1 行で出すようにします。--json を持たないコマンドは、渡されたかを requestsJson で判定します。
+ * en: Makes commander print usage errors as one JSON line when --json is given. A command without --json decides it with requestsJson.
  */
-export const withJsonUsageErrors = (command: Command): Command =>
+export const withJsonUsageErrors = (
+    command: Command,
+    requestsJson: () => boolean = () => command.opts().json === true,
+): Command =>
     command.configureOutput({
         outputError: (text, write) => {
             // 使い方の誤りは commander がアクションの手前で出すため、errorResult を通らない
-            if (command.opts().json !== true) {
+            if (!requestsJson()) {
                 write(text)
                 return
             }

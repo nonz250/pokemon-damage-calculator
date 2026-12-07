@@ -11,7 +11,7 @@ describe("runStats", () => {
     const espathraStats = ["H 202", "A  72", "B 108", "C 121", "D  80", "S 144"]
 
     it("育成内容から実数値を標準出力に返すこと", () => {
-        expect(runStats("Espathra", espathraOptions)).toStrictEqual({
+        expect(runStats("Espathra", espathraOptions, "ja")).toStrictEqual({
             stdout: espathraStats.join("\n"),
             stderr: "",
             exitCode: 0,
@@ -20,10 +20,14 @@ describe("runStats", () => {
 
     it("既定のせいかくと能力ポイントでも実数値を返すこと", () => {
         expect(
-            runStats("Espathra", {
-                nature: DEFAULT_NATURE_ID,
-                sp: DEFAULT_STAT_POINTS,
-            }),
+            runStats(
+                "Espathra",
+                {
+                    nature: DEFAULT_NATURE_ID,
+                    sp: DEFAULT_STAT_POINTS,
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: ["H 170", "A  80", "B  80", "C 121", "D  80", "S 125"].join(
                 "\n",
@@ -34,7 +38,7 @@ describe("runStats", () => {
     })
 
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
-        expect(runStats("Unknown", espathraOptions)).toStrictEqual({
+        expect(runStats("Unknown", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
             exitCode: 2,
@@ -42,7 +46,7 @@ describe("runStats", () => {
     })
 
     it("プロトタイプ由来のポケモンIDは標準エラーと終了コード2になること", () => {
-        expect(runStats("constructor", espathraOptions)).toStrictEqual({
+        expect(runStats("constructor", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: constructor",
             exitCode: 2,
@@ -51,7 +55,11 @@ describe("runStats", () => {
 
     it("未登録のせいかくは標準エラーと終了コード2になること", () => {
         expect(
-            runStats("Espathra", { ...espathraOptions, nature: "Unknown" }),
+            runStats(
+                "Espathra",
+                { ...espathraOptions, nature: "Unknown" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown nature: Unknown",
@@ -61,7 +69,7 @@ describe("runStats", () => {
 
     it("能力ポイントの誤りは標準エラーと終了コード2になること", () => {
         expect(
-            runStats("Espathra", { ...espathraOptions, sp: "0,0,0" }),
+            runStats("Espathra", { ...espathraOptions, sp: "0,0,0" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid sp: 0,0,0",
@@ -70,10 +78,14 @@ describe("runStats", () => {
     })
 
     it("jsonを指定すると実数値のオブジェクトを返すこと", () => {
-        const result = runStats("Espathra", {
-            ...espathraOptions,
-            json: true,
-        })
+        const result = runStats(
+            "Espathra",
+            {
+                ...espathraOptions,
+                json: true,
+            },
+            "ja",
+        )
 
         expect(JSON.parse(result.stdout)).toStrictEqual({
             h: 202,
@@ -88,13 +100,31 @@ describe("runStats", () => {
     })
 
     it("jsonのエラーは標準エラーにJSONを出すこと", () => {
-        const result = runStats("Unknown", { ...espathraOptions, json: true })
+        const result = runStats(
+            "Unknown",
+            { ...espathraOptions, json: true },
+            "ja",
+        )
 
         expect(result.stdout).toBe("")
         expect(JSON.parse(result.stderr)).toStrictEqual({
             error: { code: 2, message: "Unknown pokemon: Unknown" },
         })
         expect(result.exitCode).toBe(2)
+    })
+
+    it("英語でも実数値をHからSの記号で出すこと", () => {
+        expect(runStats("Espathra", espathraOptions, "en").stdout).toBe(
+            espathraStats.join("\n"),
+        )
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options = { ...espathraOptions, json: true }
+
+        expect(runStats("Espathra", options, "en").stdout).toBe(
+            runStats("Espathra", options, "ja").stdout,
+        )
     })
 })
 
@@ -108,7 +138,7 @@ describe("createStatsCommand", () => {
     it("実数値を標準出力に書き終了コードが0になること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -132,7 +162,7 @@ describe("createStatsCommand", () => {
     it("入力の誤りを標準エラーに書き終了コードが2になること", async () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(["Unknown"], { from: "user" })
 
@@ -143,7 +173,7 @@ describe("createStatsCommand", () => {
     it("jsonを渡すと標準出力がJSONになること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(["Espathra", "--json"], { from: "user" })
 
@@ -161,7 +191,7 @@ describe("createStatsCommand", () => {
 
 describe("stats --help", () => {
     it("--spに3通りの書き方とプリセットの内訳を出すこと", () => {
-        const option = createStatsCommand().options.find(
+        const option = createStatsCommand("ja").options.find(
             (candidate) => candidate.long === "--sp",
         )
         expect(option?.flags).toBe("--sp <sp>")
@@ -191,7 +221,7 @@ describe("stats の能力ポイントの短い書き方", () => {
     })
 
     it("プリセットの実数値を出し、性格はプリセットで変わらないこと", () => {
-        expect(runStats("Garchomp", jollyGarchomp).stdout).toBe(
+        expect(runStats("Garchomp", jollyGarchomp, "ja").stdout).toBe(
             jollyGarchompAsStats,
         )
     })
@@ -201,14 +231,14 @@ describe("stats の能力ポイントの短い書き方", () => {
         "A32 S32 H2",
         "2,32,0,0,0,32",
     ])("%s もプリセットと同じ実数値になること", (sp) => {
-        expect(runStats("Garchomp", { ...jollyGarchomp, sp }).stdout).toBe(
-            jollyGarchompAsStats,
-        )
+        expect(
+            runStats("Garchomp", { ...jollyGarchomp, sp }, "ja").stdout,
+        ).toBe(jollyGarchompAsStats)
     })
 
     it("未知のプリセットは一覧を添えて標準エラーと終了コード2になること", () => {
         expect(
-            runStats("Garchomp", { ...jollyGarchomp, sp: "ASX" }),
+            runStats("Garchomp", { ...jollyGarchomp, sp: "ASX" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown sp preset: ASX (one of AS, CS, HA, HC, HB, HD)",
@@ -221,11 +251,15 @@ describe("stats の能力ポイントの短い書き方", () => {
         ["a33", "Invalid sp.a: 33"],
         ["a32,b32,c3", "Invalid sp total: 67"],
     ])("%s はjsonならエラーのJSONを1行出し終了コード2になること", (sp, message) => {
-        const result = runStats("Garchomp", {
-            ...jollyGarchomp,
-            sp,
-            json: true,
-        })
+        const result = runStats(
+            "Garchomp",
+            {
+                ...jollyGarchomp,
+                sp,
+                json: true,
+            },
+            "ja",
+        )
 
         expect(result.stdout).toBe("")
         expect(result.stderr).not.toContain("\n")
@@ -238,7 +272,7 @@ describe("stats の能力ポイントの短い書き方", () => {
     it("コマンドラインの--spでもプリセットを読むこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(["Garchomp", "--nature", "Jolly", "--sp", "AS"], {
                 from: "user",
