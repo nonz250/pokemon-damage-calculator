@@ -12,6 +12,7 @@ import {
     getBindHpChangeByItem,
     getContactHpChangeByItem,
     getDefenderItemDamageModifier,
+    getDefenderItemDefenseModifier,
     getDefenderKnockOutItem,
     getEndOfTurnHpChangeByItem,
     getItem,
@@ -531,6 +532,99 @@ describe("getAttackerItemAttackModifier", () => {
                 "Light-Ball",
                 resolveCombatContext({
                     moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("こだわりハチマキは物理技で1.5倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Band",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("こだわりハチマキは特殊技で1.0倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Band",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("こだわりメガネは特殊技で1.5倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Specs",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("こだわりメガネは物理技で1.0倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Specs",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getDefenderItemDefenseModifier", () => {
+    it("とつげきチョッキは特殊技を受けるとき1.5倍", () => {
+        expect(
+            getDefenderItemDefenseModifier(
+                "Assault-Vest",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("とつげきチョッキは物理技を受けるとき1.0倍", () => {
+        expect(
+            getDefenderItemDefenseModifier(
+                "Assault-Vest",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("とつげきチョッキはぼうぎょで受けるサイコショックで1.0倍", () => {
+        expect(
+            getDefenderItemDefenseModifier(
+                "Assault-Vest",
+                resolveCombatContext({
+                    moveId: "Psyshock",
                     attacker: main,
                     defender: targetEspathra,
                 }),
