@@ -1008,7 +1008,7 @@ export interface DamageFormulaFactors {
     readonly attack: number
     /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。 */
     readonly defense: number
-    /** 1 回の使用の発ごとの値。おやこあいの 2 発目を含む */
+    /** 1 回の使用の発ごとの値。おやこあいの 2 発目も 1 発目と同じ値で含み、その 1/4 は威力ではなくダメージに掛かる */
     readonly hits: readonly DamageHitFactors[]
 }
 
@@ -1018,12 +1018,13 @@ export interface DamageFactors {
     readonly moveType: TypeId
     /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
-    /** タイプ一致補正。一致しなければ 1 */
+    /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
     readonly stab: number
     /** 技に使った天候。ノーてんきなどで消えていれば undefined、攻撃側のメガソーラーならにほんばれ */
     readonly weatherId: WeatherId | undefined
+    /** 場のフィールド。攻守が接地しているかは見ないので、フィールドの効果を受けない技でも返す */
     readonly terrainId: TerrainId | undefined
-    /** ダメージ式を通らない技（固定ダメージ・技の失敗・まもるで防がれたなど）は undefined */
+    /** 固定ダメージ・技の失敗・まもるで防がれた場合など、ダメージ式を通らない技は undefined */
     readonly formula: DamageFormulaFactors | undefined
 }
 
