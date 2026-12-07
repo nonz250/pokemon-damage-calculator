@@ -30,7 +30,7 @@ const MINIMUM_POWER = 1
  * ハードプレスの威力の上限。
  * 出典の威力の欄が「-」でデータ上の威力が 0 なので、上限は式の側に置く。
  */
-const TARGET_REMAINING_HP_MAX_POWER = 100
+const HARD_PRESS_MAX_POWER = 100
 /**
  * にぎりつぶすの威力の上限。
  * ハードプレスと同じく出典の威力の欄が「-」なので、データの威力ではなく式の側に置く。
@@ -151,7 +151,7 @@ const powerFormulaRules = {
             MINIMUM_POWER,
         ),
     "target-remaining-hp-ratio": (_power, { defender }) =>
-        targetRemainingHpPower(TARGET_REMAINING_HP_MAX_POWER, defender),
+        targetRemainingHpPower(HARD_PRESS_MAX_POWER, defender),
     "target-remaining-hp-ratio-120": (_power, { defender }) =>
         targetRemainingHpPower(CRUSH_GRIP_MAX_POWER, defender),
     "remaining-hp-tiers": (_power, { attacker }) => {
