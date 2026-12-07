@@ -17126,3 +17126,82 @@ describe("calculateDamage: とつげきチョッキ", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: スロースタート", () => {
+    const regigigas = pokemon({
+        pokemonId: "Regigigas",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Slow-Start",
+    }) as PokemonReal
+    const tyranitar = pokemon({
+        pokemonId: "Tyranitar",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Sand-Stream",
+    }) as PokemonReal
+
+    it("スロースタートは物理技のこうげきを半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Grip",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // こうげき 180 を半分の 90 にした値から出す
+        const expected = [
+            24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27, 27, 27, 27, 27, 28,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スロースタートは技の分類で判定するのでボディプレスも半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // ぼうぎょ 130 を半分の 65 にした値から出す
+        const expected = [
+            64, 64, 64, 64, 64, 68, 68, 68, 68, 68, 72, 72, 72, 72, 72, 76,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スロースタートは相手のこうげきを使うイカサマも半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // バンギラスのこうげき 154 を半分の 77 にした値から出す
+        const expected = [
+            11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手のスロースタートは自分のイカサマを半分にしないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: tyranitar,
+            defender: regigigas,
+        })
+        // スロースタートは使う側のとくせいなので、レジギガスのこうげき 180 のまま出す
+        const expected = [
+            75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 84, 84, 85, 85, 87, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("解除されたスロースタートは物理技のこうげきを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Grip",
+            attacker: { ...regigigas, slowStartEnded: true },
+            defender: tyranitar,
+        })
+        const expected = [
+            47, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53, 54, 54, 54, 55, 56,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
