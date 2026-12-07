@@ -13,22 +13,10 @@ const learnsets: Record<string, string[]> = learnsetsJson
 const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
 // M-C の 21872 件に、12 月 2 日の調整で覚えるようになった 47 件を足したもの。
 // 47 件は公式の 34 件と、そのメガ 10 件・ポワルンの天気のすがた 3 件
-const TOTAL_LEARNED_MOVE_COUNT = 21919
+// M-D で増えた通常種 26 姿の 1466 件を足したもの
+const TOTAL_LEARNED_MOVE_COUNT = 23385
 // はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない
-// M-D の技 10 件は、覚えるポケモンを登録するまでの間だけここに載る
-const UNLEARNED_MOVE_IDS = [
-    "Conversion",
-    "Conversion-2",
-    "Crush-Grip",
-    "Doodle",
-    "Dragon-Energy",
-    "Luster-Purge",
-    "Magma-Storm",
-    "Mist-Ball",
-    "Order-Up",
-    "Pound",
-    "Thunder-Cage",
-]
+const UNLEARNED_MOVE_IDS = ["Pound"]
 const PIDGEOT_LEARNSET = [
     "Aerial-Ace",
     "Agility",
@@ -114,6 +102,26 @@ const CASTFORM_WEATHER_FORM_IDS = [
     "Sunny-Castform",
     "Rainy-Castform",
     "Snowy-Castform",
+]
+
+// M-D で増えた技と、それを覚えるポケモン。情報源の技ごとの一覧による
+const REGULATION_MD_MOVE_LEARNERS: Readonly<Record<string, readonly string[]>> =
+    {
+        "Magma-Storm": ["Heatran"],
+        "Mist-Ball": ["Latias"],
+        "Luster-Purge": ["Latios"],
+        "Crush-Grip": ["Regigigas"],
+        "Thunder-Cage": ["Regieleki"],
+        "Dragon-Energy": ["Regidrago"],
+        "Order-Up": ["Dondozo"],
+        Conversion: ["Porygon-Z"],
+        "Conversion-2": ["Porygon-Z"],
+        Doodle: ["Grafaiai"],
+    }
+const TATSUGIRI_FORM_IDS = [
+    "Tatsugiri-Curly-Form",
+    "Tatsugiri-Droopy-Form",
+    "Tatsugiri-Stretchy-Form",
 ]
 
 describe("getLearnset", () => {
@@ -255,6 +263,38 @@ describe("12 月 2 日のバトルバランス調整", () => {
             (pokemonId) => !(learnsets[pokemonId] ?? []).includes("Psych-Up"),
         )
         expect(invalid).toStrictEqual([])
+    })
+})
+
+describe("レギュレーション M-D の習得技", () => {
+    it("M-D で増えた技を覚えるのが、技のページの一覧のポケモンだけであること", () => {
+        const actual = Object.fromEntries(
+            Object.keys(REGULATION_MD_MOVE_LEARNERS).map((moveId) => [
+                moveId,
+                Object.entries(learnsets)
+                    .filter(
+                        ([pokemonId, list]) =>
+                            list.includes(moveId) &&
+                            !pokemonId.startsWith("Mega-"),
+                    )
+                    .map(([pokemonId]) => pokemonId),
+            ]),
+        )
+        expect(actual).toStrictEqual(REGULATION_MD_MOVE_LEARNERS)
+    })
+
+    it("シャリタツの 3 つのすがたの習得技が一致すること", () => {
+        const [curly, ...others] = TATSUGIRI_FORM_IDS.map(
+            (pokemonId) => learnsets[pokemonId],
+        )
+        expect(curly).not.toBeUndefined()
+        for (const form of others) expect(form).toStrictEqual(curly)
+    })
+
+    it("きずなへんげのゲッコウガの習得技が通常のゲッコウガと一致すること", () => {
+        expect(learnsets["Greninja-Battle-Bond"]).toStrictEqual(
+            learnsets.Greninja,
+        )
     })
 })
 
