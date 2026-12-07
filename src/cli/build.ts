@@ -122,7 +122,7 @@ const describedPresets = STAT_POINTS_PRESETS.map(describePreset)
  * en: Describes a stat points option with its three forms and the values of the presets.
  */
 export const statPointsDescription = (subject: string): string =>
-    `${subject}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${describedPresets.slice(0, -1).join(", ")} or ${describedPresets.at(-1)}.`
+    `${subject}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${alternatives.format(describedPresets)}.`
 
 const findPreset = (name: string): StatPointsPreset | undefined =>
     STAT_POINTS_PRESETS.find(
