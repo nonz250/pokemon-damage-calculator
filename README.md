@@ -94,7 +94,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-nature いじっぱ�
 
 ### メガシンカと天候
 
-メガシンカは、持ち物にメガストーンを指定して表します。天候は特性で起きるものも `--weather` で指定します。
+メガシンカは、持ち物にメガストーンを指定して表します。メガストーンを持たせると、特性はメガシンカ後のものになり、特性を省略しても警告は出ません。リザードナイトY ならひでりです。天候は特性で起きるものも `--weather` で指定します。
 
 ```console
 $ pdc calc かえんほうしゃ --attacker リザードン --attacker-item リザードナイトY --attacker-nature ひかえめ --attacker-sp 0,0,0,32,0,32 --defender メタグロス --defender-ability クリアボディ --weather にほんばれ
