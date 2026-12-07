@@ -183,7 +183,7 @@ const suggestionsOf = (text: string | undefined): readonly string[] =>
     text === undefined ? [] : text.split(SUGGESTION_SEPARATOR)
 
 /**
- * ja: commander の使い方の誤りの文（error: を除いたもの）を表示の言語にします。形に合わない文はそのまま返します。
+ * ja: error: を除いた commander の使い方の誤りの文を表示の言語にします。形に合わない文はそのまま返します。
  * en: Rewords a usage error of commander, without error:, in the language. Returns a sentence out of the known forms as it is.
  */
 export const usageErrorMessageOf = (
