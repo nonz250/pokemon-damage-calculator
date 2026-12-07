@@ -550,3 +550,182 @@ describe("formatBatch", () => {
         expect(formatBatch(rows, "ja").endsWith("\n")).toBe(false)
     })
 })
+
+describe("英語の結果の文", () => {
+    it("0.0%と100.0%に丸まる割合をunderとoverで出すこと", () => {
+        expect(formatPercent(1 / 65536, "en")).toBe("under 0.1%")
+        expect(formatPercent(1 - 1 / 65536, "en")).toBe("over 99.9%")
+        expect(formatPercent(45 / 215, "en")).toBe("20.9%")
+    })
+
+    it("確定1発はguaranteed OHKOと出すこと", () => {
+        expect(
+            formatKnockOut(
+                {
+                    guaranteedHits: 1,
+                    possibleHits: 1,
+                    possibleHitsProbability: 1,
+                },
+                "en",
+            ),
+        ).toBe("guaranteed OHKO")
+    })
+
+    it("確定2発はguaranteed 2HKOと出すこと", () => {
+        expect(
+            formatKnockOut(
+                {
+                    guaranteedHits: 2,
+                    possibleHits: 2,
+                    possibleHitsProbability: 1,
+                },
+                "en",
+            ),
+        ).toBe("guaranteed 2HKO")
+    })
+
+    it("乱数ありは確定数と乱数の発数と確率を出すこと", () => {
+        expect(formatKnockOut(luminaCrashKnockOut, "en")).toBe(
+            "guaranteed 5HKO / 4HKO (under 0.1%)",
+        )
+    })
+
+    it("乱数1発はOHKOと出すこと", () => {
+        expect(
+            formatKnockOut(
+                {
+                    guaranteedHits: 2,
+                    possibleHits: 1,
+                    possibleHitsProbability: 1 / 16,
+                },
+                "en",
+            ),
+        ).toBe("guaranteed 2HKO / OHKO (6.3%)")
+    })
+
+    it("倒せなければcan't knock outと出すこと", () => {
+        expect(
+            formatKnockOut(
+                {
+                    guaranteedHits: 100,
+                    possibleHits: 100,
+                    possibleHitsProbability: 0,
+                },
+                "en",
+            ),
+        ).toBe("can't knock out")
+    })
+
+    it("相性が0で倒せなければno effectと出すこと", () => {
+        expect(
+            formatDamage(
+                [0],
+                {
+                    minDamage: 0,
+                    maxDamage: 0,
+                    minDamageRatio: 0,
+                    maxDamageRatio: 0,
+                    minRemainingHp: 215,
+                    maxRemainingHp: 215,
+                },
+                {
+                    guaranteedHits: 100,
+                    possibleHits: 100,
+                    possibleHitsProbability: 0,
+                },
+                "en",
+                0,
+            ).split("\n")[2],
+        ).toBe("no effect")
+    })
+
+    it("定数ダメージが無ければnoneと出すこと", () => {
+        expect(
+            formatResidualDamage(
+                { beforeFirstUse: [], betweenUses: [[]] },
+                "en",
+            ),
+        ).toBe(
+            [
+                "Residual damage before use 1: none",
+                "Residual damage after use 1 and later: none",
+            ].join("\n"),
+        )
+    })
+
+    it("耐久調整の見出しと最小の印を英語で出すこと", () => {
+        expect(
+            formatSurvivalStatPoints(
+                2,
+                {
+                    defenseStatKey: "b",
+                    statPoints: [
+                        { h: 32, a: 0, b: 2, c: 0, d: 0, s: 0 },
+                        { h: 31, a: 0, b: 4, c: 0, d: 0, s: 0 },
+                    ],
+                },
+                "en",
+            ),
+        ).toBe(
+            [
+                "Stat points of H and B to survive 2 uses for sure",
+                "H 32 + B 2 = 34 (smallest)",
+                "H 31 + B 4 = 35",
+            ].join("\n"),
+        )
+    })
+
+    it("耐久調整の1回の使用は単数で書き満たす組が無ければnoneと出すこと", () => {
+        expect(
+            formatSurvivalStatPoints(
+                1,
+                { defenseStatKey: "d", statPoints: [] },
+                "en",
+            ),
+        ).toBe("Stat points of H and D to survive 1 use for sure\nnone")
+    })
+
+    it("火力調整の結果を英語で出すこと", () => {
+        expect(
+            formatKnockOutStatPoints(
+                2,
+                {
+                    attackStatKey: "a",
+                    statPoints: { h: 0, a: 12, b: 0, c: 0, d: 0, s: 0 },
+                },
+                "en",
+            ),
+        ).toBe("Stat points of A to knock out within 2 uses for sure: 12")
+    })
+
+    it("火力調整で満たす値が無ければnoneと出すこと", () => {
+        expect(
+            formatKnockOutStatPoints(
+                1,
+                { attackStatKey: "c", statPoints: undefined },
+                "en",
+            ),
+        ).toBe("Stat points of C to knock out within 1 use for sure: none")
+    })
+
+    it("行動順を英語で3行にすること", () => {
+        expect(
+            formatTurnOrder(
+                {
+                    attackerPriority: 1,
+                    defenderPriority: 0,
+                    attackerSpeed: 150,
+                    defenderSpeed: 120,
+                    attackerMovingBeforeDefenderProbability: 1 / 2,
+                },
+                "en",
+            ),
+        ).toBe(
+            [
+                "Priority: attacker +1 / defender 0",
+                "Speed: attacker 150 / defender 120",
+                "Chance that the attacker moves before the defender: 50.0%",
+            ].join("\n"),
+        )
+    })
+})

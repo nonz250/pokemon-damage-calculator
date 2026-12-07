@@ -70,6 +70,16 @@ describe("runSearch", () => {
             exitCode: 2,
         })
     })
+
+    it("英語では当たるものが無ければnoneと出すこと", () => {
+        expect(runSearch("pokemon", "Zzzzzz", {}, "en").stdout).toBe("none")
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        expect(
+            runSearch("pokemon", "charizard", { json: true }, "en"),
+        ).toStrictEqual(runSearch("pokemon", "charizard", { json: true }, "ja"))
+    })
 })
 
 describe("createSearchCommand", () => {

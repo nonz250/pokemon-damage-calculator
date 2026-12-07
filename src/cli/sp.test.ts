@@ -293,6 +293,40 @@ describe("runSp", () => {
             ].join("\n"),
         )
     })
+
+    it("英語では耐久調整の見出しと最小の印を英語で出すこと", () => {
+        expect(runSp("Lumina-Crash", baseOptions, "en").stdout).toBe(
+            [
+                "Stat points of H and D to survive 3 uses for sure",
+                "H 0 + D 8 = 8",
+                "H 1 + D 6 = 7 (smallest)",
+                "H 7 + D 3 = 10",
+                "H 10 + D 1 = 11",
+                "H 16 + D 0 = 16",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では火力調整の結果を英語で出すこと", () => {
+        expect(runSp("Zen-Headbutt", metagrossOnHippowdon, "en").stdout).toBe(
+            "Stat points of A to knock out within 4 uses for sure: 9",
+        )
+        expect(
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" }, "en")
+                .stdout,
+        ).toBe("Stat points of A to knock out within 3 uses for sure: none")
+    })
+
+    it.each([
+        ["survive", baseOptions],
+        ["knock-out", metagrossOnHippowdon],
+    ] as const)("%sのjsonの標準出力は言語に関わらず同じであること", (_, options) => {
+        const jsonOptions = { ...options, json: true }
+
+        expect(runSp("Zen-Headbutt", jsonOptions, "en").stdout).toBe(
+            runSp("Zen-Headbutt", jsonOptions, "ja").stdout,
+        )
+    })
 })
 
 describe("createSpCommand", () => {

@@ -1,6 +1,7 @@
 import { Command } from "commander"
 import { searchCatalog } from "@/cli/id"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -30,7 +31,7 @@ export const runSearch = (
     kind: string,
     query: string | undefined,
     options: SearchOptions,
-    _language: Language,
+    language: Language,
 ): CommandResult => {
     try {
         const entries = searchCatalog(parseKind(kind), query)
@@ -39,7 +40,7 @@ export const runSearch = (
                 options.json === true
                     ? JSON.stringify(entries)
                     : entries.length === 0
-                      ? "なし"
+                      ? messagesOf(language).output.none
                       : entries
                             .map(({ id, name }) =>
                                 [id, name.ja, name.en].join("\t"),

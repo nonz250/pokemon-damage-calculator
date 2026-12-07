@@ -86,12 +86,31 @@ describe("runProgram", () => {
         "メタグロス",
     ]
 
-    it("--langはサブコマンドの前でも後ろでも同じように効くこと", async () => {
-        const before = await stdoutOf(["--lang", "ja", ...calcArgs])
-        const after = await stdoutOf([...calcArgs, "--lang", "ja"])
+    const englishCalc = [
+        "116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138",
+        "116 - 138 (74.8% - 89.0%)",
+        "guaranteed 2HKO",
+    ].join("\n")
 
-        expect(after).toBe(before)
+    it("--langも環境変数も無ければ日本語で出すこと", async () => {
+        expect((await stdoutOf(calcArgs)).split("\n")[2]).toBe("確定 2 発")
         expect(process.exitCode).toBe(0)
+    })
+
+    it("--lang enはサブコマンドの前でも後ろでも英語にすること", async () => {
+        expect(await stdoutOf(["--lang", "en", ...calcArgs])).toBe(englishCalc)
+        expect(await stdoutOf([...calcArgs, "--lang", "en"])).toBe(englishCalc)
+    })
+
+    it("環境変数PDC_LANG=enで英語にし--lang jaがあれば日本語に戻すこと", async () => {
+        expect(await stdoutOf(calcArgs, { PDC_LANG: "en" })).toBe(englishCalc)
+        expect(
+            (
+                await stdoutOf([...calcArgs, "--lang", "ja"], {
+                    PDC_LANG: "en",
+                })
+            ).split("\n")[2],
+        ).toBe("確定 2 発")
     })
 
     it("言語の値が正しくなければコマンドを実行せず終了コード1にすること", async () => {

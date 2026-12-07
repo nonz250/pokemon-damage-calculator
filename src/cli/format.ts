@@ -1,5 +1,6 @@
 import { NO_ABILITY_ID } from "@/cli/build"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type Build,
     type DamageSummary,
@@ -55,13 +56,14 @@ const PERCENT_STEP = 10 ** -PERCENT_FRACTION_DIGITS
  * ja: 割合を小数第 1 位までの % 表記にします。四捨五入します。0 でないのに 0.0%、1 未満なのに 100.0% に丸まる割合は、0.1% 未満・99.9% 超と出します。
  * en: Formats a ratio as a percentage with one decimal, rounding half up. A ratio that would round to 0.0% or 100.0% without being 0 or 1 reads as under 0.1% or over 99.9%.
  */
-export const formatPercent = (ratio: number, _language: Language): string => {
+export const formatPercent = (ratio: number, language: Language): string => {
+    const { output } = messagesOf(language)
     const text = toPercentText(ratio * PERCENT_SCALE)
     // 0 でない確率の 0.0% や 1 未満の 100.0% は、起こりうるのか・必ず起きるのかを逆に読ませる
     if (ratio > ZERO_RATIO && text === ZERO_PERCENT)
-        return `${toPercentText(PERCENT_STEP)}% 未満`
+        return output.percentUnder(toPercentText(PERCENT_STEP))
     if (ratio < FULL_RATIO && text === FULL_PERCENT)
-        return `${toPercentText(PERCENT_SCALE - PERCENT_STEP)}% 超`
+        return output.percentOver(toPercentText(PERCENT_SCALE - PERCENT_STEP))
     return `${text}%`
 }
 
@@ -78,11 +80,16 @@ export const formatKnockOut = (
     knockOut: KnockOut,
     language: Language,
 ): string => {
-    if (cannotKnockOut(knockOut)) return "倒せない"
+    const { output } = messagesOf(language)
+    if (cannotKnockOut(knockOut)) return output.cannotKnockOut
     const { guaranteedHits, possibleHits, possibleHitsProbability } = knockOut
-    if (guaranteedHits === possibleHits) return `確定 ${guaranteedHits} 発`
-    const rate = formatPercent(possibleHitsProbability, language)
-    return `確定 ${guaranteedHits} 発 / 乱数 ${possibleHits} 発 (${rate})`
+    if (guaranteedHits === possibleHits)
+        return output.guaranteedHits(guaranteedHits)
+    return output.guaranteedAndPossibleHits(
+        guaranteedHits,
+        possibleHits,
+        formatPercent(possibleHitsProbability, language),
+    )
 }
 
 /** JSON に出す確定数。倒せないときの発数は null にする */
@@ -160,7 +167,7 @@ const formatOutcome = (
     // 倒せないだけでは相性で無効なのか威力が足りないのかを区別できない。
     // 無効でも定数ダメージで倒せることはあるので、そのときは確定数を隠さない
     typeEffectiveness === NO_EFFECT && cannotKnockOut(knockOut)
-        ? "効果なし"
+        ? messagesOf(language).output.noEffect
         : formatKnockOut(knockOut, language)
 
 /**
@@ -203,15 +210,20 @@ const residualSourceName = (change: ResidualHpChange): string => {
     return RESIDUAL_EFFECT_NAMES[change.effectId]
 }
 
-const formatHpChanges = (changes: readonly ResidualHpChange[]): string =>
-    changes.length === 0
-        ? "なし"
+const formatHpChanges = (
+    changes: readonly ResidualHpChange[],
+    language: Language,
+): string => {
+    const { output } = messagesOf(language)
+    return changes.length === 0
+        ? output.none
         : changes
               .map(
                   (change) =>
                       `${residualSourceName(change)} ${change.hpChange > 0 ? "+" : ""}${change.hpChange}`,
               )
-              .join("、")
+              .join(output.hpChangeSeparator)
+}
 
 /**
  * ja: 撃破判定に入れた定数ダメージを、受ける時点ごとに 1 行ずつ並べます。同じ並びが続く回は 1 行にまとめます。末尾に改行は付けません。
@@ -219,23 +231,27 @@ const formatHpChanges = (changes: readonly ResidualHpChange[]): string =>
  */
 export const formatResidualDamage = (
     { beforeFirstUse, betweenUses }: ResidualDamage,
-    _language: Language,
+    language: Language,
 ): string => {
+    const { output } = messagesOf(language)
     const lines = [
-        `1 回目の使用の前の定数ダメージ: ${formatHpChanges(beforeFirstUse)}`,
+        output.residualBeforeFirstUse(
+            formatHpChanges(beforeFirstUse, language),
+        ),
     ]
-    const texts = betweenUses.map(formatHpChanges)
+    const texts = betweenUses.map((changes) =>
+        formatHpChanges(changes, language),
+    )
     let first = FIRST_USE
     for (const [index, text] of texts.entries()) {
         const use = index + FIRST_USE
         // 最後の要素はそれより後の使用のあいだにも続く
         if (use === texts.length) {
-            lines.push(`${first} 回目以降の使用のあとの定数ダメージ: ${text}`)
+            lines.push(output.residualAfterUseAndLater(first, text))
             break
         }
         if (texts[index + 1] === text) continue
-        const uses = first === use ? `${use}` : `${first}〜${use}`
-        lines.push(`${uses} 回目の使用のあとの定数ダメージ: ${text}`)
+        lines.push(output.residualAfterUses(first, use, text))
         first = use + 1
     }
     return lines.join("\n")
@@ -249,7 +265,6 @@ const STAT_LABELS: Readonly<Record<keyof StatPoints, string>> = {
     d: "D",
     s: "S",
 }
-const SMALLEST_SUM_MARK = " (最小)"
 
 /**
  * ja: 耐久調整の結果を、説明の行と HP の小さい順の組の行に並べます。HP と防御の和が最小の組に印を付けます。末尾に改行は付けません。
@@ -258,18 +273,19 @@ const SMALLEST_SUM_MARK = " (最小)"
 export const formatSurvivalStatPoints = (
     uses: number,
     { defenseStatKey, statPoints }: SurvivalStatPoints,
-    _language: Language,
+    language: Language,
 ): string => {
+    const { output } = messagesOf(language)
     const label = STAT_LABELS[defenseStatKey]
-    const header = `${uses} 回の使用まで確定で耐える H と ${label} の能力ポイント`
-    if (statPoints.length === 0) return [header, "なし"].join("\n")
+    const header = output.survivalStatPointsHeader(uses, label)
+    if (statPoints.length === 0) return [header, output.none].join("\n")
     const sumOf = (sp: StatPoints) => sp.h + sp[defenseStatKey]
     const smallestSum = Math.min(...statPoints.map(sumOf))
     return [
         header,
         ...statPoints.map((sp) => {
             const sum = sumOf(sp)
-            const mark = sum === smallestSum ? SMALLEST_SUM_MARK : ""
+            const mark = sum === smallestSum ? output.smallestSumMark : ""
             return `H ${sp.h} + ${label} ${sp[defenseStatKey]} = ${sum}${mark}`
         }),
     ].join("\n")
@@ -282,9 +298,17 @@ export const formatSurvivalStatPoints = (
 export const formatKnockOutStatPoints = (
     uses: number,
     { attackStatKey, statPoints }: KnockOutStatPoints,
-    _language: Language,
-): string =>
-    `${uses} 回の使用までに確定で倒す ${STAT_LABELS[attackStatKey]} の能力ポイント: ${statPoints === undefined ? "なし" : statPoints[attackStatKey]}`
+    language: Language,
+): string => {
+    const { output } = messagesOf(language)
+    return output.knockOutStatPoints(
+        uses,
+        STAT_LABELS[attackStatKey],
+        statPoints === undefined
+            ? output.none
+            : String(statPoints[attackStatKey]),
+    )
+}
 
 /** 技のデータに優先度が無い技の優先度。これより大きければ + を付ける */
 const NORMAL_PRIORITY = 0
@@ -305,12 +329,19 @@ export const formatTurnOrder = (
         attackerMovingBeforeDefenderProbability,
     }: TurnOrder,
     language: Language,
-): string =>
-    [
-        `優先度: 攻撃側 ${formatPriority(attackerPriority)} / 防御側 ${formatPriority(defenderPriority)}`,
-        `素早さ: 攻撃側 ${attackerSpeed} / 防御側 ${defenderSpeed}`,
-        `攻撃側が防御側より先に動く確率: ${formatPercent(attackerMovingBeforeDefenderProbability, language)}`,
+): string => {
+    const { output } = messagesOf(language)
+    return [
+        output.priority(
+            formatPriority(attackerPriority),
+            formatPriority(defenderPriority),
+        ),
+        output.speed(attackerSpeed, defenderSpeed),
+        output.attackerMovesFirst(
+            formatPercent(attackerMovingBeforeDefenderProbability, language),
+        ),
     ].join("\n")
+}
 
 /** 一括計算の並びの要素。index はファイルの配列の 0 始まりの位置、pokemonId は計算に使ったポケモン（メガシンカ後） */
 export interface BatchMember {
