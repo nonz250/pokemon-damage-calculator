@@ -92,7 +92,7 @@ import {
     getTerrainDefenderPowerModifier,
     type TerrainId,
 } from "@/domain/terrain"
-import { NO_EFFECT } from "@/domain/type"
+import { NO_EFFECT, type TypeId } from "@/domain/type"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 import {
     getWeatherDefenseBoost,
@@ -991,6 +991,76 @@ export const calculateTypeEffectiveness = (
     return getFinalTypeEffectiveness(combatCtx)
 }
 
+/** ダメージ式に入れた 1 発分の値。 */
+export interface DamageHitFactors {
+    /** 威力の式と、ウェザーボール・だいちのはどうの 2 倍など条件付きの威力を反映した威力。 */
+    readonly power: number
+    /** 【1】威力補正の積。最終威力へ丸める前の値で、浮動小数点の誤差を含む */
+    readonly powerModifier: number
+}
+
+/** ダメージ式に入れた値。 */
+export interface DamageFormulaFactors {
+    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
+    readonly attack: number
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。 */
+    readonly defense: number
+    /** 1 回の使用の発ごとの値。おやこあいの 2 発目を含む */
+    readonly hits: readonly DamageHitFactors[]
+}
+
+/** ダメージ計算に使った途中の値。 */
+export interface DamageFactors {
+    /** すがた・天候・フィールド・とくせいで変わったあとの技のタイプ。 */
+    readonly moveType: TypeId
+    /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
+    readonly isStab: boolean
+    /** タイプ一致補正。一致しなければ 1 */
+    readonly stab: number
+    /** 技に使った天候。ノーてんきなどで消えていれば undefined、攻撃側のメガソーラーならにほんばれ */
+    readonly weatherId: WeatherId | undefined
+    readonly terrainId: TerrainId | undefined
+    /** ダメージ式を通らない技（固定ダメージ・技の失敗・まもるで防がれたなど）は undefined */
+    readonly formula: DamageFormulaFactors | undefined
+}
+
+/**
+ * ダメージ計算に使った途中の値を返す。乱数 16 個（calculateDamage）と同じ前提で求めるので、急所は isCritical と確定急所の技だけで決まる。
+ * 変化技はダメージ式を通らないので undefined
+ */
+export const calculateDamageFactors = (
+    input: CalculateDamageInput,
+): DamageFactors | undefined => {
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    // 変化技でも calculateDamage と同じ入力の誤りで throw させるため、計画を先に解決する
+    const plan = resolveHitPlan(combatCtx, input)
+    if (combatCtx.move.category === "status") return undefined
+
+    return {
+        moveType: combatCtx.move.type,
+        isStab: isSameTypeAttack(combatCtx),
+        stab: getSameTypeAttackBonus(combatCtx, combatCtx.attacker.abilityId),
+        weatherId: combatCtx.weatherId,
+        terrainId: combatCtx.terrainId,
+        formula:
+            plan.kind === "formula"
+                ? {
+                      attack: plan.attack,
+                      defense: plan.defense,
+                      hits: plan.hits.map(({ power }) => ({
+                          power,
+                          powerModifier: combinePowerModifiers(
+                              resolvePowerModifiers(combatCtx, {
+                                  ...plan.modifierInput,
+                                  power,
+                              }),
+                          ),
+                      })),
+                  }
+                : undefined,
+    }
+}
+
 /**
  * 1 回の技で与える合計ダメージの分布を返す。
  * 発ごとに乱数は独立なので、同じ番号を合算した 16 通りでは表せない組み合わせを含む。
@@ -1370,12 +1440,15 @@ const calculateFixedDamageForHits = (
     return damages
 }
 
+const isSameTypeAttack = (ctx: ResolvedCombatContext): boolean =>
+    ctx.attacker.types.includes(ctx.move.type)
+
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
     ctx: ResolvedCombatContext,
     abilityId?: AbilityId,
 ) => {
-    if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0
+    if (!isSameTypeAttack(ctx)) return 1.0
     if (abilityId !== undefined) {
         const override = getAttackerStabValue(abilityId, ctx)
         if (override !== undefined) return override
