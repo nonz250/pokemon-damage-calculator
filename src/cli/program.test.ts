@@ -1,0 +1,140 @@
+import { afterEach, describe, expect, it, vi } from "vitest"
+import { createProgram, invalidLanguageResult, runProgram } from "@/cli/program"
+
+describe("invalidLanguageResult", () => {
+    it("--langの誤りを使える値を添えて終了コード1にすること", () => {
+        expect(
+            invalidLanguageResult(
+                ["--lang", "fr"],
+                { source: "option", raw: "fr" },
+                "ja",
+            ),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "--lang の値が正しくない: fr（ja か en）",
+            exitCode: 1,
+        })
+    })
+
+    it("PDC_LANGの誤りを環境変数とわかる文にすること", () => {
+        expect(
+            invalidLanguageResult([], { source: "env", raw: "fr" }, "ja")
+                .stderr,
+        ).toBe("環境変数 PDC_LANG の値が正しくない: fr（ja か en）")
+    })
+
+    it("英語では英語の文にすること", () => {
+        expect(
+            invalidLanguageResult(
+                ["--lang", "fr"],
+                { source: "option", raw: "fr" },
+                "en",
+            ).stderr,
+        ).toBe("Invalid --lang: fr (ja or en)")
+        expect(
+            invalidLanguageResult([], { source: "env", raw: "fr" }, "en")
+                .stderr,
+        ).toBe("Invalid PDC_LANG: fr (ja or en)")
+    })
+
+    it("jsonを渡したときは使い方の誤りと同じJSON1行にすること", () => {
+        expect(
+            invalidLanguageResult(
+                ["calc", "Earthquake", "--json", "--lang", "fr"],
+                { source: "option", raw: "fr" },
+                "ja",
+            ).stderr,
+        ).toBe(
+            '{"error":{"code":1,"message":"--lang の値が正しくない: fr（ja か en）"}}',
+        )
+    })
+
+    it("--の後ろの--jsonは引数なのでJSONにしないこと", () => {
+        expect(
+            invalidLanguageResult(
+                ["--lang", "fr", "search", "move", "--", "--json"],
+                { source: "option", raw: "fr" },
+                "ja",
+            ).stderr,
+        ).toBe("--lang の値が正しくない: fr（ja か en）")
+    })
+})
+
+describe("runProgram", () => {
+    afterEach(() => {
+        vi.restoreAllMocks()
+        process.exitCode = undefined
+    })
+
+    const stdoutOf = async (
+        argv: readonly string[],
+        env: Readonly<Record<string, string>> = {},
+    ): Promise<string> => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        vi.spyOn(console, "error").mockImplementation(() => {})
+        await runProgram(argv, env)
+        const output = log.mock.calls.map(([line]) => line).join("\n")
+        log.mockClear()
+        return output
+    }
+    const calcArgs = [
+        "calc",
+        "じしん",
+        "--attacker",
+        "ガブリアス",
+        "--defender",
+        "メタグロス",
+    ]
+
+    it("--langはサブコマンドの前でも後ろでも同じように効くこと", async () => {
+        const before = await stdoutOf(["--lang", "ja", ...calcArgs])
+        const after = await stdoutOf([...calcArgs, "--lang", "ja"])
+
+        expect(after).toBe(before)
+        expect(process.exitCode).toBe(0)
+    })
+
+    it("言語の値が正しくなければコマンドを実行せず終了コード1にすること", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+        const error = vi.spyOn(console, "error").mockImplementation(() => {})
+
+        await runProgram(calcArgs, { PDC_LANG: "fr" })
+
+        expect(log).not.toHaveBeenCalled()
+        expect(error).toHaveBeenCalledWith(
+            "環境変数 PDC_LANG の値が正しくない: fr（ja か en）",
+        )
+        expect(process.exitCode).toBe(1)
+    })
+})
+
+describe("createProgram", () => {
+    const usageErrorOf = async (argv: readonly string[]): Promise<string> => {
+        let written = ""
+        try {
+            await createProgram("ja", argv)
+                .exitOverride()
+                .configureOutput({
+                    writeErr: (text) => {
+                        written += text
+                    },
+                })
+                .parseAsync(argv, { from: "user" })
+        } catch {
+            return written
+        }
+        throw new Error("Expected a usage error")
+    }
+
+    it("jsonを渡すと値の無い--langの誤りもJSON1行にすること", async () => {
+        expect(await usageErrorOf(["calc", "じしん", "--json", "--lang"])).toBe(
+            `${JSON.stringify({ error: { code: 1, message: "option '--lang <lang>' argument missing" } })}\n`,
+        )
+    })
+
+    it("jsonを渡さなければ値の無い--langの誤りはそのまま出すこと", async () => {
+        expect(await usageErrorOf(["calc", "じしん", "--lang"])).toBe(
+            "error: option '--lang <lang>' argument missing\n",
+        )
+    })
+})
