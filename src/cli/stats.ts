@@ -11,7 +11,7 @@ import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import { pokemon } from "@/index"
 
@@ -57,7 +57,7 @@ export const runStats = (
 }
 
 export const createStatsCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         new Command("stats")
             .description("Print the real stats of a build.")
             .argument("<pokemonId>", "Pokemon ID.")

@@ -19,7 +19,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import {
     calculateKnockOutStatPoints,
@@ -108,7 +108,7 @@ export const runSp = (
 }
 
 export const createSpCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         addDamageInputOptions(
             new Command("sp")
                 .description(

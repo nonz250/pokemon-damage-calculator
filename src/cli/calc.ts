@@ -26,7 +26,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import {
     calculateDamage,
@@ -230,7 +230,7 @@ export const runCalc = (
 }
 
 export const createCalcCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         addDamageInputOptions(
             new Command("calc")
                 .description("Calculate the damage of one move.")
