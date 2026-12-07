@@ -1,1 +1,313 @@
 # pokemon-damage-calculator
+
+ポケモンチャンピオンズのダメージ計算機です。コマンドラインの `pdc` と、TypeScript のライブラリの両方で使えます。本プロジェクトはポケモンの**ファンメイドツール**です。
+
+対応しているのは、ゲームのバージョン 1.2.0 のレギュレーション M-C です。`pdc --version` でも確かめられます。
+
+## できること
+
+- 技 1 回のダメージを、乱数 16 個と、防御側の HP に対する割合で出します
+- 確定数と、乱数 n 発の確率を出します。`--turns` を付けると、n 回の使用までに倒せる確率も出します
+- 耐久と火力の SP を逆算します。技を決まった回数耐えるのに要る HP と防御の SP、決まった回数で倒すのに要る攻撃の SP を出します
+- 性格・SP・特性から実数値を出します
+- 相手の技を指定すると、優先度と素早さから、どちらが先に動くかの確率を出します
+- 混乱したときの自傷ダメージを出します
+- ポケモン・技・特性・持ち物などの ID を名前から探します
+
+計算の前提はポケモンチャンピオンズの仕様に合わせています。レベルは 50、個体値は 31 で固定です。能力ポイント（SP）は各能力に 0〜32、合計 66 まで振れます。HP と、性格補正が掛からない能力では、1 SP で実数値が 1 上がります。性格補正が掛かる能力では、上昇補正なら 1〜2、下降補正なら 0〜1 上がります。
+
+## インストール
+
+npm にはまだ公開していません。今は GitHub から clone してビルドします。Node.js 26 以上が必要です。
+
+```sh
+git clone https://github.com/nonz250/pokemon-damage-calculator.git
+cd pokemon-damage-calculator
+npm ci
+npm run build
+npm link
+```
+
+`npm link` で `pdc` コマンドが使えるようになります。グローバルに入れたくないときは、`pdc` の代わりに `node dist/cli.js` で動かせます。
+
+```console
+$ pdc --version
+0.0.1 (data: game 1.2.0, regulation M-C)
+```
+
+## CLI の使い方
+
+### コマンド
+
+| コマンド | 引数 | 説明 |
+|---|---|---|
+| `pdc calc` | 技 | 技 1 回のダメージと確定数を計算します |
+| `pdc batch` | なし | JSON ファイルに書いた攻撃側の技を、防御側の全員に対してまとめて計算します |
+| `pdc sp` | 技 | 技を耐える、または技で倒すのに要る SP を逆算します |
+| `pdc stats` | ポケモン | 実数値を出します |
+| `pdc search` | 種類と語 | ID・日本語名・英語名の一部から ID を探します |
+| `pdc confusion` | ポケモン | 混乱したときの自傷ダメージを計算します |
+
+オプションはコマンドごとに多くあるので、ここではよく使うものに絞って紹介します。すべてのオプションは `pdc <コマンド> --help` で確かめてください。
+
+オプションはコマンド名の後ろに書きます。`pdc --json calc …` のようにコマンド名の前に書くと、`error: unknown option '--json'` で失敗します。
+
+### 名前の指定
+
+ポケモン・技・特性・持ち物・性格・天候・フィールドは、日本語名・英語名・ID のどれでも指定できます。ひらがなとカタカナ、大文字と小文字、空白や記号の違いは無視します。次の 3 つは同じ計算です。
+
+```console
+$ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ
+116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
+116 - 138 (74.8% - 89.0%)
+確定 2 発
+$ pdc calc earthquake --attacker garchomp --attacker-ability "rough skin" --defender "META GROSS" --defender-ability clear-body
+116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
+116 - 138 (74.8% - 89.0%)
+確定 2 発
+$ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender めたぐろす --defender-ability くりあぼでぃ
+116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
+116 - 138 (74.8% - 89.0%)
+確定 2 発
+```
+
+登録されていない名前を指定すると、近い候補を出します。
+
+```console
+$ pdc calc じしん --attacker Charizard-Mega-Y --defender メタグロス
+Unknown pokemon: Charizard-Mega-Y (did you mean Mega-Charizard-Y?)
+```
+
+`calc`・`sp`・`batch` は、特性を省略すると特性なしで計算し、標準エラーに警告を出します。
+
+### 性格・SP・持ち物
+
+SP は `h,a,b,c,d,s` の順に 6 つ並べます。`--turns` を付けると、その回数の使用までに倒せる確率も出します。
+
+```console
+$ pdc calc じしん --attacker ガブリアス --attacker-nature いじっぱり --attacker-sp 0,32,0,0,0,32 --attacker-ability さめはだ --attacker-item いのちのたま --defender メタグロス --defender-sp 32,0,0,0,0,0 --defender-ability クリアボディ --turns 2
+198 198 203 203 205 211 211 213 213 218 221 221 226 226 229 234
+198 - 234 (105.9% - 125.1%)
+確定 1 発
+2 回の使用までに倒せる確率: 100.0%
+```
+
+### メガシンカと天候
+
+メガシンカは、持ち物にメガストーンを指定して表します。メガストーンを持たせると、特性はメガシンカ後のものになり、特性を省略しても警告は出ません。リザードナイトY ならひでりです。天候は特性で起きるものも `--weather` で指定します。
+
+```console
+$ pdc calc かえんほうしゃ --attacker リザードン --attacker-item リザードナイトY --attacker-nature ひかえめ --attacker-sp 0,0,0,32,0,32 --defender メタグロス --defender-ability クリアボディ --weather にほんばれ
+320 326 330 332 338 342 344 348 354 356 360 362 368 372 374 380
+320 - 380 (206.5% - 245.2%)
+確定 1 発
+```
+
+### フィールド
+
+```console
+$ pdc calc 10まんボルト --attacker ライチュウ --attacker-ability ひらいしん --defender ペリッパー --defender-ability あめふらし --terrain エレキフィールド
+324 328 328 336 336 340 348 348 352 360 360 364 372 372 376 384
+324 - 384 (240.0% - 284.4%)
+確定 1 発
+```
+
+### ランク
+
+ランクは `a,b,c,d,s` の順に 5 つ並べます。次の例は、いかくで攻撃が 1 段階下がったガブリアスです。
+
+```console
+$ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --attacker-ranks -1,0,0,0,0 --defender メタグロス --defender-ability クリアボディ
+78 78 78 80 80 80 84 84 84 86 86 86 90 90 90 92
+78 - 92 (50.3% - 59.4%)
+確定 2 発
+```
+
+### 行動順
+
+`--defender-move` に防御側の技を指定すると、両者の優先度と素早さ、攻撃側が先に動く確率を出します。
+
+```console
+$ pdc calc じしん --attacker ガブリアス --attacker-nature ようき --attacker-sp 0,32,0,0,0,32 --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ --defender-move バレットパンチ
+138 140 140 144 144 146 150 150 152 152 156 156 158 158 162 164
+138 - 164 (89.0% - 105.8%)
+確定 2 発 / 乱数 1 発 (37.5%)
+優先度: 攻撃側 0 / 防御側 +1
+素早さ: 攻撃側 169 / 防御側 90
+攻撃側が防御側より先に動く確率: 0.0%
+```
+
+### SP の逆算
+
+`pdc sp` は `--goal` と `--turns` で目的を決めます。`--goal survive` は防御側が技を耐える H と B の SP の組み合わせを出します。特殊技なら B の代わりに D です。`--goal knock-out` は攻撃側が技で倒すのに要る SP を出します。
+
+```console
+$ pdc sp じしん --goal survive --turns 1 --attacker ガブリアス --attacker-nature いじっぱり --attacker-sp 0,32,0,0,0,32 --attacker-ability さめはだ --defender メタグロス --defender-nature わんぱく --defender-ability クリアボディ
+1 回の使用まで確定で耐える H と B の能力ポイント
+H 0 + B 11 = 11
+H 2 + B 8 = 10
+H 4 + B 5 = 9 (最小)
+H 8 + B 2 = 10
+H 10 + B 0 = 10
+$ pdc sp じしん --goal knock-out --turns 1 --attacker ガブリアス --attacker-nature いじっぱり --attacker-ability さめはだ --attacker-item いのちのたま --defender メタグロス --defender-sp 32,0,0,0,0,0 --defender-ability クリアボディ
+1 回の使用までに確定で倒す A の能力ポイント: 21
+```
+
+### 実数値・混乱・検索
+
+```console
+$ pdc stats ガブリアス --nature ようき --sp 0,32,0,0,0,32 --ability さめはだ
+H 183
+A 182
+B 115
+C  90
+D 105
+S 169
+$ pdc confusion ガブリアス
+20 20 20 21 21 21 21 22 22 22 22 23 23 23 23 24
+20 - 24 (10.9% - 13.1%)
+確定 10 発 / 乱数 8 発 (0.5%)
+$ pdc search pokemon ガブ
+Garchomp	ガブリアス	Garchomp
+Mega-Garchomp	メガガブリアス	Mega Garchomp
+Mega-Garchomp-Z	メガガブリアスZ	Mega Garchomp Z
+Mega-Chesnaught	メガブリガロン	Mega Chesnaught
+```
+
+### まとめて計算する
+
+`pdc batch` は、攻撃側と防御側を JSON ファイルで受け取り、攻撃側の技を防御側の全員に対して計算します。`sp` は文字列のほか、6 つの数の配列や、`h`・`a`・`b`・`c`・`d`・`s` をキーにしたオブジェクトでも書けます。オブジェクトで省いた能力は 0 です。
+
+<details>
+<summary>attackers.json と defenders.json</summary>
+
+```json
+[
+  { "pokemonId": "ガブリアス", "natureId": "いじっぱり", "sp": [0, 32, 0, 0, 0, 32], "abilityId": "さめはだ", "moves": ["じしん", "げきりん"] }
+]
+```
+
+```json
+[
+  { "pokemonId": "メタグロス", "sp": { "h": 32 }, "abilityId": "クリアボディ" },
+  { "pokemonId": "サーフゴー", "sp": { "h": 32, "d": 32 }, "abilityId": "おうごんのからだ" }
+]
+```
+
+</details>
+
+```console
+$ pdc batch --attackers attackers.json --defenders defenders.json
+attackers[0] Garchomp → defenders[0] Metagross
+Earthquake: 152 - 180 (81.3% - 96.3%) 確定 2 発
+Outrage: 45 - 54 (24.1% - 28.9%) 確定 5 発 / 乱数 4 発 (97.6%)
+
+attackers[0] Garchomp → defenders[1] Gholdengo
+Earthquake: 198 - 234 (102.1% - 120.6%) 確定 1 発
+Outrage: 59 - 69 (30.4% - 35.6%) 確定 4 発 / 乱数 3 発 (36.9%)
+```
+
+### JSON で出す
+
+`--json` を付けると、結果を JSON 1 行で出します。
+
+```console
+$ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ --json
+{"attacker":{"pokemonId":"Garchomp","types":["Dragon","Ground"],"natureId":"Hardy","sp":{"h":0,"a":0,"b":0,"c":0,"d":0,"s":0},"abilityId":"Rough-Skin","itemId":null,"realStats":{"h":183,"a":150,"b":115,"c":100,"d":105,"s":122}},"defender":{"pokemonId":"Metagross","types":["Steel","Psychic"],"natureId":"Hardy","sp":{"h":0,"a":0,"b":0,"c":0,"d":0,"s":0},"abilityId":"Clear-Body","itemId":null,"realStats":{"h":155,"a":155,"b":150,"c":115,"d":110,"s":90}},"typeEffectiveness":2,"rolls":[116,116,120,120,120,122,122,126,126,128,128,132,132,134,134,138],"summary":{"minDamage":116,"maxDamage":138,"minDamageRatio":0.7483870967741936,"maxDamageRatio":0.8903225806451613,"minRemainingHp":17,"maxRemainingHp":39},"knockOut":{"guaranteedHits":2,"possibleHits":2,"possibleHitsProbability":1}}
+```
+
+## ライブラリとして使う
+
+npm にはまだ公開していないので、[インストール](#インストール)の手順で clone してビルドしたディレクトリを、使う側のプロジェクトに入れます。
+
+```sh
+npm install ../pokemon-damage-calculator
+```
+
+ライブラリは名前の表記揺れを吸収しません。名前から ID を引くときは、`getCatalog` の一覧から名前が一致するものを探します。
+
+```ts
+import {
+    calculateDamage,
+    calculateKnockOut,
+    createBuild,
+    getCatalog,
+    isPokemonId,
+    pokemon,
+} from "@nonz250/pokemon-damage-calculator"
+
+const findPokemonId = (name: string) => {
+    const id = getCatalog("pokemon").find((entry) => entry.name.ja === name)?.id
+    if (id === undefined || !isPokemonId(id)) throw new Error(`Unknown pokemon: ${name}`)
+    return id
+}
+
+const attacker = pokemon(
+    createBuild({
+        pokemonId: findPokemonId("ガブリアス"),
+        sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: "Rough-Skin",
+    }),
+)
+const defender = pokemon(
+    createBuild({
+        pokemonId: findPokemonId("メタグロス"),
+        sp: { h: 32, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Clear-Body",
+    }),
+)
+if (attacker === undefined || defender === undefined) throw new Error("Invalid build")
+
+const rolls = calculateDamage({ moveId: "Earthquake", attacker, defender })
+console.log(rolls.join(" "))
+// 152 152 156 156 158 162 162 164 164 168 170 170 174 174 176 180
+
+console.log(calculateKnockOut(rolls, defender.realStats.h))
+// { guaranteedHits: 2, possibleHits: 2, possibleHitsProbability: 1 }
+```
+
+`createBuild` と `pokemon` は、SP が範囲を超えると例外を投げます。`pokemon` は、ポケモンや性格の ID が登録されていないときに `undefined` を返します。そのほかに公開している関数と型は [src/index.ts](./src/index.ts) を見てください。
+
+## 対応していないもの
+
+- テラスタルには対応していません
+- 命中率は扱いません。技が外れる確率は計算に含めません
+- レギュレーションで使えるかどうかは判定しません
+- 今のレギュレーションで使えない持ち物は指定できません。登録されていない ID として扱います
+- 補正の内訳は出しません。どの補正がいくつ掛かったかはわかりません
+- Web の画面はありません。使えるのは CLI とライブラリです
+
+## 著作権・商標
+
+本プロジェクトはポケモンの**ファンメイドツール**です。
+**ポケモンに関する著作権・商標権はすべて権利者に帰属します。**
+
+- © Nintendo / Creatures Inc. / GAME FREAK Inc.
+- © Pokémon.
+- 「ポケットモンスター」「ポケモン」「Pokémon」および関連する名称・ロゴは、任天堂株式会社、株式会社クリーチャーズ、株式会社ゲームフリーク、株式会社ポケモンの商標または登録商標です。
+- 「ポケモンチャンピオンズ」および本ツールが対象とするゲームタイトルは上記権利者の著作物です。
+
+### 本プロジェクトの位置付け
+
+- 本プロジェクトは**ファンメイド作品**であり、ポケモンの**公式商品ではありません**。
+- 任天堂株式会社、株式会社ポケモン、株式会社クリーチャーズ、株式会社ゲームフリークは、本プロジェクトに関与していません。
+- 本プロジェクトは対戦研究・個人利用を目的としており、**商用を目的とするものではありません**。
+
+### ライセンスと権利尊重について
+
+本プロジェクトのソースコードは下記「ライセンス」セクションのとおり MIT License で配布されますが、**利用・改変・再配布に際してはポケモンに関する著作権・商標権を最大限尊重してください**。
+
+具体的には、次の行為を避けてください。
+
+- ポケモンの公式ツール・公式サービスであるかのように誤認させる表示
+- ポケモン関連の著作物（ゲーム画像・音声・ロゴ等）を権利者の許諾なく本プロジェクトに同梱すること
+- 権利者の利益を損なう形での商用利用
+
+権利者から連絡をいただいた場合は、速やかに対応します。
+
+## ライセンス
+
+本プロジェクトのソースコードは [MIT License](./LICENSE) で提供されます。
+ただし前述のとおり、ポケモンに関する権利は MIT License の対象ではなく、各権利者に帰属します。
