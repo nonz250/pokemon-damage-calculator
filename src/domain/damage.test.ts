@@ -16922,6 +16922,32 @@ describe("calculateDamage: スロースタート", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("スロースタートは相手のこうげきを使うイカサマも半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // バンギラスのこうげき 154 を半分の 77 にした値から出す
+        const expected = [
+            11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手のスロースタートは自分のイカサマを半分にしないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: tyranitar,
+            defender: regigigas,
+        })
+        // スロースタートは使う側のとくせいなので、レジギガスのこうげき 180 のまま出す
+        const expected = [
+            75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 84, 84, 85, 85, 87, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("解除されたスロースタートは物理技のこうげきを変えないこと", () => {
         const actual = calculateDamage({
             moveId: "Crush-Grip",
