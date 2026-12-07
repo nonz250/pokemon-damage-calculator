@@ -16983,3 +16983,36 @@ describe("calculateDamage: よびみず", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: こだわりハチマキ", () => {
+    // メタグロスのこうげき 205、カバルドンのぼうぎょ 154 から出した持ち物なしのしねんのずつき
+    const baseZenHeadbutt = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+
+    it("こだわりハチマキは物理技のこうげきを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ itemId: "Choice-Band" }),
+            defender: hdHippowdon(),
+        })
+        // こうげき 205 × 1.5 = 307.5 を五捨五超入で 307 にした値から出す
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはこだわりハチマキの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({
+                abilityId: "Klutz",
+                itemId: "Choice-Band",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+})

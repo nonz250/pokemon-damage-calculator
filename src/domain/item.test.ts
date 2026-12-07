@@ -537,6 +537,32 @@ describe("getAttackerItemAttackModifier", () => {
             ),
         ).toBe(1.0)
     })
+
+    it("こだわりハチマキは物理技で1.5倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Band",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("こだわりハチマキは特殊技で1.0倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Band",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
 })
 
 describe("getAttackerItemPowerModifier", () => {
