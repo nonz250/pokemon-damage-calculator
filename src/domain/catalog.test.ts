@@ -39,6 +39,16 @@ describe("getCatalog", () => {
         })
     })
 
+    it.each(
+        CATALOG_KINDS,
+    )("%s のすべての項目が空でない日本語名と英語名を持つこと", (kind) => {
+        expect(
+            getCatalog(kind).filter(
+                ({ name }) => name.ja.trim() === "" || name.en.trim() === "",
+            ),
+        ).toStrictEqual([])
+    })
+
     it("せいかくは 25 種類すべてを持つこと", () => {
         const NATURE_COUNT = 25
         expect(getCatalog("nature")).toHaveLength(NATURE_COUNT)
