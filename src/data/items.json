@@ -15,6 +15,10 @@
     "name": { "ja": "メンタルハーブ", "en": "Mental Herb" },
     "flingPower": 10
   },
+  "Choice-Band": {
+    "name": { "ja": "こだわりハチマキ", "en": "Choice Band" },
+    "flingPower": 10
+  },
   "Kings-Rock": {
     "name": { "ja": "おうじゃのしるし", "en": "King’s Rock" },
     "flingPower": 30
@@ -131,6 +135,14 @@
     "name": { "ja": "いのちのたま", "en": "Life Orb" },
     "flingPower": 30
   },
+  "Toxic-Orb": {
+    "name": { "ja": "どくどくだま", "en": "Toxic Orb" },
+    "flingPower": 30
+  },
+  "Flame-Orb": {
+    "name": { "ja": "かえんだま", "en": "Flame Orb" },
+    "flingPower": 30
+  },
   "Focus-Sash": {
     "name": { "ja": "きあいのタスキ", "en": "Focus Sash" },
     "flingPower": 10
@@ -175,6 +187,10 @@
     "name": { "ja": "おおきなねっこ", "en": "Big Root" },
     "flingPower": 10
   },
+  "Choice-Specs": {
+    "name": { "ja": "こだわりメガネ", "en": "Choice Specs" },
+    "flingPower": 10
+  },
   "Rocky-Helmet": {
     "name": { "ja": "ゴツゴツメット", "en": "Rocky Helmet" },
     "flingPower": 60
@@ -197,6 +213,18 @@
   },
   "Normal-Gem": {
     "name": { "ja": "ノーマルジュエル", "en": "Normal Gem" }
+  },
+  "Weakness-Policy": {
+    "name": { "ja": "じゃくてんほけん", "en": "Weakness Policy" },
+    "flingPower": 80
+  },
+  "Assault-Vest": {
+    "name": { "ja": "とつげきチョッキ", "en": "Assault Vest" },
+    "flingPower": 80
+  },
+  "Adrenaline-Orb": {
+    "name": { "ja": "ビビリだま", "en": "Adrenaline Orb" },
+    "flingPower": 30
   },
   "Terrain-Extender": {
     "name": { "ja": "グランドコート", "en": "Terrain Extender" },
@@ -329,6 +357,10 @@
   "Chilan-Berry": {
     "name": { "ja": "ホズのみ", "en": "Chilan Berry" },
     "flingPower": 10
+  },
+  "Mirror-Herb": {
+    "name": { "ja": "ものまねハーブ", "en": "Mirror Herb" },
+    "flingPower": 30
   },
   "Fairy-Feather": {
     "name": { "ja": "ようせいのハネ", "en": "Fairy Feather" },
@@ -660,6 +692,22 @@
   },
   "Garchompite-Z": {
     "name": { "ja": "ガブリアスナイトZ", "en": "Garchompite Z" },
+    "flingPower": 80
+  },
+  "Latiasite": {
+    "name": { "ja": "ラティアスナイト", "en": "Latiasite" },
+    "flingPower": 80
+  },
+  "Latiosite": {
+    "name": { "ja": "ラティオスナイト", "en": "Latiosite" },
+    "flingPower": 80
+  },
+  "Heatranite": {
+    "name": { "ja": "ヒードラナイト", "en": "Heatranite" },
+    "flingPower": 80
+  },
+  "Tatsugirinite": {
+    "name": { "ja": "シャリタツナイト", "en": "Tatsugirinite" },
     "flingPower": 80
   }
 }

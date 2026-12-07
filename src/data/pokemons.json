@@ -4516,6 +4516,32 @@
       "s": 110
     }
   },
+  "Mega-Latias": {
+    "name": { "ja": "メガラティアス", "en": "Mega Latias" },
+    "types": ["Dragon", "Psychic"],
+    "weight": 52.0,
+    "baseStats": {
+      "h": 80,
+      "a": 100,
+      "b": 120,
+      "c": 140,
+      "d": 150,
+      "s": 110
+    }
+  },
+  "Mega-Latios": {
+    "name": { "ja": "メガラティオス", "en": "Mega Latios" },
+    "types": ["Dragon", "Psychic"],
+    "weight": 70.0,
+    "baseStats": {
+      "h": 80,
+      "a": 130,
+      "b": 100,
+      "c": 160,
+      "d": 120,
+      "s": 110
+    }
+  },
   "Mega-Staraptor": {
     "name": { "ja": "メガムクホーク", "en": "Mega Staraptor" },
     "types": ["Fighting", "Flying"],
@@ -4631,6 +4657,19 @@
       "c": 140,
       "d": 100,
       "s": 120
+    }
+  },
+  "Mega-Heatran": {
+    "name": { "ja": "メガヒードラン", "en": "Mega Heatran" },
+    "types": ["Fire", "Steel"],
+    "weight": 570.0,
+    "baseStats": {
+      "h": 91,
+      "a": 120,
+      "b": 106,
+      "c": 175,
+      "d": 141,
+      "s": 67
     }
   },
   "Mega-Emboar": {
@@ -4956,6 +4995,19 @@
       "c": 150,
       "d": 96,
       "s": 101
+    }
+  },
+  "Mega-Tatsugiri": {
+    "name": { "ja": "メガシャリタツ", "en": "Mega Tatsugiri" },
+    "types": ["Dragon", "Water"],
+    "weight": 24.0,
+    "baseStats": {
+      "h": 68,
+      "a": 65,
+      "b": 90,
+      "c": 135,
+      "d": 125,
+      "s": 92
     }
   },
   "Mega-Baxcalibur": {

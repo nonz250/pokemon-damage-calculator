@@ -328,6 +328,20 @@
       "abilityId": "Tough-Claws"
     }
   ],
+  "Latiasite": [
+    {
+      "pokemonId": "Latias",
+      "megaPokemonId": "Mega-Latias",
+      "abilityId": "Levitate"
+    }
+  ],
+  "Latiosite": [
+    {
+      "pokemonId": "Latios",
+      "megaPokemonId": "Mega-Latios",
+      "abilityId": "Levitate"
+    }
+  ],
   "Staraptite": [
     {
       "pokemonId": "Staraptor",
@@ -389,6 +403,13 @@
       "pokemonId": "Froslass",
       "megaPokemonId": "Mega-Froslass",
       "abilityId": "Snow-Warning"
+    }
+  ],
+  "Heatranite": [
+    {
+      "pokemonId": "Heatran",
+      "megaPokemonId": "Mega-Heatran",
+      "abilityId": "Water-Compaction"
     }
   ],
   "Emboarite": [
@@ -567,6 +588,23 @@
       "pokemonId": "Glimmora",
       "megaPokemonId": "Mega-Glimmora",
       "abilityId": "Adaptability"
+    }
+  ],
+  "Tatsugirinite": [
+    {
+      "pokemonId": "Tatsugiri-Curly-Form",
+      "megaPokemonId": "Mega-Tatsugiri",
+      "abilityId": "Special-Order"
+    },
+    {
+      "pokemonId": "Tatsugiri-Droopy-Form",
+      "megaPokemonId": "Mega-Tatsugiri",
+      "abilityId": "Special-Order"
+    },
+    {
+      "pokemonId": "Tatsugiri-Stretchy-Form",
+      "megaPokemonId": "Mega-Tatsugiri",
+      "abilityId": "Special-Order"
     }
   ],
   "Baxcalibrite": [
