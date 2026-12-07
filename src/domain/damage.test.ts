@@ -16881,3 +16881,32 @@ describe("calculateDamage: シード", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: スロースタート", () => {
+    const regigigas = (abilityId: AbilityId) =>
+        pokemon({
+            pokemonId: "Regigigas",
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const tyranitar = pokemon({
+        pokemonId: "Tyranitar",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Sand-Stream",
+    }) as PokemonReal
+
+    it("スロースタートは物理技のこうげきを半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Grip",
+            attacker: regigigas("Slow-Start"),
+            defender: tyranitar,
+        })
+        // こうげき 180 を半分の 90 にした値から出す
+        const expected = [
+            24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27, 27, 27, 27, 27, 28,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
