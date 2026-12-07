@@ -122,6 +122,8 @@ const LEEK_HOLDERS: PokemonId[] = ["Farfetchd", "Sirfetchd"]
 const QUICK_CLAW_CHANCE: FirstInPriorityChance = { activations: 1, outOf: 5 }
 /** こだわりスカーフが素早さに掛ける倍率。 */
 const CHOICE_SCARF_SPEED_MODIFIER = 6144 / 4096
+/** こだわりハチマキ・こだわりメガネの攻撃補正。 */
+const CHOICE_ITEM_ATTACK_MODIFIER = 6144 / 4096
 /** くろいてっきゅうが素早さに掛ける倍率。 */
 const IRON_BALL_SPEED_MODIFIER = 2048 / 4096
 /** たべのこしがターン終わりに回復する最大 HP の割合の分母。 */
@@ -156,6 +158,13 @@ const categoryBoostItemHooks = (category: Move["category"]): ItemHooks => ({
     attacker: {
         powerModifier: ({ move }) =>
             move.category === category ? CATEGORY_BOOST_ITEM_MODIFIER : 1.0,
+    },
+})
+
+const choiceItemHooks = (category: Move["category"]): ItemHooks => ({
+    attacker: {
+        attackModifier: ({ move }) =>
+            move.category === category ? CHOICE_ITEM_ATTACK_MODIFIER : 1.0,
     },
 })
 
@@ -263,6 +272,7 @@ const itemHooks = {
     "Choice-Scarf": {
         speedModifier: CHOICE_SCARF_SPEED_MODIFIER,
     },
+    "Choice-Band": choiceItemHooks("physical"),
     "Silver-Powder": typeBoostItemHooks("Bug"),
     "Metal-Coat": typeBoostItemHooks("Steel"),
     "Soft-Sand": typeBoostItemHooks("Ground"),
