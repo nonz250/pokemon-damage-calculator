@@ -983,6 +983,32 @@
       "s": 20
     }
   },
+  "Grumpig": {
+    "name": { "ja": "ブーピッグ", "en": "Grumpig" },
+    "types": ["Psychic"],
+    "weight": 71.5,
+    "baseStats": {
+      "h": 80,
+      "a": 45,
+      "b": 65,
+      "c": 90,
+      "d": 110,
+      "s": 80
+    }
+  },
+  "Flygon": {
+    "name": { "ja": "フライゴン", "en": "Flygon" },
+    "types": ["Ground", "Dragon"],
+    "weight": 82.0,
+    "baseStats": {
+      "h": 80,
+      "a": 100,
+      "b": 80,
+      "c": 80,
+      "d": 80,
+      "s": 100
+    }
+  },
   "Altaria": {
     "name": { "ja": "チルタリス", "en": "Altaria" },
     "types": ["Dragon", "Flying"],
@@ -994,6 +1020,32 @@
       "c": 70,
       "d": 105,
       "s": 80
+    }
+  },
+  "Zangoose": {
+    "name": { "ja": "ザングース", "en": "Zangoose" },
+    "types": ["Normal"],
+    "weight": 40.3,
+    "baseStats": {
+      "h": 73,
+      "a": 115,
+      "b": 60,
+      "c": 60,
+      "d": 60,
+      "s": 90
+    }
+  },
+  "Seviper": {
+    "name": { "ja": "ハブネーク", "en": "Seviper" },
+    "types": ["Poison"],
+    "weight": 52.5,
+    "baseStats": {
+      "h": 73,
+      "a": 100,
+      "b": 60,
+      "c": 100,
+      "d": 60,
+      "s": 65
     }
   },
   "Milotic": {
@@ -1059,6 +1111,19 @@
       "c": 70,
       "d": 70,
       "s": 70
+    }
+  },
+  "Kecleon": {
+    "name": { "ja": "カクレオン", "en": "Kecleon" },
+    "types": ["Normal"],
+    "weight": 22.0,
+    "baseStats": {
+      "h": 60,
+      "a": 90,
+      "b": 70,
+      "c": 60,
+      "d": 120,
+      "s": 40
     }
   },
   "Banette": {
@@ -1137,6 +1202,71 @@
       "c": 95,
       "d": 90,
       "s": 70
+    }
+  },
+  "Regirock": {
+    "name": { "ja": "レジロック", "en": "Regirock" },
+    "types": ["Rock"],
+    "weight": 230.0,
+    "baseStats": {
+      "h": 80,
+      "a": 100,
+      "b": 200,
+      "c": 50,
+      "d": 100,
+      "s": 50
+    }
+  },
+  "Regice": {
+    "name": { "ja": "レジアイス", "en": "Regice" },
+    "types": ["Ice"],
+    "weight": 175.0,
+    "baseStats": {
+      "h": 80,
+      "a": 50,
+      "b": 100,
+      "c": 100,
+      "d": 200,
+      "s": 50
+    }
+  },
+  "Registeel": {
+    "name": { "ja": "レジスチル", "en": "Registeel" },
+    "types": ["Steel"],
+    "weight": 205.0,
+    "baseStats": {
+      "h": 80,
+      "a": 75,
+      "b": 150,
+      "c": 75,
+      "d": 150,
+      "s": 50
+    }
+  },
+  "Latias": {
+    "name": { "ja": "ラティアス", "en": "Latias" },
+    "types": ["Dragon", "Psychic"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 80,
+      "a": 80,
+      "b": 90,
+      "c": 110,
+      "d": 130,
+      "s": 110
+    }
+  },
+  "Latios": {
+    "name": { "ja": "ラティオス", "en": "Latios" },
+    "types": ["Dragon", "Psychic"],
+    "weight": 60.0,
+    "baseStats": {
+      "h": 80,
+      "a": 90,
+      "b": 80,
+      "c": 130,
+      "d": 110,
+      "s": 110
     }
   },
   "Torterra": {
@@ -1412,6 +1542,19 @@
       "s": 80
     }
   },
+  "Porygon-Z": {
+    "name": { "ja": "ポリゴンＺ", "en": "Porygon-Z" },
+    "types": ["Normal"],
+    "weight": 34.0,
+    "baseStats": {
+      "h": 85,
+      "a": 80,
+      "b": 70,
+      "c": 135,
+      "d": 75,
+      "s": 90
+    }
+  },
   "Gallade": {
     "name": { "ja": "エルレイド", "en": "Gallade" },
     "types": ["Psychic", "Fighting"],
@@ -1514,6 +1657,32 @@
       "c": 105,
       "d": 107,
       "s": 86
+    }
+  },
+  "Heatran": {
+    "name": { "ja": "ヒードラン", "en": "Heatran" },
+    "types": ["Fire", "Steel"],
+    "weight": 430.0,
+    "baseStats": {
+      "h": 91,
+      "a": 90,
+      "b": 106,
+      "c": 130,
+      "d": 106,
+      "s": 77
+    }
+  },
+  "Regigigas": {
+    "name": { "ja": "レジギガス", "en": "Regigigas" },
+    "types": ["Normal"],
+    "weight": 420.0,
+    "baseStats": {
+      "h": 110,
+      "a": 160,
+      "b": 110,
+      "c": 80,
+      "d": 110,
+      "s": 100
     }
   },
   "Serperior": {
@@ -1867,6 +2036,19 @@
       "s": 50
     }
   },
+  "Cryogonal": {
+    "name": { "ja": "フリージオ", "en": "Cryogonal" },
+    "types": ["Ice"],
+    "weight": 148.0,
+    "baseStats": {
+      "h": 80,
+      "a": 50,
+      "b": 50,
+      "c": 95,
+      "d": 135,
+      "s": 105
+    }
+  },
   "Stunfisk": {
     "name": { "ja": "マッギョ", "en": "Stunfisk" },
     "types": ["Ground", "Electric"],
@@ -1932,6 +2114,45 @@
       "s": 100
     }
   },
+  "Cobalion": {
+    "name": { "ja": "コバルオン", "en": "Cobalion" },
+    "types": ["Steel", "Fighting"],
+    "weight": 250.0,
+    "baseStats": {
+      "h": 91,
+      "a": 90,
+      "b": 129,
+      "c": 90,
+      "d": 72,
+      "s": 108
+    }
+  },
+  "Terrakion": {
+    "name": { "ja": "テラキオン", "en": "Terrakion" },
+    "types": ["Rock", "Fighting"],
+    "weight": 260.0,
+    "baseStats": {
+      "h": 91,
+      "a": 129,
+      "b": 90,
+      "c": 72,
+      "d": 90,
+      "s": 108
+    }
+  },
+  "Virizion": {
+    "name": { "ja": "ビリジオン", "en": "Virizion" },
+    "types": ["Grass", "Fighting"],
+    "weight": 200.0,
+    "baseStats": {
+      "h": 91,
+      "a": 90,
+      "b": 72,
+      "c": 90,
+      "d": 129,
+      "s": 108
+    }
+  },
   "Chesnaught": {
     "name": { "ja": "ブリガロン", "en": "Chesnaught" },
     "types": ["Grass", "Fighting"],
@@ -1960,6 +2181,22 @@
   },
   "Greninja": {
     "name": { "ja": "ゲッコウガ", "en": "Greninja" },
+    "types": ["Water", "Dark"],
+    "weight": 40.0,
+    "baseStats": {
+      "h": 72,
+      "a": 95,
+      "b": 67,
+      "c": 103,
+      "d": 71,
+      "s": 122
+    }
+  },
+  "Greninja-Battle-Bond": {
+    "name": {
+      "ja": "ゲッコウガ(きずなへんげ)",
+      "en": "Greninja (Battle Bond)"
+    },
     "types": ["Water", "Dark"],
     "weight": 40.0,
     "baseStats": {
@@ -3062,6 +3299,32 @@
       "s": 142
     }
   },
+  "Regieleki": {
+    "name": { "ja": "レジエレキ", "en": "Regieleki" },
+    "types": ["Electric"],
+    "weight": 145.0,
+    "baseStats": {
+      "h": 80,
+      "a": 100,
+      "b": 50,
+      "c": 100,
+      "d": 50,
+      "s": 200
+    }
+  },
+  "Regidrago": {
+    "name": { "ja": "レジドラゴ", "en": "Regidrago" },
+    "types": ["Dragon"],
+    "weight": 200.0,
+    "baseStats": {
+      "h": 200,
+      "a": 100,
+      "b": 50,
+      "c": 100,
+      "d": 50,
+      "s": 80
+    }
+  },
   "Wyrdeer": {
     "name": { "ja": "アヤシシ", "en": "Wyrdeer" },
     "types": ["Normal", "Psychic"],
@@ -3347,6 +3610,19 @@
       "s": 85
     }
   },
+  "Grafaiai": {
+    "name": { "ja": "タギングル", "en": "Grafaiai" },
+    "types": ["Poison", "Normal"],
+    "weight": 27.2,
+    "baseStats": {
+      "h": 63,
+      "a": 95,
+      "b": 65,
+      "c": 80,
+      "d": 72,
+      "s": 110
+    }
+  },
   "Scovillain": {
     "name": { "ja": "スコヴィラン", "en": "Scovillain" },
     "types": ["Grass", "Fire"],
@@ -3449,6 +3725,80 @@
       "c": 50,
       "d": 97,
       "s": 68
+    }
+  },
+  "Flamigo": {
+    "name": { "ja": "カラミンゴ", "en": "Flamigo" },
+    "types": ["Flying", "Fighting"],
+    "weight": 37.0,
+    "baseStats": {
+      "h": 82,
+      "a": 115,
+      "b": 74,
+      "c": 75,
+      "d": 64,
+      "s": 90
+    }
+  },
+  "Dondozo": {
+    "name": { "ja": "ヘイラッシャ", "en": "Dondozo" },
+    "types": ["Water"],
+    "weight": 220.0,
+    "baseStats": {
+      "h": 150,
+      "a": 100,
+      "b": 115,
+      "c": 65,
+      "d": 65,
+      "s": 35
+    }
+  },
+  "Tatsugiri-Curly-Form": {
+    "name": {
+      "ja": "シャリタツ(そったすがた)",
+      "en": "Tatsugiri (Curly Form)"
+    },
+    "types": ["Dragon", "Water"],
+    "weight": 8.0,
+    "baseStats": {
+      "h": 68,
+      "a": 50,
+      "b": 60,
+      "c": 120,
+      "d": 95,
+      "s": 82
+    }
+  },
+  "Tatsugiri-Droopy-Form": {
+    "name": {
+      "ja": "シャリタツ(たれたすがた)",
+      "en": "Tatsugiri (Droopy Form)"
+    },
+    "types": ["Dragon", "Water"],
+    "weight": 8.0,
+    "baseStats": {
+      "h": 68,
+      "a": 50,
+      "b": 60,
+      "c": 120,
+      "d": 95,
+      "s": 82
+    }
+  },
+  "Tatsugiri-Stretchy-Form": {
+    "name": {
+      "ja": "シャリタツ(のびたすがた)",
+      "en": "Tatsugiri (Stretchy Form)"
+    },
+    "types": ["Dragon", "Water"],
+    "weight": 8.0,
+    "baseStats": {
+      "h": 68,
+      "a": 50,
+      "b": 60,
+      "c": 120,
+      "d": 95,
+      "s": 82
     }
   },
   "Annihilape": {
