@@ -1274,6 +1274,9 @@ describe("calculateDamageFactors", () => {
     const ADAPTABILITY_STAB = 2
     const NO_STAB = 1
     const WEATHER_DEFENSE_BOOST = 1.5
+    const HUGE_POWER_MULTIPLIER = 2
+    const LIGHT_BALL_MULTIPLIER = 2
+    const FUR_COAT_MULTIPLIER = 2
     const RANK_BASE = 2
     const LUMINA_CRASH_POWER = 80
     const HYPER_VOICE_POWER = 90
@@ -1729,6 +1732,39 @@ describe("calculateDamageFactors", () => {
                     weatherId: "Snow",
                 }).defense,
             ).toBe(Math.floor(defender.realStats.b * WEATHER_DEFENSE_BOOST))
+        })
+
+        it("攻撃側のちからもちは物理技の攻撃を2倍にすること", () => {
+            const attacker = myTyranitar({ abilityId: "Huge-Power" })
+            expect(
+                formulaOf({
+                    moveId: "Earthquake",
+                    attacker,
+                    defender: hdHippowdon(),
+                }).attack,
+            ).toBe(attacker.realStats.a * HUGE_POWER_MULTIPLIER)
+        })
+
+        it("ピカチュウのでんきだまは特殊技の攻撃を2倍にすること", () => {
+            const attacker = csPikachu({ itemId: "Light-Ball" })
+            expect(
+                formulaOf({
+                    moveId: "Thunderbolt",
+                    attacker,
+                    defender: hdHippowdon(),
+                }).attack,
+            ).toBe(attacker.realStats.c * LIGHT_BALL_MULTIPLIER)
+        })
+
+        it("防御側のファーコートは物理技の防御を2倍にすること", () => {
+            const defender = hdHippowdon({ abilityId: "Fur-Coat" })
+            expect(
+                formulaOf({
+                    moveId: "Earthquake",
+                    attacker: myTyranitar(),
+                    defender,
+                }).defense,
+            ).toBe(defender.realStats.b * FUR_COAT_MULTIPLIER)
         })
     })
 
