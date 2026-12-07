@@ -803,6 +803,11 @@ describe("runBatch", () => {
             {},
             "Invalid attackers[0].\\u001b[2J: unknown key",
         ],
+        [
+            [{ natureId: "Timid" }],
+            {},
+            "Invalid attackers[0].pokemonId: missing",
+        ],
     ] as const)("英語では誤り%jを位置と英語の名前で出し制御文字をエスケープすること", (attackers, options, message) => {
         expect(
             runBatch(
@@ -951,20 +956,17 @@ describe("runBatch", () => {
         [[[]], "attackers[0] の値が正しくない: オブジェクトではない"],
         [
             [lumina, { ...espathra, natrue: "Adamant" }],
-            "attackers[1].natrue の値が正しくない: 知らないキー",
+            "attackers[1].natrue は知らないキー",
         ],
         [
             [{ ...espathra, constructor: "Adamant" }],
-            "attackers[0].constructor の値が正しくない: 知らないキー",
+            "attackers[0].constructor は知らないキー",
         ],
         [
             [{ ...espathra, "\u001b[2J": "Adamant" }],
-            "attackers[0].\\u001b[2J の値が正しくない: 知らないキー",
+            "attackers[0].\\u001b[2J は知らないキー",
         ],
-        [
-            [{ natureId: "Timid" }],
-            "attackers[0].pokemonId の値が正しくない: 無い",
-        ],
+        [[{ natureId: "Timid" }], "attackers[0].pokemonId が無い"],
         [
             [{ pokemonId: 1 }],
             "attackers[0].pokemonId の値が正しくない: 文字列ではない",
@@ -987,7 +989,7 @@ describe("runBatch", () => {
         ],
         [
             [{ ...espathra, sp: { h: 32, x: 6 } }],
-            "attackers[0].sp.x の値が正しくない: 知らないキー",
+            "attackers[0].sp.x は知らないキー",
         ],
         [
             [{ ...espathra, sp: { h: "32" } }],
@@ -1032,7 +1034,7 @@ describe("runBatch", () => {
                 },
                 "ja",
             ).stderr,
-        ).toBe("attackers[0].__proto__ の値が正しくない: 知らないキー")
+        ).toBe("attackers[0].__proto__ は知らないキー")
     })
 
     it.each([
@@ -1101,7 +1103,7 @@ describe("runBatch", () => {
         expect(result.exitCode).toBe(2)
         expect(() => JSON.parse(result.stderr)).not.toThrow()
         expect(JSON.parse(result.stderr).error.message).toBe(
-            "attackers[0].\\u001b[2J の値が正しくない: 知らないキー",
+            "attackers[0].\\u001b[2J は知らないキー",
         )
     })
 
@@ -1126,7 +1128,7 @@ describe("runBatch", () => {
         expect(
             batchOf([lumina], [hippowdon, { ...hippowdon, natrue: "Impish" }])
                 .stderr,
-        ).toBe("defenders[1].natrue の値が正しくない: 知らないキー")
+        ).toBe("defenders[1].natrue は知らないキー")
     })
 
     it("防御側は技を省いても習得技を見ないこと", () => {
@@ -1147,7 +1149,7 @@ describe("runBatch", () => {
         expect(
             batchOf([{ pokemonId: "Unknown", natrue: "Adamant" }], [hippowdon])
                 .stderr,
-        ).toBe("attackers[0].natrue の値が正しくない: 知らないキー")
+        ).toBe("attackers[0].natrue は知らないキー")
     })
 
     it("要素の誤りを組み合わせの誤りより先に出すこと", () => {
@@ -1163,7 +1165,7 @@ describe("runBatch", () => {
             batchOf([lumina], [pikachu, { ...hippowdon, natrue: "Impish" }], {
                 defenderCurrentHp: "1000",
             }).stderr,
-        ).toBe("defenders[1].natrue の値が正しくない: 知らないキー")
+        ).toBe("defenders[1].natrue は知らないキー")
     })
 
     it("組み合わせの誤りは位置を付けて出し標準出力に何も出さないこと", () => {

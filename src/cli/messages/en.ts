@@ -111,6 +111,8 @@ export const en: Messages = {
         unknownChoice: (field, raw, choices) =>
             `Unknown ${field}: ${raw} (one of ${choices.join(LIST_SEPARATOR)})`,
         invalid: (field, reason) => `Invalid ${field}: ${reason}`,
+        unknownKey: (field) => `Invalid ${field}: unknown key`,
+        missingKey: (field) => `Invalid ${field}: missing`,
         usage: {
             prefix: "error: ",
             missingArgument: (name) => `missing required argument '${name}'`,
@@ -134,9 +136,7 @@ export const en: Messages = {
             notStringArrayOrObject: "not a string, an array or an object",
             notObject: "not an object",
             notArray: "not an array",
-            unknownKey: "unknown key",
             empty: "empty",
-            missing: "missing",
             duplicate: (name) => `duplicate ${name}`,
             noLearnset: (pokemon) => `${pokemon} has no learnset`,
             noDamagingMoves: (pokemon) => `${pokemon} learns no damaging moves`,

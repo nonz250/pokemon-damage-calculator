@@ -102,6 +102,8 @@ export const ja: Messages = {
         unknownChoice: (field, raw, choices) =>
             `${field}が見つからない: ${raw}（使える値: ${choices.join(LIST_SEPARATOR)}）`,
         invalid: (field, reason) => `${field} の値が正しくない: ${reason}`,
+        unknownKey: (field) => `${field} は知らないキー`,
+        missingKey: (field) => `${field} が無い`,
         usage: {
             prefix: "エラー: ",
             missingArgument: (name) =>
@@ -132,9 +134,7 @@ export const ja: Messages = {
             notStringArrayOrObject: "文字列・配列・オブジェクトのどれでもない",
             notObject: "オブジェクトではない",
             notArray: "配列ではない",
-            unknownKey: "知らないキー",
             empty: "空",
-            missing: "無い",
             duplicate: (name) => `${name} が重なっている`,
             noLearnset: (pokemon) => `${pokemon} の習得技のデータが無い`,
             noDamagingMoves: (pokemon) =>

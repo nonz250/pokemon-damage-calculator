@@ -85,6 +85,10 @@ export interface Messages {
         ) => string
         /** field は sp.a や attackers[0].moves のような項目の識別子で、訳さない */
         readonly invalid: (field: string, reason: string) => string
+        /** batch のファイルの知らないキー。field は invalid と同じ */
+        readonly unknownKey: (field: string) => string
+        /** batch のファイルの必須のキーが無い。field は invalid と同じ */
+        readonly missingKey: (field: string) => string
         /** ライブラリの例外の Invalid <項目>: <値> の値に入る英語の句 */
         readonly libraryPhrases: Readonly<Partial<Record<string, string>>>
         /** ライブラリの例外の Invalid party: missing <ID> の値。pokemon は表示の言語の名前 */
@@ -118,9 +122,7 @@ export interface Messages {
             readonly notStringArrayOrObject: string
             readonly notObject: string
             readonly notArray: string
-            readonly unknownKey: string
             readonly empty: string
-            readonly missing: string
             readonly duplicate: (name: string) => string
             readonly noLearnset: (pokemon: string) => string
             readonly noDamagingMoves: (pokemon: string) => string

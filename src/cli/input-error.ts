@@ -58,8 +58,11 @@ export type InputErrorDetail =
 /** 項目を名前で出すときの、種類と ID から名前を引く関数 */
 export type NameOf = (kind: CatalogKind, id: string) => string
 
+/** 値ではなくキーそのものの誤りで、日本語では値の誤りの文を通さない */
+type KeyReason = Extract<InvalidReason, { kind: "unknownKey" | "missing" }>
+
 const describeReason = (
-    reason: InvalidReason,
+    reason: Exclude<InvalidReason, KeyReason>,
     { reasons }: Messages["errors"],
     nameOf: NameOf,
 ): string => {
@@ -110,10 +113,17 @@ export const describeInputError = (
                 detail.choices,
             )
         case "invalid":
-            return errors.invalid(
-                detail.field,
-                describeReason(detail.reason, errors, nameOf),
-            )
+            switch (detail.reason.kind) {
+                case "unknownKey":
+                    return errors.unknownKey(detail.field)
+                case "missing":
+                    return errors.missingKey(detail.field)
+                default:
+                    return errors.invalid(
+                        detail.field,
+                        describeReason(detail.reason, errors, nameOf),
+                    )
+            }
     }
 }
 
