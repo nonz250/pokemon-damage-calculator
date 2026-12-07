@@ -306,6 +306,34 @@ describe("resolveSpeed", () => {
         ).toBe(624)
     })
 
+    it("スロースタートは半分になること", () => {
+        const attacker = resolveBattlePokemon("attacker", csPikachu())
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(78)
+    })
+
+    it("スロースタートで端数が出る入力を五捨五超入で切り捨てること", () => {
+        const attacker = resolveBattlePokemon("attacker", hdHippowdon())
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(33)
+    })
+
+    it("スロースタートとこだわりスカーフの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            itemId: "Choice-Scarf",
+        })
+        // 67 × 0.5 × 1.5 = 50.25。半減を先に丸めると 33 × 1.5 = 49.5 で 49 になる
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(50)
+    })
+
+    it("スロースタートとくろいてっきゅうの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            itemId: "Iron-Ball",
+        })
+        // 67 × 0.5 × 0.5 = 16.75。半減を先に丸めると 33 × 0.5 = 16.5 で 16 になる
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(17)
+    })
+
     it("ランク補正で切り捨てたあとにおいかぜを掛けること", () => {
         const attacker = resolveBattlePokemon("attacker", {
             ...hdHippowdon(),

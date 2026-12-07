@@ -1496,6 +1496,10 @@ describe("getSpeedModifierByAbility", () => {
         consumedItem: false,
     }
 
+    it("スロースタートは0.5倍になること", () => {
+        expect(getSpeedModifierByAbility("Slow-Start", baseInput)).toBe(0.5)
+    })
+
     it("あめのすいすいは2倍になること", () => {
         expect(
             getSpeedModifierByAbility("Swift-Swim", {
@@ -1712,6 +1716,23 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                 }),
                 1,
             ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerAttackModifier: スロースタート", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("スロースタートは物理技を0.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Slow-Start", ctxOf("Psycho-Cut")),
+        ).toBe(2048 / 4096)
+    })
+
+    it("スロースタートは特殊技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Slow-Start", ctxOf("Lumina-Crash")),
         ).toBe(1.0)
     })
 })
