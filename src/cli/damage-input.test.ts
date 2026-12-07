@@ -245,6 +245,7 @@ describe("toCalculateDamageInput", () => {
         attackerMoveFailedLastTurn: true,
         moveAlreadyUsedThisTurn: true,
         attackerCharged: true,
+        attackerFireBoosted: true,
         attackerLiberoOrProteanUsed: true,
         attackerConsumedItem: true,
         defenderConsumedItem: true,
@@ -343,6 +344,7 @@ describe("toCalculateDamageInput", () => {
             isAttackerMoveFailedLastTurn: true,
             isMoveAlreadyUsedThisTurn: true,
             isAttackerCharged: true,
+            isAttackerFireBoosted: true,
             isAttackerLiberoOrProteanUsed: true,
             residualDamage: {
                 stealthRock: true,
@@ -631,6 +633,24 @@ describe("toCalculateDamageInput", () => {
             Object.hasOwn(
                 toCalculateDamageInput("Lumina-Crash", baseOptions),
                 "isAttackerCharged",
+            ),
+        ).toBe(false)
+    })
+
+    it("ほのお威力アップ状態をisAttackerFireBoostedに載せること", () => {
+        expect(
+            toCalculateDamageInput("Lumina-Crash", {
+                ...baseOptions,
+                attackerFireBoosted: true,
+            }).isAttackerFireBoosted,
+        ).toBe(true)
+    })
+
+    it("ほのお威力アップ状態を指定しなければisAttackerFireBoostedのキーを持たないこと", () => {
+        expect(
+            Object.hasOwn(
+                toCalculateDamageInput("Lumina-Crash", baseOptions),
+                "isAttackerFireBoosted",
             ),
         ).toBe(false)
     })
