@@ -74,7 +74,7 @@ const rewordLibraryError = (message: string, language: Language): string => {
         missing === null
             ? phraseOf(errors.libraryPhrases, value)
             : errors.missingFromList(
-                  displayNameOf("pokemon", missing[1] ?? "", language),
+                  inputNameOf("pokemon", missing[1] ?? "", language),
               ),
     )
 }
