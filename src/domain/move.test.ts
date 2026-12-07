@@ -696,7 +696,7 @@ describe("getMoveMatchup", () => {
     })
 })
 
-// 情報源の技一覧の 510 件と、Serebii の Champions 図鑑で M-D のポケモンだけが覚える 10 件。
+// M-C 時点の情報源の技一覧の 510 件と、Serebii の Champions 図鑑で M-D のポケモンだけが覚える 10 件。
 // 英語版の一覧にだけある技は、チャンピオンズでどのポケモンも習得しないため投入していない
 const REGISTERED_MOVE_COUNT = 520
 const MIN_ACCURACY = 1
