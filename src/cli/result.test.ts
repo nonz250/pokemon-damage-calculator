@@ -19,6 +19,7 @@ import {
     exitCodeOf,
     formatWarnings,
     usageErrorMessageOf,
+    withUsageErrors,
 } from "./result.js"
 
 describe("exitCodeOf", () => {
@@ -534,6 +535,28 @@ describe("withUsageErrors", () => {
 
         expect(await writtenIn("ja")).toBe(ja)
         expect(await writtenIn("en")).toBe(en)
+    })
+})
+
+describe("withUsageErrors of a text without the prefix", () => {
+    const writtenBy = (json: boolean): string => {
+        let written = ""
+        withUsageErrors(new Command(), "ja", () => json)
+            .configureOutput()
+            .outputError?.("boom\n", (text) => {
+                written += text
+            })
+        return written
+    }
+
+    it("jsonを渡したときは接頭の無い文もJSON1行にすること", () => {
+        expect(writtenBy(true)).toBe(
+            `${JSON.stringify({ error: { code: EXIT_USAGE_ERROR, message: "boom" } })}\n`,
+        )
+    })
+
+    it("jsonを渡さなければ接頭の無い文はそのまま出すこと", () => {
+        expect(writtenBy(false)).toBe("boom\n")
     })
 })
 
