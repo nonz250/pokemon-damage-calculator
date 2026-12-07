@@ -225,6 +225,32 @@ describe("isImmuneByAbility", () => {
         expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
     })
 
+    it("よびみずはみず技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Storm-Drain",
+                resolveCombatContext({
+                    moveId: "Surf",
+                    attacker: main,
+                    defender: build("Tatsugiri-Curly-Form", "Storm-Drain"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("よびみずはみず以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Storm-Drain",
+                resolveCombatContext({
+                    moveId: "Thunderbolt",
+                    attacker: main,
+                    defender: build("Tatsugiri-Curly-Form", "Storm-Drain"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
     it("どしょくはじめん技に対して true を返すこと", () => {
         expect(
             isImmuneByAbility(
