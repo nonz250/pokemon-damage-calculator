@@ -229,7 +229,7 @@ describe("runSp", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid defenderCurrentHp: 100",
+            stderr: "defenderCurrentHp の値が正しくない: 100",
             exitCode: 2,
         })
     })

@@ -197,6 +197,79 @@ describe("errorResult", () => {
     })
 })
 
+describe("errorResult of the errors from the library", () => {
+    it.each([
+        ["Invalid sp total: 96", "sp total の値が正しくない: 96"],
+        [
+            "Invalid substituteHp: no substitute",
+            "substituteHp の値が正しくない: みがわりが無い",
+        ],
+        [
+            "Invalid isCriticalByChance: always critical",
+            "isCriticalByChance の値が正しくない: 必ず急所に当たる",
+        ],
+        [
+            "Invalid toxicTurns: not badly poisoned",
+            "toxicTurns の値が正しくない: もうどくではない",
+        ],
+        [
+            "Invalid boundTurns: not bound",
+            "boundTurns の値が正しくない: バインドされていない",
+        ],
+        [
+            "Invalid defenderContacts: no attack",
+            "defenderContacts の値が正しくない: 攻撃しない",
+        ],
+        [
+            "Invalid party: missing Metagross",
+            "party の値が正しくない: Metagross が無い",
+        ],
+        [
+            "Invalid attackStat: defender.b",
+            "attackStat の値が正しくない: defender.b",
+        ],
+    ])("ライブラリの%sを日本語の文に組み直すこと", (message, expected) => {
+        expect(errorResult(new Error(message), false, "ja").stderr).toBe(
+            expected,
+        )
+    })
+
+    it.each([
+        "Invalid sp total: 96",
+        "Invalid substituteHp: no substitute",
+        "Invalid party: missing Metagross",
+    ])("英語では%sをそのまま出すこと", (message) => {
+        expect(errorResult(new Error(message), false, "en").stderr).toBe(
+            message,
+        )
+    })
+
+    it.each([
+        "Invalid type ID",
+        "formula is undefined",
+    ])("形に合わない%sはそのまま出すこと", (message) => {
+        expect(errorResult(new Error(message), false, "ja").stderr).toBe(
+            message,
+        )
+    })
+
+    it("計算側の不具合の文は組み直さずにそのまま出すこと", () => {
+        expect(
+            errorResult(new TypeError("Invalid x: y"), false, "ja").stderr,
+        ).toBe("Invalid x: y")
+    })
+
+    it("jsonのmessageも組み直した文にすること", () => {
+        expect(
+            JSON.parse(
+                errorResult(new Error("Invalid hits: 6"), true, "ja").stderr,
+            ),
+        ).toStrictEqual({
+            error: { code: 2, message: "hits の値が正しくない: 6" },
+        })
+    })
+})
+
 describe("formatWarnings", () => {
     const warnings: readonly CliWarning[] = [
         { kind: "noAbility", who: "attacker" },
