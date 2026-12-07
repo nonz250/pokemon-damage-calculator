@@ -200,11 +200,15 @@ describe("parseStatPoints", () => {
         })
 
         it("能力の文字ではない語は例外になること", () => {
-            expect(() => parseStatPoints("x32")).toThrow("Invalid sp: x32")
+            expect(() => parseStatPoints("x32")).toThrow(
+                "Invalid sp: x32 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
+            )
         })
 
         it("6つ並べる形の値を混ぜると例外になること", () => {
-            expect(() => parseStatPoints("a32,0")).toThrow("Invalid sp: 0")
+            expect(() => parseStatPoints("a32,0")).toThrow(
+                "Invalid sp: 0 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
+            )
         })
 
         it("大小違いで同じ能力を2回書くと例外になること", () => {
