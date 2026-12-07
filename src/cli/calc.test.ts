@@ -304,6 +304,30 @@ describe("runCalc", () => {
         ])
     })
 
+    it("ほのお威力アップ状態を指定するとメガシンカ後でもほのお技の特攻が1.5倍になること", () => {
+        const houndoomWithHoundoominite: CalcOptions = {
+            attacker: "Houndoom",
+            attackerNature: "Timid",
+            attackerSp: "2,0,0,32,0,32",
+            attackerItem: "Houndoominite",
+            attackerFireBoosted: true,
+            defender: "Hippowdon",
+            defenderNature: "Impish",
+            defenderSp: "32,0,2,0,32,0",
+            defenderAbility: "Sand-Stream",
+            json: true,
+        }
+
+        const parsed = JSON.parse(
+            runCalc("Flamethrower", houndoomWithHoundoominite).stdout,
+        )
+
+        expect(parsed.rolls).toStrictEqual([
+            118, 118, 120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135,
+            136, 138, 139,
+        ])
+    })
+
     it("とくせいを省いた側があれば計算したうえで標準エラーに警告を出すこと", () => {
         const {
             attackerAbility: _attacker,
