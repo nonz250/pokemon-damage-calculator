@@ -9,6 +9,7 @@ import {
 } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
+import type { Messages } from "@/cli/messages/messages"
 import type { MoveId, PokemonId } from "@/index"
 
 export const EXIT_SUCCESS = 0
@@ -55,6 +56,12 @@ const positionText = (position: ErrorPosition, language: Language): string =>
 const LIBRARY_INVALID_VALUE = /^Invalid ((?:(?!: ).)+): (.*)$/s
 const LIBRARY_MISSING = /^missing (\S+)$/
 
+// 素のオブジェクトの表なので、constructor のような Object.prototype のキーを句として引かない
+const phraseOf = (
+    phrases: Messages["errors"]["libraryPhrases"],
+    value: string,
+): string => (Object.hasOwn(phrases, value) ? (phrases[value] ?? value) : value)
+
 const rewordLibraryError = (message: string, language: Language): string => {
     // ライブラリに言語を持ち込まないため、例外の文の形を読んで CLI で組み直す
     const matched = LIBRARY_INVALID_VALUE.exec(message)
@@ -65,7 +72,7 @@ const rewordLibraryError = (message: string, language: Language): string => {
     return errors.invalid(
         field,
         missing === null
-            ? (errors.libraryPhrases[value] ?? value)
+            ? phraseOf(errors.libraryPhrases, value)
             : errors.missingFromList(
                   displayNameOf("pokemon", missing[1] ?? "", language),
               ),

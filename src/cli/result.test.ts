@@ -237,6 +237,17 @@ describe("errorResult of the errors from the library", () => {
     })
 
     it.each([
+        "constructor",
+        "toString",
+        "__proto__",
+    ])("ライブラリの値が%sでも句の表に無い値としてそのまま出すこと", (value) => {
+        expect(
+            errorResult(new Error(`Invalid party: ${value}`), false, "ja")
+                .stderr,
+        ).toBe(`party の値が正しくない: ${value}`)
+    })
+
+    it.each([
         "Invalid sp total: 96",
         "Invalid substituteHp: no substitute",
         "Invalid party: missing Metagross",
