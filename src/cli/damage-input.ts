@@ -101,6 +101,7 @@ export interface CalcOptions {
     attackerMoveFailedLastTurn?: boolean
     moveAlreadyUsedThisTurn?: boolean
     attackerCharged?: boolean
+    attackerFireBoosted?: boolean
     attackerLiberoOrProteanUsed?: boolean
     hits?: string
     consecutiveUses?: string
@@ -445,6 +446,9 @@ export const toCalculateDamageInput = (
             isMoveAlreadyUsedThisTurn: true,
         }),
         ...(options.attackerCharged === true && { isAttackerCharged: true }),
+        ...(options.attackerFireBoosted === true && {
+            isAttackerFireBoosted: true,
+        }),
         ...(options.attackerLiberoOrProteanUsed === true && {
             isAttackerLiberoOrProteanUsed: true,
         }),
@@ -649,6 +653,10 @@ export const addSituationOptions = (command: Command): Command => {
         .option(
             "--attacker-charged",
             "The attacker is Charged (Electromorphosis or the move Charge).",
+        )
+        .option(
+            "--attacker-fire-boosted",
+            "The attacker is fire boosted by Flash Fire. It stays after Mega Evolution.",
         )
         .option(
             "--attacker-libero-or-protean-used",
