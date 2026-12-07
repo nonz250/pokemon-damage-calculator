@@ -2881,9 +2881,27 @@ describe("getAttackerAttackModifier: はりこみ", () => {
     })
 })
 
-// 情報源の特性一覧（日本語版）の全件。英語版の一覧の 314 件は M-C で解禁されて
-// いないポケモンのとくせいも含むため採らない
-const REGISTERED_ABILITY_COUNT = 215
+// 情報源の特性一覧（日本語版）の M-C の 215 件に、M-D で増えたポケモンとメガの
+// とくせい 13 件を足したもの。英語版の一覧の 314 件は解禁されていないポケモンの
+// とくせいも含むため採らない
+const REGISTERED_ABILITY_COUNT = 228
+
+// M-D で増えたポケモンとメガが持ち、M-C までに登録していなかったとくせい
+const REGULATION_MD_ABILITY_IDS = [
+    "Toxic-Boost",
+    "Color-Change",
+    "Download",
+    "Slow-Start",
+    "Battle-Bond",
+    "Transistor",
+    "Dragons-Maw",
+    "Costar",
+    "Water-Veil",
+    "Commander",
+    "Storm-Drain",
+    "Water-Compaction",
+    "Special-Order",
+]
 
 const NEW_ABILITY_IDS = [
     "Aura-Guard",
@@ -2899,7 +2917,7 @@ const NEW_ABILITY_IDS = [
 const SPECIAL_CASED_ABILITY_IDS = ["Parental-Bond", "Sniper"]
 
 describe("abilities.json のデータ整合性", () => {
-    it("登録件数がM-Cで使えるとくせいの全件であること", () => {
+    it("登録件数がM-Dで使えるとくせいの全件であること", () => {
         expect(Object.keys(abilitiesJson)).toHaveLength(
             REGISTERED_ABILITY_COUNT,
         )
@@ -2922,6 +2940,13 @@ describe("abilities.json のデータ整合性", () => {
 
     it("チャンピオンズの新とくせいが登録されていること", () => {
         const missing = NEW_ABILITY_IDS.filter(
+            (id) => !Object.hasOwn(abilitiesJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("M-Dで増えたポケモンとメガのとくせいが登録されていること", () => {
+        const missing = REGULATION_MD_ABILITY_IDS.filter(
             (id) => !Object.hasOwn(abilitiesJson, id),
         )
         expect(missing).toStrictEqual([])
