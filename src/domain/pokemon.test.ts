@@ -112,11 +112,11 @@ describe("toWeightHg", () => {
     })
 })
 
-// 使用可能リストの通常種 270 + リスト外 2 + メガシンカ 82。
-// ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
+// 使用可能リストの通常種 296 + リスト外 2 + メガシンカ 86。
+// ネイティオは M-D の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
 // はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している
-const REGISTERED_POKEMON_COUNT = 354
-const USABLE_LIST_POKEMON_COUNT = 270
+const REGISTERED_POKEMON_COUNT = 384
+const USABLE_LIST_POKEMON_COUNT = 296
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
@@ -128,6 +128,10 @@ const FORM_POKEMON_IDS = [
     "Pyroar-Female",
     "Aegislash-Shield-Forme",
     "Paldean-Tauros-Combat-Breed",
+    "Greninja-Battle-Bond",
+    "Tatsugiri-Curly-Form",
+    "Tatsugiri-Droopy-Form",
+    "Tatsugiri-Stretchy-Form",
 ]
 const MEGA_POKEMON_IDS = [
     "Mega-Kangaskhan",
@@ -139,6 +143,10 @@ const MEGA_POKEMON_IDS = [
     "Mega-Meowstic",
     "Female-Mega-Meowstic",
     "Mega-Pyroar",
+    "Mega-Latias",
+    "Mega-Latios",
+    "Mega-Heatran",
+    "Mega-Tatsugiri",
 ]
 
 describe("pokemons.json のデータ整合性", () => {

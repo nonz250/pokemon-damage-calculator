@@ -45,6 +45,7 @@ export const resolveSpeed = (
                 terrainId: field.terrainId,
                 status: pokemon.status,
                 consumedItem: pokemon.consumedItem,
+                slowStartEnded: pokemon.slowStartEnded === true,
             }) *
             getSpeedModifierByItem(pokemon.effectiveItemId) *
             (field.tailwind ? TAILWIND_SPEED_MODIFIER : 1.0),

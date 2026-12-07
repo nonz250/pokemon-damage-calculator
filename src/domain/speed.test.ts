@@ -306,6 +306,42 @@ describe("resolveSpeed", () => {
         ).toBe(624)
     })
 
+    it("スロースタートは半分になること", () => {
+        const attacker = resolveBattlePokemon("attacker", csPikachu())
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(78)
+    })
+
+    it("解除されたスロースタートは等倍のままであること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...csPikachu(),
+            slowStartEnded: true,
+        })
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(156)
+    })
+
+    it("スロースタートで端数が出る入力を五捨五超入で切り捨てること", () => {
+        const attacker = resolveBattlePokemon("attacker", hdHippowdon())
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(33)
+    })
+
+    it("スロースタートとこだわりスカーフの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            itemId: "Choice-Scarf",
+        })
+        // 67 × 0.5 × 1.5 = 50.25。半減を先に丸めると 33 × 1.5 = 49.5 で 49 になる
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(50)
+    })
+
+    it("スロースタートとくろいてっきゅうの倍率は掛け合わせてから丸めること", () => {
+        const attacker = resolveBattlePokemon("attacker", {
+            ...hdHippowdon(),
+            itemId: "Iron-Ball",
+        })
+        // 67 × 0.5 × 0.5 = 16.75。半減を先に丸めると 33 × 0.5 = 16.5 で 16 になる
+        expect(resolveSpeed(attacker, "Slow-Start", noField)).toBe(17)
+    })
+
     it("ランク補正で切り捨てたあとにおいかぜを掛けること", () => {
         const attacker = resolveBattlePokemon("attacker", {
             ...hdHippowdon(),
@@ -335,6 +371,7 @@ describe("素早さの倍率のデータ整合性", () => {
     ]
     const statuses = [undefined, ...STATUS_CONDITIONS]
     const consumedItems = [false, true]
+    const slowStartEndeds = [false, true]
 
     it("とくせいともちものの倍率の積は4096基準で整数になり下限を下回らないこと", () => {
         const abilityModifiers = new Set(
@@ -342,13 +379,16 @@ describe("素早さの倍率のデータ整合性", () => {
                 weatherIds.flatMap((weatherId) =>
                     terrainIds.flatMap((terrainId) =>
                         statuses.flatMap((status) =>
-                            consumedItems.map((consumedItem) =>
-                                getSpeedModifierByAbility(abilityId, {
-                                    weatherId,
-                                    terrainId,
-                                    status,
-                                    consumedItem,
-                                }),
+                            consumedItems.flatMap((consumedItem) =>
+                                slowStartEndeds.map((slowStartEnded) =>
+                                    getSpeedModifierByAbility(abilityId, {
+                                        weatherId,
+                                        terrainId,
+                                        status,
+                                        consumedItem,
+                                        slowStartEnded,
+                                    }),
+                                ),
                             ),
                         ),
                     ),

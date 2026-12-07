@@ -191,6 +191,9 @@
   "Keen-Eye": {
     "name": { "ja": "するどいめ", "en": "Keen Eye" }
   },
+  "Slow-Start": {
+    "name": { "ja": "スロースタート", "en": "Slow Start" }
+  },
   "Justified": {
     "name": { "ja": "せいぎのこころ", "en": "Justified" }
   },
@@ -205,6 +208,9 @@
   },
   "Heatproof": {
     "name": { "ja": "たいねつ", "en": "Heatproof" }
+  },
+  "Download": {
+    "name": { "ja": "ダウンロード", "en": "Download" }
   },
   "Shed-Skin": {
     "name": { "ja": "だっぴ", "en": "Shed Skin" }
@@ -250,6 +256,12 @@
   },
   "Poison-Point": {
     "name": { "ja": "どくのトゲ", "en": "Poison Point" }
+  },
+  "Toxic-Boost": {
+    "name": { "ja": "どくぼうそう", "en": "Toxic Boost" }
+  },
+  "Transistor": {
+    "name": { "ja": "トランジスタ", "en": "Transistor" }
   },
   "Trace": {
     "name": { "ja": "トレース", "en": "Trace" }
@@ -398,6 +410,12 @@
   "Mummy": {
     "name": { "ja": "ミイラ", "en": "Mummy" }
   },
+  "Water-Veil": {
+    "name": { "ja": "みずのベール", "en": "Water Veil" }
+  },
+  "Water-Compaction": {
+    "name": { "ja": "みずがため", "en": "Water Compaction" }
+  },
   "Swarm": {
     "name": { "ja": "むしのしらせ", "en": "Swarm" }
   },
@@ -443,11 +461,17 @@
   "Forewarn": {
     "name": { "ja": "よちむ", "en": "Forewarn" }
   },
+  "Storm-Drain": {
+    "name": { "ja": "よびみず", "en": "Storm Drain" }
+  },
   "Light-Metal": {
     "name": { "ja": "ライトメタル", "en": "Light Metal" }
   },
   "Leaf-Guard": {
     "name": { "ja": "リーフガード", "en": "Leaf Guard" }
+  },
+  "Dragons-Maw": {
+    "name": { "ja": "りゅうのあぎと", "en": "Dragon’s Maw" }
   },
   "Shield-Dust": {
     "name": { "ja": "りんぷん", "en": "Shield Dust" }
@@ -643,5 +667,20 @@
   },
   "Aura-Guard": {
     "name": { "ja": "はどうのぼうご", "en": "Aura Guard" }
+  },
+  "Color-Change": {
+    "name": { "ja": "へんしょく", "en": "Color Change" }
+  },
+  "Battle-Bond": {
+    "name": { "ja": "きずなへんげ", "en": "Battle Bond" }
+  },
+  "Costar": {
+    "name": { "ja": "きょうえん", "en": "Costar" }
+  },
+  "Commander": {
+    "name": { "ja": "しれいとう", "en": "Commander" }
+  },
+  "Special-Order": {
+    "name": { "ja": "とくじょう", "en": "Special Order" }
   }
 }

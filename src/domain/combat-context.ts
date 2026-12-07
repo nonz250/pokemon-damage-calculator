@@ -63,6 +63,8 @@ export interface BattlePokemon extends PokemonReal {
     readonly ingrained?: boolean | undefined
     /** でんじふゆう状態。地面にいない扱いになるが、じゅうりょく・ねをはる・くろいてっきゅうがあれば接地する */
     readonly magnetRisen?: boolean | undefined
+    /** スロースタートの 5 ターンが過ぎて、こうげきと素早さの半減が解除された状態。とくせいがスロースタートでなければ働かない */
+    readonly slowStartEnded?: boolean | undefined
 }
 
 /** 状態を検証し、省略された値を既定値で補った計算時点のポケモン。 */

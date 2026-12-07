@@ -7977,6 +7977,40 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(1)
     })
 
+    it("満タンの相手へのにぎりつぶすは威力が上限の120になること", () => {
+        const ctx = contextOf("Crush-Grip", myTyranitar(), adRhyperior())
+        expect(resolvePower(ctx)).toBe(120)
+    })
+
+    it("最大 HP 191 で残り HP が100の相手へのにぎりつぶすは威力62になること", () => {
+        const ctx = contextOf("Crush-Grip", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 100,
+        })
+        expect(resolvePower(ctx)).toBe(62)
+    })
+
+    it("相手の残り HP が1でもにぎりつぶすの威力は1になること", () => {
+        const ctx = contextOf("Crush-Grip", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 1,
+        })
+        expect(resolvePower(ctx)).toBe(1)
+    })
+
+    it("残り HP が満タンのドラゴンエナジーは威力150であること", () => {
+        const ctx = contextOf("Dragon-Energy", myEspathra())
+        expect(resolvePower(ctx)).toBe(150)
+    })
+
+    it("最大 HP 202 で残り HP が101のドラゴンエナジーは威力75になること", () => {
+        const ctx = contextOf("Dragon-Energy", {
+            ...myEspathra(),
+            currentHp: 101,
+        })
+        expect(resolvePower(ctx)).toBe(75)
+    })
+
     it("未知の威力の式は例外になること", () => {
         const ctx = contextOf("Eruption", myEspathra())
         const move = {
@@ -11167,6 +11201,22 @@ describe("calculateKnockOutDamage: みがわり", () => {
                 {
                     ...hippowdonBehindSubstitute,
                     attacker: myEspathra({ abilityId: "Infiltrator" }),
+                },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 3,
+            possibleHitsProbability: 1 / 4096,
+        })
+    })
+
+    it("すじがねいりはみがわりを無視して本体に当たること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...hippowdonBehindSubstitute,
+                    attacker: myEspathra({ abilityId: "Stalwart" }),
                 },
                 hippowdonHpBehindSubstitute,
             ),
@@ -16843,6 +16893,314 @@ describe("calculateDamage: シード", () => {
         const expected = [
             91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
             108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: トランジスタ", () => {
+    it("トランジスタはでんき技のとくこうを1.3倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: pokemon({
+                pokemonId: "Regieleki",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Timid",
+                abilityId: "Transistor",
+            }) as PokemonReal,
+            defender: hdCorviknight(),
+        })
+        // とくこう 152 × 5325/4096 = 197.6… を 198 にした値から出す
+        const expected = [
+            150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170,
+            170, 174, 176,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: りゅうのあぎと", () => {
+    it("りゅうのあぎとはドラゴン技のとくこうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Pulse",
+            attacker: pokemon({
+                pokemonId: "Regidrago",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Timid",
+                abilityId: "Dragons-Maw",
+            }) as PokemonReal,
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            88, 90, 90, 91, 93, 94, 94, 96, 97, 97, 99, 100, 100, 102, 103, 105,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: どくぼうそう", () => {
+    it("どく状態のどくぼうそうは物理技の威力を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Claw",
+            attacker: {
+                ...(pokemon({
+                    pokemonId: "Zangoose",
+                    sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                    natureId: "Adamant",
+                    abilityId: "Toxic-Boost",
+                }) as PokemonReal),
+                status: "poison",
+            },
+            defender: hdHippowdon(),
+        })
+        // 威力 75 × 1.5 = 112.5 を五捨五超入で 112 にした値から出す
+        const expected = [
+            76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: よびみず", () => {
+    it("よびみずの相手にみず技は通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Surf",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ abilityId: "Storm-Drain" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("かたやぶりはよびみずを無視してみず技を当てること", () => {
+        const actual = calculateDamage({
+            moveId: "Surf",
+            attacker: csPikachu({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight({ abilityId: "Storm-Drain" }),
+        })
+        const expected = [
+            26, 26, 26, 27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: こだわりハチマキ", () => {
+    // メタグロスのこうげき 205、カバルドンのぼうぎょ 154 から出した持ち物なしのしねんのずつき
+    const baseZenHeadbutt = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+
+    it("こだわりハチマキは物理技のこうげきを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ itemId: "Choice-Band" }),
+            defender: hdHippowdon(),
+        })
+        // こうげき 205 × 1.5 = 307.5 を五捨五超入で 307 にした値から出す
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはこだわりハチマキの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({
+                abilityId: "Klutz",
+                itemId: "Choice-Band",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+
+    it("こだわりハチマキは相手のこうげきを使うイカサマにも掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: asMetagross({ itemId: "Choice-Band" }),
+            defender: hdHippowdon(),
+        })
+        // カバルドンのこうげき 132 × 1.5 = 198 から出す
+        const expected = [
+            46, 47, 47, 48, 48, 49, 50, 50, 51, 51, 52, 52, 53, 53, 54, 55,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こだわりハチマキは技の分類で判定するのでボディプレスにも掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdHippowdon({ itemId: "Choice-Band" }),
+            defender: hdCorviknight(),
+        })
+        // カバルドンのぼうぎょ 154 × 1.5 = 231 から出す
+        const expected = [
+            51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: こだわりメガネ", () => {
+    // ピカチュウのとくこう 102、アーマーガアのとくぼう 137 から出した持ち物なしの10まんボルト
+    const baseThunderbolt = [
+        78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+    ]
+
+    it("こだわりメガネは特殊技のとくこうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ itemId: "Choice-Specs" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            116, 116, 120, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132,
+            134, 134, 138,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはこだわりメガネの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ abilityId: "Klutz", itemId: "Choice-Specs" }),
+            defender: hdCorviknight(),
+        })
+        expect(actual).toStrictEqual(baseThunderbolt)
+    })
+})
+
+describe("calculateDamage: とつげきチョッキ", () => {
+    it("とつげきチョッキは特殊技を受けるときのとくぼうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ itemId: "Assault-Vest" }),
+        })
+        // とくぼう 137 × 1.5 = 205.5 を五捨五超入で 205 にした値から出す
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とつげきチョッキは物理技を受けるときのぼうぎょを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ itemId: "Assault-Vest" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とつげきチョッキはぼうぎょで受けるサイコショックに掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ itemId: "Assault-Vest" }),
+        })
+        // アーマーガアのぼうぎょ 139 のまま出す
+        const expected = [
+            11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはとつげきチョッキの防御補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight({
+                abilityId: "Klutz",
+                itemId: "Assault-Vest",
+            }),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: スロースタート", () => {
+    const regigigas = pokemon({
+        pokemonId: "Regigigas",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Slow-Start",
+    }) as PokemonReal
+    const tyranitar = pokemon({
+        pokemonId: "Tyranitar",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Sand-Stream",
+    }) as PokemonReal
+
+    it("スロースタートは物理技のこうげきを半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Grip",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // こうげき 180 を半分の 90 にした値から出す
+        const expected = [
+            24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27, 27, 27, 27, 27, 28,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スロースタートは技の分類で判定するのでボディプレスも半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // ぼうぎょ 130 を半分の 65 にした値から出す
+        const expected = [
+            64, 64, 64, 64, 64, 68, 68, 68, 68, 68, 72, 72, 72, 72, 72, 76,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("スロースタートは相手のこうげきを使うイカサマも半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // バンギラスのこうげき 154 を半分の 77 にした値から出す
+        const expected = [
+            11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("相手のスロースタートは自分のイカサマを半分にしないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: tyranitar,
+            defender: regigigas,
+        })
+        // スロースタートは使う側のとくせいなので、レジギガスのこうげき 180 のまま出す
+        const expected = [
+            75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 84, 84, 85, 85, 87, 88,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("解除されたスロースタートは物理技のこうげきを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Grip",
+            attacker: { ...regigigas, slowStartEnded: true },
+            defender: tyranitar,
+        })
+        const expected = [
+            47, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53, 54, 54, 54, 55, 56,
         ]
         expect(actual).toStrictEqual(expected)
     })
