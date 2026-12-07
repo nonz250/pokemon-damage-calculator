@@ -712,6 +712,21 @@ describe("runBatch", () => {
         })
     })
 
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options = {
+            attackers: listFile([
+                { ...espathra, moves: ["Lumina-Crash", "Shadow-Ball"] },
+                megaKangaskhan,
+            ]),
+            defenders: listFile([hippowdon, gengar]),
+            json: true,
+        }
+
+        expect(runBatch(options, "en").stdout).toBe(
+            runBatch(options, "ja").stdout,
+        )
+    })
+
     it("jsonは組み合わせごとに攻撃側と防御側の位置とポケモンを持つこと", () => {
         const row = rowsOf(batchOf([lumina], [hippowdon], { json: true }))[0]
         expect(Object.keys(row ?? {})).toStrictEqual([

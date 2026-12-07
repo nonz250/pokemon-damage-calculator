@@ -112,6 +112,24 @@ describe("runConfusion", () => {
         expect(result.stderr).toBe("")
         expect(result.exitCode).toBe(0)
     })
+
+    it("英語では確定数を英語の文で出すこと", () => {
+        expect(runConfusion("Hippowdon", baseOptions, "en").stdout).toBe(
+            [
+                confusionRolls,
+                "14 - 17 (6.5% - 7.9%)",
+                "guaranteed 16HKO / 13HKO (under 0.1%)",
+            ].join("\n"),
+        )
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options = { ...baseOptions, json: true }
+
+        expect(runConfusion("Hippowdon", options, "en").stdout).toBe(
+            runConfusion("Hippowdon", options, "ja").stdout,
+        )
+    })
 })
 
 describe("createConfusionCommand", () => {

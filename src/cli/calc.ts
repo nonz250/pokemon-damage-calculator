@@ -20,6 +20,7 @@ import {
     toPokemonJson,
 } from "@/cli/format"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -39,17 +40,28 @@ import {
     type KnockOutDamage,
 } from "@/index"
 
+interface KnockOutWithinTurns {
+    readonly turns: number
+    readonly probability: number
+}
+
 const formatKnockOutWithinTurns = (
-    {
-        turns,
-        probability,
-    }: {
-        readonly turns: number
-        readonly probability: number
-    },
+    { turns, probability }: KnockOutWithinTurns,
     language: Language,
 ): string =>
-    `${turns} 回の使用までに倒せる確率: ${formatPercent(probability, language)}`
+    messagesOf(language).output.knockOutWithinTurns(
+        turns,
+        formatPercent(probability, language),
+    )
+
+const formatCriticalByChanceKnockOutWithinTurns = (
+    { turns, probability }: KnockOutWithinTurns,
+    language: Language,
+): string =>
+    messagesOf(language).output.criticalByChanceKnockOutWithinTurns(
+        turns,
+        formatPercent(probability, language),
+    )
 
 /**
  * ja: calc の処理です。例外は投げず、出力と終了コードにして返します。
@@ -161,12 +173,22 @@ export const runCalc = (
                           ...(criticalByChance === undefined
                               ? []
                               : [
-                                    `急所を含めた確定数: ${formatKnockOut(criticalByChance.knockOut, language)}`,
+                                    messagesOf(
+                                        language,
+                                    ).output.criticalByChanceKnockOut(
+                                        formatKnockOut(
+                                            criticalByChance.knockOut,
+                                            language,
+                                        ),
+                                    ),
                                     ...(criticalByChance.knockOutWithinTurns ===
                                     undefined
                                         ? []
                                         : [
-                                              `急所を含めた ${formatKnockOutWithinTurns(criticalByChance.knockOutWithinTurns, language)}`,
+                                              formatCriticalByChanceKnockOutWithinTurns(
+                                                  criticalByChance.knockOutWithinTurns,
+                                                  language,
+                                              ),
                                           ]),
                                 ]),
                           ...(residualDamage === undefined

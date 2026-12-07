@@ -1418,6 +1418,88 @@ describe("runCalc", () => {
             ).stdout,
         ).toBe(runCalc("Lumina-Crash", baseOptions, "ja").stdout)
     })
+
+    it("英語では確定数を英語の文で出すこと", () => {
+        expect(runCalc("Lumina-Crash", baseOptions, "en").stdout).toBe(
+            [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "guaranteed 5HKO / 4HKO (under 0.1%)",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では使用の回数までに倒せる確率を英語の文で出すこと", () => {
+        expect(
+            runCalc(
+                "Energy-Ball",
+                {
+                    ...baseOptions,
+                    defenderItem: "Rindo-Berry",
+                    turns: "4",
+                },
+                "en",
+            ).stdout.split("\n")[3],
+        ).toBe("Chance to knock out within 4 uses: 100.0%")
+    })
+
+    it("英語では1回の使用を単数で書くこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, turns: "1" },
+                "en",
+            ).stdout.split("\n")[3],
+        ).toBe("Chance to knock out within 1 use: 0.0%")
+    })
+
+    it("英語では急所を含めた確定数を英語の文で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    criticalByChance: true,
+                },
+                "en",
+            ).stdout.split("\n")[3],
+        ).toBe("With critical hits by chance: guaranteed 3HKO / 2HKO (0.5%)")
+    })
+
+    it("英語では行動順を英語の文で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderMove: "Earthquake" },
+                "en",
+            )
+                .stdout.split("\n")
+                .slice(3),
+        ).toStrictEqual([
+            "Priority: attacker 0 / defender 0",
+            "Speed: attacker 144 / defender 67",
+            "Chance that the attacker moves before the defender: 100.0%",
+        ])
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options: CalcOptions = {
+            ...baseOptions,
+            ...espathraDefender,
+            defenderCurrentHp: "100",
+            turns: "2",
+            stealthRock: true,
+            criticalByChance: true,
+            defenderMove: "Earthquake",
+            json: true,
+        }
+
+        expect(runCalc("Lumina-Crash", options, "en").stdout).toBe(
+            runCalc("Lumina-Crash", options, "ja").stdout,
+        )
+    })
 })
 
 describe("calc --help", () => {

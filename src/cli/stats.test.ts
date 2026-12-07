@@ -112,6 +112,20 @@ describe("runStats", () => {
         })
         expect(result.exitCode).toBe(2)
     })
+
+    it("英語でも実数値をHからSの記号で出すこと", () => {
+        expect(runStats("Espathra", espathraOptions, "en").stdout).toBe(
+            espathraStats.join("\n"),
+        )
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options = { ...espathraOptions, json: true }
+
+        expect(runStats("Espathra", options, "en").stdout).toBe(
+            runStats("Espathra", options, "ja").stdout,
+        )
+    })
 })
 
 describe("createStatsCommand", () => {
