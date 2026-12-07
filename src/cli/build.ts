@@ -170,7 +170,7 @@ const parseSixStatPoints = (raw: string): StatPoints => {
 }
 
 /**
- * ja: 能力ポイントの文字列を読みます。カンマ区切りの 6 個の整数、能力の文字と値で書いた部分指定（a32,s32）、プリセットの名前（AS）を受けます。値の範囲は見ません。
+ * ja: 能力ポイントの文字列を読みます。カンマ区切りの 6 個の整数、a32,s32 のように能力の文字と値で書いた部分指定、AS のようなプリセットの名前を受けます。値の範囲は見ません。
  * en: Parses stat points written as six comma separated integers, as stat letters with values (a32,s32) or as a preset name (AS). Ignores ranges.
  */
 export const parseStatPoints = (raw: string): StatPoints => {
