@@ -237,18 +237,20 @@ export const withUsageErrors = (
     command.configureOutput({
         outputError: (text, write) => {
             // 使い方の誤りは commander がアクションの手前で出すため、errorResult を通らない
-            if (!COMMANDER_ERROR_PREFIX.test(text)) {
-                write(text)
-                return
-            }
-            const message = usageErrorMessageOf(
-                text.replace(COMMANDER_ERROR_PREFIX, "").trimEnd(),
-                language,
-            )
-            write(
-                requestsJson()
-                    ? `${JSON.stringify({ error: { code: EXIT_USAGE_ERROR, message } })}\n`
-                    : `${messagesOf(language).errors.usage.prefix}${message}\n`,
-            )
+            const prefixed = COMMANDER_ERROR_PREFIX.test(text)
+            const body = text.replace(COMMANDER_ERROR_PREFIX, "").trimEnd()
+            const message = prefixed
+                ? usageErrorMessageOf(body, language)
+                : body
+            if (requestsJson())
+                write(
+                    `${JSON.stringify({ error: { code: EXIT_USAGE_ERROR, message } })}\n`,
+                )
+            else
+                write(
+                    prefixed
+                        ? `${messagesOf(language).errors.usage.prefix}${message}\n`
+                        : text,
+                )
         },
     })
