@@ -51,6 +51,25 @@ const positionText = (position: ErrorPosition, language: Language): string =>
         ? position
         : `${position.attacker} ${displayNameOf("move", position.moveId, language)} → ${position.defender}`
 
+/** ライブラリが入力の誤りに投げる例外の文の形 */
+const LIBRARY_INVALID_VALUE = /^Invalid ((?:(?!: ).)+): (.*)$/s
+const LIBRARY_MISSING = /^missing (\S+)$/
+
+const rewordLibraryError = (message: string, language: Language): string => {
+    // ライブラリに言語を持ち込まないため、例外の文の形を読んで CLI で組み直す
+    const matched = LIBRARY_INVALID_VALUE.exec(message)
+    if (matched === null) return message
+    const [, field = "", value = ""] = matched
+    const { errors } = messagesOf(language)
+    const missing = LIBRARY_MISSING.exec(value)
+    return errors.invalid(
+        field,
+        missing === null
+            ? (errors.libraryPhrases[value] ?? value)
+            : errors.missingFromList(missing[1] ?? ""),
+    )
+}
+
 const errorText = (error: unknown, language: Language): string => {
     if (error instanceof InputError)
         return describeInputError(
@@ -58,7 +77,11 @@ const errorText = (error: unknown, language: Language): string => {
             messagesOf(language),
             nameIn(language),
         )
-    return error instanceof Error ? error.message : String(error)
+    if (!(error instanceof Error)) return String(error)
+    // 派生型は計算側の不具合なので、文をそのまま出して調べられるようにする
+    return exitCodeOf(error) === EXIT_INPUT_ERROR
+        ? rewordLibraryError(error.message, language)
+        : error.message
 }
 
 const POSITION_SEPARATOR = ": "

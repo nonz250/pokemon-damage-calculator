@@ -1046,7 +1046,7 @@ describe("runBatch", () => {
         ],
         [
             [{ ...espathra, sp: "32,32,32,0,0,0" }],
-            "attackers[0]: Invalid sp total: 96",
+            "attackers[0]: sp total の値が正しくない: 96",
         ],
         [
             [{ ...espathra, sp: "ASX" }],
@@ -1059,7 +1059,7 @@ describe("runBatch", () => {
         ],
         [
             [{ ...espathra, sp: { h: 32, a: 32, b: 32 } }],
-            "attackers[0]: Invalid sp total: 96",
+            "attackers[0]: sp total の値が正しくない: 96",
         ],
         [
             [{ ...espathra, moves: ["Lumina-Crash", "Unknown"] }],
@@ -1173,7 +1173,7 @@ describe("runBatch", () => {
             }),
         ).toStrictEqual({
             stdout: "",
-            stderr: "attackers[0] ルミナコリジョン → defenders[1]: Invalid currentHp: 150",
+            stderr: "attackers[0] ルミナコリジョン → defenders[1]: currentHp の値が正しくない: 150",
             exitCode: 2,
         })
     })
@@ -1185,7 +1185,9 @@ describe("runBatch", () => {
                 [hippowdon],
                 { hits: "5" },
             ).stderr,
-        ).toBe("attackers[0] しねんのずつき → defenders[0]: Invalid hits: 5")
+        ).toBe(
+            "attackers[0] しねんのずつき → defenders[0]: hits の値が正しくない: 5",
+        )
     })
 
     it("攻撃側を含まない参加者は含まれない攻撃側の組み合わせで誤りになること", () => {
@@ -1196,7 +1198,7 @@ describe("runBatch", () => {
                 { party: "Espathra" },
             ).stderr,
         ).toBe(
-            "attackers[1] しねんのずつき → defenders[0]: Invalid party: missing Metagross",
+            "attackers[1] しねんのずつき → defenders[0]: party の値が正しくない: Metagross が無い",
         )
     })
 

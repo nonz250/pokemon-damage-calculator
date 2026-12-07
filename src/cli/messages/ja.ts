@@ -99,6 +99,14 @@ export const ja: Messages = {
         unknownChoice: (field, raw, choices) =>
             `${field}が見つからない: ${raw}（使える値: ${choices.join(LIST_SEPARATOR)}）`,
         invalid: (field, reason) => `${field} の値が正しくない: ${reason}`,
+        libraryPhrases: {
+            "no substitute": "みがわりが無い",
+            "always critical": "必ず急所に当たる",
+            "not badly poisoned": "もうどくではない",
+            "not bound": "バインドされていない",
+            "no attack": "攻撃しない",
+        },
+        missingFromList: (id) => `${id} が無い`,
         reasons: {
             notString: "文字列ではない",
             notNumber: "数ではない",

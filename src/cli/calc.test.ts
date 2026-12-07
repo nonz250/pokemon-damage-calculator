@@ -678,7 +678,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid hits: 2",
+            stderr: "hits の値が正しくない: 2",
             exitCode: 2,
         })
     })
@@ -695,7 +695,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid currentHp: 0",
+            stderr: "currentHp の値が正しくない: 0",
             exitCode: 2,
         })
     })
@@ -713,7 +713,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid substituteHp: 1000",
+            stderr: "substituteHp の値が正しくない: 1000",
             exitCode: 2,
         })
     })
@@ -723,7 +723,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, spikes: "4" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid spikesLayers: 4",
+            stderr: "spikesLayers の値が正しくない: 4",
             exitCode: 2,
         })
     })
@@ -737,7 +737,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid defenderContacts: no attack",
+            stderr: "defenderContacts の値が正しくない: 攻撃しない",
             exitCode: 2,
         })
     })
@@ -754,7 +754,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid attackerRanks.a: 7",
+            stderr: "attackerRanks.a の値が正しくない: 7",
             exitCode: 2,
         })
     })
@@ -768,7 +768,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid consecutiveUses: 0",
+            stderr: "consecutiveUses の値が正しくない: 0",
             exitCode: 2,
         })
     })
@@ -778,7 +778,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, timesHit: "-1" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid timesHit: -1",
+            stderr: "timesHit の値が正しくない: -1",
             exitCode: 2,
         })
     })
@@ -795,7 +795,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid damageTakenThisTurn: -1",
+            stderr: "damageTakenThisTurn の値が正しくない: -1",
             exitCode: 2,
         })
     })
@@ -812,7 +812,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid stockpileCount: 4",
+            stderr: "stockpileCount の値が正しくない: 4",
             exitCode: 2,
         })
     })
@@ -1344,7 +1344,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid isCriticalByChance: always critical",
+            stderr: "isCriticalByChance の値が正しくない: 必ず急所に当たる",
             exitCode: 2,
         })
     })
@@ -1612,6 +1612,16 @@ describe("runCalc", () => {
         ).toBe(
             "Unknown status: burnt (one of burn, poison, badly-poisoned, paralysis, sleep, freeze)",
         )
+    })
+
+    it("英語ではライブラリの誤りを英語のまま出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderCurrentHp: "0" },
+                "en",
+            ).stderr,
+        ).toBe("Invalid currentHp: 0")
     })
 
     it("英語ではjsonのエラーのmessageも英語にすること", () => {
@@ -1954,7 +1964,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid faintedAllies: -1")
+        expect(error).toHaveBeenCalledWith("faintedAllies の値が正しくない: -1")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1976,7 +1986,9 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid damageTakenThisTurn: -1")
+        expect(error).toHaveBeenCalledWith(
+            "damageTakenThisTurn の値が正しくない: -1",
+        )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -2020,7 +2032,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid stockpileCount: 4")
+        expect(error).toHaveBeenCalledWith("stockpileCount の値が正しくない: 4")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -2043,7 +2055,9 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid substituteHp: 1000")
+        expect(error).toHaveBeenCalledWith(
+            "substituteHp の値が正しくない: 1000",
+        )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -2088,7 +2102,7 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith(
-            "Invalid isCriticalByChance: always critical",
+            "isCriticalByChance の値が正しくない: 必ず急所に当たる",
         )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
@@ -2142,7 +2156,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid boundTurns: 6")
+        expect(error).toHaveBeenCalledWith("boundTurns の値が正しくない: 6")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -2190,7 +2204,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid toxicTurns: 16")
+        expect(error).toHaveBeenCalledWith("toxicTurns の値が正しくない: 16")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })

@@ -279,8 +279,8 @@ describe("stats の能力ポイントの短い書き方", () => {
 
     it.each([
         ["A32,a2", "sp の値が正しくない: a が重なっている"],
-        ["a33", "Invalid sp.a: 33"],
-        ["a32,b32,c3", "Invalid sp total: 67"],
+        ["a33", "sp.a の値が正しくない: 33"],
+        ["a32,b32,c3", "sp total の値が正しくない: 67"],
     ])("%s はjsonならエラーのJSONを1行出し終了コード2になること", (sp, message) => {
         const result = runStats(
             "Garchomp",
