@@ -253,6 +253,8 @@ describe("toCalculateDamageInput", () => {
         defenderIngrained: true,
         attackerMagnetRisen: true,
         defenderMagnetRisen: true,
+        attackerSlowStartEnded: true,
+        defenderSlowStartEnded: true,
         gravity: true,
         trickRoom: true,
         attackerTailwind: true,
@@ -304,12 +306,14 @@ describe("toCalculateDamageInput", () => {
                 consumedItem: true,
                 ingrained: true,
                 magnetRisen: true,
+                slowStartEnded: true,
             },
             defender: {
                 ...base.defender,
                 consumedItem: true,
                 ingrained: true,
                 magnetRisen: true,
+                slowStartEnded: true,
             },
             isGravity: true,
             isTrickRoom: true,
@@ -617,6 +621,24 @@ describe("toCalculateDamageInput", () => {
             expect(Object.hasOwn(attacker, key)).toBe(false)
             expect(Object.hasOwn(defender, key)).toBe(false)
         }
+    })
+
+    it("攻撃側のスロースタートの解除を攻撃側だけに載せること", () => {
+        const { attacker, defender } = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            attackerSlowStartEnded: true,
+        })
+        expect(attacker.slowStartEnded).toBe(true)
+        expect(Object.hasOwn(defender, "slowStartEnded")).toBe(false)
+    })
+
+    it("防御側のスロースタートの解除を防御側だけに載せること", () => {
+        const { attacker, defender } = toCalculateDamageInput("Lumina-Crash", {
+            ...baseOptions,
+            defenderSlowStartEnded: true,
+        })
+        expect(Object.hasOwn(attacker, "slowStartEnded")).toBe(false)
+        expect(defender.slowStartEnded).toBe(true)
     })
 
     it("じゅうでん状態をisAttackerChargedに載せること", () => {
