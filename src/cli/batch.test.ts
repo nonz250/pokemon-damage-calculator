@@ -1198,7 +1198,7 @@ describe("runBatch", () => {
                 { party: "Espathra" },
             ).stderr,
         ).toBe(
-            "attackers[1] しねんのずつき → defenders[0]: party の値が正しくない: Metagross が無い",
+            "attackers[1] しねんのずつき → defenders[0]: party の値が正しくない: メタグロス が無い",
         )
     })
 

@@ -124,7 +124,7 @@ export const ja: Messages = {
             "not bound": "バインドされていない",
             "no attack": "攻撃しない",
         },
-        missingFromList: (id) => `${id} が無い`,
+        missingFromList: (pokemon) => `${pokemon} が無い`,
         reasons: {
             notString: "文字列ではない",
             notNumber: "数ではない",

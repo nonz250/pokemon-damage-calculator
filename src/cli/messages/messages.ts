@@ -87,8 +87,8 @@ export interface Messages {
         readonly invalid: (field: string, reason: string) => string
         /** ライブラリの例外の Invalid <項目>: <値> の値に入る英語の句 */
         readonly libraryPhrases: Readonly<Partial<Record<string, string>>>
-        /** ライブラリの例外の Invalid party: missing <ID> の値 */
-        readonly missingFromList: (id: string) => string
+        /** ライブラリの例外の Invalid party: missing <ID> の値。pokemon は表示の言語の名前 */
+        readonly missingFromList: (pokemon: string) => string
         /** commander の使い方の誤り。フラグ・引数・コマンドの名前は識別子のまま出す */
         readonly usage: {
             readonly prefix: string
