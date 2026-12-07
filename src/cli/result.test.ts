@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest"
 import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand } from "@/cli/calc"
 import { createConfusionCommand } from "@/cli/confusion"
+import type { Language } from "@/cli/language"
 import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
 import { createStatsCommand } from "@/cli/stats"
@@ -90,7 +91,10 @@ describe("formatWarnings", () => {
 })
 
 describe("withJsonUsageErrors", () => {
-    const commandsWithJson: readonly (readonly [string, () => Command])[] = [
+    const commandsWithJson: readonly (readonly [
+        string,
+        (language: Language) => Command,
+    ])[] = [
         ["batch", createBatchCommand],
         ["calc", createCalcCommand],
         ["confusion", createConfusionCommand],
@@ -125,7 +129,7 @@ describe("withJsonUsageErrors", () => {
     it.each(
         commandsWithJson,
     )("%sはjsonを渡すと使い方の誤りも標準エラーにJSONで出すこと", async (_, create) => {
-        const { written, exitCode } = await usageErrorOf(create(), [
+        const { written, exitCode } = await usageErrorOf(create("ja"), [
             "--json",
             "--unknown-flag",
         ])
@@ -141,7 +145,7 @@ describe("withJsonUsageErrors", () => {
     })
 
     it("必須のオプションが無い誤りもJSONで出すこと", async () => {
-        const { written } = await usageErrorOf(createCalcCommand(), [
+        const { written } = await usageErrorOf(createCalcCommand("ja"), [
             "Lumina-Crash",
             "--attacker",
             "Espathra",
@@ -158,7 +162,7 @@ describe("withJsonUsageErrors", () => {
     })
 
     it("jsonを渡さなければ使い方の誤りはcommanderの文言のままであること", async () => {
-        const { written } = await usageErrorOf(createStatsCommand(), [
+        const { written } = await usageErrorOf(createStatsCommand("ja"), [
             "--unknown-flag",
         ])
 

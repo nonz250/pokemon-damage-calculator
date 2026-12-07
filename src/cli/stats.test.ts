@@ -11,7 +11,7 @@ describe("runStats", () => {
     const espathraStats = ["H 202", "A  72", "B 108", "C 121", "D  80", "S 144"]
 
     it("育成内容から実数値を標準出力に返すこと", () => {
-        expect(runStats("Espathra", espathraOptions)).toStrictEqual({
+        expect(runStats("Espathra", espathraOptions, "ja")).toStrictEqual({
             stdout: espathraStats.join("\n"),
             stderr: "",
             exitCode: 0,
@@ -20,10 +20,14 @@ describe("runStats", () => {
 
     it("既定のせいかくと能力ポイントでも実数値を返すこと", () => {
         expect(
-            runStats("Espathra", {
-                nature: DEFAULT_NATURE_ID,
-                sp: DEFAULT_STAT_POINTS,
-            }),
+            runStats(
+                "Espathra",
+                {
+                    nature: DEFAULT_NATURE_ID,
+                    sp: DEFAULT_STAT_POINTS,
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: ["H 170", "A  80", "B  80", "C 121", "D  80", "S 125"].join(
                 "\n",
@@ -34,7 +38,7 @@ describe("runStats", () => {
     })
 
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
-        expect(runStats("Unknown", espathraOptions)).toStrictEqual({
+        expect(runStats("Unknown", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
             exitCode: 2,
@@ -42,7 +46,7 @@ describe("runStats", () => {
     })
 
     it("プロトタイプ由来のポケモンIDは標準エラーと終了コード2になること", () => {
-        expect(runStats("constructor", espathraOptions)).toStrictEqual({
+        expect(runStats("constructor", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: constructor",
             exitCode: 2,
@@ -51,7 +55,11 @@ describe("runStats", () => {
 
     it("未登録のせいかくは標準エラーと終了コード2になること", () => {
         expect(
-            runStats("Espathra", { ...espathraOptions, nature: "Unknown" }),
+            runStats(
+                "Espathra",
+                { ...espathraOptions, nature: "Unknown" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown nature: Unknown",
@@ -61,7 +69,7 @@ describe("runStats", () => {
 
     it("能力ポイントの誤りは標準エラーと終了コード2になること", () => {
         expect(
-            runStats("Espathra", { ...espathraOptions, sp: "0,0,0" }),
+            runStats("Espathra", { ...espathraOptions, sp: "0,0,0" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid sp: 0,0,0",
@@ -70,10 +78,14 @@ describe("runStats", () => {
     })
 
     it("jsonを指定すると実数値のオブジェクトを返すこと", () => {
-        const result = runStats("Espathra", {
-            ...espathraOptions,
-            json: true,
-        })
+        const result = runStats(
+            "Espathra",
+            {
+                ...espathraOptions,
+                json: true,
+            },
+            "ja",
+        )
 
         expect(JSON.parse(result.stdout)).toStrictEqual({
             h: 202,
@@ -88,7 +100,11 @@ describe("runStats", () => {
     })
 
     it("jsonのエラーは標準エラーにJSONを出すこと", () => {
-        const result = runStats("Unknown", { ...espathraOptions, json: true })
+        const result = runStats(
+            "Unknown",
+            { ...espathraOptions, json: true },
+            "ja",
+        )
 
         expect(result.stdout).toBe("")
         expect(JSON.parse(result.stderr)).toStrictEqual({
@@ -108,7 +124,7 @@ describe("createStatsCommand", () => {
     it("実数値を標準出力に書き終了コードが0になること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -132,7 +148,7 @@ describe("createStatsCommand", () => {
     it("入力の誤りを標準エラーに書き終了コードが2になること", async () => {
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(["Unknown"], { from: "user" })
 
@@ -143,7 +159,7 @@ describe("createStatsCommand", () => {
     it("jsonを渡すと標準出力がJSONになること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createStatsCommand()
+        await createStatsCommand("ja")
             .exitOverride()
             .parseAsync(["Espathra", "--json"], { from: "user" })
 

@@ -13,6 +13,7 @@ import {
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
+import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -45,7 +46,11 @@ const parseGoal = (raw: string): Goal => {
  * ja: sp の処理です。例外は投げず、出力と終了コードにして返します。
  * en: Runs sp. Never throws; returns the output and the exit code.
  */
-export const runSp = (moveId: string, options: SpOptions): CommandResult => {
+export const runSp = (
+    moveId: string,
+    options: SpOptions,
+    language: Language,
+): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
         const goal = parseGoal(options.goal)
@@ -72,7 +77,7 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
                 stdout:
                     options.json === true
                         ? JSON.stringify({ goal, turns, ...survival })
-                        : formatSurvivalStatPoints(turns, survival),
+                        : formatSurvivalStatPoints(turns, survival, language),
                 stderr,
                 exitCode: EXIT_SUCCESS,
             }
@@ -93,7 +98,7 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
             stdout:
                 options.json === true
                     ? JSON.stringify(json)
-                    : formatKnockOutStatPoints(turns, knockOut),
+                    : formatKnockOutStatPoints(turns, knockOut, language),
             stderr,
             exitCode: EXIT_SUCCESS,
         }
@@ -102,7 +107,7 @@ export const runSp = (moveId: string, options: SpOptions): CommandResult => {
     }
 }
 
-export const createSpCommand = (): Command =>
+export const createSpCommand = (language: Language): Command =>
     withJsonUsageErrors(
         addDamageInputOptions(
             new Command("sp")
@@ -123,7 +128,7 @@ export const createSpCommand = (): Command =>
                     "Print the result, the warnings and the errors as JSON.",
                 ),
         ).action((moveId: string, options: SpOptions) => {
-            const result = runSp(moveId, options)
+            const result = runSp(moveId, options, language)
             if (result.stdout !== "") console.log(result.stdout)
             if (result.stderr !== "") console.error(result.stderr)
             process.exitCode = result.exitCode

@@ -2,6 +2,7 @@ import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
 import { parseBattlePokemon } from "@/cli/damage-input"
 import { formatDamage, toKnockOutJson } from "@/cli/format"
+import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -31,6 +32,7 @@ export interface ConfusionOptions {
 export const runConfusion = (
     pokemonId: string,
     options: ConfusionOptions,
+    language: Language,
 ): CommandResult => {
     try {
         const target = parseBattlePokemon(
@@ -65,7 +67,7 @@ export const runConfusion = (
                           summary,
                           knockOut: toKnockOutJson(knockOut),
                       })
-                    : formatDamage(rolls, summary, knockOut),
+                    : formatDamage(rolls, summary, knockOut, language),
             stderr: "",
             exitCode: EXIT_SUCCESS,
         }
@@ -74,7 +76,7 @@ export const runConfusion = (
     }
 }
 
-export const createConfusionCommand = (): Command =>
+export const createConfusionCommand = (language: Language): Command =>
     withJsonUsageErrors(
         new Command("confusion")
             .description(
@@ -92,7 +94,7 @@ export const createConfusionCommand = (): Command =>
             .option("--current-hp <n>", "Current HP.")
             .option("--json", "Print the result and the errors as JSON.")
             .action((pokemonId: string, options: ConfusionOptions) => {
-                const result = runConfusion(pokemonId, options)
+                const result = runConfusion(pokemonId, options, language)
                 if (result.stdout !== "") console.log(result.stdout)
                 if (result.stderr !== "") console.error(result.stderr)
                 process.exitCode = result.exitCode

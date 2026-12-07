@@ -47,68 +47,77 @@ describe("formatRealStats", () => {
 
 describe("formatPercent", () => {
     it("割合を小数第1位までの%にすること", () => {
-        expect(formatPercent(45 / 215)).toBe("20.9%")
+        expect(formatPercent(45 / 215, "ja")).toBe("20.9%")
     })
 
     it("割り切れても小数第1位まで出すこと", () => {
-        expect(formatPercent(1)).toBe("100.0%")
+        expect(formatPercent(1, "ja")).toBe("100.0%")
     })
 
     it("0.0%に丸まる0でない割合は0.1%未満と出すこと", () => {
-        expect(formatPercent(1 / 65536)).toBe("0.1% 未満")
-        expect(formatPercent(0.0004999)).toBe("0.1% 未満")
+        expect(formatPercent(1 / 65536, "ja")).toBe("0.1% 未満")
+        expect(formatPercent(0.0004999, "ja")).toBe("0.1% 未満")
     })
 
     it("0.05%からは0.1%と出すこと", () => {
-        expect(formatPercent(0.0005)).toBe("0.1%")
+        expect(formatPercent(0.0005, "ja")).toBe("0.1%")
     })
 
     it("100.0%に丸まる1未満の割合は99.9%超と出すこと", () => {
-        expect(formatPercent(1 - 1 / 65536)).toBe("99.9% 超")
-        expect(formatPercent(0.9995)).toBe("99.9% 超")
+        expect(formatPercent(1 - 1 / 65536, "ja")).toBe("99.9% 超")
+        expect(formatPercent(0.9995, "ja")).toBe("99.9% 超")
     })
 
     it("99.95%未満は99.9%と出すこと", () => {
-        expect(formatPercent(0.99949)).toBe("99.9%")
+        expect(formatPercent(0.99949, "ja")).toBe("99.9%")
     })
 
     it("1を超える割合はそのまま出すこと", () => {
-        expect(formatPercent(188 / 166)).toBe("113.3%")
+        expect(formatPercent(188 / 166, "ja")).toBe("113.3%")
     })
 
     it("0は0.0%になること", () => {
-        expect(formatPercent(0)).toBe("0.0%")
+        expect(formatPercent(0, "ja")).toBe("0.0%")
     })
 })
 
 describe("formatKnockOut", () => {
     it("確定数と乱数n発が同じなら確定数だけ出すこと", () => {
         expect(
-            formatKnockOut({
-                guaranteedHits: 4,
-                possibleHits: 4,
-                possibleHitsProbability: 1,
-            }),
+            formatKnockOut(
+                {
+                    guaranteedHits: 4,
+                    possibleHits: 4,
+                    possibleHitsProbability: 1,
+                },
+                "ja",
+            ),
         ).toBe("確定 4 発")
     })
 
     it("確定数と乱数n発が違えば両方と確率を出すこと", () => {
         expect(
-            formatKnockOut({
-                guaranteedHits: 5,
-                possibleHits: 4,
-                possibleHitsProbability: 1 / 65536,
-            }),
+            formatKnockOut(
+                {
+                    guaranteedHits: 5,
+                    possibleHits: 4,
+                    possibleHitsProbability: 1 / 65536,
+                },
+                "ja",
+            ),
         ).toBe("確定 5 発 / 乱数 4 発 (0.1% 未満)")
     })
 
     it("確率0は倒せないと出すこと", () => {
         expect(
-            formatKnockOut({
-                guaranteedHits: 100,
-                possibleHits: 100,
-                possibleHitsProbability: 0,
-            }),
+            formatKnockOut(
+                {
+                    guaranteedHits: 100,
+                    possibleHits: 100,
+                    possibleHitsProbability: 0,
+                },
+                "ja",
+            ),
         ).toBe("倒せない")
     })
 })
@@ -146,6 +155,7 @@ describe("formatDamage", () => {
                 luminaCrashRolls,
                 luminaCrashSummary,
                 luminaCrashKnockOut,
+                "ja",
             ),
         ).toBe(
             [
@@ -173,6 +183,7 @@ describe("formatDamage", () => {
                     possibleHits: 100,
                     possibleHitsProbability: 0,
                 },
+                "ja",
                 0,
             ).split("\n")[2],
         ).toBe("効果なし")
@@ -184,6 +195,7 @@ describe("formatDamage", () => {
                 luminaCrashRolls,
                 luminaCrashSummary,
                 luminaCrashKnockOut,
+                "ja",
             ).endsWith("\n"),
         ).toBe(false)
     })
@@ -191,7 +203,7 @@ describe("formatDamage", () => {
 
 describe("formatDamageRange", () => {
     it("最小最大と割合を1行にすること", () => {
-        expect(formatDamageRange(luminaCrashSummary)).toBe(
+        expect(formatDamageRange(luminaCrashSummary, "ja")).toBe(
             "45 - 54 (20.9% - 25.1%)",
         )
     })
@@ -200,19 +212,22 @@ describe("formatDamageRange", () => {
 describe("formatResidualDamage", () => {
     it("使用のあいだの列が無ければ1回目の使用の前の1行だけにすること", () => {
         expect(
-            formatResidualDamage({ beforeFirstUse: [], betweenUses: [] }),
+            formatResidualDamage({ beforeFirstUse: [], betweenUses: [] }, "ja"),
         ).toBe("1 回目の使用の前の定数ダメージ: なし")
     })
 
     it("出どころと増減を読点でつなぎ何も無ければなしと出すこと", () => {
         expect(
-            formatResidualDamage({
-                beforeFirstUse: [
-                    { effectId: "stealth-rock", hpChange: -26 },
-                    { effectId: "spikes", hpChange: -26 },
-                ],
-                betweenUses: [[]],
-            }),
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [
+                        { effectId: "stealth-rock", hpChange: -26 },
+                        { effectId: "spikes", hpChange: -26 },
+                    ],
+                    betweenUses: [[]],
+                },
+                "ja",
+            ),
         ).toBe(
             [
                 "1 回目の使用の前の定数ダメージ: ステルスロック -26、まきびし -26",
@@ -223,17 +238,20 @@ describe("formatResidualDamage", () => {
 
     it("同じ並びが続く回を1行にまとめること", () => {
         expect(
-            formatResidualDamage({
-                beforeFirstUse: [],
-                betweenUses: [
-                    [{ effectId: "bind", hpChange: -26 }],
-                    [{ effectId: "bind", hpChange: -26 }],
-                    [{ effectId: "bind", hpChange: -26 }],
-                    [{ effectId: "bind", hpChange: -26 }],
-                    [],
-                    [],
-                ],
-            }),
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [],
+                    betweenUses: [
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [],
+                        [],
+                    ],
+                },
+                "ja",
+            ),
         ).toBe(
             [
                 "1 回目の使用の前の定数ダメージ: なし",
@@ -245,14 +263,17 @@ describe("formatResidualDamage", () => {
 
     it("変わる回は1行ずつ出し最後に続く回を以降にまとめること", () => {
         expect(
-            formatResidualDamage({
-                beforeFirstUse: [],
-                betweenUses: [
-                    [{ effectId: "badly-poisoned", hpChange: -7 }],
-                    [{ effectId: "badly-poisoned", hpChange: -14 }],
-                    [{ effectId: "badly-poisoned", hpChange: -14 }],
-                ],
-            }),
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [],
+                    betweenUses: [
+                        [{ effectId: "badly-poisoned", hpChange: -7 }],
+                        [{ effectId: "badly-poisoned", hpChange: -14 }],
+                        [{ effectId: "badly-poisoned", hpChange: -14 }],
+                    ],
+                },
+                "ja",
+            ),
         ).toBe(
             [
                 "1 回目の使用の前の定数ダメージ: なし",
@@ -264,15 +285,18 @@ describe("formatResidualDamage", () => {
 
     it("とくせいともちものはデータの名前で出し回復に＋を付けること", () => {
         expect(
-            formatResidualDamage({
-                beforeFirstUse: [],
-                betweenUses: [
-                    [
-                        { abilityId: "Poison-Heal", hpChange: 14 },
-                        { itemId: "Leftovers", hpChange: 7 },
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [],
+                    betweenUses: [
+                        [
+                            { abilityId: "Poison-Heal", hpChange: 14 },
+                            { itemId: "Leftovers", hpChange: 7 },
+                        ],
                     ],
-                ],
-            }),
+                },
+                "ja",
+            ),
         ).toBe(
             [
                 "1 回目の使用の前の定数ダメージ: なし",
@@ -292,19 +316,25 @@ describe("formatResidualDamage", () => {
         ["burn", -7, "1 回目の使用の前の定数ダメージ: やけど -7"],
     ] as const)("%sの出どころを日本語の名前で出すこと", (effectId, hpChange, expected) => {
         expect(
-            formatResidualDamage({
-                beforeFirstUse: [{ effectId, hpChange }],
-                betweenUses: [],
-            }),
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [{ effectId, hpChange }],
+                    betweenUses: [],
+                },
+                "ja",
+            ),
         ).toBe(expected)
     })
 
     it("末尾に改行を付けないこと", () => {
         expect(
-            formatResidualDamage({
-                beforeFirstUse: [],
-                betweenUses: [[]],
-            }).endsWith("\n"),
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [],
+                    betweenUses: [[]],
+                },
+                "ja",
+            ).endsWith("\n"),
         ).toBe(false)
     })
 })
@@ -321,10 +351,14 @@ describe("formatSurvivalStatPoints", () => {
 
     it("合計が最小の組が複数あればどれにも印を付けること", () => {
         expect(
-            formatSurvivalStatPoints(2, {
-                defenseStatKey: "b",
-                statPoints: [spOf(0, 10), spOf(4, 6), spOf(9, 2)],
-            }),
+            formatSurvivalStatPoints(
+                2,
+                {
+                    defenseStatKey: "b",
+                    statPoints: [spOf(0, 10), spOf(4, 6), spOf(9, 2)],
+                },
+                "ja",
+            ),
         ).toBe(
             [
                 "2 回の使用まで確定で耐える H と B の能力ポイント",
@@ -337,10 +371,14 @@ describe("formatSurvivalStatPoints", () => {
 
     it("満たす組が無ければなしの行を出すこと", () => {
         expect(
-            formatSurvivalStatPoints(4, {
-                defenseStatKey: "d",
-                statPoints: [],
-            }),
+            formatSurvivalStatPoints(
+                4,
+                {
+                    defenseStatKey: "d",
+                    statPoints: [],
+                },
+                "ja",
+            ),
         ).toBe("4 回の使用まで確定で耐える H と D の能力ポイント\nなし")
     })
 })
@@ -348,19 +386,27 @@ describe("formatSurvivalStatPoints", () => {
 describe("formatKnockOutStatPoints", () => {
     it("火力調整の最小の能力ポイントを1行にすること", () => {
         expect(
-            formatKnockOutStatPoints(4, {
-                attackStatKey: "a",
-                statPoints: { h: 2, a: 9, b: 0, c: 0, d: 0, s: 32 },
-            }),
+            formatKnockOutStatPoints(
+                4,
+                {
+                    attackStatKey: "a",
+                    statPoints: { h: 2, a: 9, b: 0, c: 0, d: 0, s: 32 },
+                },
+                "ja",
+            ),
         ).toBe("4 回の使用までに確定で倒す A の能力ポイント: 9")
     })
 
     it("火力調整で満たす値が無ければなしと書くこと", () => {
         expect(
-            formatKnockOutStatPoints(3, {
-                attackStatKey: "a",
-                statPoints: undefined,
-            }),
+            formatKnockOutStatPoints(
+                3,
+                {
+                    attackStatKey: "a",
+                    statPoints: undefined,
+                },
+                "ja",
+            ),
         ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
     })
 })
@@ -368,13 +414,16 @@ describe("formatKnockOutStatPoints", () => {
 describe("formatTurnOrder", () => {
     it("優先度と素早さと先に動く確率を3行にすること", () => {
         expect(
-            formatTurnOrder({
-                attackerPriority: 0,
-                defenderPriority: 0,
-                attackerSpeed: 144,
-                defenderSpeed: 67,
-                attackerMovingBeforeDefenderProbability: 1,
-            }),
+            formatTurnOrder(
+                {
+                    attackerPriority: 0,
+                    defenderPriority: 0,
+                    attackerSpeed: 144,
+                    defenderSpeed: 67,
+                    attackerMovingBeforeDefenderProbability: 1,
+                },
+                "ja",
+            ),
         ).toBe(
             "優先度: 攻撃側 0 / 防御側 0\n素早さ: 攻撃側 144 / 防御側 67\n攻撃側が防御側より先に動く確率: 100.0%",
         )
@@ -382,25 +431,31 @@ describe("formatTurnOrder", () => {
 
     it("正の優先度に+を付け負の優先度は-のまま出すこと", () => {
         expect(
-            formatTurnOrder({
-                attackerPriority: 2,
-                defenderPriority: -7,
-                attackerSpeed: 67,
-                defenderSpeed: 144,
-                attackerMovingBeforeDefenderProbability: 1,
-            }).split("\n")[0],
+            formatTurnOrder(
+                {
+                    attackerPriority: 2,
+                    defenderPriority: -7,
+                    attackerSpeed: 67,
+                    defenderSpeed: 144,
+                    attackerMovingBeforeDefenderProbability: 1,
+                },
+                "ja",
+            ).split("\n")[0],
         ).toBe("優先度: 攻撃側 +2 / 防御側 -7")
     })
 
     it("先に動く確率を小数第1位の百分率にすること", () => {
         expect(
-            formatTurnOrder({
-                attackerPriority: 0,
-                defenderPriority: 0,
-                attackerSpeed: 144,
-                defenderSpeed: 144,
-                attackerMovingBeforeDefenderProbability: 3 / 5,
-            }),
+            formatTurnOrder(
+                {
+                    attackerPriority: 0,
+                    defenderPriority: 0,
+                    attackerSpeed: 144,
+                    defenderSpeed: 144,
+                    attackerMovingBeforeDefenderProbability: 3 / 5,
+                },
+                "ja",
+            ),
         ).toBe(
             "優先度: 攻撃側 0 / 防御側 0\n素早さ: 攻撃側 144 / 防御側 144\n攻撃側が防御側より先に動く確率: 60.0%",
         )
@@ -408,13 +463,16 @@ describe("formatTurnOrder", () => {
 
     it("0でない先に動く確率は0.1%未満と出すこと", () => {
         expect(
-            formatTurnOrder({
-                attackerPriority: 0,
-                defenderPriority: 0,
-                attackerSpeed: 144,
-                defenderSpeed: 144,
-                attackerMovingBeforeDefenderProbability: 1 / 20000,
-            }).split("\n")[2],
+            formatTurnOrder(
+                {
+                    attackerPriority: 0,
+                    defenderPriority: 0,
+                    attackerSpeed: 144,
+                    defenderSpeed: 144,
+                    attackerMovingBeforeDefenderProbability: 1 / 20000,
+                },
+                "ja",
+            ).split("\n")[2],
         ).toBe("攻撃側が防御側より先に動く確率: 0.1% 未満")
     })
 })
@@ -441,7 +499,7 @@ describe("formatBatch", () => {
     ]
 
     it("攻撃側と防御側の位置が同じ行をまとめて見出しを付けること", () => {
-        expect(formatBatch(rows)).toBe(
+        expect(formatBatch(rows, "ja")).toBe(
             [
                 "attackers[0] Espathra → defenders[0] Hippowdon",
                 "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
@@ -455,34 +513,40 @@ describe("formatBatch", () => {
 
     it("相性が0で倒せない行は確定数の代わりに効果なしと出すこと", () => {
         expect(
-            formatBatch([
-                {
-                    ...row(0, "Espathra", 0, "Tyranitar", "Lumina-Crash"),
-                    typeEffectiveness: 0,
-                    knockOut: {
-                        guaranteedHits: 100,
-                        possibleHits: 100,
-                        possibleHitsProbability: 0,
+            formatBatch(
+                [
+                    {
+                        ...row(0, "Espathra", 0, "Tyranitar", "Lumina-Crash"),
+                        typeEffectiveness: 0,
+                        knockOut: {
+                            guaranteedHits: 100,
+                            possibleHits: 100,
+                            possibleHitsProbability: 0,
+                        },
                     },
-                },
-            ]).split("\n")[1],
+                ],
+                "ja",
+            ).split("\n")[1],
         ).toBe("Lumina-Crash: 45 - 54 (20.9% - 25.1%) 効果なし")
     })
 
     it("相性が0でも倒せる行は確定数を出すこと", () => {
         expect(
-            formatBatch([
-                {
-                    ...row(0, "Espathra", 0, "Tyranitar", "Lumina-Crash"),
-                    typeEffectiveness: 0,
-                },
-            ]).split("\n")[1],
+            formatBatch(
+                [
+                    {
+                        ...row(0, "Espathra", 0, "Tyranitar", "Lumina-Crash"),
+                        typeEffectiveness: 0,
+                    },
+                ],
+                "ja",
+            ).split("\n")[1],
         ).toBe(
             "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
         )
     })
 
     it("末尾に改行を付けないこと", () => {
-        expect(formatBatch(rows).endsWith("\n")).toBe(false)
+        expect(formatBatch(rows, "ja").endsWith("\n")).toBe(false)
     })
 })

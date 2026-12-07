@@ -11,7 +11,7 @@ describe("runConfusion", () => {
     const confusionRolls = "14 14 14 14 15 15 15 15 15 15 16 16 16 16 16 17"
 
     it("こんらんの自傷を標準出力に3行で返すこと", () => {
-        expect(runConfusion("Hippowdon", baseOptions)).toStrictEqual({
+        expect(runConfusion("Hippowdon", baseOptions, "ja")).toStrictEqual({
             stdout: [
                 confusionRolls,
                 "14 - 17 (6.5% - 7.9%)",
@@ -24,7 +24,11 @@ describe("runConfusion", () => {
 
     it("残りHPを指定するとそのHPに対する確定数になること", () => {
         expect(
-            runConfusion("Hippowdon", { ...baseOptions, currentHp: "20" }),
+            runConfusion(
+                "Hippowdon",
+                { ...baseOptions, currentHp: "20" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [confusionRolls, "14 - 17 (6.5% - 7.9%)", "確定 2 発"].join(
                 "\n",
@@ -36,10 +40,14 @@ describe("runConfusion", () => {
 
     it("能力ランクを受け取って自傷ダメージに反映すること", () => {
         expect(
-            runConfusion("Hippowdon", {
-                ...baseOptions,
-                ranks: "2,0,0,0,0",
-            }),
+            runConfusion(
+                "Hippowdon",
+                {
+                    ...baseOptions,
+                    ranks: "2,0,0,0,0",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 "27 27 27 28 28 28 29 29 29 30 30 30 31 31 31 32",
@@ -52,7 +60,7 @@ describe("runConfusion", () => {
     })
 
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
-        expect(runConfusion("Unknown", baseOptions)).toStrictEqual({
+        expect(runConfusion("Unknown", baseOptions, "ja")).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
             exitCode: 2,
@@ -61,10 +69,14 @@ describe("runConfusion", () => {
 
     it("範囲外の能力ランクは標準エラーと終了コード2になること", () => {
         expect(
-            runConfusion("Hippowdon", {
-                ...baseOptions,
-                ranks: "7,0,0,0,0",
-            }),
+            runConfusion(
+                "Hippowdon",
+                {
+                    ...baseOptions,
+                    ranks: "7,0,0,0,0",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid selfRanks.a: 7",
@@ -74,7 +86,7 @@ describe("runConfusion", () => {
 
     it("範囲外の残りHPは標準エラーと終了コード2になること", () => {
         expect(
-            runConfusion("Hippowdon", { ...baseOptions, currentHp: "0" }),
+            runConfusion("Hippowdon", { ...baseOptions, currentHp: "0" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid currentHp: 0",
@@ -83,10 +95,14 @@ describe("runConfusion", () => {
     })
 
     it("jsonの出力が乱数と集計と確定数の3つを持つこと", () => {
-        const result = runConfusion("Hippowdon", {
-            ...baseOptions,
-            json: true,
-        })
+        const result = runConfusion(
+            "Hippowdon",
+            {
+                ...baseOptions,
+                json: true,
+            },
+            "ja",
+        )
 
         expect(Object.keys(JSON.parse(result.stdout))).toStrictEqual([
             "rolls",
@@ -118,7 +134,7 @@ describe("createConfusionCommand", () => {
     it("コマンドラインから自傷ダメージを標準出力に出すこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createConfusionCommand()
+        await createConfusionCommand("ja")
             .exitOverride()
             .parseAsync(hippowdonArgv, { from: "user" })
 
@@ -133,7 +149,7 @@ describe("createConfusionCommand", () => {
     it("jsonを渡すと標準出力がJSONになること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createConfusionCommand()
+        await createConfusionCommand("ja")
             .exitOverride()
             .parseAsync([...hippowdonArgv, "--json"], { from: "user" })
 
