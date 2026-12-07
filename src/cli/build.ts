@@ -8,6 +8,7 @@ import {
     isNatureId,
     isPokemonId,
     type PokemonReal,
+    STAT_KEYS,
     type StatPoints,
 } from "@/index"
 
@@ -51,11 +52,37 @@ const parseStatPoint = (
     return Number(text)
 }
 
-/**
- * ja: カンマ区切りの 6 個の整数を能力ポイントにします。値の範囲は見ません。
- * en: Parses six comma separated integers into stat points. Ignores ranges.
- */
-export const parseStatPoints = (raw: string): StatPoints => {
+const PARTIAL_STAT_POINTS_PATTERN = /^[a-z]/i
+const PARTIAL_STAT_POINTS_SEPARATOR = /[\s,]+/
+const OMITTED_STAT_POINT = 0
+
+const isStatKey = (letter: string): letter is keyof StatPoints =>
+    STAT_KEYS.some((key) => key === letter)
+
+const parsePartialStatPoints = (text: string): StatPoints => {
+    const sp: StatPoints = {
+        h: OMITTED_STAT_POINT,
+        a: OMITTED_STAT_POINT,
+        b: OMITTED_STAT_POINT,
+        c: OMITTED_STAT_POINT,
+        d: OMITTED_STAT_POINT,
+        s: OMITTED_STAT_POINT,
+    }
+    const written = new Set<keyof StatPoints>()
+    const words = text
+        .split(PARTIAL_STAT_POINTS_SEPARATOR)
+        .filter((word) => word !== "")
+    for (const word of words) {
+        const key = word.charAt(0).toLowerCase()
+        if (!isStatKey(key)) throw new Error(`Invalid sp: ${word}`)
+        if (written.has(key)) throw new Error(`Invalid sp: duplicate ${key}`)
+        written.add(key)
+        sp[key] = parseStatPoint(key, word.slice(1))
+    }
+    return sp
+}
+
+const parseSixStatPoints = (raw: string): StatPoints => {
     const parts = raw.split(",")
     if (parts.length !== STAT_POINT_COUNT) throw new Error(`Invalid sp: ${raw}`)
     return {
@@ -66,6 +93,17 @@ export const parseStatPoints = (raw: string): StatPoints => {
         d: parseStatPoint("d", parts[4]),
         s: parseStatPoint("s", parts[5]),
     }
+}
+
+/**
+ * ja: 能力ポイントの文字列を読みます。カンマ区切りの 6 個の整数と、能力の文字と値で書いた部分指定（a32,s32）を受けます。値の範囲は見ません。
+ * en: Parses stat points written as six comma separated integers or as stat letters with values (a32,s32). Ignores ranges.
+ */
+export const parseStatPoints = (raw: string): StatPoints => {
+    const text = raw.trim()
+    if (PARTIAL_STAT_POINTS_PATTERN.test(text))
+        return parsePartialStatPoints(text)
+    return parseSixStatPoints(raw)
 }
 
 /**
