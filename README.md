@@ -82,7 +82,7 @@ Unknown pokemon: Charizard-Mega-Y (did you mean Mega-Charizard-Y?)
 
 ### 性格・SP・持ち物
 
-SP は `h,a,b,c,d,s` の順に 6 つ並べます。`--turns` を付けると、その回数の使用までに倒せる確率も出します。
+SP は `h,a,b,c,d,s` の順に 6 つ並べます。`a32,s32` のように振った能力だけを能力の文字と値で書くこともでき、書かなかった能力は 0 になります。`AS`・`CS`・`HA`・`HC`・`HB`・`HD` のプリセットも使え、内訳は `--help` に出ます。`--turns` を付けると、その回数の使用までに倒せる確率も出します。
 
 ```console
 $ pdc calc じしん --attacker ガブリアス --attacker-nature いじっぱり --attacker-sp 0,32,0,0,0,32 --attacker-ability さめはだ --attacker-item いのちのたま --defender メタグロス --defender-sp 32,0,0,0,0,0 --defender-ability クリアボディ --turns 2

@@ -33,8 +33,11 @@ describe("公開 API", () => {
             "CATALOG_KINDS",
             "DATA_VERSION",
             "GENDERS",
+            "MAXIMUM_STAT_POINT",
+            "MAXIMUM_TOTAL_STAT_POINTS",
             "POKEMON_CHAMPIONS_LEVEL",
             "STATUS_CONDITIONS",
+            "STAT_KEYS",
             "calculateConfusionSelfDamage",
             "calculateDamage",
             "calculateDamageDistribution",
@@ -70,6 +73,12 @@ describe("公開 API", () => {
             "pokemon",
             "validateStatPoints",
         ])
+    })
+
+    it("能力ポイントの上限と能力の並びを公開していること", () => {
+        expect(api.MAXIMUM_STAT_POINT).toBe(32)
+        expect(api.MAXIMUM_TOTAL_STAT_POINTS).toBe(66)
+        expect(api.STAT_KEYS).toStrictEqual(["h", "a", "b", "c", "d", "s"])
     })
 
     it("公開 API だけでルミナコリジョンの乱数 16 個が求まること", () => {
