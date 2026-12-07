@@ -6,6 +6,7 @@ import {
     suggestIds,
     unknownIdError,
 } from "@/cli/id"
+import { exitCodeOf } from "@/cli/result"
 
 describe("resolveId", () => {
     it("登録済みの ID はそのまま返すこと", () => {
@@ -129,8 +130,8 @@ describe("unknownIdError", () => {
         )
     })
 
-    it("入力の誤りとして素のErrorを返すこと", () => {
-        expect(unknownIdError("move", "Zzzzzz").constructor).toBe(Error)
+    it("入力の誤りとして終了コード2になること", () => {
+        expect(exitCodeOf(unknownIdError("move", "Zzzzzz"))).toBe(2)
     })
 })
 

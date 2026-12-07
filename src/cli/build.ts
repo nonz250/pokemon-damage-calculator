@@ -1,4 +1,5 @@
 import { resolveId, unknownIdError } from "@/cli/id"
+import { InputError, invalidValueError } from "@/cli/input-error"
 import type { CliWarning, Who } from "@/cli/result"
 import {
     type AbilityId,
@@ -48,8 +49,7 @@ const parseStatPoint = (
     part: string | undefined,
 ): number => {
     const text = part?.trim() ?? ""
-    if (!INTEGER_PATTERN.test(text))
-        throw new Error(`Invalid sp.${key}: ${text}`)
+    if (!INTEGER_PATTERN.test(text)) throw invalidValueError(`sp.${key}`, text)
     return Number(text)
 }
 
@@ -131,9 +131,12 @@ const findPreset = (name: string): StatPointsPreset | undefined =>
 const parsePresetStatPoints = (name: string): StatPoints => {
     const preset = findPreset(name)
     if (preset === undefined)
-        throw new Error(
-            `Unknown sp preset: ${name} (one of ${STAT_POINTS_PRESETS.map((candidate) => candidate.name).join(", ")})`,
-        )
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "spPreset",
+            raw: name,
+            choices: STAT_POINTS_PRESETS.map((candidate) => candidate.name),
+        })
     return presetStatPoints(preset)
 }
 
@@ -142,13 +145,24 @@ const parsePartialStatPoints = (text: string): StatPoints => {
     const written = new Set<keyof StatPoints>()
     for (const word of text.split(PARTIAL_STAT_POINTS_SEPARATOR)) {
         if (findPreset(word) !== undefined)
-            throw new Error(`Invalid sp: write the preset ${word} alone`)
+            throw new InputError({
+                kind: "invalid",
+                field: "sp",
+                reason: { kind: "presetNotAlone", preset: word },
+            })
         const key = word.charAt(0).toLowerCase()
         if (!isStatKey(key))
-            throw new Error(
-                `Invalid sp: ${word} (write a stat letter ${alternatives.format(STAT_KEYS)} with its value, such as a32)`,
-            )
-        if (written.has(key)) throw new Error(`Invalid sp: duplicate ${key}`)
+            throw new InputError({
+                kind: "invalid",
+                field: "sp",
+                reason: { kind: "noStatLetter", word, letters: STAT_KEYS },
+            })
+        if (written.has(key))
+            throw new InputError({
+                kind: "invalid",
+                field: "sp",
+                reason: { kind: "duplicateStat", stat: key },
+            })
         written.add(key)
         sp[key] = parseStatPoint(key, word.slice(1))
     }
@@ -157,7 +171,7 @@ const parsePartialStatPoints = (text: string): StatPoints => {
 
 const parseSixStatPoints = (raw: string): StatPoints => {
     const parts = raw.split(",")
-    if (parts.length !== STAT_POINT_COUNT) throw new Error(`Invalid sp: ${raw}`)
+    if (parts.length !== STAT_POINT_COUNT) throw invalidValueError("sp", raw)
     return {
         h: parseStatPoint("h", parts[0]),
         a: parseStatPoint("a", parts[1]),

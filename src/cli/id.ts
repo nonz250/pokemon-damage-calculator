@@ -1,3 +1,4 @@
+import { InputError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { type CatalogEntry, type CatalogKind, getCatalog } from "@/index"
 
@@ -153,17 +154,16 @@ export const suggestIds = (
 }
 
 /**
- * ja: 未登録の ID のエラーを作ります。近い ID があれば候補として message に足します。
- * en: Creates the error for an unknown ID, adding close IDs to the message.
+ * ja: 未登録の ID のエラーを作ります。近い ID を候補として持たせます。
+ * en: Creates the error for an unknown ID with the close IDs as suggestions.
  */
-export const unknownIdError = (kind: CatalogKind, raw: string): Error => {
-    const suggestions = suggestIds(kind, raw)
-    return new Error(
-        suggestions.length === 0
-            ? `Unknown ${kind}: ${raw}`
-            : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(", ")}?)`,
-    )
-}
+export const unknownIdError = (kind: CatalogKind, raw: string): InputError =>
+    new InputError({
+        kind: "unknownId",
+        catalogKind: kind,
+        raw,
+        suggestions: suggestIds(kind, raw),
+    })
 
 const namesById = new Map<
     CatalogKind,

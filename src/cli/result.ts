@@ -1,4 +1,5 @@
 import type { Command } from "commander"
+import { type ErrorPosition, InputError, positionsOf } from "@/cli/input-error"
 import type { MoveId, PokemonId } from "@/index"
 
 export const EXIT_SUCCESS = 0
@@ -25,17 +26,34 @@ export interface CommandResult {
  * en: Maps an error to an exit code.
  */
 export const exitCodeOf = (error: unknown): ExitCode =>
-    // 意図した throw は全て素の Error。派生型は計算側の不具合か壊れたデータ
-    error instanceof Error && error.constructor === Error
+    // 意図した throw は InputError か素の Error。ほかの派生型は計算側の不具合か壊れたデータ
+    error instanceof InputError ||
+    (error instanceof Error && error.constructor === Error)
         ? EXIT_INPUT_ERROR
         : EXIT_CALCULATION_ERROR
 
+const positionText = (position: ErrorPosition): string =>
+    typeof position === "string"
+        ? position
+        : `${position.attacker} ${position.moveId} → ${position.defender}`
+
+const noSanitize = (text: string): string => text
+
 /**
- * ja: 例外を標準エラーと終了コードにします。json のときは JSON 1 行にします。
- * en: Turns an error into stderr output and an exit code. JSON when asked.
+ * ja: 例外を標準エラーと終了コードにします。例外に対応付けた場所を前に付け、sanitize に通します。json のときは JSON 1 行にします。
+ * en: Turns an error into stderr output and an exit code, with its positions in front and through sanitize. JSON when asked.
  */
-export const errorResult = (error: unknown, json: boolean): CommandResult => {
-    const message = error instanceof Error ? error.message : String(error)
+export const errorResult = (
+    error: unknown,
+    json: boolean,
+    sanitize: (text: string) => string = noSanitize,
+): CommandResult => {
+    const message = sanitize(
+        [
+            ...positionsOf(error).map(positionText),
+            error instanceof Error ? error.message : String(error),
+        ].join(": "),
+    )
     const exitCode = exitCodeOf(error)
     return {
         stdout: "",

@@ -6,6 +6,7 @@ import {
     statPointsDescription,
 } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
+import { unknownIdError } from "@/cli/id"
 import type { Language } from "@/cli/language"
 import {
     type CommandResult,
@@ -42,7 +43,7 @@ export const runStats = (
         const real = pokemon(build)
         // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
         // 届かない。pokemon の戻り値の型に合わせて残す
-        if (real === undefined) throw new Error(`Unknown pokemon: ${pokemonId}`)
+        if (real === undefined) throw unknownIdError("pokemon", pokemonId)
         return {
             stdout:
                 options.json === true

@@ -213,15 +213,13 @@ describe("parseStatPoints", () => {
 
         it("先頭の値が能力の文字の6つ並べる形は、値の無い部分指定として例外になること", () => {
             expect(() => parseStatPoints("h,0,0,0,0,0")).toThrow(
-                new Error("Invalid sp.h: "),
+                "Invalid sp.h: ",
             )
         })
 
         it("先頭の値が能力の文字ではない英字の6つ並べる形は、能力の文字ではない語として例外になること", () => {
             expect(() => parseStatPoints("x,0,0,0,0,0")).toThrow(
-                new Error(
-                    "Invalid sp: x (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
-                ),
+                "Invalid sp: x (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
             )
         })
 
