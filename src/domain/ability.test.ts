@@ -225,6 +225,32 @@ describe("isImmuneByAbility", () => {
         expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
     })
 
+    it("よびみずはみず技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Storm-Drain",
+                resolveCombatContext({
+                    moveId: "Surf",
+                    attacker: main,
+                    defender: build("Tatsugiri-Curly-Form", "Storm-Drain"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("よびみずはみず以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Storm-Drain",
+                resolveCombatContext({
+                    moveId: "Thunderbolt",
+                    attacker: main,
+                    defender: build("Tatsugiri-Curly-Form", "Storm-Drain"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
     it("どしょくはじめん技に対して true を返すこと", () => {
         expect(
             isImmuneByAbility(
@@ -1641,6 +1667,10 @@ describe("ignoresScreensByAbility", () => {
         expect(ignoresScreensByAbility("Infiltrator", ctx)).toBe(true)
     })
 
+    it("すじがねいりは壁を無視しないこと", () => {
+        expect(ignoresScreensByAbility("Stalwart", ctx)).toBe(false)
+    })
+
     it("abilityIdがundefinedのときは無視しないこと", () => {
         expect(ignoresScreensByAbility(undefined, ctx)).toBe(false)
     })
@@ -1661,6 +1691,10 @@ describe("ignoresScreensByAbility", () => {
 describe("ignoresSubstituteByAbility", () => {
     it("すりぬけはみがわりを無視すること", () => {
         expect(ignoresSubstituteByAbility("Infiltrator", ctx)).toBe(true)
+    })
+
+    it("すじがねいりはみがわりを無視すること", () => {
+        expect(ignoresSubstituteByAbility("Stalwart", ctx)).toBe(true)
     })
 
     it("abilityIdがundefinedのときは無視しないこと", () => {
@@ -1712,6 +1746,47 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                 }),
                 1,
             ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("トランジスタはでんき技を1.3倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Thunderbolt")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("トランジスタは物理のでんき技も1.3倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Wild-Charge")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("トランジスタはでんき以外の技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Flamethrower")),
+        ).toBe(1.0)
+    })
+
+    it("りゅうのあぎとはドラゴン技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Pulse")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("りゅうのあぎとは物理のドラゴン技も1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Claw")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("りゅうのあぎとはドラゴン以外の技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Flamethrower")),
         ).toBe(1.0)
     })
 })
@@ -1941,6 +2016,51 @@ describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () =>
 
     it("パンクロックは音でない技を1.0倍にすること", () => {
         expect(getMovePowerModifier("Punk-Rock", moveCtx("Lumina-Crash"))).toBe(
+            1.0,
+        )
+    })
+})
+
+describe("getAttackerPowerModifier: どくぼうそう", () => {
+    const ctxOf = (moveId: MoveId, status?: StatusCondition) =>
+        resolveCombatContext({
+            moveId,
+            attacker: { ...main, ...(status !== undefined && { status }) },
+            defender: main,
+        })
+
+    it("どく状態のどくぼうそうは物理技を1.5倍にすること", () => {
+        expect(
+            getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut", "poison")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("もうどく状態のどくぼうそうも物理技を1.5倍にすること", () => {
+        expect(
+            getMovePowerModifier(
+                "Toxic-Boost",
+                ctxOf("Psycho-Cut", "badly-poisoned"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("どく状態のどくぼうそうは特殊技を1.0倍にすること", () => {
+        expect(
+            getMovePowerModifier(
+                "Toxic-Boost",
+                ctxOf("Lumina-Crash", "poison"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("どく以外の状態異常のどくぼうそうは1.0倍にすること", () => {
+        expect(
+            getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut", "burn")),
+        ).toBe(1.0)
+    })
+
+    it("状態異常でないどくぼうそうは1.0倍にすること", () => {
+        expect(getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut"))).toBe(
             1.0,
         )
     })
