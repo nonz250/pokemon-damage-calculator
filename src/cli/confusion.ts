@@ -1,5 +1,9 @@
 import { Command } from "commander"
-import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS } from "@/cli/build"
+import {
+    DEFAULT_NATURE_ID,
+    DEFAULT_STAT_POINTS,
+    statPointsDescription,
+} from "@/cli/build"
 import { parseBattlePokemon } from "@/cli/damage-input"
 import { formatDamage, toKnockOutJson } from "@/cli/format"
 import {
@@ -82,7 +86,11 @@ export const createConfusionCommand = (): Command =>
             )
             .argument("<pokemonId>", "Pokemon ID.")
             .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
-            .option("--sp <h,a,b,c,d,s>", "Stat points.", DEFAULT_STAT_POINTS)
+            .option(
+                "--sp <sp>",
+                statPointsDescription("Stat points"),
+                DEFAULT_STAT_POINTS,
+            )
             .option("--ability <abilityId>", "Ability ID.")
             .option(
                 "--item <itemId>",

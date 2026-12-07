@@ -158,3 +158,16 @@ describe("createStatsCommand", () => {
         expect(process.exitCode).toBe(0)
     })
 })
+
+describe("stats --help", () => {
+    it("--spに3通りの書き方とプリセットの内訳を出すこと", () => {
+        const option = createStatsCommand().options.find(
+            (candidate) => candidate.long === "--sp",
+        )
+        expect(option?.flags).toBe("--sp <sp>")
+        expect(option?.description).toContain("0,32,0,0,2,32")
+        expect(option?.description).toContain("a32,s32")
+        expect(option?.description).toContain("AS (a32,s32,h2)")
+        expect(option?.description).toContain("HD (h32,d32,b2)")
+    })
+})
