@@ -16921,3 +16921,26 @@ describe("calculateDamage: りゅうのあぎと", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: どくぼうそう", () => {
+    it("どく状態のどくぼうそうは物理技の威力を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Claw",
+            attacker: {
+                ...(pokemon({
+                    pokemonId: "Zangoose",
+                    sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                    natureId: "Adamant",
+                    abilityId: "Toxic-Boost",
+                }) as PokemonReal),
+                status: "poison",
+            },
+            defender: hdHippowdon(),
+        })
+        // 威力 75 × 1.5 = 112.5 を五捨五超入で 112 にした値から出す
+        const expected = [
+            76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
