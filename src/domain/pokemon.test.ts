@@ -112,10 +112,10 @@ describe("toWeightHg", () => {
     })
 })
 
-// 使用可能リストの通常種 296 + リスト外 2 + メガシンカ 82。M-D で通常種が 26 増えた。
+// 使用可能リストの通常種 296 + リスト外 2 + メガシンカ 86。M-D で通常種が 26、メガシンカが 4 増えた。
 // ネイティオは M-C の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
 // はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している
-const REGISTERED_POKEMON_COUNT = 380
+const REGISTERED_POKEMON_COUNT = 384
 const USABLE_LIST_POKEMON_COUNT = 296
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
@@ -143,6 +143,10 @@ const MEGA_POKEMON_IDS = [
     "Mega-Meowstic",
     "Female-Mega-Meowstic",
     "Mega-Pyroar",
+    "Mega-Latias",
+    "Mega-Latios",
+    "Mega-Heatran",
+    "Mega-Tatsugiri",
 ]
 
 describe("pokemons.json のデータ整合性", () => {
