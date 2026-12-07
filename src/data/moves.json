@@ -371,7 +371,7 @@
     "type": "Normal",
     "category": "status",
     "power": 0,
-    "accuracy": 85,
+    "accuracy": 100,
     "flags": ["sound"]
   },
   "Rock-Slide": {
@@ -379,7 +379,7 @@
     "type": "Rock",
     "category": "physical",
     "power": 75,
-    "accuracy": 90,
+    "accuracy": 95,
     "range": "all-foes",
     "sheerForceEligible": true
   },
@@ -962,7 +962,7 @@
     "type": "Steel",
     "category": "status",
     "power": 0,
-    "accuracy": 85,
+    "accuracy": 100,
     "flags": ["sound"]
   },
   "Flip-Turn": {
@@ -1139,7 +1139,7 @@
     "type": "Ice",
     "category": "special",
     "power": 60,
-    "accuracy": 90,
+    "accuracy": 100,
     "criticalStage": 3
   },
   "Ice-Fang": {
@@ -2799,7 +2799,7 @@
     "type": "Steel",
     "category": "physical",
     "power": 70,
-    "accuracy": 90,
+    "accuracy": 100,
     "flags": ["contact"],
     "sheerForceEligible": true
   },

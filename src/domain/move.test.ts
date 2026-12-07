@@ -932,6 +932,17 @@ const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
     "Misty-Explosion",
 ]
 
+// 12 月 2 日のバトルバランス調整で上がった命中率。値は公式のお知らせによる
+const DECEMBER_2_ADJUSTED_ACCURACIES: Readonly<
+    Partial<Record<MoveId, number>>
+> = {
+    Screech: 100,
+    "Rock-Slide": 95,
+    "Steel-Wing": 100,
+    "Metal-Sound": 100,
+    "Frost-Breath": 100,
+}
+
 describe("moves.json のデータ整合性", () => {
     const moves = expeteds as unknown as Moves
     /** 基礎威力の式が技データの威力を入力に使うか。使う式の技は威力を 1 以上、使わない式の技は 0 にする */
@@ -1099,6 +1110,16 @@ describe("moves.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("12 月 2 日の調整で命中率が上がった技が調整後の値であること", () => {
+        const actual = Object.fromEntries(
+            Object.keys(DECEMBER_2_ADJUSTED_ACCURACIES).map((id) => [
+                id,
+                moves[id as MoveId]?.accuracy,
+            ]),
+        )
+        expect(actual).toStrictEqual(DECEMBER_2_ADJUSTED_ACCURACIES)
     })
 
     it("登録件数がM-Cで使える技の全件であること", () => {
