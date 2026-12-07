@@ -16883,13 +16883,12 @@ describe("calculateDamage: シード", () => {
 })
 
 describe("calculateDamage: スロースタート", () => {
-    const regigigas = (abilityId: AbilityId) =>
-        pokemon({
-            pokemonId: "Regigigas",
-            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
-            natureId: "Hardy",
-            abilityId,
-        }) as PokemonReal
+    const regigigas = pokemon({
+        pokemonId: "Regigigas",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Slow-Start",
+    }) as PokemonReal
     const tyranitar = pokemon({
         pokemonId: "Tyranitar",
         sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
@@ -16900,7 +16899,7 @@ describe("calculateDamage: スロースタート", () => {
     it("スロースタートは物理技のこうげきを半分にすること", () => {
         const actual = calculateDamage({
             moveId: "Crush-Grip",
-            attacker: regigigas("Slow-Start"),
+            attacker: regigigas,
             defender: tyranitar,
         })
         // こうげき 180 を半分の 90 にした値から出す
@@ -16910,10 +16909,23 @@ describe("calculateDamage: スロースタート", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("スロースタートは技の分類で判定するのでボディプレスも半分にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: regigigas,
+            defender: tyranitar,
+        })
+        // ぼうぎょ 130 を半分の 65 にした値から出す
+        const expected = [
+            64, 64, 64, 64, 64, 68, 68, 68, 68, 68, 72, 72, 72, 72, 72, 76,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("解除されたスロースタートは物理技のこうげきを変えないこと", () => {
         const actual = calculateDamage({
             moveId: "Crush-Grip",
-            attacker: { ...regigigas("Slow-Start"), slowStartEnded: true },
+            attacker: { ...regigigas, slowStartEnded: true },
             defender: tyranitar,
         })
         const expected = [
