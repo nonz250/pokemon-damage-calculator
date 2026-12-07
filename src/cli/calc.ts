@@ -221,11 +221,12 @@ export const runCalc = (
                           )),
                 ],
                 options.json === true,
+                language,
             ),
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 

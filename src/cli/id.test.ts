@@ -6,7 +6,7 @@ import {
     suggestIds,
     unknownIdError,
 } from "@/cli/id"
-import { exitCodeOf } from "@/cli/result"
+import { errorResult, exitCodeOf } from "@/cli/result"
 
 describe("resolveId", () => {
     it("登録済みの ID はそのまま返すこと", () => {
@@ -132,6 +132,17 @@ describe("unknownIdError", () => {
 
     it("入力の誤りとして終了コード2になること", () => {
         expect(exitCodeOf(unknownIdError("move", "Zzzzzz"))).toBe(2)
+    })
+
+    it("候補を表示の言語の名前で出すこと", () => {
+        const error = unknownIdError("move", "Lumina-Crashx")
+
+        expect(errorResult(error, false, "ja").stderr).toBe(
+            "技が見つからない: Lumina-Crashx（候補: ルミナコリジョン）",
+        )
+        expect(errorResult(error, false, "en").stderr).toBe(
+            "Unknown move: Lumina-Crashx (did you mean Lumina Crash?)",
+        )
     })
 })
 

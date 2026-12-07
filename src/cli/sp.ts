@@ -44,7 +44,7 @@ const parseGoal = (raw: string): Goal => {
             kind: "unknownChoice",
             field: "goal",
             raw,
-            choices: [],
+            choices: GOALS,
         })
     return goal
 }
@@ -72,6 +72,7 @@ export const runSp = (
                 ),
             ],
             options.json === true,
+            language,
         )
         const turns = parseTurns(options.turns)
         if (goal === "survive") {
@@ -110,7 +111,7 @@ export const runSp = (
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 
