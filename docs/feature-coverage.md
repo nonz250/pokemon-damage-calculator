@@ -107,7 +107,7 @@
 
 | # | 内容 | 参照 | 依存 | 優先 | 状態 |
 |---|---|---|---|---|---|
-| 6-1 | README（使い方・計算式の前提・データの扱い。免責と commander のフラグ順の注意。main の README は空） | ― | なし | ○ | × |
+| 6-1 | README（何のツールか・できること・インストール・CLI とライブラリの例・計算の前提・対応していないもの・著作権と商標・ライセンス。オプションはコマンド名の後ろに書く注意。データの出どころは書かない） | #138 | なし | ○ | ○ |
 | 6-2 | npm 公開（version・files・publish。declarationMap / sourceMap の整理） | ― | なし | △ | × |
 | 6-3 | ライブラリ公開 API（index.ts・exports・型公開） | ― | ― | ― | ○ |
 | 6-4 | CLI（pdc stats、pdc calc と場の状態オプション、pdc confusion、pdc sp、pdc batch、pdc search、JSON 出力、終了コード） | ― | ― | ― | ○ |
