@@ -17,12 +17,11 @@ import {
     createBatchCommand,
     readStdinFrom,
     runBatch,
-    withPosition,
 } from "@/cli/batch"
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
 import type { BatchResult } from "@/cli/format"
-import { type CommandResult, EXIT_USAGE_ERROR, exitCodeOf } from "@/cli/result"
+import { type CommandResult, EXIT_USAGE_ERROR } from "@/cli/result"
 
 let dir = ""
 let fileCount = 0
@@ -64,14 +63,6 @@ const calcOf = (moveId: string, options: CalcOptions) =>
 const summaryAndKnockOut = (
     value: Pick<BatchResult, "summary" | "knockOut"> | undefined,
 ) => ({ summary: value?.summary, knockOut: value?.knockOut })
-const thrownBy = (run: () => unknown): unknown => {
-    try {
-        run()
-    } catch (error) {
-        return error
-    }
-    throw new Error("Expected to throw")
-}
 const longFlagsOf = (command: Command): string[] =>
     command.options.flatMap((option) =>
         option.long === undefined ? [] : [option.long],
@@ -1131,41 +1122,6 @@ describe("runBatch", () => {
         ).toBe(
             "attackers[0] Lumina-Crash → defenders[0]: Unknown weather: Unknown",
         )
-    })
-})
-
-describe("withPosition", () => {
-    it.each([
-        ["Error", Error, 2],
-        ["TypeError", TypeError, 3],
-    ] as const)("位置を付けても%sの型と終了コードを変えないこと", (_, ErrorType, exitCode) => {
-        const thrown = thrownBy(() =>
-            withPosition("attackers[0] Lumina-Crash → defenders[1]", () => {
-                throw new ErrorType("boom")
-            }),
-        )
-        expect((thrown as Error).constructor).toBe(ErrorType)
-        expect(exitCodeOf(thrown)).toBe(exitCode)
-    })
-
-    it("終了コード3の例外にも位置を付けること", () => {
-        const thrown = thrownBy(() =>
-            withPosition("attackers[0] Lumina-Crash → defenders[1]", () => {
-                throw new TypeError("boom")
-            }),
-        )
-        expect((thrown as Error).message).toBe(
-            "attackers[0] Lumina-Crash → defenders[1]: boom",
-        )
-    })
-
-    it("Errorでない値を投げた処理には位置を付けずそのまま投げ直すこと", () => {
-        const thrown = thrownBy(() =>
-            withPosition("attackers[0] Lumina-Crash → defenders[1]", () => {
-                throw "boom"
-            }),
-        )
-        expect(thrown).toBe("boom")
     })
 })
 

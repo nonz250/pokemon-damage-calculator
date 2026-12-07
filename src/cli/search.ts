@@ -1,5 +1,6 @@
 import { Command } from "commander"
 import { searchCatalog } from "@/cli/id"
+import { InputError } from "@/cli/input-error"
 import { LANGUAGES, type Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import {
@@ -17,9 +18,12 @@ export interface SearchOptions {
 const parseKind = (raw: string): CatalogKind => {
     const kind = CATALOG_KINDS.find((id) => id === raw)
     if (kind === undefined)
-        throw new Error(
-            `Unknown kind: ${raw} (one of ${CATALOG_KINDS.join(", ")})`,
-        )
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "kind",
+            raw,
+            choices: CATALOG_KINDS,
+        })
     return kind
 }
 

@@ -22,6 +22,12 @@ import {
     formatBatch,
     toKnockOutJson,
 } from "@/cli/format"
+import {
+    type ErrorPosition,
+    InputError,
+    type InvalidReason,
+    withPosition,
+} from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import {
     type CliWarning,
@@ -83,33 +89,15 @@ const HEX_RADIX = 16
 const UNICODE_ESCAPE_DIGITS = 4
 
 /** 他人が書いたファイルの中身が端末の制御シーケンスとして働かないよう、制御文字を \u001b の形にする */
-const escapeControlCharacters = (text: string): string =>
+export const escapeControlCharacters = (text: string): string =>
     text.replace(
         CONTROL_CHARACTERS,
         (character) =>
             `\\u${character.charCodeAt(0).toString(HEX_RADIX).padStart(UNICODE_ESCAPE_DIGITS, "0")}`,
     )
 
-/** 知らないキーの名前もファイルから来るので、位置も含めてエスケープする */
-const invalid = (position: string, reason: string): Error =>
-    new Error(escapeControlCharacters(`Invalid ${position}: ${reason}`))
-
-/**
- * ja: 処理を呼び、投げた例外の message の先頭に位置を付けて投げ直します。例外の型は変えません。
- * en: Runs the process and rethrows its error with the position in front of the message, keeping the error type.
- */
-export const withPosition = <T>(position: string, run: () => T): T => {
-    try {
-        return run()
-    } catch (error) {
-        // exitCodeOf は型で入力の誤り（2）と計算側の不具合（3）を分けるので、包み直さずに message だけを書き換える
-        if (error instanceof Error)
-            error.message = escapeControlCharacters(
-                `${position}: ${error.message}`,
-            )
-        throw error
-    }
-}
+const invalid = (field: string, reason: InvalidReason): InputError =>
+    new InputError({ kind: "invalid", field, reason })
 
 const elementPosition = (side: Side, index: number): string =>
     `${side}[${index}]`
@@ -150,7 +138,12 @@ const readJson = (side: Side, path: string, readStdin: ReadStdin): unknown => {
     } catch (error) {
         const message = error instanceof Error ? error.message : String(error)
         // ファイルの誤りは開けなかったパスを含むが、JSON の誤りと標準入力の誤りは出どころを含まない
-        throw invalid(side, fromStdin ? `standard input: ${message}` : message)
+        throw invalid(
+            side,
+            fromStdin
+                ? { kind: "unreadableStdin", message }
+                : { kind: "unreadable", message },
+        )
     }
 }
 
@@ -160,9 +153,9 @@ const readList = (
     readStdin: ReadStdin,
 ): readonly unknown[] => {
     const list = readJson(side, path, readStdin)
-    if (!Array.isArray(list)) throw invalid(side, "not an array")
+    if (!Array.isArray(list)) throw invalid(side, { kind: "notArray" })
     // 計算するものが無く、ファイルの取り違えか書きかけなので、0 件の出力を返さずに止める
-    if (list.length === 0) throw invalid(side, "empty")
+    if (list.length === 0) throw invalid(side, { kind: "empty" })
     return list
 }
 
@@ -177,7 +170,7 @@ const stringAt = (
     if (!Object.hasOwn(element, key)) return undefined
     const value = element[key]
     if (typeof value !== "string")
-        throw invalid(`${position}.${key}`, "not a string")
+        throw invalid(`${position}.${key}`, { kind: "notString" })
     return value
 }
 
@@ -199,27 +192,29 @@ const spAt = (
     if (Array.isArray(sp)) {
         // 数の並びのまま長さを見ないと、"h,a,b,c,d,s" に直した文字列の誤りとして出て、何が足りないのか分からない
         if (sp.length !== STAT_POINT_KEYS.length)
-            throw invalid(`${position}.sp`, "not six numbers")
+            throw invalid(`${position}.sp`, { kind: "notSixNumbers" })
         return sp
             .map((value: unknown, index) => {
                 if (typeof value !== "number")
-                    throw invalid(`${position}.sp[${index}]`, "not a number")
+                    throw invalid(`${position}.sp[${index}]`, {
+                        kind: "notNumber",
+                    })
                 return value
             })
             .join(",")
     }
     if (!isRecord(sp))
-        throw invalid(`${position}.sp`, "not a string, an array or an object")
+        throw invalid(`${position}.sp`, { kind: "notStringArrayOrObject" })
     const unknownKey = Object.keys(sp).find(
         (key) => !STAT_POINT_KEYS.includes(key),
     )
     if (unknownKey !== undefined)
-        throw invalid(`${position}.sp.${unknownKey}`, "unknown key")
+        throw invalid(`${position}.sp.${unknownKey}`, { kind: "unknownKey" })
     return STAT_POINT_KEYS.map((key) => {
         if (!Object.hasOwn(sp, key)) return OMITTED_STAT_POINT
         const value = sp[key]
         if (typeof value !== "number")
-            throw invalid(`${position}.sp.${key}`, "not a number")
+            throw invalid(`${position}.sp.${key}`, { kind: "notNumber" })
         return value
     }).join(",")
 }
@@ -231,12 +226,15 @@ const movesAt = (
     if (!Object.hasOwn(element, "moves")) return undefined
     const moves: unknown = element.moves
     if (!Array.isArray(moves))
-        throw invalid(`${position}.moves`, "not an array")
+        throw invalid(`${position}.moves`, { kind: "notArray" })
     // 空の並びは、技を省いた（全技の）要素と紛れる
-    if (moves.length === 0) throw invalid(`${position}.moves`, "empty")
+    if (moves.length === 0)
+        throw invalid(`${position}.moves`, { kind: "empty" })
     return moves.map((move: unknown, moveIndex) => {
         if (typeof move !== "string")
-            throw invalid(`${position}.moves[${moveIndex}]`, "not a string")
+            throw invalid(`${position}.moves[${moveIndex}]`, {
+                kind: "notString",
+            })
         return move
     })
 }
@@ -250,7 +248,10 @@ const moveIdsOf = (
     for (const move of moves) {
         const moveId = withPosition(position, () => parseMoveId(move))
         if (moveIds.includes(moveId))
-            throw invalid(`${position}.moves`, `duplicate ${moveId}`)
+            throw invalid(`${position}.moves`, {
+                kind: "duplicateMove",
+                moveId,
+            })
         moveIds.push(moveId)
     }
     return moveIds
@@ -266,15 +267,15 @@ interface Member {
 
 const parseMember = (side: Side, index: number, element: unknown): Member => {
     const position = elementPosition(side, index)
-    if (!isRecord(element)) throw invalid(position, "not an object")
+    if (!isRecord(element)) throw invalid(position, { kind: "notObject" })
     const unknownKey = Object.keys(element).find(
         (key) => !ELEMENT_KEYS.includes(key),
     )
     if (unknownKey !== undefined)
-        throw invalid(`${position}.${unknownKey}`, "unknown key")
+        throw invalid(`${position}.${unknownKey}`, { kind: "unknownKey" })
     const pokemonId = stringAt(element, position, "pokemonId")
     if (pokemonId === undefined)
-        throw invalid(`${position}.pokemonId`, "missing")
+        throw invalid(`${position}.pokemonId`, { kind: "missing" })
     const natureId = stringAt(element, position, "natureId")
     const sp = spAt(element, position)
     const abilityId = stringAt(element, position, "abilityId")
@@ -303,12 +304,12 @@ const damagingMovesOf = (
 ): readonly MoveId[] => {
     const learnset = getLearnset(pokemonId)
     if (learnset === undefined)
-        throw invalid(position, `${pokemonId} has no learnset`)
+        throw invalid(position, { kind: "noLearnset", pokemonId })
     const moves = learnset.filter(
         (moveId) => getMoves(moveId)?.category !== "status",
     )
     if (moves.length === 0)
-        throw invalid(position, `${pokemonId} learns no damaging moves`)
+        throw invalid(position, { kind: "noDamagingMoves", pokemonId })
     return moves
 }
 
@@ -373,7 +374,7 @@ const calcBuildOptionsOf = (
 
 /** 検証の段で作り、撃破判定を回すまで持つ組み合わせ */
 interface Combination {
-    readonly position: string
+    readonly position: ErrorPosition
     readonly attacker: BatchMember
     readonly defender: BatchMember
     readonly moveId: MoveId
@@ -391,7 +392,11 @@ const combinationsOf = (
     defenderIndex: number,
 ): Combination[] => {
     const combinations = attacker.moves.map((moveId) => {
-        const position = `${elementPosition("attackers", attackerIndex)} ${moveId} → ${elementPosition("defenders", defenderIndex)}`
+        const position: ErrorPosition = {
+            attacker: elementPosition("attackers", attackerIndex),
+            moveId,
+            defender: elementPosition("defenders", defenderIndex),
+        }
         return withPosition(position, (): Combination => {
             const input = toCalculateDamageInput(moveId, {
                 ...options,
@@ -507,7 +512,11 @@ export const runBatch = (
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(
+            error,
+            options.json === true,
+            escapeControlCharacters,
+        )
     }
 }
 

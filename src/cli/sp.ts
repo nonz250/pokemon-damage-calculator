@@ -13,6 +13,7 @@ import {
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
+import { InputError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import {
     type CommandResult,
@@ -38,7 +39,13 @@ type Goal = (typeof GOALS)[number]
 
 const parseGoal = (raw: string): Goal => {
     const goal = GOALS.find((id) => id === raw)
-    if (goal === undefined) throw new Error(`Unknown goal: ${raw}`)
+    if (goal === undefined)
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "goal",
+            raw,
+            choices: [],
+        })
     return goal
 }
 

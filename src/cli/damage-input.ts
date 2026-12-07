@@ -7,6 +7,7 @@ import {
     statPointsDescription,
 } from "@/cli/build"
 import { resolveId, unknownIdError } from "@/cli/id"
+import { InputError, invalidValueError } from "@/cli/input-error"
 import type { CliWarning, Who } from "@/cli/result"
 import {
     type BattleFormat,
@@ -146,8 +147,7 @@ const GENDER_IDS_HELP = GENDERS.join(", ")
 
 const parseInteger = (field: string, raw: string): number => {
     const text = raw.trim()
-    if (!INTEGER_PATTERN.test(text))
-        throw new Error(`Invalid ${field}: ${text}`)
+    if (!INTEGER_PATTERN.test(text)) throw invalidValueError(field, text)
     return Number(text)
 }
 
@@ -157,7 +157,7 @@ const parseInteger = (field: string, raw: string): number => {
  */
 export const parseRanks = (raw: string): Ranks => {
     const parts = raw.split(",")
-    if (parts.length !== RANK_COUNT) throw new Error(`Invalid ranks: ${raw}`)
+    if (parts.length !== RANK_COUNT) throw invalidValueError("ranks", raw)
     return {
         a: parseInteger("ranks.a", parts[0] ?? ""),
         b: parseInteger("ranks.b", parts[1] ?? ""),
@@ -177,7 +177,7 @@ const parseParty = (raw: string): readonly PokemonId[] =>
 const parseCriticalStage = (raw: string): number => {
     const stage = parseInteger("criticalStage", raw)
     if (stage < MINIMUM_CRITICAL_STAGE)
-        throw new Error(`Invalid criticalStage: ${stage}`)
+        throw invalidValueError("criticalStage", String(stage))
     return stage
 }
 
@@ -188,25 +188,43 @@ const parseCriticalStage = (raw: string): number => {
 export const parseTurns = (raw: string): number => {
     const turns = parseInteger("turns", raw)
     if (turns < MINIMUM_TURNS || turns > MAXIMUM_TURNS)
-        throw new Error(`Invalid turns: ${turns}`)
+        throw invalidValueError("turns", String(turns))
     return turns
 }
 
 const parseStatus = (raw: string): StatusCondition => {
     const status = STATUS_CONDITIONS.find((id) => id === raw)
-    if (status === undefined) throw new Error(`Unknown status: ${raw}`)
+    if (status === undefined)
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "status",
+            raw,
+            choices: [],
+        })
     return status
 }
 
 const parseGender = (raw: string): Gender => {
     const gender = GENDERS.find((id) => id === raw)
-    if (gender === undefined) throw new Error(`Unknown gender: ${raw}`)
+    if (gender === undefined)
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "gender",
+            raw,
+            choices: [],
+        })
     return gender
 }
 
 const parseBattleFormat = (raw: string): BattleFormat => {
     const format = BATTLE_FORMATS.find((id) => id === raw)
-    if (format === undefined) throw new Error(`Unknown battle format: ${raw}`)
+    if (format === undefined)
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "battleFormat",
+            raw,
+            choices: [],
+        })
     return format
 }
 
@@ -296,8 +314,7 @@ export const parsePokemonReal = (options: BuildOptions): PokemonReal => {
     const real = megaPokemon(build) ?? pokemon(build)
     // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
     // 届かない。pokemon の戻り値の型に合わせて残す
-    if (real === undefined)
-        throw new Error(`Unknown pokemon: ${options.pokemonId}`)
+    if (real === undefined) throw unknownIdError("pokemon", options.pokemonId)
     return real
 }
 
