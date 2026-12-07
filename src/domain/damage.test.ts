@@ -1275,6 +1275,19 @@ describe("calculateDamageFactors", () => {
     const NO_STAB = 1
     const WEATHER_DEFENSE_BOOST = 1.5
     const RANK_BASE = 2
+    const LUMINA_CRASH_POWER = 80
+    const HYPER_VOICE_POWER = 90
+    const BODY_SLAM_POWER = 85
+    const WEATHER_BALL_POWER = 50
+    const TERRAIN_PULSE_POWER = 50
+    /** ウェザーボール・だいちのはどうは、天候・フィールドで威力が 2 倍になる。 */
+    const DOUBLED_POWER_MULTIPLIER = 2
+    /** トリプルアクセルの発ごとの威力。データの威力 20 に、発ごとに 20 ずつ足す。 */
+    const TRIPLE_AXEL_POWERS = [20, 40, 60]
+    const RAISED_RANK = 2
+    const LOWERED_RANK = -1
+    const OUT_OF_RANGE_RANK = 7
+    const TRIPLE_AXEL_INVALID_HITS = 2
 
     /** 有利ランクは (2 + ランク) / 2、不利ランクは 2 / (2 - ランク) を掛けて切り捨てる。 */
     const ranked = (stat: number, rank: number) =>
@@ -1312,7 +1325,12 @@ describe("calculateDamageFactors", () => {
                 formula: {
                     attack: attacker.realStats.c,
                     defense: defender.realStats.d,
-                    hits: [{ power: 80, powerModifier: NO_POWER_MODIFIER }],
+                    hits: [
+                        {
+                            power: LUMINA_CRASH_POWER,
+                            powerModifier: NO_POWER_MODIFIER,
+                        },
+                    ],
                 },
             })
         })
@@ -1325,7 +1343,10 @@ describe("calculateDamageFactors", () => {
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Fairy")
             expect(formulaOf(input).hits).toStrictEqual([
-                { power: 90, powerModifier: SKIN_POWER_MODIFIER },
+                {
+                    power: HYPER_VOICE_POWER,
+                    powerModifier: SKIN_POWER_MODIFIER,
+                },
             ])
         })
 
@@ -1337,7 +1358,7 @@ describe("calculateDamageFactors", () => {
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
             expect(formulaOf(input).hits).toStrictEqual([
-                { power: 90, powerModifier: NO_POWER_MODIFIER },
+                { power: HYPER_VOICE_POWER, powerModifier: NO_POWER_MODIFIER },
             ])
         })
 
@@ -1350,7 +1371,10 @@ describe("calculateDamageFactors", () => {
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Water")
             expect(formulaOf(input).hits).toStrictEqual([
-                { power: 100, powerModifier: NO_POWER_MODIFIER },
+                {
+                    power: WEATHER_BALL_POWER * DOUBLED_POWER_MULTIPLIER,
+                    powerModifier: NO_POWER_MODIFIER,
+                },
             ])
         })
 
@@ -1361,7 +1385,7 @@ describe("calculateDamageFactors", () => {
                 defender: hdHippowdon(),
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
-            expect(powersOf(input)).toStrictEqual([50])
+            expect(powersOf(input)).toStrictEqual([WEATHER_BALL_POWER])
         })
 
         it("天候で変わったウェザーボールはスカイスキンでもみずタイプのままで、スキン系の補正が掛からないこと", () => {
@@ -1373,7 +1397,10 @@ describe("calculateDamageFactors", () => {
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Water")
             expect(formulaOf(input).hits).toStrictEqual([
-                { power: 100, powerModifier: NO_POWER_MODIFIER },
+                {
+                    power: WEATHER_BALL_POWER * DOUBLED_POWER_MULTIPLIER,
+                    powerModifier: NO_POWER_MODIFIER,
+                },
             ])
         })
 
@@ -1385,7 +1412,10 @@ describe("calculateDamageFactors", () => {
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Flying")
             expect(formulaOf(input).hits).toStrictEqual([
-                { power: 50, powerModifier: SKIN_POWER_MODIFIER },
+                {
+                    power: WEATHER_BALL_POWER,
+                    powerModifier: SKIN_POWER_MODIFIER,
+                },
             ])
         })
 
@@ -1397,7 +1427,7 @@ describe("calculateDamageFactors", () => {
                 weatherId: "Rain",
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
-            expect(powersOf(input)).toStrictEqual([50])
+            expect(powersOf(input)).toStrictEqual([WEATHER_BALL_POWER])
         })
 
         it("場の天候が打ち消されていると、あめのウェザーボールはノーマルタイプになること", () => {
@@ -1420,7 +1450,9 @@ describe("calculateDamageFactors", () => {
                 weatherId: "Sandstorm",
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Fire")
-            expect(powersOf(input)).toStrictEqual([100])
+            expect(powersOf(input)).toStrictEqual([
+                WEATHER_BALL_POWER * DOUBLED_POWER_MULTIPLIER,
+            ])
         })
 
         it("接地している攻撃側の、エレキフィールドのだいちのはどうはでんきタイプの威力100になること", () => {
@@ -1431,7 +1463,9 @@ describe("calculateDamageFactors", () => {
                 terrainId: "Electric-Terrain",
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Electric")
-            expect(powersOf(input)).toStrictEqual([100])
+            expect(powersOf(input)).toStrictEqual([
+                TERRAIN_PULSE_POWER * DOUBLED_POWER_MULTIPLIER,
+            ])
         })
 
         it("接地していない攻撃側の、エレキフィールドのだいちのはどうはノーマルタイプの威力50のままであること", () => {
@@ -1442,7 +1476,7 @@ describe("calculateDamageFactors", () => {
                 terrainId: "Electric-Terrain",
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
-            expect(powersOf(input)).toStrictEqual([50])
+            expect(powersOf(input)).toStrictEqual([TERRAIN_PULSE_POWER])
         })
 
         it("うるおいボイスのハイパーボイスはみずタイプになり、威力補正は掛からないこと", () => {
@@ -1453,7 +1487,7 @@ describe("calculateDamageFactors", () => {
             }
             expect(calculateDamageFactors(input)?.moveType).toBe("Water")
             expect(formulaOf(input).hits).toStrictEqual([
-                { power: 90, powerModifier: NO_POWER_MODIFIER },
+                { power: HYPER_VOICE_POWER, powerModifier: NO_POWER_MODIFIER },
             ])
         })
     })
@@ -1545,11 +1579,12 @@ describe("calculateDamageFactors", () => {
                     attacker: asMetagross(),
                     defender: hdXatu(),
                 }).hits,
-            ).toStrictEqual([
-                { power: 20, powerModifier: NO_POWER_MODIFIER },
-                { power: 40, powerModifier: NO_POWER_MODIFIER },
-                { power: 60, powerModifier: NO_POWER_MODIFIER },
-            ])
+            ).toStrictEqual(
+                TRIPLE_AXEL_POWERS.map((power) => ({
+                    power,
+                    powerModifier: NO_POWER_MODIFIER,
+                })),
+            )
         })
 
         it("てだすけの1.5倍は威力補正に入り、威力は変えないこと", () => {
@@ -1561,7 +1596,10 @@ describe("calculateDamageFactors", () => {
                     isHelpingHand: true,
                 }).hits,
             ).toStrictEqual([
-                { power: 80, powerModifier: HELPING_HAND_POWER_MODIFIER },
+                {
+                    power: LUMINA_CRASH_POWER,
+                    powerModifier: HELPING_HAND_POWER_MODIFIER,
+                },
             ])
         })
 
@@ -1572,7 +1610,7 @@ describe("calculateDamageFactors", () => {
                 defender: hdHippowdon(),
                 isHelpingHand: true,
             }).hits
-            expect(hit?.power).toBe(90)
+            expect(hit?.power).toBe(HYPER_VOICE_POWER)
             expect(hit?.powerModifier).toBeCloseTo(
                 SKIN_POWER_MODIFIER * HELPING_HAND_POWER_MODIFIER,
             )
@@ -1586,8 +1624,8 @@ describe("calculateDamageFactors", () => {
                     defender: hdHippowdon(),
                 }).hits,
             ).toStrictEqual([
-                { power: 85, powerModifier: NO_POWER_MODIFIER },
-                { power: 85, powerModifier: NO_POWER_MODIFIER },
+                { power: BODY_SLAM_POWER, powerModifier: NO_POWER_MODIFIER },
+                { power: BODY_SLAM_POWER, powerModifier: NO_POWER_MODIFIER },
             ])
         })
 
@@ -1598,7 +1636,7 @@ describe("calculateDamageFactors", () => {
                     attacker: asMegaKangaskhan(),
                     defender: hdXatu(),
                 }),
-            ).toStrictEqual([20, 40, 60])
+            ).toStrictEqual(TRIPLE_AXEL_POWERS)
         })
     })
 
@@ -1622,12 +1660,12 @@ describe("calculateDamageFactors", () => {
             const defender = hdHippowdon()
             const { attack, defense } = formulaOf({
                 moveId: "Lumina-Crash",
-                attacker: { ...attacker, ranks: { c: 2 } },
-                defender: { ...defender, ranks: { d: -1 } },
+                attacker: { ...attacker, ranks: { c: RAISED_RANK } },
+                defender: { ...defender, ranks: { d: LOWERED_RANK } },
             })
             expect({ attack, defense }).toStrictEqual({
-                attack: ranked(attacker.realStats.c, 2),
-                defense: ranked(defender.realStats.d, -1),
+                attack: ranked(attacker.realStats.c, RAISED_RANK),
+                defense: ranked(defender.realStats.d, LOWERED_RANK),
             })
         })
 
@@ -1636,8 +1674,8 @@ describe("calculateDamageFactors", () => {
             const defender = hdHippowdon()
             const { attack, defense } = formulaOf({
                 moveId: "Lumina-Crash",
-                attacker: { ...attacker, ranks: { c: -1 } },
-                defender: { ...defender, ranks: { d: 2 } },
+                attacker: { ...attacker, ranks: { c: LOWERED_RANK } },
+                defender: { ...defender, ranks: { d: RAISED_RANK } },
                 isCritical: true,
             })
             expect({ attack, defense }).toStrictEqual({
@@ -1651,11 +1689,11 @@ describe("calculateDamageFactors", () => {
             expect(
                 formulaOf({
                     moveId: "Lumina-Crash",
-                    attacker: { ...attacker, ranks: { c: 2 } },
+                    attacker: { ...attacker, ranks: { c: RAISED_RANK } },
                     defender: hdHippowdon(),
                     isCritical: true,
                 }).attack,
-            ).toBe(ranked(attacker.realStats.c, 2))
+            ).toBe(ranked(attacker.realStats.c, RAISED_RANK))
         })
 
         it("防御側のてんねんは攻撃側の有利ランクを無視させること", () => {
@@ -1663,7 +1701,7 @@ describe("calculateDamageFactors", () => {
             expect(
                 formulaOf({
                     moveId: "Lumina-Crash",
-                    attacker: { ...attacker, ranks: { c: 2 } },
+                    attacker: { ...attacker, ranks: { c: RAISED_RANK } },
                     defender: hdHippowdon({ abilityId: "Unaware" }),
                 }).attack,
             ).toBe(attacker.realStats.c)
@@ -1863,10 +1901,13 @@ describe("calculateDamageFactors", () => {
             expect(() =>
                 calculateDamageFactors({
                     moveId: "Lumina-Crash",
-                    attacker: { ...myEspathra(), ranks: { c: 7 } },
+                    attacker: {
+                        ...myEspathra(),
+                        ranks: { c: OUT_OF_RANGE_RANK },
+                    },
                     defender: hdHippowdon(),
                 }),
-            ).toThrow("Invalid attackerRanks.c: 7")
+            ).toThrow(`Invalid attackerRanks.c: ${OUT_OF_RANGE_RANK}`)
         })
 
         it("技の回数の範囲外の hits を拒否すること", () => {
@@ -1875,9 +1916,9 @@ describe("calculateDamageFactors", () => {
                     moveId: "Triple-Axel",
                     attacker: asMetagross(),
                     defender: hdXatu(),
-                    hits: 2,
+                    hits: TRIPLE_AXEL_INVALID_HITS,
                 }),
-            ).toThrow("Invalid hits: 2")
+            ).toThrow(`Invalid hits: ${TRIPLE_AXEL_INVALID_HITS}`)
         })
     })
 })
