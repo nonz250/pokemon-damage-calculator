@@ -141,4 +141,5 @@ export const createSpCommand = (language: Language): Command =>
             if (result.stderr !== "") console.error(result.stderr)
             process.exitCode = result.exitCode
         }),
+        language,
     )

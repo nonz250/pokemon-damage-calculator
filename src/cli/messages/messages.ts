@@ -89,6 +89,28 @@ export interface Messages {
         readonly libraryPhrases: Readonly<Partial<Record<string, string>>>
         /** ライブラリの例外の Invalid party: missing <ID> の値 */
         readonly missingFromList: (id: string) => string
+        /** commander の使い方の誤り。フラグ・引数・コマンドの名前は識別子のまま出す */
+        readonly usage: {
+            readonly prefix: string
+            readonly missingArgument: (name: string) => string
+            readonly optionArgumentMissing: (flags: string) => string
+            readonly requiredOptionMissing: (flags: string) => string
+            readonly unknownOption: (
+                flag: string,
+                suggestions: readonly string[],
+            ) => string
+            /** command はサブコマンドの名前で、プログラムの誤りでは undefined */
+            readonly tooManyArguments: (
+                command: string | undefined,
+                expected: number,
+                received: number,
+                args: string,
+            ) => string
+            readonly unknownCommand: (
+                name: string,
+                suggestions: readonly string[],
+            ) => string
+        }
         /** 値が正しくない理由 */
         readonly reasons: {
             readonly notString: string

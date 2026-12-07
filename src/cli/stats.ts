@@ -77,4 +77,5 @@ export const createStatsCommand = (language: Language): Command =>
                 // process.exit は書き込みの途中でも終了するため、コードだけ立てる
                 process.exitCode = result.exitCode
             }),
+        language,
     )
