@@ -1328,9 +1328,8 @@ describe("半減きのみのデータ整合性", () => {
     })
 })
 
-// どうぐ 57 + きのみ 28 + メガストーン 81。M-C 時点で解禁済みのものだけで、
-// こだわりハチマキのような未解禁の持ち物は入れていない
-const REGISTERED_ITEM_COUNT = 166
+// どうぐ 65 + きのみ 28 + メガストーン 85。公式の「使える持ち物」の M-D の一覧と同じ 178 件
+const REGISTERED_ITEM_COUNT = 178
 
 const MEGA_STONE_IDS = [
     "Kangaskhanite",
@@ -1345,7 +1344,7 @@ const MEGA_STONE_IDS = [
 ]
 
 describe("items.json のデータ整合性", () => {
-    it("登録件数がM-Cで使えるもちものの全件であること", () => {
+    it("登録件数がM-Dで使えるもちものの全件であること", () => {
         expect(Object.keys(itemsJson)).toHaveLength(REGISTERED_ITEM_COUNT)
     })
 
@@ -1401,13 +1400,13 @@ describe("items.json のデータ整合性", () => {
             {},
         )
         expect(counts).toStrictEqual({
-            10: 52,
-            30: 20,
+            10: 54,
+            30: 24,
             40: 1,
             50: 1,
             60: 5,
             70: 2,
-            80: 82,
+            80: 88,
             100: 1,
             130: 1,
         })

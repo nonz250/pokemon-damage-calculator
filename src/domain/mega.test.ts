@@ -141,15 +141,20 @@ describe("megaPokemon", () => {
     })
 })
 
-// メガストーンは 81 個、メガシンカ後の姿は 82 種。ニャオニクスナイトは雌雄で
-// 別のメガになり、カエンジシナイトは雌雄が同じメガになるため、
-// 「メガストーンと元のポケモンの組」だけが 83 になる
-const REGISTERED_MEGA_STONE_COUNT = 81
-const REGISTERED_MEGA_COUNT = 83
+// メガストーンは 85 個、メガシンカ後の姿は 86 種。ニャオニクスナイトは雌雄で
+// 別のメガになり、カエンジシナイトは雌雄が、シャリタツナイトは 3 つのすがたが
+// 同じメガになるため、「メガストーンと元のポケモンの組」だけが 89 になる
+const REGISTERED_MEGA_STONE_COUNT = 85
+const REGISTERED_MEGA_COUNT = 89
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MEGA_STONE_FLING_POWER = 80
-// メガストーンと同じなげつける威力 80 を持つが、石ではないもちもの（せんせいのツメ）
-const NON_MEGA_STONE_ITEM_IDS = ["Quick-Claw"]
+// メガストーンと同じなげつける威力 80 を持つが、石ではないもちもの。
+// せんせいのツメと、M-D で使えるようになったとつげきチョッキ・じゃくてんほけん
+const NON_MEGA_STONE_ITEM_IDS = [
+    "Quick-Claw",
+    "Assault-Vest",
+    "Weakness-Policy",
+]
 
 describe("megas.json のデータ整合性", () => {
     // domain の Mega は pokemonId / abilityId が pokemons.json / abilities.json のキーの union なので、megas.json 由来の string を代入できない
@@ -162,7 +167,7 @@ describe("megas.json のデータ整合性", () => {
         list.map((mega) => [itemId, mega] as const),
     )
 
-    it("登録件数がM-Cのメガストーンの全件であること", () => {
+    it("登録件数がM-Dのメガストーンの全件であること", () => {
         expect(Object.keys(megas)).toHaveLength(REGISTERED_MEGA_STONE_COUNT)
     })
 
@@ -269,6 +274,58 @@ describe("megas.json のデータ整合性", () => {
                 megaPokemonId: "Female-Mega-Meowstic",
                 abilityId: "Trace",
             },
+        ])
+    })
+
+    it("シャリタツナイトは3つのすがたのどれからでも同じメガシャリタツになること", () => {
+        expect(getMega("Tatsugirinite")).toStrictEqual([
+            {
+                pokemonId: "Tatsugiri-Curly-Form",
+                megaPokemonId: "Mega-Tatsugiri",
+                abilityId: "Special-Order",
+            },
+            {
+                pokemonId: "Tatsugiri-Droopy-Form",
+                megaPokemonId: "Mega-Tatsugiri",
+                abilityId: "Special-Order",
+            },
+            {
+                pokemonId: "Tatsugiri-Stretchy-Form",
+                megaPokemonId: "Mega-Tatsugiri",
+                abilityId: "Special-Order",
+            },
+        ])
+    })
+
+    it("M-Dで増えたラティアス・ラティオス・ヒードランのメガがメガストーンから引けること", () => {
+        const stoneIds: readonly ItemId[] = [
+            "Latiasite",
+            "Latiosite",
+            "Heatranite",
+        ]
+
+        expect(stoneIds.map((itemId) => getMega(itemId))).toStrictEqual([
+            [
+                {
+                    pokemonId: "Latias",
+                    megaPokemonId: "Mega-Latias",
+                    abilityId: "Levitate",
+                },
+            ],
+            [
+                {
+                    pokemonId: "Latios",
+                    megaPokemonId: "Mega-Latios",
+                    abilityId: "Levitate",
+                },
+            ],
+            [
+                {
+                    pokemonId: "Heatran",
+                    megaPokemonId: "Mega-Heatran",
+                    abilityId: "Water-Compaction",
+                },
+            ],
         ])
     })
 
