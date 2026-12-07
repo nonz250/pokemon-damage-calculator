@@ -7282,6 +7282,40 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(1)
     })
 
+    it("満タンの相手へのにぎりつぶすは威力が上限の120になること", () => {
+        const ctx = contextOf("Crush-Grip", myTyranitar(), adRhyperior())
+        expect(resolvePower(ctx)).toBe(120)
+    })
+
+    it("最大 HP 191 で残り HP が100の相手へのにぎりつぶすは威力62になること", () => {
+        const ctx = contextOf("Crush-Grip", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 100,
+        })
+        expect(resolvePower(ctx)).toBe(62)
+    })
+
+    it("相手の残り HP が1でもにぎりつぶすの威力は1になること", () => {
+        const ctx = contextOf("Crush-Grip", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 1,
+        })
+        expect(resolvePower(ctx)).toBe(1)
+    })
+
+    it("残り HP が満タンのドラゴンエナジーは威力150であること", () => {
+        const ctx = contextOf("Dragon-Energy", myEspathra())
+        expect(resolvePower(ctx)).toBe(150)
+    })
+
+    it("最大 HP 202 で残り HP が101のドラゴンエナジーは威力75になること", () => {
+        const ctx = contextOf("Dragon-Energy", {
+            ...myEspathra(),
+            currentHp: 101,
+        })
+        expect(resolvePower(ctx)).toBe(75)
+    })
+
     it("未知の威力の式は例外になること", () => {
         const ctx = contextOf("Eruption", myEspathra())
         const move = {

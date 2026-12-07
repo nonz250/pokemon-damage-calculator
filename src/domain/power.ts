@@ -31,6 +31,11 @@ const MINIMUM_POWER = 1
  * 出典の威力の欄が「-」でデータ上の威力が 0 なので、上限は式の側に置く。
  */
 const TARGET_REMAINING_HP_MAX_POWER = 100
+/**
+ * にぎりつぶすの威力の上限。
+ * ハードプレスと同じく出典の威力の欄が「-」なので、データの威力ではなく式の側に置く。
+ */
+const CRUSH_GRIP_MAX_POWER = 120
 /** ジャイロボールなど、自分より相手が速いほど威力が上がる技で速度比に掛ける係数。 */
 const INVERSE_SPEED_POWER_FACTOR = 25
 /** ジャイロボールなど、自分より相手が速いほど威力が上がる技の威力の上限。 */
@@ -126,6 +131,15 @@ const defenderSpeedOf = (ctx: ResolvedCombatContext): number =>
         tailwind: ctx.defenderTailwind === true,
     })
 
+const targetRemainingHpPower = (
+    maxPower: Power,
+    defender: ResolvedCombatContext["defender"],
+): Power =>
+    Math.max(
+        Math.floor((maxPower * defender.currentHp) / defender.realStats.h),
+        MINIMUM_POWER,
+    )
+
 /** 技の基礎威力を戦闘状態から計算する規則。 */
 type PowerFormulaRule = (power: Power, ctx: ResolvedCombatContext) => Power
 
@@ -137,13 +151,9 @@ const powerFormulaRules = {
             MINIMUM_POWER,
         ),
     "target-remaining-hp-ratio": (_power, { defender }) =>
-        Math.max(
-            Math.floor(
-                (TARGET_REMAINING_HP_MAX_POWER * defender.currentHp) /
-                    defender.realStats.h,
-            ),
-            MINIMUM_POWER,
-        ),
+        targetRemainingHpPower(TARGET_REMAINING_HP_MAX_POWER, defender),
+    "target-remaining-hp-ratio-120": (_power, { defender }) =>
+        targetRemainingHpPower(CRUSH_GRIP_MAX_POWER, defender),
     "remaining-hp-tiers": (_power, { attacker }) => {
         const scaledHp = Math.floor(
             (REMAINING_HP_TIER_SCALE * attacker.currentHp) /

@@ -307,6 +307,13 @@
     "power": 0,
     "accuracy": 100
   },
+  "Order-Up": {
+    "name": { "ja": "いっちょうあがり", "en": "Order Up" },
+    "type": "Dragon",
+    "category": "physical",
+    "power": 80,
+    "accuracy": 100
+  },
   "String-Shot": {
     "name": { "ja": "いとをはく", "en": "String Shot" },
     "type": "Bug",
@@ -449,6 +456,13 @@
     "type": "Rock",
     "category": "physical",
     "power": 50,
+    "accuracy": 100
+  },
+  "Doodle": {
+    "name": { "ja": "うつしえ", "en": "Doodle" },
+    "type": "Normal",
+    "category": "status",
+    "power": 0,
     "accuracy": 100
   },
   "Wood-Hammer": {
@@ -1355,6 +1369,13 @@
     "flags": ["contact", "crash"],
     "hitsMinimized": true
   },
+  "Thunder-Cage": {
+    "name": { "ja": "サンダープリズン", "en": "Thunder Cage" },
+    "type": "Electric",
+    "category": "special",
+    "power": 80,
+    "accuracy": 90
+  },
   "Jet-Punch": {
     "name": { "ja": "ジェットパンチ", "en": "Jet Punch" },
     "type": "Water",
@@ -2127,6 +2148,18 @@
     "category": "status",
     "power": 0
   },
+  "Conversion": {
+    "name": { "ja": "テクスチャー", "en": "Conversion" },
+    "type": "Normal",
+    "category": "status",
+    "power": 0
+  },
+  "Conversion-2": {
+    "name": { "ja": "テクスチャー2", "en": "Conversion 2" },
+    "type": "Normal",
+    "category": "status",
+    "power": 0
+  },
   "Helping-Hand": {
     "name": { "ja": "てだすけ", "en": "Helping Hand" },
     "type": "Normal",
@@ -2505,6 +2538,15 @@
     "accuracy": 100,
     "hits": { "min": 2, "max": 2 }
   },
+  "Dragon-Energy": {
+    "name": { "ja": "ドラゴンエナジー", "en": "Dragon Energy" },
+    "type": "Dragon",
+    "category": "special",
+    "power": 150,
+    "accuracy": 100,
+    "range": "all-foes",
+    "powerFormula": "remaining-hp-ratio"
+  },
   "Dragon-Cheer": {
     "name": { "ja": "ドラゴンエール", "en": "Dragon Cheer" },
     "type": "Dragon",
@@ -2607,6 +2649,15 @@
     "type": "Psychic",
     "category": "status",
     "power": 0
+  },
+  "Crush-Grip": {
+    "name": { "ja": "にぎりつぶす", "en": "Crush Grip" },
+    "type": "Normal",
+    "category": "physical",
+    "power": 0,
+    "accuracy": 100,
+    "flags": ["contact"],
+    "powerFormula": "target-remaining-hp-ratio-120"
   },
   "Flame-Charge": {
     "name": { "ja": "ニトロチャージ", "en": "Flame Charge" },
@@ -3530,6 +3581,13 @@
     "category": "status",
     "power": 0
   },
+  "Magma-Storm": {
+    "name": { "ja": "マグマストーム", "en": "Magma Storm" },
+    "type": "Fire",
+    "category": "special",
+    "power": 100,
+    "accuracy": 75
+  },
   "Dazzling-Gleam": {
     "name": { "ja": "マジカルシャイン", "en": "Dazzling Gleam" },
     "type": "Fairy",
@@ -3654,6 +3712,15 @@
     "type": "Fairy",
     "category": "status",
     "power": 0
+  },
+  "Mist-Ball": {
+    "name": { "ja": "ミストボール", "en": "Mist Ball" },
+    "type": "Psychic",
+    "category": "special",
+    "power": 95,
+    "accuracy": 100,
+    "flags": ["bullet"],
+    "sheerForceEligible": true
   },
   "Water-Pulse": {
     "name": { "ja": "みずのはどう", "en": "Water Pulse" },
@@ -3883,6 +3950,14 @@
     "type": "Steel",
     "category": "special",
     "power": 80,
+    "accuracy": 100,
+    "sheerForceEligible": true
+  },
+  "Luster-Purge": {
+    "name": { "ja": "ラスターパージ", "en": "Luster Purge" },
+    "type": "Psychic",
+    "category": "special",
+    "power": 95,
     "accuracy": 100,
     "sheerForceEligible": true
   },
