@@ -4,6 +4,7 @@ import {
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
     parseBuild,
+    statPointsDescription,
 } from "@/cli/build"
 import { resolveId, unknownIdError } from "@/cli/id"
 import {
@@ -697,8 +698,8 @@ export const addDamageInputOptions = (command: Command): Command => {
                 DEFAULT_NATURE_ID,
             )
             .option(
-                "--attacker-sp <h,a,b,c,d,s>",
-                "Attacker stat points.",
+                "--attacker-sp <sp>",
+                statPointsDescription("Attacker stat points"),
                 DEFAULT_STAT_POINTS,
             )
             .option(
@@ -713,8 +714,8 @@ export const addDamageInputOptions = (command: Command): Command => {
                 DEFAULT_NATURE_ID,
             )
             .option(
-                "--defender-sp <h,a,b,c,d,s>",
-                "Defender stat points.",
+                "--defender-sp <sp>",
+                statPointsDescription("Defender stat points"),
                 DEFAULT_STAT_POINTS,
             )
             .option(
