@@ -296,6 +296,7 @@ export const resolveCombatStats = (
         getAttackerAttackModifier(attacker.abilityId, ctx) *
         getDefenderAttackModifier(effectiveDefenderAbilityId, ctx) *
         getAttackerItemAttackModifier(attacker.effectiveItemId, ctx) *
+        // もらいびのフックに置かないのは、メガシンカでもらいびを失っても状態が残るため
         (ctx.attackerFireBoosted === true && move.type === "Fire"
             ? FIRE_BOOST_ATTACK_MODIFIER
             : 1.0)
