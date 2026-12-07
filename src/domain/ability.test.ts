@@ -1760,6 +1760,12 @@ describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
         ).toBe(5325 / 4096)
     })
 
+    it("トランジスタは物理のでんき技も1.3倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Wild-Charge")),
+        ).toBe(5325 / 4096)
+    })
+
     it("トランジスタはでんき以外の技を1.0倍にすること", () => {
         expect(
             getAttackerAttackModifier("Transistor", ctxOf("Flamethrower")),
@@ -1769,6 +1775,12 @@ describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
     it("りゅうのあぎとはドラゴン技を1.5倍にすること", () => {
         expect(
             getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Pulse")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("りゅうのあぎとは物理のドラゴン技も1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Claw")),
         ).toBe(6144 / 4096)
     })
 
