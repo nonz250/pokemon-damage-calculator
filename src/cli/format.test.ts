@@ -501,12 +501,12 @@ describe("formatBatch", () => {
     it("攻撃側と防御側の位置が同じ行をまとめて見出しを付けること", () => {
         expect(formatBatch(rows, "ja")).toBe(
             [
-                "attackers[0] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
-                "Shadow-Ball: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "attackers[0] クエスパトラ → defenders[0] カバルドン",
+                "ルミナコリジョン: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "シャドーボール: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "",
-                "attackers[1] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "attackers[1] クエスパトラ → defenders[0] カバルドン",
+                "ルミナコリジョン: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
             ].join("\n"),
         )
     })
@@ -527,7 +527,7 @@ describe("formatBatch", () => {
                 ],
                 "ja",
             ).split("\n")[1],
-        ).toBe("Lumina-Crash: 45 - 54 (20.9% - 25.1%) 効果なし")
+        ).toBe("ルミナコリジョン: 45 - 54 (20.9% - 25.1%) 効果なし")
     })
 
     it("相性が0でも倒せる行は確定数を出すこと", () => {
@@ -542,7 +542,21 @@ describe("formatBatch", () => {
                 "ja",
             ).split("\n")[1],
         ).toBe(
-            "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+            "ルミナコリジョン: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+        )
+    })
+
+    it("英語では見出しのポケモンと技を英語名で出すこと", () => {
+        expect(
+            formatBatch(
+                [row(0, "Mega-Charizard-Y", 1, "Hippowdon", "Shadow-Ball")],
+                "en",
+            ),
+        ).toBe(
+            [
+                "attackers[0] Mega Charizard Y → defenders[1] Hippowdon",
+                "Shadow Ball: 45 - 54 (20.9% - 25.1%) guaranteed 5HKO / 4HKO (under 0.1%)",
+            ].join("\n"),
         )
     })
 
@@ -637,6 +651,70 @@ describe("英語の結果の文", () => {
                 0,
             ).split("\n")[2],
         ).toBe("no effect")
+    })
+
+    it("続く回をハイフンでまとめ出どころを英語名でつなぐこと", () => {
+        expect(
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [
+                        { effectId: "stealth-rock", hpChange: -26 },
+                        { effectId: "spikes", hpChange: -26 },
+                    ],
+                    betweenUses: [
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [{ effectId: "bind", hpChange: -26 }],
+                        [
+                            { abilityId: "Poison-Heal", hpChange: 14 },
+                            { itemId: "Leftovers", hpChange: 7 },
+                        ],
+                    ],
+                },
+                "en",
+            ),
+        ).toBe(
+            [
+                "Residual damage before use 1: Stealth Rock -26, Spikes -26",
+                "Residual damage after uses 1-3: Binding -26",
+                "Residual damage after use 4 and later: Poison Heal +14, Leftovers +7",
+            ].join("\n"),
+        )
+    })
+
+    it("変わる回は1回ずつ単数で書くこと", () => {
+        expect(
+            formatResidualDamage(
+                {
+                    beforeFirstUse: [],
+                    betweenUses: [
+                        [{ effectId: "badly-poisoned", hpChange: -7 }],
+                        [{ effectId: "badly-poisoned", hpChange: -14 }],
+                    ],
+                },
+                "en",
+            ),
+        ).toBe(
+            [
+                "Residual damage before use 1: none",
+                "Residual damage after use 1: Bad poison -7",
+                "Residual damage after use 2 and later: Bad poison -14",
+            ].join("\n"),
+        )
+    })
+
+    it.each([
+        ["sandstorm", -7, "Sandstorm -7"],
+        ["grassy-terrain", 7, "Grassy Terrain +7"],
+        ["poison", -14, "Poison -14"],
+        ["burn", -7, "Burn -7"],
+    ] as const)("%sの出どころを英語の名前で出すこと", (effectId, hpChange, expected) => {
+        expect(
+            formatResidualDamage(
+                { beforeFirstUse: [{ effectId, hpChange }], betweenUses: [] },
+                "en",
+            ),
+        ).toBe(`Residual damage before use 1: ${expected}`)
     })
 
     it("定数ダメージが無ければnoneと出すこと", () => {

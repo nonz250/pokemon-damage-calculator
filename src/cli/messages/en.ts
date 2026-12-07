@@ -29,6 +29,16 @@ export const en: Messages = {
             `With critical hits by chance: ${knockOut}`,
         criticalByChanceKnockOutWithinTurns: (turns, probability) =>
             `Chance to knock out within ${usesOf(turns)} with critical hits by chance: ${probability}`,
+        residualEffects: {
+            "stealth-rock": "Stealth Rock",
+            spikes: "Spikes",
+            sandstorm: "Sandstorm",
+            "grassy-terrain": "Grassy Terrain",
+            poison: "Poison",
+            "badly-poisoned": "Bad poison",
+            burn: "Burn",
+            bind: "Binding",
+        },
         hpChangeSeparator: ", ",
         residualBeforeFirstUse: (changes) =>
             `Residual damage before use 1: ${changes}`,

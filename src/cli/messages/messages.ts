@@ -1,3 +1,5 @@
+import type { ResidualEffectId } from "@/index"
+
 /** CLI が人に向けて出す文の辞書。言語ごとに全項目を揃える */
 export interface Messages {
     readonly output: {
@@ -22,6 +24,8 @@ export interface Messages {
             turns: number,
             probability: string,
         ) => string
+        /** とくせい・もちもの以外の、定数ダメージの出どころの名前 */
+        readonly residualEffects: Readonly<Record<ResidualEffectId, string>>
         /** 定数ダメージの出どころと HP の増減を並べる区切り */
         readonly hpChangeSeparator: string
         readonly residualBeforeFirstUse: (changes: string) => string

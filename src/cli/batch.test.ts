@@ -227,8 +227,8 @@ describe("runBatch", () => {
             batchOf([{ ...pidgeot, moves: ["Facade"] }], [gengar]).stdout,
         ).toBe(
             [
-                "attackers[0] Pidgeot → defenders[0] Gengar",
-                "Facade: 0 - 0 (0.0% - 0.0%) 効果なし",
+                "attackers[0] ピジョット → defenders[0] ゲンガー",
+                "からげんき: 0 - 0 (0.0% - 0.0%) 効果なし",
             ].join("\n"),
         )
     })
@@ -699,17 +699,55 @@ describe("runBatch", () => {
             ),
         ).toStrictEqual({
             stdout: [
-                "attackers[0] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
-                "Shadow-Ball: 30 - 36 (14.0% - 16.7%) 確定 8 発 / 乱数 6 発 (0.1% 未満)",
+                "attackers[0] クエスパトラ → defenders[0] カバルドン",
+                "ルミナコリジョン: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "シャドーボール: 30 - 36 (14.0% - 16.7%) 確定 8 発 / 乱数 6 発 (0.1% 未満)",
                 "",
-                "attackers[0] Espathra → defenders[1] Gengar",
-                "Lumina-Crash: 116 - 138 (85.9% - 102.2%) 確定 2 発 / 乱数 1 発 (6.3%)",
-                "Shadow-Ball: 78 - 92 (57.8% - 68.1%) 確定 2 発",
+                "attackers[0] クエスパトラ → defenders[1] ゲンガー",
+                "ルミナコリジョン: 116 - 138 (85.9% - 102.2%) 確定 2 発 / 乱数 1 発 (6.3%)",
+                "シャドーボール: 78 - 92 (57.8% - 68.1%) 確定 2 発",
             ].join("\n"),
             stderr: "",
             exitCode: 0,
         })
+    })
+
+    it("英語では見出しのポケモンと技の行を英語名で出すこと", () => {
+        expect(
+            runBatch(
+                {
+                    attackers: listFile([
+                        { ...espathra, moves: ["Lumina-Crash", "Shadow-Ball"] },
+                    ]),
+                    defenders: listFile([gengar]),
+                },
+                "en",
+            ).stdout,
+        ).toBe(
+            [
+                "attackers[0] Espathra → defenders[0] Gengar",
+                "Lumina Crash: 116 - 138 (85.9% - 102.2%) guaranteed 2HKO / OHKO (6.3%)",
+                "Shadow Ball: 78 - 92 (57.8% - 68.1%) guaranteed 2HKO",
+            ].join("\n"),
+        )
+    })
+
+    it("日本語名で書いたファイルでも見出しを表示の言語の名前にすること", () => {
+        const attackers = listFile([
+            {
+                pokemonId: "リザードン",
+                itemId: "リザードナイトY",
+                moves: ["じしん"],
+            },
+        ])
+        const defenders = listFile([{ pokemonId: "カバルドン" }])
+
+        expect(
+            runBatch({ attackers, defenders }, "ja").stdout.split("\n")[0],
+        ).toBe("attackers[0] メガリザードンY → defenders[0] カバルドン")
+        expect(
+            runBatch({ attackers, defenders }, "en").stdout.split("\n")[0],
+        ).toBe("attackers[0] Mega Charizard Y → defenders[0] Hippowdon")
     })
 
     it("jsonの標準出力は言語に関わらず同じであること", () => {

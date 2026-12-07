@@ -1,23 +1,21 @@
 import { NO_ABILITY_ID } from "@/cli/build"
+import { displayNameOf } from "@/cli/id"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
-import {
-    type Build,
-    type DamageSummary,
-    getAbility,
-    getItem,
-    type KnockOut,
-    type KnockOutStatPoints,
-    type MoveId,
-    type PokemonId,
-    type PokemonReal,
-    type ResidualDamage,
-    type ResidualEffectId,
-    type ResidualHpChange,
-    type StatPoints,
-    type StatsValues,
-    type SurvivalStatPoints,
-    type TurnOrder,
+import type {
+    Build,
+    DamageSummary,
+    KnockOut,
+    KnockOutStatPoints,
+    MoveId,
+    PokemonId,
+    PokemonReal,
+    ResidualDamage,
+    ResidualHpChange,
+    StatPoints,
+    StatsValues,
+    SurvivalStatPoints,
+    TurnOrder,
 } from "@/index"
 
 /**
@@ -190,24 +188,15 @@ export const formatDamage = (
 /** 使用の回数を数え始める値。 */
 const FIRST_USE = 1
 
-/** とくせい・もちもの以外の、定数ダメージの出どころの名前。 */
-const RESIDUAL_EFFECT_NAMES: Readonly<Record<ResidualEffectId, string>> = {
-    "stealth-rock": "ステルスロック",
-    spikes: "まきびし",
-    sandstorm: "すなあらし",
-    "grassy-terrain": "グラスフィールド",
-    poison: "どく",
-    "badly-poisoned": "もうどく",
-    burn: "やけど",
-    bind: "バインド",
-}
-
-const residualSourceName = (change: ResidualHpChange): string => {
+const residualSourceName = (
+    change: ResidualHpChange,
+    language: Language,
+): string => {
     if ("abilityId" in change)
-        return getAbility(change.abilityId)?.name.ja ?? change.abilityId
+        return displayNameOf("ability", change.abilityId, language)
     if ("itemId" in change)
-        return getItem(change.itemId)?.name.ja ?? change.itemId
-    return RESIDUAL_EFFECT_NAMES[change.effectId]
+        return displayNameOf("item", change.itemId, language)
+    return messagesOf(language).output.residualEffects[change.effectId]
 }
 
 const formatHpChanges = (
@@ -220,7 +209,7 @@ const formatHpChanges = (
         : changes
               .map(
                   (change) =>
-                      `${residualSourceName(change)} ${change.hpChange > 0 ? "+" : ""}${change.hpChange}`,
+                      `${residualSourceName(change, language)} ${change.hpChange > 0 ? "+" : ""}${change.hpChange}`,
               )
               .join(output.hpChangeSeparator)
 }
@@ -379,11 +368,11 @@ export const formatBatch = (
         if (startsGroup) {
             if (previous !== undefined) lines.push("")
             lines.push(
-                `attackers[${result.attacker.index}] ${result.attacker.pokemonId} → defenders[${result.defender.index}] ${result.defender.pokemonId}`,
+                `attackers[${result.attacker.index}] ${displayNameOf("pokemon", result.attacker.pokemonId, language)} → defenders[${result.defender.index}] ${displayNameOf("pokemon", result.defender.pokemonId, language)}`,
             )
         }
         lines.push(
-            `${result.moveId}: ${formatDamageRange(result.summary, language)} ${formatOutcome(result.knockOut, result.typeEffectiveness, language)}`,
+            `${displayNameOf("move", result.moveId, language)}: ${formatDamageRange(result.summary, language)} ${formatOutcome(result.knockOut, result.typeEffectiveness, language)}`,
         )
         previous = result
     }

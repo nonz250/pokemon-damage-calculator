@@ -1484,6 +1484,32 @@ describe("runCalc", () => {
         ])
     })
 
+    it("英語では急所を含めた確率と定数ダメージの行を英語で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    turns: "2",
+                    stealthRock: true,
+                    criticalByChance: true,
+                },
+                "en",
+            )
+                .stdout.split("\n")
+                .slice(2),
+        ).toStrictEqual([
+            "guaranteed 3HKO / 2HKO (55.5%)",
+            "Chance to knock out within 2 uses: 55.5%",
+            "With critical hits by chance: guaranteed 3HKO / 2HKO (59.1%)",
+            "Chance to knock out within 2 uses with critical hits by chance: 59.1%",
+            "Residual damage before use 1: Stealth Rock -25",
+            "Residual damage after use 1 and later: none",
+        ])
+    })
+
     it("jsonの標準出力は言語に関わらず同じであること", () => {
         const options: CalcOptions = {
             ...baseOptions,
