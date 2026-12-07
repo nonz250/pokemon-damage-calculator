@@ -15416,11 +15416,42 @@ describe("calculateDamage: ほのお威力アップ状態", () => {
             defender: hdHippowdon(),
             isAttackerFireBoosted: true,
         })
-        const expected = calculateDamage({
-            moveId: "Air-Slash",
+        const expected = [
+            55, 55, 57, 57, 58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("にほんばれでほのおタイプになったウェザーボールにもほのお威力アップ状態が効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Weather-Ball",
             attacker: csCharizard(),
             defender: hdHippowdon(),
+            weatherId: "Sunny",
+            isAttackerFireBoosted: true,
         })
+        const expected = [
+            165, 166, 169, 171, 172, 175, 177, 178, 180, 183, 184, 186, 189,
+            190, 192, 195,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ほのお威力アップ状態はとくせいの攻撃補正と掛け合わせてから一度だけ丸めること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({
+                abilityId: "Solar-Power",
+                sp: { h: 2, a: 0, b: 0, c: 2, d: 0, s: 32 },
+            }),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            183, 184, 187, 189, 192, 193, 196, 198, 199, 202, 204, 207, 208,
+            211, 213, 216,
+        ]
         expect(actual).toStrictEqual(expected)
     })
 
