@@ -29,6 +29,7 @@ import {
     calculateConfusionSelfDamage,
     calculateDamage,
     calculateDamageDistribution,
+    calculateDamageFactors,
     calculateFixedDamage,
     calculateKnockOutDamage,
     calculateResidualDamage,
@@ -1261,6 +1262,700 @@ describe("calculateTypeEffectiveness", () => {
                 defender: myTyranitar(),
             }),
         ).toBeUndefined()
+    })
+})
+
+describe("calculateDamageFactors", () => {
+    /** スキン系特性の威力補正 4915/4096。 */
+    const SKIN_POWER_MODIFIER = 4915 / 4096
+    const HELPING_HAND_POWER_MODIFIER = 1.5
+    const NO_POWER_MODIFIER = 1
+    const STAB = 1.5
+    const ADAPTABILITY_STAB = 2
+    const NO_STAB = 1
+    const WEATHER_DEFENSE_BOOST = 1.5
+    const HUGE_POWER_MULTIPLIER = 2
+    const LIGHT_BALL_MULTIPLIER = 2
+    const FUR_COAT_MULTIPLIER = 2
+    const RANK_BASE = 2
+    const LUMINA_CRASH_POWER = 80
+    const HYPER_VOICE_POWER = 90
+    const BODY_SLAM_POWER = 85
+    const WEATHER_BALL_POWER = 50
+    const TERRAIN_PULSE_POWER = 50
+    /** ウェザーボール・だいちのはどうは、天候・フィールドで威力が 2 倍になる。 */
+    const DOUBLED_POWER_MULTIPLIER = 2
+    /** トリプルアクセルの発ごとの威力。データの威力 20 に、発ごとに 20 ずつ足す。 */
+    const TRIPLE_AXEL_POWERS = [20, 40, 60]
+    const RAISED_RANK = 2
+    const LOWERED_RANK = -1
+    const OUT_OF_RANGE_RANK = 7
+    const TRIPLE_AXEL_INVALID_HITS = 2
+
+    /** 有利ランクは (2 + ランク) / 2、不利ランクは 2 / (2 - ランク) を掛けて切り捨てる。 */
+    const ranked = (stat: number, rank: number) =>
+        Math.floor(
+            rank >= 0
+                ? (stat * (RANK_BASE + rank)) / RANK_BASE
+                : (stat * RANK_BASE) / (RANK_BASE - rank),
+        )
+
+    const formulaOf = (input: CalculateDamageInput) => {
+        const formula = calculateDamageFactors(input)?.formula
+        if (formula === undefined) throw new Error("formula is undefined")
+        return formula
+    }
+
+    const powersOf = (input: CalculateDamageInput) =>
+        formulaOf(input).hits.map(({ power }) => power)
+
+    describe("技のタイプ", () => {
+        it("タイプの変わらない技はデータのタイプ・威力と、補正の掛からない攻撃・防御を返すこと", () => {
+            const attacker = myEspathra()
+            const defender = hdHippowdon()
+            expect(
+                calculateDamageFactors({
+                    moveId: "Lumina-Crash",
+                    attacker,
+                    defender,
+                }),
+            ).toStrictEqual({
+                moveType: "Psychic",
+                isStab: true,
+                stab: STAB,
+                weatherId: undefined,
+                terrainId: undefined,
+                formula: {
+                    attack: attacker.realStats.c,
+                    defense: defender.realStats.d,
+                    hits: [
+                        {
+                            power: LUMINA_CRASH_POWER,
+                            powerModifier: NO_POWER_MODIFIER,
+                        },
+                    ],
+                },
+            })
+        })
+
+        it("フェアリースキンのハイパーボイスはフェアリータイプになり、スキン系の補正が威力補正に入ること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Hyper-Voice",
+                attacker: myEspathra({ abilityId: "Pixilate" }),
+                defender: hdHippowdon(),
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Fairy")
+            expect(formulaOf(input).hits).toStrictEqual([
+                {
+                    power: HYPER_VOICE_POWER,
+                    powerModifier: SKIN_POWER_MODIFIER,
+                },
+            ])
+        })
+
+        it("スキン系特性を持たない攻撃側のハイパーボイスはノーマルタイプのままで、威力補正が掛からないこと", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Hyper-Voice",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+            expect(formulaOf(input).hits).toStrictEqual([
+                { power: HYPER_VOICE_POWER, powerModifier: NO_POWER_MODIFIER },
+            ])
+        })
+
+        it("あめのウェザーボールはみずタイプになり、2倍は威力に入って威力補正には入らないこと", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Weather-Ball",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                weatherId: "Rain",
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Water")
+            expect(formulaOf(input).hits).toStrictEqual([
+                {
+                    power: WEATHER_BALL_POWER * DOUBLED_POWER_MULTIPLIER,
+                    powerModifier: NO_POWER_MODIFIER,
+                },
+            ])
+        })
+
+        it("天候が無ければウェザーボールはノーマルタイプの威力50のままであること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Weather-Ball",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+            expect(powersOf(input)).toStrictEqual([WEATHER_BALL_POWER])
+        })
+
+        it("天候で変わったウェザーボールはスカイスキンでもみずタイプのままで、スキン系の補正が掛からないこと", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Weather-Ball",
+                attacker: myEspathra({ abilityId: "Aerilate" }),
+                defender: hdHippowdon(),
+                weatherId: "Rain",
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Water")
+            expect(formulaOf(input).hits).toStrictEqual([
+                {
+                    power: WEATHER_BALL_POWER * DOUBLED_POWER_MULTIPLIER,
+                    powerModifier: NO_POWER_MODIFIER,
+                },
+            ])
+        })
+
+        it("天候の無いウェザーボールはスカイスキンでひこうタイプになり、スキン系の補正が掛かること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Weather-Ball",
+                attacker: myEspathra({ abilityId: "Aerilate" }),
+                defender: hdHippowdon(),
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Flying")
+            expect(formulaOf(input).hits).toStrictEqual([
+                {
+                    power: WEATHER_BALL_POWER,
+                    powerModifier: SKIN_POWER_MODIFIER,
+                },
+            ])
+        })
+
+        it("攻撃側のノーてんきで天候が消えると、あめのウェザーボールはノーマルタイプの威力50になること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Weather-Ball",
+                attacker: myEspathra({ abilityId: "Cloud-Nine" }),
+                defender: hdHippowdon(),
+                weatherId: "Rain",
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+            expect(powersOf(input)).toStrictEqual([WEATHER_BALL_POWER])
+        })
+
+        it("場の天候が打ち消されていると、あめのウェザーボールはノーマルタイプになること", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Weather-Ball",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                    weatherId: "Rain",
+                    isWeatherNegated: true,
+                })?.moveType,
+            ).toBe("Normal")
+        })
+
+        it("攻撃側のメガソーラーでは、すなあらしのウェザーボールがほのおタイプの威力100になること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Weather-Ball",
+                attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                defender: hdHippowdon(),
+                weatherId: "Sandstorm",
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Fire")
+            expect(powersOf(input)).toStrictEqual([
+                WEATHER_BALL_POWER * DOUBLED_POWER_MULTIPLIER,
+            ])
+        })
+
+        it("接地している攻撃側の、エレキフィールドのだいちのはどうはでんきタイプの威力100になること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Terrain-Pulse",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                terrainId: "Electric-Terrain",
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Electric")
+            expect(powersOf(input)).toStrictEqual([
+                TERRAIN_PULSE_POWER * DOUBLED_POWER_MULTIPLIER,
+            ])
+        })
+
+        it("接地していない攻撃側の、エレキフィールドのだいちのはどうはノーマルタイプの威力50のままであること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Terrain-Pulse",
+                attacker: hdCorviknight(),
+                defender: hdHippowdon(),
+                terrainId: "Electric-Terrain",
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+            expect(powersOf(input)).toStrictEqual([TERRAIN_PULSE_POWER])
+        })
+
+        it("うるおいボイスのハイパーボイスはみずタイプになり、威力補正は掛からないこと", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Hyper-Voice",
+                attacker: myEspathra({ abilityId: "Liquid-Voice" }),
+                defender: hdHippowdon(),
+            }
+            expect(calculateDamageFactors(input)?.moveType).toBe("Water")
+            expect(formulaOf(input).hits).toStrictEqual([
+                { power: HYPER_VOICE_POWER, powerModifier: NO_POWER_MODIFIER },
+            ])
+        })
+    })
+
+    describe("タイプ一致", () => {
+        const stabOf = (input: CalculateDamageInput) => {
+            const factors = calculateDamageFactors(input)
+            return { isStab: factors?.isStab, stab: factors?.stab }
+        }
+
+        it("攻撃側のタイプと違う技はタイプ一致にならないこと", () => {
+            expect(
+                stabOf({
+                    moveId: "Shadow-Ball",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                }),
+            ).toStrictEqual({ isStab: false, stab: NO_STAB })
+        })
+
+        it("てきおうりょくで一致する技はタイプ一致の倍率が2倍になること", () => {
+            expect(
+                stabOf({
+                    moveId: "Liquidation",
+                    attacker: asBasculegion({ abilityId: "Adaptability" }),
+                    defender: hdHippowdon(),
+                }),
+            ).toStrictEqual({ isStab: true, stab: ADAPTABILITY_STAB })
+        })
+
+        it("てきおうりょくでも一致しない技はタイプ一致にならないこと", () => {
+            expect(
+                stabOf({
+                    moveId: "Ice-Shard",
+                    attacker: asBasculegion({ abilityId: "Adaptability" }),
+                    defender: hdHippowdon(),
+                }),
+            ).toStrictEqual({ isStab: false, stab: NO_STAB })
+        })
+
+        it("未発動のへんげんじざいは技のタイプに変わってタイプ一致になること", () => {
+            expect(
+                stabOf({
+                    moveId: "Earthquake",
+                    attacker: myTyranitar({ abilityId: "Protean" }),
+                    defender: hdHippowdon(),
+                }),
+            ).toStrictEqual({ isStab: true, stab: STAB })
+        })
+
+        it("発動済みのへんげんじざいは元のタイプのままでタイプ一致にならないこと", () => {
+            expect(
+                stabOf({
+                    moveId: "Earthquake",
+                    attacker: myTyranitar({ abilityId: "Protean" }),
+                    defender: hdHippowdon(),
+                    isAttackerLiberoOrProteanUsed: true,
+                }),
+            ).toStrictEqual({ isStab: false, stab: NO_STAB })
+        })
+
+        it("ぎたいの攻撃側はエレキフィールドででんきタイプになり、でんき技がタイプ一致になること", () => {
+            expect(
+                stabOf({
+                    moveId: "Thunderbolt",
+                    attacker: hdHippowdon({ abilityId: "Mimicry" }),
+                    defender: hdCorviknight(),
+                    terrainId: "Electric-Terrain",
+                }),
+            ).toStrictEqual({ isStab: true, stab: STAB })
+        })
+
+        it("フィールドが無ければぎたいの攻撃側は元のタイプのままで、でんき技がタイプ一致にならないこと", () => {
+            expect(
+                stabOf({
+                    moveId: "Thunderbolt",
+                    attacker: hdHippowdon({ abilityId: "Mimicry" }),
+                    defender: hdCorviknight(),
+                }),
+            ).toStrictEqual({ isStab: false, stab: NO_STAB })
+        })
+    })
+
+    describe("威力と威力補正", () => {
+        it("トリプルアクセルは発ごとに威力が20ずつ上がること", () => {
+            expect(
+                formulaOf({
+                    moveId: "Triple-Axel",
+                    attacker: asMetagross(),
+                    defender: hdXatu(),
+                }).hits,
+            ).toStrictEqual(
+                TRIPLE_AXEL_POWERS.map((power) => ({
+                    power,
+                    powerModifier: NO_POWER_MODIFIER,
+                })),
+            )
+        })
+
+        it("てだすけの1.5倍は威力補正に入り、威力は変えないこと", () => {
+            expect(
+                formulaOf({
+                    moveId: "Lumina-Crash",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                    isHelpingHand: true,
+                }).hits,
+            ).toStrictEqual([
+                {
+                    power: LUMINA_CRASH_POWER,
+                    powerModifier: HELPING_HAND_POWER_MODIFIER,
+                },
+            ])
+        })
+
+        it("スキン系とてだすけの補正は掛け合わせて威力補正に入ること", () => {
+            const [hit] = formulaOf({
+                moveId: "Hyper-Voice",
+                attacker: myEspathra({ abilityId: "Pixilate" }),
+                defender: hdHippowdon(),
+                isHelpingHand: true,
+            }).hits
+            expect(hit?.power).toBe(HYPER_VOICE_POWER)
+            expect(hit?.powerModifier).toBeCloseTo(
+                SKIN_POWER_MODIFIER * HELPING_HAND_POWER_MODIFIER,
+            )
+        })
+
+        it("おやこあいの単発技は2発目を同じ威力・威力補正で含めること", () => {
+            expect(
+                formulaOf({
+                    moveId: "Body-Slam",
+                    attacker: asMegaKangaskhan(),
+                    defender: hdHippowdon(),
+                }).hits,
+            ).toStrictEqual([
+                { power: BODY_SLAM_POWER, powerModifier: NO_POWER_MODIFIER },
+                { power: BODY_SLAM_POWER, powerModifier: NO_POWER_MODIFIER },
+            ])
+        })
+
+        it("おやこあいでも連続技には2発目を足さないこと", () => {
+            expect(
+                powersOf({
+                    moveId: "Triple-Axel",
+                    attacker: asMegaKangaskhan(),
+                    defender: hdXatu(),
+                }),
+            ).toStrictEqual(TRIPLE_AXEL_POWERS)
+        })
+    })
+
+    describe("攻撃と防御", () => {
+        it("物理技は攻撃側のこうげきと防御側のぼうぎょを使うこと", () => {
+            const attacker = myTyranitar()
+            const defender = hdHippowdon()
+            const { attack, defense } = formulaOf({
+                moveId: "Earthquake",
+                attacker,
+                defender,
+            })
+            expect({ attack, defense }).toStrictEqual({
+                attack: attacker.realStats.a,
+                defense: defender.realStats.b,
+            })
+        })
+
+        it("能力ランクを掛けた攻撃・防御を返すこと", () => {
+            const attacker = myEspathra()
+            const defender = hdHippowdon()
+            const { attack, defense } = formulaOf({
+                moveId: "Lumina-Crash",
+                attacker: { ...attacker, ranks: { c: RAISED_RANK } },
+                defender: { ...defender, ranks: { d: LOWERED_RANK } },
+            })
+            expect({ attack, defense }).toStrictEqual({
+                attack: ranked(attacker.realStats.c, RAISED_RANK),
+                defense: ranked(defender.realStats.d, LOWERED_RANK),
+            })
+        })
+
+        it("急所では攻撃側の不利ランクと防御側の有利ランクを無視すること", () => {
+            const attacker = myEspathra()
+            const defender = hdHippowdon()
+            const { attack, defense } = formulaOf({
+                moveId: "Lumina-Crash",
+                attacker: { ...attacker, ranks: { c: LOWERED_RANK } },
+                defender: { ...defender, ranks: { d: RAISED_RANK } },
+                isCritical: true,
+            })
+            expect({ attack, defense }).toStrictEqual({
+                attack: attacker.realStats.c,
+                defense: defender.realStats.d,
+            })
+        })
+
+        it("急所でも攻撃側の有利ランクは残ること", () => {
+            const attacker = myEspathra()
+            expect(
+                formulaOf({
+                    moveId: "Lumina-Crash",
+                    attacker: { ...attacker, ranks: { c: RAISED_RANK } },
+                    defender: hdHippowdon(),
+                    isCritical: true,
+                }).attack,
+            ).toBe(ranked(attacker.realStats.c, RAISED_RANK))
+        })
+
+        it("防御側のてんねんは攻撃側の有利ランクを無視させること", () => {
+            const attacker = myEspathra()
+            expect(
+                formulaOf({
+                    moveId: "Lumina-Crash",
+                    attacker: { ...attacker, ranks: { c: RAISED_RANK } },
+                    defender: hdHippowdon({ abilityId: "Unaware" }),
+                }).attack,
+            ).toBe(attacker.realStats.c)
+        })
+
+        it("すなあらしではいわタイプの防御側のとくぼうが1.5倍になること", () => {
+            const defender = myTyranitar()
+            expect(
+                formulaOf({
+                    moveId: "Shadow-Ball",
+                    attacker: myEspathra(),
+                    defender,
+                    weatherId: "Sandstorm",
+                }).defense,
+            ).toBe(Math.floor(defender.realStats.d * WEATHER_DEFENSE_BOOST))
+        })
+
+        it("ゆきではこおりタイプの防御側のぼうぎょが1.5倍になること", () => {
+            const defender = hdAvalugg()
+            expect(
+                formulaOf({
+                    moveId: "Earthquake",
+                    attacker: myTyranitar(),
+                    defender,
+                    weatherId: "Snow",
+                }).defense,
+            ).toBe(Math.floor(defender.realStats.b * WEATHER_DEFENSE_BOOST))
+        })
+
+        it("攻撃側のちからもちは物理技の攻撃を2倍にすること", () => {
+            const attacker = myTyranitar({ abilityId: "Huge-Power" })
+            expect(
+                formulaOf({
+                    moveId: "Earthquake",
+                    attacker,
+                    defender: hdHippowdon(),
+                }).attack,
+            ).toBe(attacker.realStats.a * HUGE_POWER_MULTIPLIER)
+        })
+
+        it("ピカチュウのでんきだまは特殊技の攻撃を2倍にすること", () => {
+            const attacker = csPikachu({ itemId: "Light-Ball" })
+            expect(
+                formulaOf({
+                    moveId: "Thunderbolt",
+                    attacker,
+                    defender: hdHippowdon(),
+                }).attack,
+            ).toBe(attacker.realStats.c * LIGHT_BALL_MULTIPLIER)
+        })
+
+        it("防御側のファーコートは物理技の防御を2倍にすること", () => {
+            const defender = hdHippowdon({ abilityId: "Fur-Coat" })
+            expect(
+                formulaOf({
+                    moveId: "Earthquake",
+                    attacker: myTyranitar(),
+                    defender,
+                }).defense,
+            ).toBe(defender.realStats.b * FUR_COAT_MULTIPLIER)
+        })
+    })
+
+    describe("天候とフィールド", () => {
+        const weatherOf = (input: Partial<CalculateDamageInput>) =>
+            calculateDamageFactors({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                ...input,
+            })?.weatherId
+
+        it("入力の天候を返すこと", () => {
+            expect(weatherOf({ weatherId: "Rain" })).toBe("Rain")
+        })
+
+        it("攻撃側のノーてんきで天候が消えること", () => {
+            expect(
+                weatherOf({
+                    attacker: myEspathra({ abilityId: "Cloud-Nine" }),
+                    weatherId: "Rain",
+                }),
+            ).toBeUndefined()
+        })
+
+        it("防御側のノーてんきでも天候が消えること", () => {
+            expect(
+                weatherOf({
+                    defender: hdHippowdon({ abilityId: "Cloud-Nine" }),
+                    weatherId: "Rain",
+                }),
+            ).toBeUndefined()
+        })
+
+        it("場の天候が打ち消されていると天候が消えること", () => {
+            expect(
+                weatherOf({ weatherId: "Rain", isWeatherNegated: true }),
+            ).toBeUndefined()
+        })
+
+        it("攻撃側のメガソーラーは技に使う天候をにほんばれにすること", () => {
+            expect(
+                weatherOf({
+                    attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                    weatherId: "Rain",
+                }),
+            ).toBe("Sunny")
+        })
+
+        it("攻撃側のメガソーラーより防御側のノーてんきの打ち消しが優先すること", () => {
+            expect(
+                weatherOf({
+                    attacker: myEspathra({ abilityId: "Mega-Sol" }),
+                    defender: hdHippowdon({ abilityId: "Cloud-Nine" }),
+                    weatherId: "Rain",
+                }),
+            ).toBeUndefined()
+        })
+
+        it("防御側のメガソーラーは技に使う天候を変えないこと", () => {
+            expect(
+                weatherOf({
+                    defender: hdHippowdon({ abilityId: "Mega-Sol" }),
+                    weatherId: "Rain",
+                }),
+            ).toBe("Rain")
+        })
+
+        it("入力のフィールドを返すこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Lumina-Crash",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                    terrainId: "Electric-Terrain",
+                })?.terrainId,
+            ).toBe("Electric-Terrain")
+        })
+    })
+
+    describe("ダメージ式を通らない技", () => {
+        it("変化技は途中の値を持たないこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Protect",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                }),
+            ).toBeUndefined()
+        })
+
+        it("固定ダメージ技は技のタイプだけを返し、ダメージ式の値を持たないこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Seismic-Toss",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                }),
+            ).toStrictEqual({
+                moveType: "Fighting",
+                isStab: false,
+                stab: NO_STAB,
+                weatherId: undefined,
+                terrainId: undefined,
+                formula: undefined,
+            })
+        })
+
+        it("まもるで防がれた技はタイプ一致を返し、ダメージ式の値を持たないこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Lumina-Crash",
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                    defenderState: { protected: true },
+                }),
+            ).toStrictEqual({
+                moveType: "Psychic",
+                isStab: true,
+                stab: STAB,
+                weatherId: undefined,
+                terrainId: undefined,
+                formula: undefined,
+            })
+        })
+
+        it("もちものの無いなげつけるは失敗し、ダメージ式の値を持たないこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Fling",
+                    attacker: myTyranitar(),
+                    defender: hdHippowdon(),
+                })?.formula,
+            ).toBeUndefined()
+        })
+
+        it("しめりけの防御側へのだいばくはつは止められ、ダメージ式の値を持たないこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Explosion",
+                    attacker: myTyranitar(),
+                    defender: hdHippowdon({ abilityId: "Damp" }),
+                })?.formula,
+            ).toBeUndefined()
+        })
+
+        it("タイプ相性で無効な技もダメージ式は通るので、ダメージ式の値を持つこと", () => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Lumina-Crash",
+                    attacker: myEspathra(),
+                    defender: myTyranitar(),
+                })?.formula,
+            ).toBeDefined()
+        })
+    })
+
+    describe("入力の誤り", () => {
+        it("未登録の技を拒否すること", () => {
+            expect(() =>
+                calculateDamageFactors({
+                    moveId: uncheckedId("Unknown"),
+                    attacker: myEspathra(),
+                    defender: hdHippowdon(),
+                }),
+            ).toThrow("Invalid moveId: Unknown")
+        })
+
+        it("範囲外の能力ランクを拒否すること", () => {
+            expect(() =>
+                calculateDamageFactors({
+                    moveId: "Lumina-Crash",
+                    attacker: {
+                        ...myEspathra(),
+                        ranks: { c: OUT_OF_RANGE_RANK },
+                    },
+                    defender: hdHippowdon(),
+                }),
+            ).toThrow(`Invalid attackerRanks.c: ${OUT_OF_RANGE_RANK}`)
+        })
+
+        it("技の回数の範囲外の hits を拒否すること", () => {
+            expect(() =>
+                calculateDamageFactors({
+                    moveId: "Triple-Axel",
+                    attacker: asMetagross(),
+                    defender: hdXatu(),
+                    hits: TRIPLE_AXEL_INVALID_HITS,
+                }),
+            ).toThrow(`Invalid hits: ${TRIPLE_AXEL_INVALID_HITS}`)
+        })
     })
 })
 
