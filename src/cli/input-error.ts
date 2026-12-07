@@ -2,7 +2,6 @@ import { en } from "@/cli/messages/en"
 import type { Messages } from "@/cli/messages/messages"
 import type { CatalogKind, MoveId, PokemonId } from "@/index"
 
-/** 決まった選択肢から選ぶ値の項目。 */
 export type ChoiceField =
     | "status"
     | "gender"
@@ -11,7 +10,6 @@ export type ChoiceField =
     | "kind"
     | "spPreset"
 
-/** 値が正しくない理由。 */
 export type InvalidReason =
     | { readonly kind: "value"; readonly value: string }
     | { readonly kind: "notString" }
@@ -37,7 +35,6 @@ export type InvalidReason =
           readonly letters: readonly string[]
       }
 
-/** CLI が見つけた入力の誤りの中身。 */
 export type InputErrorDetail =
     | {
           readonly kind: "unknownId"
@@ -136,7 +133,6 @@ export class InputError extends Error {
     }
 }
 
-/** 値の誤りを作る。 */
 export const invalidValueError = (field: string, value: string): InputError =>
     new InputError({
         kind: "invalid",

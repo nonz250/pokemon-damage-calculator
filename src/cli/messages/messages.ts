@@ -83,7 +83,7 @@ export interface Messages {
             raw: string,
             choices: readonly string[],
         ) => string
-        /** field は項目の識別子（sp.a、attackers[0].moves など）で、訳さない */
+        /** field は sp.a や attackers[0].moves のような項目の識別子で、訳さない */
         readonly invalid: (field: string, reason: string) => string
         /** ライブラリの例外の Invalid <項目>: <値> の値に入る英語の句 */
         readonly libraryPhrases: Readonly<Partial<Record<string, string>>>
@@ -111,7 +111,6 @@ export interface Messages {
                 suggestions: readonly string[],
             ) => string
         }
-        /** 値が正しくない理由 */
         readonly reasons: {
             readonly notString: string
             readonly notNumber: string
