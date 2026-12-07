@@ -171,3 +171,80 @@ describe("stats --help", () => {
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
 })
+
+describe("stats の能力ポイントの短い書き方", () => {
+    const jollyGarchomp: StatsOptions = { nature: "Jolly", sp: "AS" }
+    // H = 108 + 2 + 75、A = 130 + 32 + 20、C = floor((80 + 20) × 0.9)、S = floor((102 + 32 + 20) × 1.1)
+    const jollyGarchompAsStats = [
+        "H 185",
+        "A 182",
+        "B 115",
+        "C  90",
+        "D 105",
+        "S 169",
+    ].join("\n")
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // 立てたままだと vitest 自身が非ゼロで終了する
+        process.exitCode = undefined
+    })
+
+    it("プリセットの実数値を出し、性格はプリセットで変わらないこと", () => {
+        expect(runStats("Garchomp", jollyGarchomp).stdout).toBe(
+            jollyGarchompAsStats,
+        )
+    })
+
+    it.each([
+        "a32,s32,h2",
+        "A32 S32 H2",
+        "2,32,0,0,0,32",
+    ])("%s もプリセットと同じ実数値になること", (sp) => {
+        expect(runStats("Garchomp", { ...jollyGarchomp, sp }).stdout).toBe(
+            jollyGarchompAsStats,
+        )
+    })
+
+    it("未知のプリセットは一覧を添えて標準エラーと終了コード2になること", () => {
+        expect(
+            runStats("Garchomp", { ...jollyGarchomp, sp: "ASX" }),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown sp preset: ASX (one of AS, CS, HA, HC, HB, HD)",
+            exitCode: 2,
+        })
+    })
+
+    it.each([
+        ["A32,a2", "Invalid sp: duplicate a"],
+        ["a33", "Invalid sp.a: 33"],
+        ["a32,b32,c3", "Invalid sp total: 67"],
+    ])("%s はjsonならエラーのJSONを1行出し終了コード2になること", (sp, message) => {
+        const result = runStats("Garchomp", {
+            ...jollyGarchomp,
+            sp,
+            json: true,
+        })
+
+        expect(result.stdout).toBe("")
+        expect(result.stderr).not.toContain("\n")
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            error: { code: 2, message },
+        })
+        expect(result.exitCode).toBe(2)
+    })
+
+    it("コマンドラインの--spでもプリセットを読むこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createStatsCommand()
+            .exitOverride()
+            .parseAsync(["Garchomp", "--nature", "Jolly", "--sp", "AS"], {
+                from: "user",
+            })
+
+        expect(log).toHaveBeenCalledWith(jollyGarchompAsStats)
+        expect(process.exitCode).toBe(0)
+    })
+})

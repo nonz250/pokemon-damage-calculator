@@ -161,3 +161,50 @@ describe("confusion --help", () => {
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
 })
+
+describe("confusion の能力ポイントの短い書き方", () => {
+    const hippowdonOptions: ConfusionOptions = {
+        nature: "Impish",
+        sp: "32,0,2,0,32,0",
+        ability: "Sand-Stream",
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // 立てたままだと vitest 自身が非ゼロで終了する
+        process.exitCode = undefined
+    })
+
+    it.each([
+        "HD",
+        "h32,d32,b2",
+    ])("%s は6つ並べた形と同じ自傷ダメージになること", (sp) => {
+        expect(
+            runConfusion("Hippowdon", { ...hippowdonOptions, sp }),
+        ).toStrictEqual(runConfusion("Hippowdon", hippowdonOptions))
+    })
+
+    it("コマンドラインの--spでも部分指定を読むこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createConfusionCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Hippowdon",
+                    "--nature",
+                    "Impish",
+                    "--sp",
+                    "h32 d32 b2",
+                    "--ability",
+                    "Sand-Stream",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            runConfusion("Hippowdon", hippowdonOptions).stdout,
+        )
+        expect(process.exitCode).toBe(0)
+    })
+})

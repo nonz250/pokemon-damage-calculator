@@ -408,3 +408,72 @@ describe("createSpCommand", () => {
         })
     })
 })
+
+describe("sp の能力ポイントの短い書き方", () => {
+    const metagrossOnHippowdon: SpOptions = {
+        attacker: "Metagross",
+        attackerNature: "Adamant",
+        attackerSp: "2,32,0,0,0,32",
+        attackerAbility: "Clear-Body",
+        defender: "Hippowdon",
+        defenderNature: "Impish",
+        defenderSp: "32,0,2,0,32,0",
+        defenderAbility: "Sand-Stream",
+        goal: "knock-out",
+        turns: "4",
+    }
+
+    afterEach(() => {
+        vi.restoreAllMocks()
+        // 立てたままだと vitest 自身が非ゼロで終了する
+        process.exitCode = undefined
+    })
+
+    it("攻撃側と防御側の短い書き方が6つ並べた形と同じ結果になること", () => {
+        expect(
+            runSp("Meteor-Mash", {
+                ...metagrossOnHippowdon,
+                attackerSp: "a32,s32,h2",
+                defenderSp: "HD",
+            }),
+        ).toStrictEqual(runSp("Meteor-Mash", metagrossOnHippowdon))
+    })
+
+    it("コマンドラインの--attacker-spでもプリセットを読むこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createSpCommand()
+            .exitOverride()
+            .parseAsync(
+                [
+                    "Meteor-Mash",
+                    "--attacker",
+                    "Metagross",
+                    "--attacker-nature",
+                    "Adamant",
+                    "--attacker-sp",
+                    "AS",
+                    "--attacker-ability",
+                    "Clear-Body",
+                    "--defender",
+                    "Hippowdon",
+                    "--defender-nature",
+                    "Impish",
+                    "--defender-sp",
+                    "32,0,2,0,32,0",
+                    "--defender-ability",
+                    "Sand-Stream",
+                    "--goal",
+                    "knock-out",
+                    "--turns",
+                    "4",
+                ],
+                { from: "user" },
+            )
+
+        expect(log).toHaveBeenCalledWith(
+            runSp("Meteor-Mash", metagrossOnHippowdon).stdout,
+        )
+        expect(process.exitCode).toBe(0)
+    })
+})
