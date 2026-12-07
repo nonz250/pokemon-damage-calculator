@@ -1731,6 +1731,18 @@ describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
             getAttackerAttackModifier("Transistor", ctxOf("Flamethrower")),
         ).toBe(1.0)
     })
+
+    it("りゅうのあぎとはドラゴン技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Pulse")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("りゅうのあぎとはドラゴン以外の技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Flamethrower")),
+        ).toBe(1.0)
+    })
 })
 
 describe("getAttackerAttackModifier: ピンチ特性", () => {

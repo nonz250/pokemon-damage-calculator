@@ -740,6 +740,11 @@ const abilityHooks = {
             ),
         },
     },
+    "Dragons-Maw": {
+        attacker: {
+            attackModifier: typeAttackModifier("Dragon", ATTACK_MODIFIER_1_5X),
+        },
+    },
     "Fire-Mane": typePowerAbilityHooks("Fire", POWER_MODIFIER_1_5X),
     Hustle: {
         attacker: {
