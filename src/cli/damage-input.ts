@@ -46,6 +46,7 @@ export interface CalcOptions {
     attackerConsumedItem?: boolean
     attackerIngrained?: boolean
     attackerMagnetRisen?: boolean
+    attackerSlowStartEnded?: boolean
     defender: string
     defenderNature: string
     defenderSp: string
@@ -58,6 +59,7 @@ export interface CalcOptions {
     defenderConsumedItem?: boolean
     defenderIngrained?: boolean
     defenderMagnetRisen?: boolean
+    defenderSlowStartEnded?: boolean
     weather?: string
     weatherNegated?: boolean
     terrain?: string
@@ -124,6 +126,7 @@ export interface BattleStateOptions {
     consumedItem: boolean | undefined
     ingrained: boolean | undefined
     magnetRisen: boolean | undefined
+    slowStartEnded: boolean | undefined
 }
 
 const RANK_COUNT = 5
@@ -330,6 +333,7 @@ export const parseBattlePokemon = (
     ...(state.consumedItem === true && { consumedItem: true }),
     ...(state.ingrained === true && { ingrained: true }),
     ...(state.magnetRisen === true && { magnetRisen: true }),
+    ...(state.slowStartEnded === true && { slowStartEnded: true }),
 })
 
 /**
@@ -377,6 +381,7 @@ export const toCalculateDamageInput = (
             consumedItem: options.attackerConsumedItem,
             ingrained: options.attackerIngrained,
             magnetRisen: options.attackerMagnetRisen,
+            slowStartEnded: options.attackerSlowStartEnded,
         }),
         defender: parseBattlePokemon(defenderBuildOptions(options), {
             status: options.defenderStatus,
@@ -386,6 +391,7 @@ export const toCalculateDamageInput = (
             consumedItem: options.defenderConsumedItem,
             ingrained: options.defenderIngrained,
             magnetRisen: options.defenderMagnetRisen,
+            slowStartEnded: options.defenderSlowStartEnded,
         }),
         ...(options.weather !== undefined && {
             weatherId: parseWeatherId(options.weather),
@@ -573,6 +579,14 @@ export const addSituationOptions = (command: Command): Command => {
         .option(
             "--defender-magnet-risen",
             "The defender is levitating with Magnet Rise.",
+        )
+        .option(
+            "--attacker-slow-start-ended",
+            "The attacker's Slow Start has worn off, so its Attack and Speed are no longer halved.",
+        )
+        .option(
+            "--defender-slow-start-ended",
+            "The defender's Slow Start has worn off, so its Speed is no longer halved.",
         )
         .option("--defender-switched-in", "The defender switched in this turn.")
         .option("--defender-minimized", "The defender has used Minimize.")

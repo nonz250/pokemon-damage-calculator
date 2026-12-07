@@ -696,9 +696,9 @@ describe("getMoveMatchup", () => {
     })
 })
 
-// 情報源の技一覧の全件。英語版の一覧にだけある 239 件は、チャンピオンズで
-// どのポケモンも習得しないため投入していない
-const REGISTERED_MOVE_COUNT = 510
+// M-C 時点の情報源の技一覧の 510 件と、Serebii の Champions 図鑑で M-D のポケモンだけが覚える 10 件。
+// 英語版の一覧にだけある技は、チャンピオンズでどのポケモンも習得しないため投入していない
+const REGISTERED_MOVE_COUNT = 520
 const MIN_ACCURACY = 1
 const MAX_ACCURACY = 100
 const ALWAYS_HIT_MOVE_IDS = [
@@ -710,7 +710,7 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Kowtow-Cleave",
     "Aura-Sphere",
 ]
-// 25 件すべてが固定ダメージか威力の式を持ち、実ダメージが出る
+// 26 件すべてが固定ダメージか威力の式を持ち、実ダメージが出る
 const POWERLESS_ATTACK_MOVE_IDS = [
     "Super-Fang",
     "Final-Gambit",
@@ -728,6 +728,7 @@ const POWERLESS_ATTACK_MOVE_IDS = [
     "Horn-Drill",
     "Night-Shade",
     "Fling",
+    "Crush-Grip",
     "Spit-Up",
     "Guillotine",
     "Hard-Press",
@@ -753,8 +754,9 @@ const MIN_HIT_COUNT = 1
 const RAISED_CRITICAL_STAGE = 1
 const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を別の項目で
-// 表す 4 件と ちからずく の対象外 11 件を除き、対象に入れた 11 件（うち 9 件は推定）を足したもの
-const SHEER_FORCE_MOVE_COUNT = 127
+// 表す 4 件と ちからずく の対象外 11 件を除き、対象に入れた 11 件（うち 9 件は推定）を足したもの。
+// M-D で増えた技からは、追加効果で能力を下げるミストボールとラスターパージの 2 件を足した
+const SHEER_FORCE_MOVE_COUNT = 129
 const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
     "Spit-Up",
@@ -949,6 +951,7 @@ describe("moves.json のデータ整合性", () => {
     const usesMovePower = {
         "remaining-hp-ratio": true,
         "target-remaining-hp-ratio": false,
+        "target-remaining-hp-ratio-120": false,
         "remaining-hp-tiers": false,
         "inverse-speed-ratio": false,
         "speed-ratio-tiers": false,
@@ -1122,7 +1125,7 @@ describe("moves.json のデータ整合性", () => {
         expect(actual).toStrictEqual(DECEMBER_2_ADJUSTED_ACCURACIES)
     })
 
-    it("登録件数がM-Cで使える技の全件であること", () => {
+    it("登録件数がM-Dで使える技の全件であること", () => {
         expect(Object.keys(moves)).toHaveLength(REGISTERED_MOVE_COUNT)
     })
 

@@ -225,6 +225,32 @@ describe("isImmuneByAbility", () => {
         expect(isImmuneByAbility("Solid-Rock", ctx)).toBe(false)
     })
 
+    it("よびみずはみず技に対して true を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Storm-Drain",
+                resolveCombatContext({
+                    moveId: "Surf",
+                    attacker: main,
+                    defender: build("Tatsugiri-Curly-Form", "Storm-Drain"),
+                }),
+            ),
+        ).toBe(true)
+    })
+
+    it("よびみずはみず以外の技に対して false を返すこと", () => {
+        expect(
+            isImmuneByAbility(
+                "Storm-Drain",
+                resolveCombatContext({
+                    moveId: "Thunderbolt",
+                    attacker: main,
+                    defender: build("Tatsugiri-Curly-Form", "Storm-Drain"),
+                }),
+            ),
+        ).toBe(false)
+    })
+
     it("どしょくはじめん技に対して true を返すこと", () => {
         expect(
             isImmuneByAbility(
@@ -1494,7 +1520,21 @@ describe("getSpeedModifierByAbility", () => {
         terrainId: undefined,
         status: undefined,
         consumedItem: false,
+        slowStartEnded: false,
     }
+
+    it("スロースタートは0.5倍になること", () => {
+        expect(getSpeedModifierByAbility("Slow-Start", baseInput)).toBe(0.5)
+    })
+
+    it("解除されたスロースタートは等倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Slow-Start", {
+                ...baseInput,
+                slowStartEnded: true,
+            }),
+        ).toBe(1.0)
+    })
 
     it("あめのすいすいは2倍になること", () => {
         expect(
@@ -1641,6 +1681,10 @@ describe("ignoresScreensByAbility", () => {
         expect(ignoresScreensByAbility("Infiltrator", ctx)).toBe(true)
     })
 
+    it("すじがねいりは壁を無視しないこと", () => {
+        expect(ignoresScreensByAbility("Stalwart", ctx)).toBe(false)
+    })
+
     it("abilityIdがundefinedのときは無視しないこと", () => {
         expect(ignoresScreensByAbility(undefined, ctx)).toBe(false)
     })
@@ -1661,6 +1705,10 @@ describe("ignoresScreensByAbility", () => {
 describe("ignoresSubstituteByAbility", () => {
     it("すりぬけはみがわりを無視すること", () => {
         expect(ignoresSubstituteByAbility("Infiltrator", ctx)).toBe(true)
+    })
+
+    it("すじがねいりはみがわりを無視すること", () => {
+        expect(ignoresSubstituteByAbility("Stalwart", ctx)).toBe(true)
     })
 
     it("abilityIdがundefinedのときは無視しないこと", () => {
@@ -1712,6 +1760,77 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                 }),
                 1,
             ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerAttackModifier: スロースタート", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("スロースタートは物理技を0.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Slow-Start", ctxOf("Psycho-Cut")),
+        ).toBe(2048 / 4096)
+    })
+
+    it("スロースタートは特殊技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Slow-Start", ctxOf("Lumina-Crash")),
+        ).toBe(1.0)
+    })
+
+    it("解除されたスロースタートは物理技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Slow-Start",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: { ...main, slowStartEnded: true },
+                    defender: main,
+                }),
+            ),
+        ).toBe(1.0)
+    })
+})
+
+describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
+    const ctxOf = (moveId: MoveId) =>
+        resolveCombatContext({ moveId, attacker: main, defender: main })
+
+    it("トランジスタはでんき技を1.3倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Thunderbolt")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("トランジスタは物理のでんき技も1.3倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Wild-Charge")),
+        ).toBe(5325 / 4096)
+    })
+
+    it("トランジスタはでんき以外の技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Transistor", ctxOf("Flamethrower")),
+        ).toBe(1.0)
+    })
+
+    it("りゅうのあぎとはドラゴン技を1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Pulse")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("りゅうのあぎとは物理のドラゴン技も1.5倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Dragon-Claw")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("りゅうのあぎとはドラゴン以外の技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier("Dragons-Maw", ctxOf("Flamethrower")),
         ).toBe(1.0)
     })
 })
@@ -1941,6 +2060,51 @@ describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () =>
 
     it("パンクロックは音でない技を1.0倍にすること", () => {
         expect(getMovePowerModifier("Punk-Rock", moveCtx("Lumina-Crash"))).toBe(
+            1.0,
+        )
+    })
+})
+
+describe("getAttackerPowerModifier: どくぼうそう", () => {
+    const ctxOf = (moveId: MoveId, status?: StatusCondition) =>
+        resolveCombatContext({
+            moveId,
+            attacker: { ...main, ...(status !== undefined && { status }) },
+            defender: main,
+        })
+
+    it("どく状態のどくぼうそうは物理技を1.5倍にすること", () => {
+        expect(
+            getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut", "poison")),
+        ).toBe(6144 / 4096)
+    })
+
+    it("もうどく状態のどくぼうそうも物理技を1.5倍にすること", () => {
+        expect(
+            getMovePowerModifier(
+                "Toxic-Boost",
+                ctxOf("Psycho-Cut", "badly-poisoned"),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("どく状態のどくぼうそうは特殊技を1.0倍にすること", () => {
+        expect(
+            getMovePowerModifier(
+                "Toxic-Boost",
+                ctxOf("Lumina-Crash", "poison"),
+            ),
+        ).toBe(1.0)
+    })
+
+    it("どく以外の状態異常のどくぼうそうは1.0倍にすること", () => {
+        expect(
+            getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut", "burn")),
+        ).toBe(1.0)
+    })
+
+    it("状態異常でないどくぼうそうは1.0倍にすること", () => {
+        expect(getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut"))).toBe(
             1.0,
         )
     })
@@ -2881,9 +3045,27 @@ describe("getAttackerAttackModifier: はりこみ", () => {
     })
 })
 
-// 情報源の特性一覧（日本語版）の全件。英語版の一覧の 314 件は M-C で解禁されて
-// いないポケモンのとくせいも含むため採らない
-const REGISTERED_ABILITY_COUNT = 215
+// M-C 時点の情報源の特性一覧（日本語版）の 215 件と、Serebii の Champions 図鑑で M-D のポケモンと
+// メガが持つとくせいのうち、未登録だった 13 件。英語版の一覧の 314 件は解禁されていないポケモンの
+// とくせいも含むため採らない
+const REGISTERED_ABILITY_COUNT = 228
+
+// M-D で増えたポケモンとメガが持ち、M-C までに登録していなかったとくせい
+const REGULATION_MD_ABILITY_IDS = [
+    "Toxic-Boost",
+    "Color-Change",
+    "Download",
+    "Slow-Start",
+    "Battle-Bond",
+    "Transistor",
+    "Dragons-Maw",
+    "Costar",
+    "Water-Veil",
+    "Commander",
+    "Storm-Drain",
+    "Water-Compaction",
+    "Special-Order",
+]
 
 const NEW_ABILITY_IDS = [
     "Aura-Guard",
@@ -2899,7 +3081,7 @@ const NEW_ABILITY_IDS = [
 const SPECIAL_CASED_ABILITY_IDS = ["Parental-Bond", "Sniper"]
 
 describe("abilities.json のデータ整合性", () => {
-    it("登録件数がM-Cで使えるとくせいの全件であること", () => {
+    it("登録件数がM-Dで使えるとくせいの全件であること", () => {
         expect(Object.keys(abilitiesJson)).toHaveLength(
             REGISTERED_ABILITY_COUNT,
         )
@@ -2922,6 +3104,13 @@ describe("abilities.json のデータ整合性", () => {
 
     it("チャンピオンズの新とくせいが登録されていること", () => {
         const missing = NEW_ABILITY_IDS.filter(
+            (id) => !Object.hasOwn(abilitiesJson, id),
+        )
+        expect(missing).toStrictEqual([])
+    })
+
+    it("M-Dで増えたポケモンとメガのとくせいが登録されていること", () => {
+        const missing = REGULATION_MD_ABILITY_IDS.filter(
             (id) => !Object.hasOwn(abilitiesJson, id),
         )
         expect(missing).toStrictEqual([])
