@@ -16983,3 +16983,146 @@ describe("calculateDamage: よびみず", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: こだわりハチマキ", () => {
+    // メタグロスのこうげき 205、カバルドンのぼうぎょ 154 から出した持ち物なしのしねんのずつき
+    const baseZenHeadbutt = [
+        60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+    ]
+
+    it("こだわりハチマキは物理技のこうげきを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ itemId: "Choice-Band" }),
+            defender: hdHippowdon(),
+        })
+        // こうげき 205 × 1.5 = 307.5 を五捨五超入で 307 にした値から出す
+        const expected = [
+            91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
+            108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはこだわりハチマキの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({
+                abilityId: "Klutz",
+                itemId: "Choice-Band",
+            }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(baseZenHeadbutt)
+    })
+
+    it("こだわりハチマキは相手のこうげきを使うイカサマにも掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Foul-Play",
+            attacker: asMetagross({ itemId: "Choice-Band" }),
+            defender: hdHippowdon(),
+        })
+        // カバルドンのこうげき 132 × 1.5 = 198 から出す
+        const expected = [
+            46, 47, 47, 48, 48, 49, 50, 50, 51, 51, 52, 52, 53, 53, 54, 55,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("こだわりハチマキは技の分類で判定するのでボディプレスにも掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Body-Press",
+            attacker: hdHippowdon({ itemId: "Choice-Band" }),
+            defender: hdCorviknight(),
+        })
+        // カバルドンのぼうぎょ 154 × 1.5 = 231 から出す
+        const expected = [
+            51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: こだわりメガネ", () => {
+    // ピカチュウのとくこう 102、アーマーガアのとくぼう 137 から出した持ち物なしの10まんボルト
+    const baseThunderbolt = [
+        78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+    ]
+
+    it("こだわりメガネは特殊技のとくこうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ itemId: "Choice-Specs" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            116, 116, 120, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132,
+            134, 134, 138,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはこだわりメガネの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ abilityId: "Klutz", itemId: "Choice-Specs" }),
+            defender: hdCorviknight(),
+        })
+        expect(actual).toStrictEqual(baseThunderbolt)
+    })
+})
+
+describe("calculateDamage: とつげきチョッキ", () => {
+    it("とつげきチョッキは特殊技を受けるときのとくぼうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ itemId: "Assault-Vest" }),
+        })
+        // とくぼう 137 × 1.5 = 205.5 を五捨五超入で 205 にした値から出す
+        const expected = [
+            50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とつげきチョッキは物理技を受けるときのぼうぎょを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross(),
+            defender: hdHippowdon({ itemId: "Assault-Vest" }),
+        })
+        const expected = [
+            60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("とつげきチョッキはぼうぎょで受けるサイコショックに掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Psyshock",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ itemId: "Assault-Vest" }),
+        })
+        // アーマーガアのぼうぎょ 139 のまま出す
+        const expected = [
+            11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはとつげきチョッキの防御補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu(),
+            defender: hdCorviknight({
+                abilityId: "Klutz",
+                itemId: "Assault-Vest",
+            }),
+        })
+        const expected = [
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
