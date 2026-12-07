@@ -261,6 +261,13 @@ describe("parseStatPoints", () => {
             expect(parseStatPoints(" AS ")).toStrictEqual(parseStatPoints("AS"))
         })
 
+        it("前後の区切りは無視すること", () => {
+            expect(parseStatPoints("AS,")).toStrictEqual(parseStatPoints("AS"))
+            expect(parseStatPoints(", AS ,")).toStrictEqual(
+                parseStatPoints("AS"),
+            )
+        })
+
         it("一覧に無い名前は一覧を添えて例外になること", () => {
             expect(() => parseStatPoints("ASX")).toThrow(
                 `Unknown sp preset: ASX (one of ${presetNames})`,
@@ -274,7 +281,12 @@ describe("parseStatPoints", () => {
         })
 
         it("プリセットと部分指定を混ぜると例外になること", () => {
-            expect(() => parseStatPoints("AS,h2")).toThrow("Invalid sp.a: S")
+            expect(() => parseStatPoints("AS,h2")).toThrow(
+                "Invalid sp: write the preset AS alone",
+            )
+            expect(() => parseStatPoints("d2 hb")).toThrow(
+                "Invalid sp: write the preset hb alone",
+            )
         })
     })
 })
