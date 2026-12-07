@@ -223,7 +223,7 @@ describe("errorResult of the errors from the library", () => {
         ],
         [
             "Invalid party: missing Metagross",
-            "party の値が正しくない: Metagross が無い",
+            "party の値が正しくない: メタグロス が無い",
         ],
         [
             "Invalid attackStat: defender.b",
@@ -242,6 +242,17 @@ describe("errorResult of the errors from the library", () => {
     ])("英語では%sをそのまま出すこと", (message) => {
         expect(errorResult(new Error(message), false, "en").stderr).toBe(
             message,
+        )
+    })
+
+    it("足りないポケモンを表示の言語の名前にすること", () => {
+        const error = new Error("Invalid party: missing Mega-Charizard-Y")
+
+        expect(errorResult(error, false, "ja").stderr).toBe(
+            "party の値が正しくない: メガリザードンY が無い",
+        )
+        expect(errorResult(error, false, "en").stderr).toBe(
+            "Invalid party: missing Mega Charizard Y",
         )
     })
 

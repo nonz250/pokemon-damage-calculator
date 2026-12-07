@@ -126,7 +126,7 @@ export const en: Messages = {
                 `unknown command '${name}'${didYouMean(suggestions)}`,
         },
         libraryPhrases: {},
-        missingFromList: (id) => `missing ${id}`,
+        missingFromList: (pokemon) => `missing ${pokemon}`,
         reasons: {
             notString: "not a string",
             notNumber: "not a number",
