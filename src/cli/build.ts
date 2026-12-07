@@ -1,4 +1,5 @@
 import { resolveId, unknownIdError } from "@/cli/id"
+import type { CliWarning, Who } from "@/cli/result"
 import {
     type AbilityId,
     type Build,
@@ -33,13 +34,11 @@ export const NO_ABILITY_ID = "" as AbilityId
  * en: Warns when the Pokemon got no ability, unless mega evolution gave it one.
  */
 export const abilityWarningsOf = (
-    who: string,
+    who: Who,
     real: PokemonReal,
-): readonly string[] =>
+): readonly CliWarning[] =>
     // 未指定のとくせいはどの補正も掛からないまま計算できてしまい、出力からは気づけない
-    real.abilityId === NO_ABILITY_ID
-        ? [`${who} has no ability given; calculated without an ability.`]
-        : []
+    real.abilityId === NO_ABILITY_ID ? [{ kind: "noAbility", who }] : []
 
 const STAT_POINT_COUNT = 6
 const INTEGER_PATTERN = /^-?\d+$/

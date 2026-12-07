@@ -7,6 +7,7 @@ import {
     statPointsDescription,
 } from "@/cli/build"
 import { resolveId, unknownIdError } from "@/cli/id"
+import type { CliWarning, Who } from "@/cli/result"
 import {
     type BattleFormat,
     type BattlePokemon,
@@ -305,14 +306,14 @@ export const parsePokemonReal = (options: BuildOptions): PokemonReal => {
  * en: Warns when the Pokemon does not learn the move, unless its learnset is unknown.
  */
 export const learnsetWarningsOf = (
-    who: string,
+    who: Who,
     pokemonId: PokemonId,
     moveId: MoveId,
-): readonly string[] => {
+): readonly CliWarning[] => {
     const learnset = getLearnset(pokemonId)
     // 覚えない技も計算はできるので止めない。技の打ち間違いや取り違えに気づけるようにする
     if (learnset === undefined || learnset.includes(moveId)) return []
-    return [`${who} (${pokemonId}) does not learn ${moveId}.`]
+    return [{ kind: "notLearned", who, pokemonId, moveId }]
 }
 
 /**

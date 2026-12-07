@@ -24,6 +24,7 @@ import {
 } from "@/cli/format"
 import type { Language } from "@/cli/language"
 import {
+    type CliWarning,
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
@@ -260,7 +261,7 @@ interface Member {
     /** 計算に使うポケモン。メガストーンを持てばメガシンカ後で、要素に書いた pokemonId と違う */
     readonly pokemonId: PokemonId
     readonly moves: readonly MoveId[] | undefined
-    readonly warnings: readonly string[]
+    readonly warnings: readonly CliWarning[]
 }
 
 const parseMember = (side: Side, index: number, element: unknown): Member => {
@@ -291,7 +292,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
-        warnings: abilityWarningsOf(position, real),
+        warnings: abilityWarningsOf({ position }, real),
     }
 }
 
@@ -314,7 +315,7 @@ const damagingMovesOf = (
 interface Attacker {
     readonly build: BuildOptions
     readonly moves: readonly MoveId[]
-    readonly warnings: readonly string[]
+    readonly warnings: readonly CliWarning[]
     /** 技を省いた要素。組ごとにダメージの大きい順に並べ替える */
     readonly sortsMoves: boolean
 }
@@ -333,7 +334,7 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
                 ...warnings,
                 ...moves.flatMap((moveId) =>
                     learnsetWarningsOf(
-                        elementPosition("attackers", index),
+                        { position: elementPosition("attackers", index) },
                         pokemonId,
                         moveId,
                     ),
