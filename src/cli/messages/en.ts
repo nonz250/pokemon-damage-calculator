@@ -1,7 +1,13 @@
 import { LANGUAGE_ENV, LANGUAGE_OPTION, LANGUAGES } from "@/cli/language"
 import type { Messages } from "@/cli/messages/messages"
+import type { Who } from "@/cli/result"
 
 const languageChoices = LANGUAGES.join(" or ")
+const alternatives = new Intl.ListFormat("en", { type: "disjunction" })
+const LIST_SEPARATOR = ", "
+
+const whoText = (who: Who): string =>
+    typeof who === "string" ? who : who.position
 
 /** 英語で単数の形（OHKO、1 use）にする数 */
 const SINGULAR_COUNT = 1
@@ -61,10 +67,59 @@ export const en: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (data: game ${gameVersion}, regulation ${regulation})`,
     },
+    warnings: {
+        prefix: "Warning: ",
+        noAbility: (who) =>
+            `${whoText(who)} has no ability given; calculated without an ability.`,
+        notLearned: (who, pokemon, move) =>
+            `${whoText(who)} (${pokemon}) does not learn ${move}.`,
+    },
     errors: {
         invalidLanguageOption: (raw) =>
             `Invalid ${LANGUAGE_OPTION}: ${raw} (${languageChoices})`,
         invalidLanguageEnv: (raw) =>
             `Invalid ${LANGUAGE_ENV}: ${raw} (${languageChoices})`,
+        catalogKinds: {
+            pokemon: "pokemon",
+            move: "move",
+            ability: "ability",
+            item: "item",
+            nature: "nature",
+            weather: "weather",
+            terrain: "terrain",
+        },
+        unknownId: (kind, raw, suggestions) =>
+            suggestions.length === 0
+                ? `Unknown ${kind}: ${raw}`
+                : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(LIST_SEPARATOR)}?)`,
+        choiceFields: {
+            status: "status",
+            gender: "gender",
+            battleFormat: "battle format",
+            goal: "goal",
+            kind: "kind",
+            spPreset: "sp preset",
+        },
+        unknownChoice: (field, raw, choices) =>
+            `Unknown ${field}: ${raw} (one of ${choices.join(LIST_SEPARATOR)})`,
+        invalid: (field, reason) => `Invalid ${field}: ${reason}`,
+        reasons: {
+            notString: "not a string",
+            notNumber: "not a number",
+            notSixNumbers: "not six numbers",
+            notStringArrayOrObject: "not a string, an array or an object",
+            notObject: "not an object",
+            notArray: "not an array",
+            unknownKey: "unknown key",
+            empty: "empty",
+            missing: "missing",
+            duplicate: (name) => `duplicate ${name}`,
+            noLearnset: (pokemon) => `${pokemon} has no learnset`,
+            noDamagingMoves: (pokemon) => `${pokemon} learns no damaging moves`,
+            unreadableStdin: (message) => `standard input: ${message}`,
+            presetNotAlone: (preset) => `write the preset ${preset} alone`,
+            noStatLetter: (word, letters) =>
+                `${word} (write a stat letter ${alternatives.format(letters)} with its value, such as a32)`,
+        },
     },
 }

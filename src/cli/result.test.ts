@@ -3,6 +3,11 @@ import { describe, expect, it } from "vitest"
 import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand } from "@/cli/calc"
 import { createConfusionCommand } from "@/cli/confusion"
+import {
+    InputError,
+    type InputErrorDetail,
+    type InvalidReason,
+} from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
@@ -39,34 +44,156 @@ describe("exitCodeOf", () => {
     })
 })
 
+describe("exitCodeOf of InputError", () => {
+    it("InputErrorは入力値の誤りになること", () => {
+        expect(
+            exitCodeOf(
+                new InputError({
+                    kind: "invalid",
+                    field: "turns",
+                    reason: { kind: "value", value: "0" },
+                }),
+            ),
+        ).toBe(2)
+    })
+})
+
+const inputError = (detail: InputErrorDetail): InputError =>
+    new InputError(detail)
+const invalidAt = (field: string, reason: InvalidReason): InputError =>
+    inputError({ kind: "invalid", field, reason })
+
 describe("errorResult", () => {
     it("例外の文言を標準エラーにして終了コードを返すこと", () => {
-        expect(
-            errorResult(new Error("Unknown pokemon: Unknown"), false),
-        ).toStrictEqual({
+        expect(errorResult(new Error("boom"), false, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "Unknown pokemon: Unknown",
+            stderr: "boom",
             exitCode: 2,
         })
     })
 
     it("jsonのときは標準エラーもJSONにすること", () => {
-        const result = errorResult(new Error("Invalid hits: 6"), true)
+        const result = errorResult(
+            invalidAt("sp total", { kind: "value", value: "96" }),
+            true,
+            "ja",
+        )
 
         expect(result.stdout).toBe("")
         expect(result.exitCode).toBe(2)
         expect(JSON.parse(result.stderr)).toStrictEqual({
-            error: { code: 2, message: "Invalid hits: 6" },
+            error: { code: 2, message: "sp total の値が正しくない: 96" },
+        })
+    })
+
+    it("jsonのmessageも表示の言語にすること", () => {
+        const result = errorResult(
+            invalidAt("sp total", { kind: "value", value: "96" }),
+            true,
+            "en",
+        )
+
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            error: { code: 2, message: "Invalid sp total: 96" },
         })
     })
 
     it("計算エラーのJSONにも終了コードと同じ値が載ること", () => {
-        const result = errorResult(new TypeError("boom"), true)
+        const result = errorResult(new TypeError("boom"), true, "ja")
 
         expect(result.exitCode).toBe(3)
         expect(JSON.parse(result.stderr)).toStrictEqual({
             error: { code: 3, message: "boom" },
         })
+    })
+
+    it.each<readonly [string, InputError, string, string]>([
+        [
+            "未登録のIDの候補を表示の言語の名前にすること",
+            inputError({
+                kind: "unknownId",
+                catalogKind: "pokemon",
+                raw: "メタグロスx",
+                suggestions: ["Metagross"],
+            }),
+            "ポケモンが見つからない: メタグロスx（候補: メタグロス）",
+            "Unknown pokemon: メタグロスx (did you mean Metagross?)",
+        ],
+        [
+            "未登録のIDの候補が複数なら言語の区切りで並べること",
+            inputError({
+                kind: "unknownId",
+                catalogKind: "move",
+                raw: "Zzz",
+                suggestions: ["Earthquake", "Thunderbolt"],
+            }),
+            "技が見つからない: Zzz（候補: じしん、10まんボルト）",
+            "Unknown move: Zzz (did you mean Earthquake, Thunderbolt?)",
+        ],
+        [
+            "候補が無ければ候補を付けないこと",
+            inputError({
+                kind: "unknownId",
+                catalogKind: "item",
+                raw: "Zzz",
+                suggestions: [],
+            }),
+            "持ち物が見つからない: Zzz",
+            "Unknown item: Zzz",
+        ],
+        [
+            "選択肢の誤りに使える値を添えること",
+            inputError({
+                kind: "unknownChoice",
+                field: "status",
+                raw: "foo",
+                choices: ["burn", "poison"],
+            }),
+            "状態異常が見つからない: foo（使える値: burn、poison）",
+            "Unknown status: foo (one of burn, poison)",
+        ],
+        [
+            "値の誤りの項目名は識別子のまま出すこと",
+            invalidAt("sp.a", { kind: "value", value: "40" }),
+            "sp.a の値が正しくない: 40",
+            "Invalid sp.a: 40",
+        ],
+        [
+            "batchの理由を表示の言語にすること",
+            invalidAt("attackers[0].sp", { kind: "notSixNumbers" }),
+            "attackers[0].sp の値が正しくない: 6 個の数ではない",
+            "Invalid attackers[0].sp: not six numbers",
+        ],
+        [
+            "重なった技を表示の言語の名前にすること",
+            invalidAt("attackers[0].moves", {
+                kind: "duplicateMove",
+                moveId: "Earthquake",
+            }),
+            "attackers[0].moves の値が正しくない: じしん が重なっている",
+            "Invalid attackers[0].moves: duplicate Earthquake",
+        ],
+        [
+            "習得技のデータが無いポケモンを表示の言語の名前にすること",
+            invalidAt("attackers[0]", {
+                kind: "noLearnset",
+                pokemonId: "Hippowdon",
+            }),
+            "attackers[0] の値が正しくない: カバルドン の習得技のデータが無い",
+            "Invalid attackers[0]: Hippowdon has no learnset",
+        ],
+        [
+            "標準入力の誤りはNodeの文をそのまま埋め込むこと",
+            invalidAt("attackers", {
+                kind: "unreadableStdin",
+                message: "broken pipe",
+            }),
+            "attackers の値が正しくない: 標準入力: broken pipe",
+            "Invalid attackers: standard input: broken pipe",
+        ],
+    ])("%s", (_, error, ja, en) => {
+        expect(errorResult(error, false, "ja").stderr).toBe(ja)
+        expect(errorResult(error, false, "en").stderr).toBe(en)
     })
 })
 
@@ -75,34 +202,68 @@ describe("formatWarnings", () => {
         { kind: "noAbility", who: "attacker" },
         {
             kind: "notLearned",
-            who: { position: "attackers[0]" },
+            who: "defender",
             pokemonId: "Hippowdon",
             moveId: "Thunderbolt",
         },
     ]
 
-    it("警告を1行ずつWarningを付けて並べること", () => {
-        expect(formatWarnings(warnings, false)).toBe(
+    it("警告を1行ずつ警告の接頭を付けて日本語で並べること", () => {
+        expect(formatWarnings(warnings, false, "ja")).toBe(
+            [
+                "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
+                "警告: 防御側のカバルドンは 10まんボルトを覚えない。",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では英語の名前とWarningの接頭で並べること", () => {
+        expect(formatWarnings(warnings, false, "en")).toBe(
             [
                 "Warning: attacker has no ability given; calculated without an ability.",
+                "Warning: defender (Hippowdon) does not learn Thunderbolt.",
+            ].join("\n"),
+        )
+    })
+
+    it("batchの位置を主語にすること", () => {
+        const positioned: readonly CliWarning[] = [
+            { kind: "noAbility", who: { position: "defenders[1]" } },
+            {
+                kind: "notLearned",
+                who: { position: "attackers[0]" },
+                pokemonId: "Hippowdon",
+                moveId: "Thunderbolt",
+            },
+        ]
+
+        expect(formatWarnings(positioned, false, "ja")).toBe(
+            [
+                "警告: defenders[1] の特性が指定されていないので、特性なしで計算した。",
+                "警告: attackers[0] のカバルドンは 10まんボルトを覚えない。",
+            ].join("\n"),
+        )
+        expect(formatWarnings(positioned, false, "en")).toBe(
+            [
+                "Warning: defenders[1] has no ability given; calculated without an ability.",
                 "Warning: attackers[0] (Hippowdon) does not learn Thunderbolt.",
             ].join("\n"),
         )
     })
 
-    it("jsonのときは警告ごとに1行のJSONにすること", () => {
-        expect(formatWarnings(warnings, true)).toBe(
+    it("jsonのときは警告ごとに接頭の無い1行のJSONにすること", () => {
+        expect(formatWarnings(warnings, true, "ja")).toBe(
             [
                 JSON.stringify({
                     warning: {
                         message:
-                            "attacker has no ability given; calculated without an ability.",
+                            "攻撃側の特性が指定されていないので、特性なしで計算した。",
                     },
                 }),
                 JSON.stringify({
                     warning: {
                         message:
-                            "attackers[0] (Hippowdon) does not learn Thunderbolt.",
+                            "防御側のカバルドンは 10まんボルトを覚えない。",
                     },
                 }),
             ].join("\n"),
@@ -110,7 +271,7 @@ describe("formatWarnings", () => {
     })
 
     it("警告が無ければ空文字にすること", () => {
-        expect(formatWarnings([], false)).toBe("")
+        expect(formatWarnings([], false, "ja")).toBe("")
     })
 })
 

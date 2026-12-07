@@ -40,7 +40,7 @@ describe("runStats", () => {
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(runStats("Unknown", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "Unknown pokemon: Unknown",
+            stderr: "ポケモンが見つからない: Unknown",
             exitCode: 2,
         })
     })
@@ -48,7 +48,7 @@ describe("runStats", () => {
     it("プロトタイプ由来のポケモンIDは標準エラーと終了コード2になること", () => {
         expect(runStats("constructor", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "Unknown pokemon: constructor",
+            stderr: "ポケモンが見つからない: constructor",
             exitCode: 2,
         })
     })
@@ -62,7 +62,7 @@ describe("runStats", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown nature: Unknown",
+            stderr: "性格が見つからない: Unknown",
             exitCode: 2,
         })
     })
@@ -72,7 +72,7 @@ describe("runStats", () => {
             runStats("Espathra", { ...espathraOptions, sp: "0,0,0" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid sp: 0,0,0",
+            stderr: "sp の値が正しくない: 0,0,0",
             exitCode: 2,
         })
     })
@@ -108,7 +108,7 @@ describe("runStats", () => {
 
         expect(result.stdout).toBe("")
         expect(JSON.parse(result.stderr)).toStrictEqual({
-            error: { code: 2, message: "Unknown pokemon: Unknown" },
+            error: { code: 2, message: "ポケモンが見つからない: Unknown" },
         })
         expect(result.exitCode).toBe(2)
     })
@@ -117,6 +117,37 @@ describe("runStats", () => {
         expect(runStats("Espathra", espathraOptions, "en").stdout).toBe(
             espathraStats.join("\n"),
         )
+    })
+
+    it.each([
+        [{ nature: "Unknown" }, "Unknown nature: Unknown"],
+        [
+            { sp: "ASX" },
+            "Unknown sp preset: ASX (one of AS, CS, HA, HC, HB, HD)",
+        ],
+        [{ sp: "A32,a2" }, "Invalid sp: duplicate a"],
+        [
+            { sp: "x32" },
+            "Invalid sp: x32 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
+        ],
+        [{ sp: "AS,b2" }, "Invalid sp: write the preset AS alone"],
+    ])("英語では入力の誤り%jを英語の文で出すこと", (options, message) => {
+        expect(
+            runStats("Espathra", { ...espathraOptions, ...options }, "en"),
+        ).toStrictEqual({ stdout: "", stderr: message, exitCode: 2 })
+    })
+
+    it.each([
+        [
+            { sp: "x32" },
+            "sp の値が正しくない: x32（能力の文字 h、a、b、c、d、s のどれかに値を付けて a32 のように書く）",
+        ],
+        [{ sp: "AS,b2" }, "sp の値が正しくない: プリセット AS は単独で書く"],
+    ])("能力ポイントの書き方の誤り%jを日本語の文で出すこと", (options, message) => {
+        expect(
+            runStats("Espathra", { ...espathraOptions, ...options }, "ja")
+                .stderr,
+        ).toBe(message)
     })
 
     it("jsonの標準出力は言語に関わらず同じであること", () => {
@@ -166,7 +197,7 @@ describe("createStatsCommand", () => {
             .exitOverride()
             .parseAsync(["Unknown"], { from: "user" })
 
-        expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
+        expect(error).toHaveBeenCalledWith("ポケモンが見つからない: Unknown")
         expect(process.exitCode).toBe(2)
     })
 
@@ -241,13 +272,13 @@ describe("stats の能力ポイントの短い書き方", () => {
             runStats("Garchomp", { ...jollyGarchomp, sp: "ASX" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown sp preset: ASX (one of AS, CS, HA, HC, HB, HD)",
+            stderr: "能力ポイントのプリセットが見つからない: ASX（使える値: AS、CS、HA、HC、HB、HD）",
             exitCode: 2,
         })
     })
 
     it.each([
-        ["A32,a2", "Invalid sp: duplicate a"],
+        ["A32,a2", "sp の値が正しくない: a が重なっている"],
         ["a33", "Invalid sp.a: 33"],
         ["a32,b32,c3", "Invalid sp total: 67"],
     ])("%s はjsonならエラーのJSONを1行出し終了コード2になること", (sp, message) => {

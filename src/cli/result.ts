@@ -1,5 +1,14 @@
 import type { Command } from "commander"
-import { type ErrorPosition, InputError, positionsOf } from "@/cli/input-error"
+import { displayNameOf } from "@/cli/id"
+import {
+    describeInputError,
+    type ErrorPosition,
+    InputError,
+    type NameOf,
+    positionsOf,
+} from "@/cli/input-error"
+import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import type { MoveId, PokemonId } from "@/index"
 
 export const EXIT_SUCCESS = 0
@@ -32,27 +41,46 @@ export const exitCodeOf = (error: unknown): ExitCode =>
         ? EXIT_INPUT_ERROR
         : EXIT_CALCULATION_ERROR
 
-const positionText = (position: ErrorPosition): string =>
+const nameIn =
+    (language: Language): NameOf =>
+    (kind, id) =>
+        displayNameOf(kind, id, language)
+
+const positionText = (position: ErrorPosition, language: Language): string =>
     typeof position === "string"
         ? position
-        : `${position.attacker} ${position.moveId} → ${position.defender}`
+        : `${position.attacker} ${displayNameOf("move", position.moveId, language)} → ${position.defender}`
 
+const errorText = (error: unknown, language: Language): string => {
+    if (error instanceof InputError)
+        return describeInputError(
+            error.detail,
+            messagesOf(language),
+            nameIn(language),
+        )
+    return error instanceof Error ? error.message : String(error)
+}
+
+const POSITION_SEPARATOR = ": "
 const noSanitize = (text: string): string => text
 
 /**
- * ja: 例外を標準エラーと終了コードにします。例外に対応付けた場所を前に付け、sanitize に通します。json のときは JSON 1 行にします。
- * en: Turns an error into stderr output and an exit code, with its positions in front and through sanitize. JSON when asked.
+ * ja: 例外を表示の言語の標準エラーと終了コードにします。例外に対応付けた場所を前に付け、sanitize に通します。json のときは JSON 1 行にします。
+ * en: Turns an error into stderr output in the language and an exit code, with its positions in front and through sanitize. JSON when asked.
  */
 export const errorResult = (
     error: unknown,
     json: boolean,
+    language: Language,
     sanitize: (text: string) => string = noSanitize,
 ): CommandResult => {
     const message = sanitize(
         [
-            ...positionsOf(error).map(positionText),
-            error instanceof Error ? error.message : String(error),
-        ].join(": "),
+            ...positionsOf(error).map((position) =>
+                positionText(position, language),
+            ),
+            errorText(error, language),
+        ].join(POSITION_SEPARATOR),
     )
     const exitCode = exitCodeOf(error)
     return {
@@ -77,34 +105,39 @@ export type CliWarning =
           readonly moveId: MoveId
       }
 
-const whoText = (who: Who): string =>
-    typeof who === "string" ? who : who.position
-
-const warningMessage = (warning: CliWarning): string => {
+const warningMessage = (warning: CliWarning, language: Language): string => {
+    const { warnings } = messagesOf(language)
     switch (warning.kind) {
         case "noAbility":
-            return `${whoText(warning.who)} has no ability given; calculated without an ability.`
+            return warnings.noAbility(warning.who)
         case "notLearned":
-            return `${whoText(warning.who)} (${warning.pokemonId}) does not learn ${warning.moveId}.`
+            return warnings.notLearned(
+                warning.who,
+                displayNameOf("pokemon", warning.pokemonId, language),
+                displayNameOf("move", warning.moveId, language),
+            )
     }
 }
 
 /**
- * ja: 計算は続けた警告を標準エラーの形にします。json のときは警告ごとに JSON 1 行にします。
- * en: Formats the warnings for stderr, one line each. JSON lines when asked.
+ * ja: 計算は続けた警告を表示の言語で標準エラーの形にします。json のときは警告ごとに JSON 1 行にします。
+ * en: Formats the warnings for stderr in the language, one line each. JSON lines when asked.
  */
 export const formatWarnings = (
     warnings: readonly CliWarning[],
     json: boolean,
-): string =>
-    warnings
-        .map(warningMessage)
+    language: Language,
+): string => {
+    const { prefix } = messagesOf(language).warnings
+    return warnings
+        .map((warning) => warningMessage(warning, language))
         .map((message) =>
             json
                 ? JSON.stringify({ warning: { message } })
-                : `Warning: ${message}`,
+                : `${prefix}${message}`,
         )
         .join("\n")
+}
 
 const COMMANDER_ERROR_PREFIX = /^error: /
 

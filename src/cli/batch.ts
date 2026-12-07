@@ -508,6 +508,7 @@ export const runBatch = (
                     ({ warnings }) => warnings,
                 ),
                 options.json === true,
+                language,
             ),
             exitCode: EXIT_SUCCESS,
         }
@@ -515,6 +516,7 @@ export const runBatch = (
         return errorResult(
             error,
             options.json === true,
+            language,
             escapeControlCharacters,
         )
     }

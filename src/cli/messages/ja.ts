@@ -1,7 +1,16 @@
 import { LANGUAGE_ENV, LANGUAGE_OPTION, LANGUAGES } from "@/cli/language"
 import type { Messages } from "@/cli/messages/messages"
+import type { Who } from "@/cli/result"
 
 const languageChoices = LANGUAGES.join(" か ")
+const LIST_SEPARATOR = "、"
+
+/** 「攻撃側の」「attackers[0] の」のように、警告の主語を「の」まで付けて返す */
+const whoOf = (who: Who): string => {
+    if (who === "attacker") return "攻撃側の"
+    if (who === "defender") return "防御側の"
+    return `${who.position} の`
+}
 
 export const ja: Messages = {
     output: {
@@ -54,10 +63,60 @@ export const ja: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (データ: ゲーム ${gameVersion}、レギュレーション ${regulation})`,
     },
+    warnings: {
+        prefix: "警告: ",
+        noAbility: (who) =>
+            `${whoOf(who)}特性が指定されていないので、特性なしで計算した。`,
+        notLearned: (who, pokemon, move) =>
+            `${whoOf(who)}${pokemon}は ${move}を覚えない。`,
+    },
     errors: {
         invalidLanguageOption: (raw) =>
             `${LANGUAGE_OPTION} の値が正しくない: ${raw}（${languageChoices}）`,
         invalidLanguageEnv: (raw) =>
             `環境変数 ${LANGUAGE_ENV} の値が正しくない: ${raw}（${languageChoices}）`,
+        catalogKinds: {
+            pokemon: "ポケモン",
+            move: "技",
+            ability: "特性",
+            item: "持ち物",
+            nature: "性格",
+            weather: "天候",
+            terrain: "フィールド",
+        },
+        unknownId: (kind, raw, suggestions) =>
+            suggestions.length === 0
+                ? `${kind}が見つからない: ${raw}`
+                : `${kind}が見つからない: ${raw}（候補: ${suggestions.join(LIST_SEPARATOR)}）`,
+        choiceFields: {
+            status: "状態異常",
+            gender: "性別",
+            battleFormat: "バトルの形式",
+            goal: "目的",
+            kind: "種類",
+            spPreset: "能力ポイントのプリセット",
+        },
+        unknownChoice: (field, raw, choices) =>
+            `${field}が見つからない: ${raw}（使える値: ${choices.join(LIST_SEPARATOR)}）`,
+        invalid: (field, reason) => `${field} の値が正しくない: ${reason}`,
+        reasons: {
+            notString: "文字列ではない",
+            notNumber: "数ではない",
+            notSixNumbers: "6 個の数ではない",
+            notStringArrayOrObject: "文字列・配列・オブジェクトのどれでもない",
+            notObject: "オブジェクトではない",
+            notArray: "配列ではない",
+            unknownKey: "知らないキー",
+            empty: "空",
+            missing: "無い",
+            duplicate: (name) => `${name} が重なっている`,
+            noLearnset: (pokemon) => `${pokemon} の習得技のデータが無い`,
+            noDamagingMoves: (pokemon) =>
+                `${pokemon} はダメージを与える技を覚えない`,
+            unreadableStdin: (message) => `標準入力: ${message}`,
+            presetNotAlone: (preset) => `プリセット ${preset} は単独で書く`,
+            noStatLetter: (word, letters) =>
+                `${word}（能力の文字 ${letters.join(LIST_SEPARATOR)} のどれかに値を付けて a32 のように書く）`,
+        },
     },
 }

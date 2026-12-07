@@ -248,8 +248,8 @@ describe("runBatch", () => {
 
         expect(result.stderr).toBe(
             [
-                "Warning: attackers[1] has no ability given; calculated without an ability.",
-                "Warning: defenders[1] has no ability given; calculated without an ability.",
+                "警告: attackers[1] の特性が指定されていないので、特性なしで計算した。",
+                "警告: defenders[1] の特性が指定されていないので、特性なしで計算した。",
             ].join("\n"),
         )
         expect(result.exitCode).toBe(0)
@@ -264,7 +264,7 @@ describe("runBatch", () => {
             {
                 warning: {
                     message:
-                        "defenders[1] has no ability given; calculated without an ability.",
+                        "defenders[1] の特性が指定されていないので、特性なしで計算した。",
                 },
             },
         ])
@@ -277,7 +277,7 @@ describe("runBatch", () => {
                 [{ ...pidgeot, moves: ["Roost", "Lumina-Crash"] }],
                 [hippowdon, gengar],
             ).stderr,
-        ).toBe("Warning: attackers[0] (Pidgeot) does not learn Lumina-Crash.")
+        ).toBe("警告: attackers[0] のピジョットは ルミナコリジョンを覚えない。")
     })
 
     it("防御側の要素に書いた技は使わないので覚えなくても警告しないこと", () => {
@@ -293,7 +293,9 @@ describe("runBatch", () => {
                 [{ ...espathra, moves: ["Lumina-Crash", "lumina crash"] }],
                 [hippowdon],
             ).stderr,
-        ).toBe("Invalid attackers[0].moves: duplicate Lumina-Crash")
+        ).toBe(
+            "attackers[0].moves の値が正しくない: ルミナコリジョン が重なっている",
+        )
     })
 
     it("能力ポイントは6個の数の配列でも文字列と同じに受け取ること", () => {
@@ -359,7 +361,7 @@ describe("runBatch", () => {
                 "ja",
                 () => "[",
             ).stderr,
-        ).toMatch(/^Invalid attackers: standard input: /)
+        ).toMatch(/^attackers の値が正しくない: 標準入力: /)
     })
 
     it("遅れて届く標準入力を最後まで読んでから計算すること", async () => {
@@ -389,7 +391,7 @@ describe("runBatch", () => {
                 "ja",
                 await reading,
             ).stderr,
-        ).toBe("Invalid attackers: standard input: broken pipe")
+        ).toBe("attackers の値が正しくない: 標準入力: broken pipe")
     })
 
     it("技を省いた攻撃側と書いた攻撃側を混ぜられること", () => {
@@ -577,12 +579,12 @@ describe("runBatch", () => {
     })
 
     it.each([
-        [["Unknown"], "defenders[0]: Unknown move: Unknown"],
+        [["Unknown"], "defenders[0]: 技が見つからない: Unknown"],
         [
             ["Earthquake", "Earthquake"],
-            "Invalid defenders[0].moves: duplicate Earthquake",
+            "defenders[0].moves の値が正しくない: じしん が重なっている",
         ],
-        [[], "Invalid defenders[0].moves: empty"],
+        [[], "defenders[0].moves の値が正しくない: 空"],
     ] as const)("防御側の要素のmovesも攻撃側と同じ規則で検証すること", (moves, message) => {
         expect(batchOf([lumina], [{ ...hippowdon, moves }]).stderr).toBe(
             message,
@@ -756,6 +758,64 @@ describe("runBatch", () => {
         ).toBe("attackers[0] Mega Charizard Y → defenders[0] Hippowdon")
     })
 
+    it("英語では警告を位置と英語名で出すこと", () => {
+        expect(
+            runBatch(
+                {
+                    attackers: listFile([
+                        { ...pidgeot, moves: ["Roost", "Lumina-Crash"] },
+                    ]),
+                    defenders: listFile([hippowdon, pikachu]),
+                },
+                "en",
+            ).stderr,
+        ).toBe(
+            [
+                "Warning: attackers[0] (Pidgeot) does not learn Lumina Crash.",
+                "Warning: defenders[1] has no ability given; calculated without an ability.",
+            ].join("\n"),
+        )
+    })
+
+    it.each([
+        [
+            [{ ...espathra, moves: ["Lumina-Crash", "lumina crash"] }],
+            {},
+            "Invalid attackers[0].moves: duplicate Lumina Crash",
+        ],
+        [
+            [{ pokemonId: "Xatu" }],
+            {},
+            "Invalid attackers[0]: Xatu has no learnset",
+        ],
+        [
+            [lumina],
+            { weather: "Unknown" },
+            "attackers[0] Lumina Crash → defenders[0]: Unknown weather: Unknown",
+        ],
+        [
+            [{ pokemonId: "\u001b[2J" }],
+            {},
+            "attackers[0]: Unknown pokemon: \\u001b[2J",
+        ],
+        [
+            [{ ...espathra, "\u001b[2J": "Adamant" }],
+            {},
+            "Invalid attackers[0].\\u001b[2J: unknown key",
+        ],
+    ] as const)("英語では誤り%jを位置と英語の名前で出し制御文字をエスケープすること", (attackers, options, message) => {
+        expect(
+            runBatch(
+                {
+                    ...options,
+                    attackers: listFile(attackers),
+                    defenders: listFile([hippowdon]),
+                },
+                "en",
+            ),
+        ).toStrictEqual({ stdout: "", stderr: message, exitCode: 2 })
+    })
+
     it("jsonの標準出力は言語に関わらず同じであること", () => {
         const options = {
             attackers: listFile([
@@ -792,7 +852,7 @@ describe("runBatch", () => {
     it("jsonのエラーは標準エラーにJSONを出すこと", () => {
         expect(batchOf([], [hippowdon], { json: true })).toStrictEqual({
             stdout: "",
-            stderr: '{"error":{"code":2,"message":"Invalid attackers: empty"}}',
+            stderr: '{"error":{"code":2,"message":"attackers の値が正しくない: 空"}}',
             exitCode: 2,
         })
     })
@@ -812,7 +872,9 @@ describe("runBatch", () => {
         )
         expect(result.stdout).toBe("")
         expect(result.exitCode).toBe(2)
-        expect(result.stderr.startsWith(`Invalid ${side}: ENOENT`)).toBe(true)
+        expect(
+            result.stderr.startsWith(`${side} の値が正しくない: ENOENT`),
+        ).toBe(true)
     })
 
     it.each([
@@ -830,21 +892,23 @@ describe("runBatch", () => {
         )
         expect(result.stdout).toBe("")
         expect(result.exitCode).toBe(2)
-        expect(result.stderr.startsWith(`Invalid ${side}: `)).toBe(true)
+        expect(result.stderr.startsWith(`${side} の値が正しくない: `)).toBe(
+            true,
+        )
     })
 
     it.each([
-        ["attackers", [], "Invalid attackers: empty"],
-        ["defenders", [], "Invalid defenders: empty"],
+        ["attackers", [], "attackers の値が正しくない: 空"],
+        ["defenders", [], "defenders の値が正しくない: 空"],
         [
             "attackers",
             { pokemonId: "Espathra" },
-            "Invalid attackers: not an array",
+            "attackers の値が正しくない: 配列ではない",
         ],
         [
             "defenders",
             { pokemonId: "Hippowdon" },
-            "Invalid defenders: not an array",
+            "defenders の値が正しくない: 配列ではない",
         ],
     ] as const)("%sが%jなら並びの形の誤りを出すこと", (side, value, message) => {
         const result = runBatch(
@@ -874,66 +938,80 @@ describe("runBatch", () => {
             "ja",
         )
         expect(result.exitCode).toBe(2)
-        expect(result.stderr.startsWith("Invalid attackers: ")).toBe(true)
+        expect(result.stderr.startsWith("attackers の値が正しくない: ")).toBe(
+            true,
+        )
         expect(result.stderr.includes("\\u001b")).toBe(true)
         expect(/\p{Cc}/u.test(result.stderr)).toBe(false)
     })
 
     it.each([
-        [["Espathra"], "Invalid attackers[0]: not an object"],
-        [[null], "Invalid attackers[0]: not an object"],
-        [[[]], "Invalid attackers[0]: not an object"],
+        [["Espathra"], "attackers[0] の値が正しくない: オブジェクトではない"],
+        [[null], "attackers[0] の値が正しくない: オブジェクトではない"],
+        [[[]], "attackers[0] の値が正しくない: オブジェクトではない"],
         [
             [lumina, { ...espathra, natrue: "Adamant" }],
-            "Invalid attackers[1].natrue: unknown key",
+            "attackers[1].natrue の値が正しくない: 知らないキー",
         ],
         [
             [{ ...espathra, constructor: "Adamant" }],
-            "Invalid attackers[0].constructor: unknown key",
+            "attackers[0].constructor の値が正しくない: 知らないキー",
         ],
         [
             [{ ...espathra, "\u001b[2J": "Adamant" }],
-            "Invalid attackers[0].\\u001b[2J: unknown key",
+            "attackers[0].\\u001b[2J の値が正しくない: 知らないキー",
         ],
-        [[{ natureId: "Timid" }], "Invalid attackers[0].pokemonId: missing"],
-        [[{ pokemonId: 1 }], "Invalid attackers[0].pokemonId: not a string"],
+        [
+            [{ natureId: "Timid" }],
+            "attackers[0].pokemonId の値が正しくない: 無い",
+        ],
+        [
+            [{ pokemonId: 1 }],
+            "attackers[0].pokemonId の値が正しくない: 文字列ではない",
+        ],
         [
             [{ ...espathra, sp: 32 }],
-            "Invalid attackers[0].sp: not a string, an array or an object",
+            "attackers[0].sp の値が正しくない: 文字列・配列・オブジェクトのどれでもない",
         ],
         [
             [{ ...espathra, sp: [32, 0, 28, 0, 0, "6"] }],
-            "Invalid attackers[0].sp[5]: not a number",
+            "attackers[0].sp[5] の値が正しくない: 数ではない",
         ],
         [
             [{ ...espathra, sp: [32, 0, 28, 0, 0] }],
-            "Invalid attackers[0].sp: not six numbers",
+            "attackers[0].sp の値が正しくない: 6 個の数ではない",
         ],
-        [[{ ...espathra, sp: [] }], "Invalid attackers[0].sp: not six numbers"],
+        [
+            [{ ...espathra, sp: [] }],
+            "attackers[0].sp の値が正しくない: 6 個の数ではない",
+        ],
         [
             [{ ...espathra, sp: { h: 32, x: 6 } }],
-            "Invalid attackers[0].sp.x: unknown key",
+            "attackers[0].sp.x の値が正しくない: 知らないキー",
         ],
         [
             [{ ...espathra, sp: { h: "32" } }],
-            "Invalid attackers[0].sp.h: not a number",
+            "attackers[0].sp.h の値が正しくない: 数ではない",
         ],
         [
             [{ ...espathra, itemId: null }],
-            "Invalid attackers[0].itemId: not a string",
+            "attackers[0].itemId の値が正しくない: 文字列ではない",
         ],
         [
             [{ ...espathra, moves: "Lumina-Crash" }],
-            "Invalid attackers[0].moves: not an array",
+            "attackers[0].moves の値が正しくない: 配列ではない",
         ],
-        [[{ ...espathra, moves: [] }], "Invalid attackers[0].moves: empty"],
+        [
+            [{ ...espathra, moves: [] }],
+            "attackers[0].moves の値が正しくない: 空",
+        ],
         [
             [{ ...espathra, moves: ["Lumina-Crash", 1] }],
-            "Invalid attackers[0].moves[1]: not a string",
+            "attackers[0].moves[1] の値が正しくない: 文字列ではない",
         ],
         [
             [{ ...espathra, moves: ["Lumina-Crash", "Lumina-Crash"] }],
-            "Invalid attackers[0].moves: duplicate Lumina-Crash",
+            "attackers[0].moves の値が正しくない: ルミナコリジョン が重なっている",
         ],
     ] as const)("要素の形の誤り%jを位置つきで出すこと", (attackers, message) => {
         expect(batchOf(attackers, [hippowdon])).toStrictEqual({
@@ -954,14 +1032,17 @@ describe("runBatch", () => {
                 },
                 "ja",
             ).stderr,
-        ).toBe("Invalid attackers[0].__proto__: unknown key")
+        ).toBe("attackers[0].__proto__ の値が正しくない: 知らないキー")
     })
 
     it.each([
-        [[{ pokemonId: "Unknown" }], "attackers[0]: Unknown pokemon: Unknown"],
+        [
+            [{ pokemonId: "Unknown" }],
+            "attackers[0]: ポケモンが見つからない: Unknown",
+        ],
         [
             [{ ...espathra, natureId: "Unknown" }],
-            "attackers[0]: Unknown nature: Unknown",
+            "attackers[0]: 性格が見つからない: Unknown",
         ],
         [
             [{ ...espathra, sp: "32,32,32,0,0,0" }],
@@ -969,12 +1050,12 @@ describe("runBatch", () => {
         ],
         [
             [{ ...espathra, sp: "ASX" }],
-            "attackers[0]: Unknown sp preset: ASX (one of AS, CS, HA, HC, HB, HD)",
+            "attackers[0]: 能力ポイントのプリセットが見つからない: ASX（使える値: AS、CS、HA、HC、HB、HD）",
         ],
 
         [
             [{ ...espathra, sp: [32, 0, 28, 0, 0, 6.5] }],
-            "attackers[0]: Invalid sp.s: 6.5",
+            "attackers[0]: sp.s の値が正しくない: 6.5",
         ],
         [
             [{ ...espathra, sp: { h: 32, a: 32, b: 32 } }],
@@ -982,15 +1063,15 @@ describe("runBatch", () => {
         ],
         [
             [{ ...espathra, moves: ["Lumina-Crash", "Unknown"] }],
-            "attackers[0]: Unknown move: Unknown",
+            "attackers[0]: 技が見つからない: Unknown",
         ],
         [
             [{ pokemonId: "\u001b[2J" }],
-            "attackers[0]: Unknown pokemon: \\u001b[2J",
+            "attackers[0]: ポケモンが見つからない: \\u001b[2J",
         ],
         [
             [{ ...espathra, moves: ["Lumina-Crash", "\u001b[2J"] }],
-            "attackers[0]: Unknown move: \\u001b[2J",
+            "attackers[0]: 技が見つからない: \\u001b[2J",
         ],
     ] as const)("要素の値の誤り%jを位置つきで出すこと", (attackers, message) => {
         expect(batchOf(attackers, [hippowdon])).toStrictEqual({
@@ -1006,7 +1087,7 @@ describe("runBatch", () => {
             [hippowdon],
         )
         expect(result.stderr).toBe(
-            "attackers[0]: Unknown pokemon: \\u0000\\u007f\\u009b",
+            "attackers[0]: ポケモンが見つからない: \\u0000\\u007f\\u009b",
         )
         expect(/\p{Cc}/u.test(result.stderr)).toBe(false)
     })
@@ -1020,15 +1101,18 @@ describe("runBatch", () => {
         expect(result.exitCode).toBe(2)
         expect(() => JSON.parse(result.stderr)).not.toThrow()
         expect(JSON.parse(result.stderr).error.message).toBe(
-            "Invalid attackers[0].\\u001b[2J: unknown key",
+            "attackers[0].\\u001b[2J の値が正しくない: 知らないキー",
         )
     })
 
     it.each([
-        [[{ pokemonId: "Xatu" }], "Invalid attackers[0]: Xatu has no learnset"],
+        [
+            [{ pokemonId: "Xatu" }],
+            "attackers[0] の値が正しくない: ネイティオ の習得技のデータが無い",
+        ],
         [
             [{ pokemonId: "Ditto" }],
-            "Invalid attackers[0]: Ditto learns no damaging moves",
+            "attackers[0] の値が正しくない: メタモン はダメージを与える技を覚えない",
         ],
     ] as const)("技を省いた攻撃側%jは計算する技が無いので誤りにすること", (attackers, message) => {
         expect(batchOf(attackers, [hippowdon])).toStrictEqual({
@@ -1042,7 +1126,7 @@ describe("runBatch", () => {
         expect(
             batchOf([lumina], [hippowdon, { ...hippowdon, natrue: "Impish" }])
                 .stderr,
-        ).toBe("Invalid defenders[1].natrue: unknown key")
+        ).toBe("defenders[1].natrue の値が正しくない: 知らないキー")
     })
 
     it("防御側は技を省いても習得技を見ないこと", () => {
@@ -1056,14 +1140,14 @@ describe("runBatch", () => {
         expect(
             batchOf([{ pokemonId: "Unknown" }], [{ pokemonId: "Unknown" }])
                 .stderr,
-        ).toBe("attackers[0]: Unknown pokemon: Unknown")
+        ).toBe("attackers[0]: ポケモンが見つからない: Unknown")
     })
 
     it("1つの要素では形の誤りを値の誤りより先に出すこと", () => {
         expect(
             batchOf([{ pokemonId: "Unknown", natrue: "Adamant" }], [hippowdon])
                 .stderr,
-        ).toBe("Invalid attackers[0].natrue: unknown key")
+        ).toBe("attackers[0].natrue の値が正しくない: 知らないキー")
     })
 
     it("要素の誤りを組み合わせの誤りより先に出すこと", () => {
@@ -1071,7 +1155,7 @@ describe("runBatch", () => {
             batchOf([lumina, { pokemonId: "Unknown" }], [pikachu], {
                 defenderCurrentHp: "150",
             }).stderr,
-        ).toBe("attackers[1]: Unknown pokemon: Unknown")
+        ).toBe("attackers[1]: ポケモンが見つからない: Unknown")
     })
 
     it("防御側の要素の誤りは防御側の組み合わせの誤りより先に出すこと", () => {
@@ -1079,7 +1163,7 @@ describe("runBatch", () => {
             batchOf([lumina], [pikachu, { ...hippowdon, natrue: "Impish" }], {
                 defenderCurrentHp: "1000",
             }).stderr,
-        ).toBe("Invalid defenders[1].natrue: unknown key")
+        ).toBe("defenders[1].natrue の値が正しくない: 知らないキー")
     })
 
     it("組み合わせの誤りは位置を付けて出し標準出力に何も出さないこと", () => {
@@ -1089,7 +1173,7 @@ describe("runBatch", () => {
             }),
         ).toStrictEqual({
             stdout: "",
-            stderr: "attackers[0] Lumina-Crash → defenders[1]: Invalid currentHp: 150",
+            stderr: "attackers[0] ルミナコリジョン → defenders[1]: Invalid currentHp: 150",
             exitCode: 2,
         })
     })
@@ -1101,7 +1185,7 @@ describe("runBatch", () => {
                 [hippowdon],
                 { hits: "5" },
             ).stderr,
-        ).toBe("attackers[0] Zen-Headbutt → defenders[0]: Invalid hits: 5")
+        ).toBe("attackers[0] しねんのずつき → defenders[0]: Invalid hits: 5")
     })
 
     it("攻撃側を含まない参加者は含まれない攻撃側の組み合わせで誤りになること", () => {
@@ -1112,7 +1196,7 @@ describe("runBatch", () => {
                 { party: "Espathra" },
             ).stderr,
         ).toBe(
-            "attackers[1] Zen-Headbutt → defenders[0]: Invalid party: missing Metagross",
+            "attackers[1] しねんのずつき → defenders[0]: Invalid party: missing Metagross",
         )
     })
 
@@ -1120,7 +1204,7 @@ describe("runBatch", () => {
         expect(
             batchOf([lumina], [hippowdon], { weather: "Unknown" }).stderr,
         ).toBe(
-            "attackers[0] Lumina-Crash → defenders[0]: Unknown weather: Unknown",
+            "attackers[0] ルミナコリジョン → defenders[0]: 天候が見つからない: Unknown",
         )
     })
 })

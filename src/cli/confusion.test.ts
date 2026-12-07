@@ -62,9 +62,15 @@ describe("runConfusion", () => {
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(runConfusion("Unknown", baseOptions, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "Unknown pokemon: Unknown",
+            stderr: "ポケモンが見つからない: Unknown",
             exitCode: 2,
         })
+    })
+
+    it("英語では未登録のポケモンを英語の文で出すこと", () => {
+        expect(runConfusion("Unknown", baseOptions, "en").stderr).toBe(
+            "Unknown pokemon: Unknown",
+        )
     })
 
     it("範囲外の能力ランクは標準エラーと終了コード2になること", () => {

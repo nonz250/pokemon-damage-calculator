@@ -30,7 +30,7 @@ export interface StatsOptions {
 export const runStats = (
     pokemonId: string,
     options: StatsOptions,
-    _language: Language,
+    language: Language,
 ): CommandResult => {
     try {
         const build = parseBuild({
@@ -53,7 +53,7 @@ export const runStats = (
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 

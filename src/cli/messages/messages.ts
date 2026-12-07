@@ -1,4 +1,6 @@
-import type { ResidualEffectId } from "@/index"
+import type { ChoiceField } from "@/cli/input-error"
+import type { Who } from "@/cli/result"
+import type { CatalogKind, ResidualEffectId } from "@/index"
 
 /** CLI が人に向けて出す文の辞書。言語ごとに全項目を揃える */
 export interface Messages {
@@ -57,8 +59,53 @@ export interface Messages {
             regulation: string,
         ) => string
     }
+    readonly warnings: {
+        /** 警告の行の頭に付ける語 */
+        readonly prefix: string
+        readonly noAbility: (who: Who) => string
+        readonly notLearned: (who: Who, pokemon: string, move: string) => string
+    }
     readonly errors: {
         readonly invalidLanguageOption: (raw: string) => string
         readonly invalidLanguageEnv: (raw: string) => string
+        /** 名前や ID で指す項目の種類の名前 */
+        readonly catalogKinds: Readonly<Record<CatalogKind, string>>
+        /** suggestions は近い順の、表示の言語の名前 */
+        readonly unknownId: (
+            kind: string,
+            raw: string,
+            suggestions: readonly string[],
+        ) => string
+        /** 決まった選択肢から選ぶ値の項目の名前 */
+        readonly choiceFields: Readonly<Record<ChoiceField, string>>
+        readonly unknownChoice: (
+            field: string,
+            raw: string,
+            choices: readonly string[],
+        ) => string
+        /** field は項目の識別子（sp.a、attackers[0].moves など）で、訳さない */
+        readonly invalid: (field: string, reason: string) => string
+        /** 値が正しくない理由 */
+        readonly reasons: {
+            readonly notString: string
+            readonly notNumber: string
+            readonly notSixNumbers: string
+            readonly notStringArrayOrObject: string
+            readonly notObject: string
+            readonly notArray: string
+            readonly unknownKey: string
+            readonly empty: string
+            readonly missing: string
+            readonly duplicate: (name: string) => string
+            readonly noLearnset: (pokemon: string) => string
+            readonly noDamagingMoves: (pokemon: string) => string
+            /** message は Node か JSON パーサーの文で、訳さない */
+            readonly unreadableStdin: (message: string) => string
+            readonly presetNotAlone: (preset: string) => string
+            readonly noStatLetter: (
+                word: string,
+                letters: readonly string[],
+            ) => string
+        }
     }
 }

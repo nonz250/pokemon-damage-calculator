@@ -62,8 +62,8 @@ describe("withPosition", () => {
                 throw new TypeError("boom")
             }),
         )
-        expect(errorResult(thrown, false).stderr).toBe(
-            "attackers[0] Lumina-Crash → defenders[1]: boom",
+        expect(errorResult(thrown, false, "ja").stderr).toBe(
+            "attackers[0] ルミナコリジョン → defenders[1]: boom",
         )
     })
 
@@ -75,7 +75,7 @@ describe("withPosition", () => {
                 }),
             ),
         )
-        expect(errorResult(thrown, false).stderr).toBe(
+        expect(errorResult(thrown, false, "ja").stderr).toBe(
             "attackers[0]: moves[1]: boom",
         )
     })

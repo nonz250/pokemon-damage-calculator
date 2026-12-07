@@ -199,7 +199,7 @@ const parseStatus = (raw: string): StatusCondition => {
             kind: "unknownChoice",
             field: "status",
             raw,
-            choices: [],
+            choices: STATUS_CONDITIONS,
         })
     return status
 }
@@ -211,7 +211,7 @@ const parseGender = (raw: string): Gender => {
             kind: "unknownChoice",
             field: "gender",
             raw,
-            choices: [],
+            choices: GENDERS,
         })
     return gender
 }
@@ -223,7 +223,7 @@ const parseBattleFormat = (raw: string): BattleFormat => {
             kind: "unknownChoice",
             field: "battleFormat",
             raw,
-            choices: [],
+            choices: BATTLE_FORMATS,
         })
     return format
 }

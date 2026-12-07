@@ -1,3 +1,5 @@
+import { en } from "@/cli/messages/en"
+import type { Messages } from "@/cli/messages/messages"
 import type { CatalogKind, MoveId, PokemonId } from "@/index"
 
 /** 決まった選択肢から選ぶ値の項目。 */
@@ -56,84 +58,79 @@ export type InputErrorDetail =
           readonly reason: InvalidReason
       }
 
-const CHOICE_FIELD_NAMES: Readonly<Record<ChoiceField, string>> = {
-    status: "status",
-    gender: "gender",
-    battleFormat: "battle format",
-    goal: "goal",
-    kind: "kind",
-    spPreset: "sp preset",
-}
+/** 項目を名前で出すときの、種類と ID から名前を引く関数 */
+export type NameOf = (kind: CatalogKind, id: string) => string
 
-const statLetters = new Intl.ListFormat("en", { type: "disjunction" })
-
-const reasonText = (reason: InvalidReason): string => {
+const describeReason = (
+    reason: InvalidReason,
+    { reasons }: Messages["errors"],
+    nameOf: NameOf,
+): string => {
     switch (reason.kind) {
         case "value":
             return reason.value
-        case "notString":
-            return "not a string"
-        case "notNumber":
-            return "not a number"
-        case "notSixNumbers":
-            return "not six numbers"
-        case "notStringArrayOrObject":
-            return "not a string, an array or an object"
-        case "notObject":
-            return "not an object"
-        case "notArray":
-            return "not an array"
-        case "unknownKey":
-            return "unknown key"
-        case "empty":
-            return "empty"
-        case "missing":
-            return "missing"
-        case "duplicateMove":
-            return `duplicate ${reason.moveId}`
-        case "duplicateStat":
-            return `duplicate ${reason.stat}`
-        case "noLearnset":
-            return `${reason.pokemonId} has no learnset`
-        case "noDamagingMoves":
-            return `${reason.pokemonId} learns no damaging moves`
         case "unreadable":
             return reason.message
+        case "duplicateMove":
+            return reasons.duplicate(nameOf("move", reason.moveId))
+        case "duplicateStat":
+            return reasons.duplicate(reason.stat)
+        case "noLearnset":
+            return reasons.noLearnset(nameOf("pokemon", reason.pokemonId))
+        case "noDamagingMoves":
+            return reasons.noDamagingMoves(nameOf("pokemon", reason.pokemonId))
         case "unreadableStdin":
-            return `standard input: ${reason.message}`
+            return reasons.unreadableStdin(reason.message)
         case "presetNotAlone":
-            return `write the preset ${reason.preset} alone`
+            return reasons.presetNotAlone(reason.preset)
         case "noStatLetter":
-            return `${reason.word} (write a stat letter ${statLetters.format(reason.letters)} with its value, such as a32)`
+            return reasons.noStatLetter(reason.word, reason.letters)
+        default:
+            return reasons[reason.kind]
     }
 }
 
 /**
- * ja: 入力の誤りの中身を、ID のままの英語の文にします。
- * en: Describes the input error in English with the IDs as they are.
+ * ja: 入力の誤りの中身を、辞書の文にします。項目の名前は nameOf で引きます。
+ * en: Describes the input error with the messages, naming the entries with nameOf.
  */
-export const inputErrorMessageOf = (detail: InputErrorDetail): string => {
+export const describeInputError = (
+    detail: InputErrorDetail,
+    { errors }: Messages,
+    nameOf: NameOf,
+): string => {
     switch (detail.kind) {
         case "unknownId":
-            return detail.suggestions.length === 0
-                ? `Unknown ${detail.catalogKind}: ${detail.raw}`
-                : `Unknown ${detail.catalogKind}: ${detail.raw} (did you mean ${detail.suggestions.join(", ")}?)`
+            return errors.unknownId(
+                errors.catalogKinds[detail.catalogKind],
+                detail.raw,
+                detail.suggestions.map((id) => nameOf(detail.catalogKind, id)),
+            )
         case "unknownChoice":
-            return `Unknown ${CHOICE_FIELD_NAMES[detail.field]}: ${detail.raw}${detail.choices.length === 0 ? "" : ` (one of ${detail.choices.join(", ")})`}`
+            return errors.unknownChoice(
+                errors.choiceFields[detail.field],
+                detail.raw,
+                detail.choices,
+            )
         case "invalid":
-            return `Invalid ${detail.field}: ${reasonText(detail.reason)}`
+            return errors.invalid(
+                detail.field,
+                describeReason(detail.reason, errors, nameOf),
+            )
     }
 }
 
+const idAsName: NameOf = (_, id) => id
+
 /**
- * ja: CLI が見つけた入力の誤りです。表示の言語の文は detail から作ります。message はデバッグ用の英語の文です。
- * en: An input error the CLI found. The message in the display language is built from detail; message is English for debugging.
+ * ja: CLI が見つけた入力の誤りです。表示の言語の文は detail から作ります。message はデバッグ用の、ID のままの英語の文です。
+ * en: An input error the CLI found. The message in the display language is built from detail; message is English with the IDs, for debugging.
  */
 export class InputError extends Error {
     readonly detail: InputErrorDetail
 
     constructor(detail: InputErrorDetail) {
-        super(inputErrorMessageOf(detail))
+        super(describeInputError(detail, en, idAsName))
         this.name = "InputError"
         this.detail = detail
     }
