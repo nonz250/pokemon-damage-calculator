@@ -86,17 +86,41 @@ const STAT_POINTS_PRESETS: readonly StatPointsPreset[] = [
 ]
 const REMAINDER_STAT_ORDER: readonly (keyof StatPoints)[] = ["h", "b", "d"]
 
-const presetStatPoints = (preset: StatPointsPreset): StatPoints => {
-    const sp = emptyStatPoints()
-    for (const key of preset.maxed) sp[key] = MAXIMUM_STAT_POINT
+const presetStatKeys = (
+    preset: StatPointsPreset,
+): readonly (keyof StatPoints)[] => {
     const remainderKey = REMAINDER_STAT_ORDER.find(
         (key) => !preset.maxed.includes(key),
     )
+    return remainderKey === undefined
+        ? preset.maxed
+        : [...preset.maxed, remainderKey]
+}
+
+const presetStatPoints = (preset: StatPointsPreset): StatPoints => {
+    const sp = emptyStatPoints()
+    for (const key of preset.maxed) sp[key] = MAXIMUM_STAT_POINT
+    const [remainderKey] = presetStatKeys(preset).slice(preset.maxed.length)
     if (remainderKey !== undefined)
         sp[remainderKey] =
             MAXIMUM_TOTAL_STAT_POINTS - preset.maxed.length * MAXIMUM_STAT_POINT
     return sp
 }
+
+const describePreset = (preset: StatPointsPreset): string => {
+    const sp = presetStatPoints(preset)
+    const values = presetStatKeys(preset).map((key) => `${key}${sp[key]}`)
+    return `${preset.name} (${values.join(",")})`
+}
+
+const describedPresets = STAT_POINTS_PRESETS.map(describePreset)
+
+/**
+ * ja: 能力ポイントのオプションの説明を作ります。3 通りの書き方とプリセットの内訳を並べます。
+ * en: Describes a stat points option with its three forms and the values of the presets.
+ */
+export const statPointsDescription = (subject: string): string =>
+    `${subject}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${describedPresets.slice(0, -1).join(", ")} or ${describedPresets.at(-1)}.`
 
 const parsePresetStatPoints = (name: string): StatPoints => {
     const preset = STAT_POINTS_PRESETS.find(

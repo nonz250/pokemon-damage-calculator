@@ -1195,6 +1195,29 @@ describe("runCalc", () => {
 
 describe("calc --help", () => {
     const command = createCalcCommand()
+
+    it.each([
+        ["calc", "--attacker-sp", createCalcCommand],
+        ["calc", "--defender-sp", createCalcCommand],
+        ["sp", "--attacker-sp", createSpCommand],
+        ["sp", "--defender-sp", createSpCommand],
+    ])("%sの%sに3通りの書き方とプリセットの内訳を出すこと", (_, flag, create) => {
+        const option = create().options.find(
+            (candidate) => candidate.long === flag,
+        )
+        expect(option?.flags).toBe(`${flag} <sp>`)
+        expect(option?.description).toContain("0,32,0,0,2,32")
+        expect(option?.description).toContain("a32,s32")
+        expect(option?.description).toContain("AS (a32,s32,h2)")
+        expect(option?.description).toContain("HD (h32,d32,b2)")
+    })
+
+    it("batchの--attackersにspの短い書き方も使えることを出すこと", () => {
+        const option = createBatchCommand().options.find(
+            (candidate) => candidate.long === "--attackers",
+        )
+        expect(option?.description).toContain("AS or a32,s32")
+    })
     const headingsOf = (target: Command) =>
         target.helpInformation().match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
     const groupOf = (flag: string): string | undefined =>
