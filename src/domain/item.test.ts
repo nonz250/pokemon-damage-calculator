@@ -563,6 +563,32 @@ describe("getAttackerItemAttackModifier", () => {
             ),
         ).toBe(1.0)
     })
+
+    it("こだわりメガネは特殊技で1.5倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Specs",
+                resolveCombatContext({
+                    moveId: "Lumina-Crash",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(6144 / 4096)
+    })
+
+    it("こだわりメガネは物理技で1.0倍", () => {
+        expect(
+            getAttackerItemAttackModifier(
+                "Choice-Specs",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: main,
+                    defender: targetEspathra,
+                }),
+            ),
+        ).toBe(1.0)
+    })
 })
 
 describe("getAttackerItemPowerModifier", () => {

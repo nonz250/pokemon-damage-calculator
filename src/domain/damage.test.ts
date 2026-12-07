@@ -17016,3 +17016,32 @@ describe("calculateDamage: こだわりハチマキ", () => {
         expect(actual).toStrictEqual(baseZenHeadbutt)
     })
 })
+
+describe("calculateDamage: こだわりメガネ", () => {
+    // ピカチュウのとくこう 102、アーマーガアのとくぼう 137 から出した持ち物なしの10まんボルト
+    const baseThunderbolt = [
+        78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+    ]
+
+    it("こだわりメガネは特殊技のとくこうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ itemId: "Choice-Specs" }),
+            defender: hdCorviknight(),
+        })
+        const expected = [
+            116, 116, 120, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132,
+            134, 134, 138,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ぶきようはこだわりメガネの攻撃補正を無くすこと", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: csPikachu({ abilityId: "Klutz", itemId: "Choice-Specs" }),
+            defender: hdCorviknight(),
+        })
+        expect(actual).toStrictEqual(baseThunderbolt)
+    })
+})
