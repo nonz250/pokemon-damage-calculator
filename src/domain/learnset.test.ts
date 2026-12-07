@@ -11,7 +11,9 @@ const learnsets: Record<string, string[]> = learnsetsJson
 
 // ネイティオは M-C の使用可能リストに無く、習得技のデータが存在しない
 const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
-const TOTAL_LEARNED_MOVE_COUNT = 21872
+// M-C の 21872 件に、12 月 2 日の調整で覚えるようになった 47 件を足したもの。
+// 47 件は公式の 34 件と、そのメガ 10 件・ポワルンの天気のすがた 3 件
+const TOTAL_LEARNED_MOVE_COUNT = 21919
 // はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない
 const UNLEARNED_MOVE_IDS = ["Pound"]
 const PIDGEOT_LEARNSET = [
@@ -52,6 +54,53 @@ const PIDGEOT_UNLEARNABLE_MOVE_IDS = [
     "Psychic",
     "Surf",
     "Thunderbolt",
+]
+
+// 12 月 2 日のバトルバランス調整で使えるようになった技と、その対象。
+// 一覧は公式のお知らせによる
+const DECEMBER_2_ADDED_LEARNERS: Readonly<Record<string, readonly string[]>> = {
+    "Psych-Up": [
+        "Alakazam",
+        "Starmie",
+        "Mr-Mime",
+        "Mawile",
+        "Altaria",
+        "Castform",
+        "Absol",
+        "Roserade",
+        "Weavile",
+        "Rotom",
+        "Heat-Rotom",
+        "Wash-Rotom",
+        "Frost-Rotom",
+        "Fan-Rotom",
+        "Mow-Rotom",
+        "Liepard",
+        "Musharna",
+        "Audino",
+        "Cofagrigus",
+        "Slurpuff",
+        "Drampa",
+        "Annihilape",
+    ],
+    "Slack-Off": ["Emboar"],
+    Roost: ["Beedrill", "Hydreigon"],
+    Tailwind: ["Emolga"],
+    "Wonder-Room": ["Umbreon"],
+    "Play-Rough": [
+        "Vaporeon",
+        "Jolteon",
+        "Flareon",
+        "Espeon",
+        "Umbreon",
+        "Leafeon",
+        "Glaceon",
+    ],
+}
+const CASTFORM_WEATHER_FORM_IDS = [
+    "Sunny-Castform",
+    "Rainy-Castform",
+    "Snowy-Castform",
 ]
 
 describe("getLearnset", () => {
@@ -171,6 +220,28 @@ describe("learnsets.json のデータ整合性", () => {
         expect(learnsets["Morpeko-Hangry-Mode"]).toStrictEqual(
             learnsets.Morpeko,
         )
+    })
+})
+
+describe("12 月 2 日のバトルバランス調整", () => {
+    it("使えるようになった技を、公式のお知らせに載っているポケモンが覚えること", () => {
+        const invalid = Object.entries(DECEMBER_2_ADDED_LEARNERS).flatMap(
+            ([moveId, pokemonIds]) =>
+                pokemonIds
+                    .filter(
+                        (pokemonId) =>
+                            !(learnsets[pokemonId] ?? []).includes(moveId),
+                    )
+                    .map((pokemonId) => `${moveId}:${pokemonId}`),
+        )
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("ポワルンの天気のすがたもじこあんじを覚えること", () => {
+        const invalid = CASTFORM_WEATHER_FORM_IDS.filter(
+            (pokemonId) => !(learnsets[pokemonId] ?? []).includes("Psych-Up"),
+        )
+        expect(invalid).toStrictEqual([])
     })
 })
 

@@ -13,7 +13,7 @@
     "paths": {
       "@/*": ["./src/*"]
     },
-    "target": "ES2024",
+    "target": "ES2025",
     "types": ["node"],
     // For nodejs:
     // "lib": ["esnext"],

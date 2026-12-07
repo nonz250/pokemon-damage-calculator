@@ -15380,6 +15380,125 @@ describe("calculateDamage: じゅうでん状態", () => {
     })
 })
 
+describe("calculateDamage: ほのお威力アップ状態", () => {
+    const flamethrowerFireBoosted = [
+        99, 100, 100, 102, 103, 105, 105, 106, 108, 109, 111, 111, 112, 114,
+        115, 117,
+    ]
+
+    it("ほのお威力アップ状態はほのおの特殊技の特攻を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        expect(actual).toStrictEqual(flamethrowerFireBoosted)
+    })
+
+    it("ほのお威力アップ状態はほのおの物理技の攻撃も1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Fire-Punch",
+            attacker: asLucario(),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            50, 50, 51, 51, 52, 53, 53, 54, 54, 55, 56, 56, 57, 57, 58, 59,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ほのお威力アップ状態でもほのお技でなければ変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Air-Slash",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            55, 55, 57, 57, 58, 58, 60, 60, 60, 61, 61, 63, 63, 64, 64, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("にほんばれでほのおタイプになったウェザーボールにもほのお威力アップ状態が効くこと", () => {
+        const actual = calculateDamage({
+            moveId: "Weather-Ball",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            165, 166, 169, 171, 172, 175, 177, 178, 180, 183, 184, 186, 189,
+            190, 192, 195,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ほのお威力アップ状態はとくせいの攻撃補正と掛け合わせてから一度だけ丸めること", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({
+                abilityId: "Solar-Power",
+                sp: { h: 2, a: 0, b: 0, c: 2, d: 0, s: 32 },
+            }),
+            defender: hdHippowdon(),
+            weatherId: "Sunny",
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            183, 184, 187, 189, 192, 193, 196, 198, 199, 202, 204, 207, 208,
+            211, 213, 216,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もらいびを持っていてもほのお威力アップ状態でなければ変わらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Flash-Fire" }),
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もらいびを持っていてもほのお威力アップ状態を重ねて掛けないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard({ abilityId: "Flash-Fire" }),
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        expect(actual).toStrictEqual(flamethrowerFireBoosted)
+    })
+
+    it("メガシンカでもらいびを失った姿でもほのお威力アップ状態が効くこと", () => {
+        const megaHoundoom = megaPokemon({
+            pokemonId: "Houndoom",
+            sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+            natureId: "Timid",
+            abilityId: "Flash-Fire",
+            itemId: "Houndoominite",
+        }) as PokemonReal
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: megaHoundoom,
+            defender: hdHippowdon(),
+            isAttackerFireBoosted: true,
+        })
+        const expected = [
+            118, 118, 120, 121, 123, 124, 126, 127, 129, 130, 132, 133, 135,
+            136, 138, 139,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: ぎたい", () => {
     const earthquakeUnaffectedByMimicry = [
         102, 102, 102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116,
