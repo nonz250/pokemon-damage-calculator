@@ -92,7 +92,7 @@ import {
     getTerrainDefenderPowerModifier,
     type TerrainId,
 } from "@/domain/terrain"
-import { NO_EFFECT } from "@/domain/type"
+import { NO_EFFECT, type TypeId } from "@/domain/type"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 import {
     getWeatherDefenseBoost,
@@ -119,6 +119,8 @@ const FRIEND_GUARD_MODIFIER = 3072 / 4096
 const HELPING_HAND_MODIFIER = 1.5
 /** じゅうでん状態のでんき技に掛ける【1】威力補正。 */
 const CHARGED_POWER_MODIFIER = 8192 / 4096
+/** ほのお威力アップ状態のほのお技に掛ける【3】攻撃補正。 */
+const FIRE_BOOST_ATTACK_MODIFIER = 6144 / 4096
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
 /** まもるを貫通する技が受けるダメージ補正。 */
@@ -224,6 +226,8 @@ export interface CalculateDamageInput {
     isMoveAlreadyUsedThisTurn?: boolean
     /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になる */
     isAttackerCharged?: boolean
+    /** 攻撃側がほのお威力アップ状態。もらいびで入り、メガシンカしても残る。いまのとくせいは見ない */
+    isAttackerFireBoosted?: boolean
     /** 攻撃側のリベロ・へんげんじざいがこの登場で発動済みの状態。省略時は未発動。前に使った技のタイプのまま戦っている状態は、attacker.types を差し替えて表すのが呼び出し側の責務 */
     isAttackerLiberoOrProteanUsed?: boolean
     /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
@@ -291,7 +295,11 @@ export const resolveCombatStats = (
     const attackModifier =
         getAttackerAttackModifier(attacker.abilityId, ctx) *
         getDefenderAttackModifier(effectiveDefenderAbilityId, ctx) *
-        getAttackerItemAttackModifier(attacker.effectiveItemId, ctx)
+        getAttackerItemAttackModifier(attacker.effectiveItemId, ctx) *
+        // もらいびのフックに置かないのは、メガシンカでもらいびを失っても状態が残るため
+        (ctx.attackerFireBoosted === true && move.type === "Fire"
+            ? FIRE_BOOST_ATTACK_MODIFIER
+            : 1.0)
     const attack = Math.max(
         roundHalfDown(flooredAttack * attackModifier),
         LOWER_LIMIT,
@@ -718,6 +726,7 @@ export const toCombatContext = ({
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
     isAttackerCharged,
+    isAttackerFireBoosted,
     isAttackerLiberoOrProteanUsed,
     hasPlusMinusAlly,
     hasSteelySpiritAlly,
@@ -747,6 +756,7 @@ export const toCombatContext = ({
     attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
     moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
     attackerCharged: isAttackerCharged === true,
+    attackerFireBoosted: isAttackerFireBoosted === true,
     attackerLiberoOrProteanUsed: isAttackerLiberoOrProteanUsed === true,
     attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
     attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
@@ -770,8 +780,29 @@ export const toCombatContext = ({
  */
 type ItemHeldOn = "first-hit" | "every-hit" | "no-hit"
 
-/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
-const resolveHitRolls = (
+interface PlannedHit {
+    readonly power: Power
+    readonly powerModifiers: PowerModifiers
+    readonly hitIndex: number
+    readonly parentalBondModifier: number
+}
+
+type HitPlan =
+    | { readonly kind: "no-damage" }
+    | { readonly kind: "fixed"; readonly damages: readonly number[] }
+    | {
+          readonly kind: "formula"
+          readonly attack: number
+          readonly defense: number
+          readonly typeEffectiveness: number
+          readonly modifiers: ResolvedDamageModifiers
+          readonly hits: readonly PlannedHit[]
+      }
+
+const NO_DAMAGE_PLAN: HitPlan = { kind: "no-damage" }
+
+/** 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。 */
+const resolveHitPlan = (
     combatCtx: ResolvedCombatContext,
     {
         terrainId,
@@ -785,8 +816,7 @@ const resolveHitRolls = (
         defenderState,
         hits,
     }: CalculateDamageInput,
-    itemHeldOn: ItemHeldOn,
-): number[][] => {
+): HitPlan => {
     const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
     const hitsTwiceByParentalBond =
@@ -797,37 +827,40 @@ const resolveHitRolls = (
         move.failsUnless !== undefined &&
         !isPowerConditionMet(move.failsUnless, combatCtx)
     )
-        return [uniformRolls(0)]
+        return NO_DAMAGE_PLAN
 
-    if (isExplosiveMoveBlocked(combatCtx)) return [uniformRolls(0)]
+    if (isExplosiveMoveBlocked(combatCtx)) return NO_DAMAGE_PLAN
 
     // calculateAD は物理・特殊以外で throw するため、変化技はその手前で返す
-    if (move.category === "status") return [uniformRolls(0)]
+    if (move.category === "status") return NO_DAMAGE_PLAN
 
     // 固定ダメージ技もまもりを貫通しないため、fixedDamage の判定より手前に置く
     const defenderEffects = resolveDefenderEffects(combatCtx, defenderState)
-    if (defenderEffects.kind === "blocked") return [uniformRolls(0)]
+    if (defenderEffects.kind === "blocked") return NO_DAMAGE_PLAN
 
     const typeEffectiveness = getFinalTypeEffectiveness(combatCtx)
 
     if (move.fixedDamage !== undefined) {
         // 固定ダメージはどの補正も受けないが、相性・とくせいによる無効だけは 0 になる
-        if (typeEffectiveness === NO_EFFECT) return [uniformRolls(0)]
-        return calculateFixedDamageForHits(
-            move.fixedDamage,
-            {
-                attackerCurrentHp: combatCtx.attacker.currentHp,
-                defenderCurrentHp: combatCtx.defender.currentHp,
-                damageTakenThisTurn: combatCtx.attackerDamageTakenThisTurn,
-            },
-            hitsTwiceByParentalBond ? 2 : 1,
-        ).map(uniformRolls)
+        if (typeEffectiveness === NO_EFFECT) return NO_DAMAGE_PLAN
+        return {
+            kind: "fixed",
+            damages: calculateFixedDamageForHits(
+                move.fixedDamage,
+                {
+                    attackerCurrentHp: combatCtx.attacker.currentHp,
+                    defenderCurrentHp: combatCtx.defender.currentHp,
+                    damageTakenThisTurn: combatCtx.attackerDamageTakenThisTurn,
+                },
+                hitsTwiceByParentalBond ? 2 : 1,
+            ),
+        }
     }
 
     const hitPowers = resolveHitPowers(combatCtx, hitCount)
     const [basePower] = hitPowers
     // 発が 1 つも無いのは技の失敗。持ち物やたくわえた回数が足りないときに来る
-    if (basePower === undefined) return [uniformRolls(0)]
+    if (basePower === undefined) return NO_DAMAGE_PLAN
 
     // 急所補正
     const criticalRate = getCriticalRate(combatCtx, criticalStage)
@@ -851,53 +884,80 @@ const resolveHitRolls = (
         combatCtx,
         modifierInput,
     )
-    const singleHitInput = (power: Power, hitIndex: number) => ({
-        power,
+    const formula = {
+        kind: "formula",
         attack,
         defense,
-        modifiers: {
-            ...modifiers,
-            power: resolvePowerModifiers(combatCtx, {
-                ...modifierInput,
-                power,
-            }),
-            finalDamage: {
-                ...modifiers.finalDamage,
-                // 残っているあいだの発は、フックから見ると 1 回の使用の 1 発目と同じ
-                defenderItem:
-                    itemHeldOn === "no-hit"
-                        ? 1.0
-                        : getDefenderItemDamageModifier(
-                              combatCtx.defender.effectiveItemId,
-                              combatCtx,
-                              typeEffectiveness,
-                              itemHeldOn === "every-hit"
-                                  ? FIRST_HIT_INDEX
-                                  : hitIndex,
-                          ),
-            },
-        },
-    })
-
-    const hitRolls = hitPowers.map((power, hit) =>
-        calculateSingleHitRolls({
-            ...singleHitInput(power, hit),
-            parentalBondModifier: 1.0,
+        typeEffectiveness,
+        modifiers,
+    } as const
+    const plannedHit = (power: Power, hitIndex: number) => ({
+        power,
+        powerModifiers: resolvePowerModifiers(combatCtx, {
+            ...modifierInput,
+            power,
         }),
-    )
+        hitIndex,
+    })
+    const plannedHits = hitPowers.map((power, hitIndex) => ({
+        ...plannedHit(power, hitIndex),
+        parentalBondModifier: 1.0,
+    }))
 
     // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
     const isMultiHitMove = move.hits !== undefined
-    if (isMultiHitMove || spreadHit || !hitsTwiceByParentalBond) return hitRolls
+    if (isMultiHitMove || spreadHit || !hitsTwiceByParentalBond)
+        return { ...formula, hits: plannedHits }
 
     // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
-    const secondHit = calculateSingleHitRolls({
-        ...singleHitInput(basePower, hitCount),
+    const secondHit = {
+        ...plannedHit(basePower, hitCount),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
-    })
-    return [...hitRolls, secondHit]
+    }
+    return { ...formula, hits: [...plannedHits, secondHit] }
+}
+
+/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
+const resolveHitRolls = (
+    combatCtx: ResolvedCombatContext,
+    input: CalculateDamageInput,
+    itemHeldOn: ItemHeldOn,
+): number[][] => {
+    const plan = resolveHitPlan(combatCtx, input)
+    if (plan.kind === "no-damage") return [uniformRolls(0)]
+    if (plan.kind === "fixed") return plan.damages.map(uniformRolls)
+
+    const { attack, defense, typeEffectiveness, modifiers } = plan
+    return plan.hits.map(
+        ({ power, powerModifiers, hitIndex, parentalBondModifier }) =>
+            calculateSingleHitRolls({
+                power,
+                attack,
+                defense,
+                parentalBondModifier,
+                modifiers: {
+                    ...modifiers,
+                    power: powerModifiers,
+                    finalDamage: {
+                        ...modifiers.finalDamage,
+                        // 残っているあいだの発は、フックから見ると 1 回の使用の 1 発目と同じ
+                        defenderItem:
+                            itemHeldOn === "no-hit"
+                                ? 1.0
+                                : getDefenderItemDamageModifier(
+                                      combatCtx.defender.effectiveItemId,
+                                      combatCtx,
+                                      typeEffectiveness,
+                                      itemHeldOn === "every-hit"
+                                          ? FIRST_HIT_INDEX
+                                          : hitIndex,
+                                  ),
+                    },
+                },
+            }),
+    )
 }
 
 const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
@@ -941,6 +1001,72 @@ export const calculateTypeEffectiveness = (
     const combatCtx = resolveCombatContext(toCombatContext(input))
     if (combatCtx.move.category === "status") return undefined
     return getFinalTypeEffectiveness(combatCtx)
+}
+
+/** ダメージ式に入れた 1 発分の値。 */
+export interface DamageHitFactors {
+    /** 威力の式と、ウェザーボール・だいちのはどうの 2 倍など条件付きの威力を反映した威力。 */
+    readonly power: number
+    /** 【1】威力補正の積。最終威力へ丸める前の値で、浮動小数点の誤差を含む */
+    readonly powerModifier: number
+}
+
+/** ダメージ式に入れた値。 */
+export interface DamageFormulaFactors {
+    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
+    readonly attack: number
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。 */
+    readonly defense: number
+    /** 1 回の使用の発ごとの値。おやこあいの 2 発目も 1 発目と同じ値で含み、その 1/4 は威力ではなくダメージに掛かる */
+    readonly hits: readonly DamageHitFactors[]
+}
+
+/** ダメージ計算に使った途中の値。 */
+export interface DamageFactors {
+    /** すがた・天候・フィールド・とくせいで変わったあとの技のタイプ。 */
+    readonly moveType: TypeId
+    /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
+    readonly isStab: boolean
+    /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
+    readonly stab: number
+    /** 技に使った天候。ノーてんきなどで消えていれば undefined、攻撃側のメガソーラーならにほんばれ */
+    readonly weatherId: WeatherId | undefined
+    /** 場のフィールド。攻守が接地しているかは見ないので、フィールドの効果を受けない技でも返す */
+    readonly terrainId: TerrainId | undefined
+    /** 固定ダメージ・技の失敗・まもるで防がれた場合など、ダメージ式を通らない技は undefined */
+    readonly formula: DamageFormulaFactors | undefined
+}
+
+/**
+ * ダメージ計算に使った途中の値を返す。乱数 16 個（calculateDamage）と同じ前提で求めるので、急所は isCritical と確定急所の技だけで決まる。
+ * 変化技はダメージ式を通らないので undefined
+ */
+export const calculateDamageFactors = (
+    input: CalculateDamageInput,
+): DamageFactors | undefined => {
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    // 変化技でも calculateDamage と同じ入力の誤りで throw させるため、計画を先に解決する
+    const plan = resolveHitPlan(combatCtx, input)
+    if (combatCtx.move.category === "status") return undefined
+
+    return {
+        moveType: combatCtx.move.type,
+        isStab: isSameTypeAttack(combatCtx),
+        stab: getSameTypeAttackBonus(combatCtx, combatCtx.attacker.abilityId),
+        weatherId: combatCtx.weatherId,
+        terrainId: combatCtx.terrainId,
+        formula:
+            plan.kind === "formula"
+                ? {
+                      attack: plan.attack,
+                      defense: plan.defense,
+                      hits: plan.hits.map(({ power, powerModifiers }) => ({
+                          power,
+                          powerModifier: combinePowerModifiers(powerModifiers),
+                      })),
+                  }
+                : undefined,
+    }
 }
 
 /**
@@ -1322,12 +1448,15 @@ const calculateFixedDamageForHits = (
     return damages
 }
 
+const isSameTypeAttack = (ctx: ResolvedCombatContext): boolean =>
+    ctx.attacker.types.includes(ctx.move.type)
+
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (
     ctx: ResolvedCombatContext,
     abilityId?: AbilityId,
 ) => {
-    if (!ctx.attacker.types.includes(ctx.move.type)) return 1.0
+    if (!isSameTypeAttack(ctx)) return 1.0
     if (abilityId !== undefined) {
         const override = getAttackerStabValue(abilityId, ctx)
         if (override !== undefined) return override
