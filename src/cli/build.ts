@@ -59,6 +59,7 @@ const PARTIAL_STAT_POINTS_PATTERN = /^[a-z]/i
 const PARTIAL_STAT_POINTS_SEPARATOR = /[\s,]+/
 const OUTER_SEPARATORS = /^[\s,]+|[\s,]+$/g
 const OMITTED_STAT_POINT = 0
+const alternatives = new Intl.ListFormat("en", { type: "disjunction" })
 
 const emptyStatPoints = (): StatPoints => ({
     h: OMITTED_STAT_POINT,
@@ -144,7 +145,10 @@ const parsePartialStatPoints = (text: string): StatPoints => {
         if (findPreset(word) !== undefined)
             throw new Error(`Invalid sp: write the preset ${word} alone`)
         const key = word.charAt(0).toLowerCase()
-        if (!isStatKey(key)) throw new Error(`Invalid sp: ${word}`)
+        if (!isStatKey(key))
+            throw new Error(
+                `Invalid sp: ${word} (write a stat letter ${alternatives.format(STAT_KEYS)} with its value, such as a32)`,
+            )
         if (written.has(key)) throw new Error(`Invalid sp: duplicate ${key}`)
         written.add(key)
         sp[key] = parseStatPoint(key, word.slice(1))
