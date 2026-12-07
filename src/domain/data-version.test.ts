@@ -4,10 +4,10 @@ import { DATA_VERSION } from "@/domain/data-version"
 const GAME_VERSION_PATTERN = /^\d+\.\d+\.\d+$/
 
 describe("DATA_VERSION", () => {
-    it("記録している版がゲームバージョン 1.2.0 とレギュレーション M-C の 2 項目だけであること", () => {
+    it("記録している版がゲームバージョン 1.3.0 とレギュレーション M-D の 2 項目だけであること", () => {
         expect(DATA_VERSION).toStrictEqual({
-            gameVersion: "1.2.0",
-            regulation: "M-C",
+            gameVersion: "1.3.0",
+            regulation: "M-D",
         })
     })
 

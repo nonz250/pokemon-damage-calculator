@@ -9,7 +9,7 @@ import { uncheckedId } from "@/domain/test-helper"
 
 const learnsets: Record<string, string[]> = learnsetsJson
 
-// ネイティオは M-C の使用可能リストに無く、習得技のデータが存在しない
+// ネイティオは M-D の使用可能リストに無く、習得技のデータが存在しない
 const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
 // M-C の 21872 件に、12 月 2 日の調整で覚えるようになった 47 件を足したもの。
 // 47 件は公式の 34 件と、そのメガ 10 件・ポワルンの天気のすがた 3 件
