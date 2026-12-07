@@ -426,6 +426,11 @@ const abilityHooks = {
             immune: ({ move }) => move.type === "Electric",
         },
     },
+    "Storm-Drain": {
+        defender: {
+            immune: ({ move }) => move.type === "Water",
+        },
+    },
     "Sap-Sipper": {
         defender: {
             immune: ({ move }) => move.type === "Grass",

@@ -16944,3 +16944,26 @@ describe("calculateDamage: どくぼうそう", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: よびみず", () => {
+    it("よびみずの相手にみず技は通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Surf",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ abilityId: "Storm-Drain" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("かたやぶりはよびみずを無視してみず技を当てること", () => {
+        const actual = calculateDamage({
+            moveId: "Surf",
+            attacker: csPikachu({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight({ abilityId: "Storm-Drain" }),
+        })
+        const expected = [
+            26, 26, 26, 27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
