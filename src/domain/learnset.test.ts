@@ -15,7 +15,20 @@ const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
 // 47 件は公式の 34 件と、そのメガ 10 件・ポワルンの天気のすがた 3 件
 const TOTAL_LEARNED_MOVE_COUNT = 21919
 // はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない
-const UNLEARNED_MOVE_IDS = ["Pound"]
+// M-D の技 10 件は、覚えるポケモンを登録するまでの間だけここに載る
+const UNLEARNED_MOVE_IDS = [
+    "Conversion",
+    "Conversion-2",
+    "Crush-Grip",
+    "Doodle",
+    "Dragon-Energy",
+    "Luster-Purge",
+    "Magma-Storm",
+    "Mist-Ball",
+    "Order-Up",
+    "Pound",
+    "Thunder-Cage",
+]
 const PIDGEOT_LEARNSET = [
     "Aerial-Ace",
     "Agility",
