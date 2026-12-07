@@ -257,6 +257,17 @@ describe("errorResult of the errors from the library", () => {
         )
     })
 
+    it("名前が入力に戻らない足りないポケモンはIDで出すこと", () => {
+        const error = new Error("Invalid party: missing Pyroar-Male")
+
+        expect(errorResult(error, false, "en").stderr).toBe(
+            "Invalid party: missing Pyroar-Male",
+        )
+        expect(errorResult(error, false, "ja").stderr).toBe(
+            "party の値が正しくない: カエンジシ(オスのすがた) が無い",
+        )
+    })
+
     it("足りないポケモンを表示の言語の名前にすること", () => {
         const error = new Error("Invalid party: missing Mega-Charizard-Y")
 
