@@ -16909,4 +16909,16 @@ describe("calculateDamage: スロースタート", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("解除されたスロースタートは物理技のこうげきを変えないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Grip",
+            attacker: { ...regigigas("Slow-Start"), slowStartEnded: true },
+            defender: tyranitar,
+        })
+        const expected = [
+            47, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53, 54, 54, 54, 55, 56,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
 })

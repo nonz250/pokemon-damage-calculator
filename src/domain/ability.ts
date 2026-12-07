@@ -102,6 +102,8 @@ export interface SpeedModifierInput {
     readonly status: StatusCondition | undefined
     /** 持っていた道具が無くなっている状態。 */
     readonly consumedItem: boolean
+    /** スロースタートの半減が解除された状態。 */
+    readonly slowStartEnded: boolean
 }
 type SpeedModifierHook = (input: SpeedModifierInput) => number
 
@@ -789,10 +791,13 @@ const abilityHooks = {
     },
     "Slow-Start": {
         attacker: {
-            attackModifier: ({ move }) =>
-                move.category === "physical" ? ATTACK_MODIFIER_HALF : 1.0,
+            attackModifier: ({ move, attacker }) =>
+                move.category === "physical" && attacker.slowStartEnded !== true
+                    ? ATTACK_MODIFIER_HALF
+                    : 1.0,
         },
-        speedModifier: () => SPEED_MODIFIER_HALF,
+        speedModifier: ({ slowStartEnded }) =>
+            slowStartEnded ? 1.0 : SPEED_MODIFIER_HALF,
     },
     "Mold-Breaker": {
         attacker: {

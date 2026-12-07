@@ -1494,10 +1494,20 @@ describe("getSpeedModifierByAbility", () => {
         terrainId: undefined,
         status: undefined,
         consumedItem: false,
+        slowStartEnded: false,
     }
 
     it("スロースタートは0.5倍になること", () => {
         expect(getSpeedModifierByAbility("Slow-Start", baseInput)).toBe(0.5)
+    })
+
+    it("解除されたスロースタートは等倍になること", () => {
+        expect(
+            getSpeedModifierByAbility("Slow-Start", {
+                ...baseInput,
+                slowStartEnded: true,
+            }),
+        ).toBe(1.0)
     })
 
     it("あめのすいすいは2倍になること", () => {
@@ -1733,6 +1743,19 @@ describe("getAttackerAttackModifier: スロースタート", () => {
     it("スロースタートは特殊技を1.0倍にすること", () => {
         expect(
             getAttackerAttackModifier("Slow-Start", ctxOf("Lumina-Crash")),
+        ).toBe(1.0)
+    })
+
+    it("解除されたスロースタートは物理技を1.0倍にすること", () => {
+        expect(
+            getAttackerAttackModifier(
+                "Slow-Start",
+                resolveCombatContext({
+                    moveId: "Psycho-Cut",
+                    attacker: { ...main, slowStartEnded: true },
+                    defender: main,
+                }),
+            ),
         ).toBe(1.0)
     })
 })
