@@ -118,7 +118,7 @@ describe("runConfusion", () => {
             [
                 confusionRolls,
                 "14 - 17 (6.5% - 7.9%)",
-                "guaranteed 16HKO / 13HKO (under 0.1%)",
+                "guaranteed 16HKO / under 0.1% chance to 13HKO",
             ].join("\n"),
         )
     })

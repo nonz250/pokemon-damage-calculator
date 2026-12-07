@@ -555,7 +555,7 @@ describe("formatBatch", () => {
         ).toBe(
             [
                 "attackers[0] Mega Charizard Y → defenders[1] Hippowdon",
-                "Shadow Ball: 45 - 54 (20.9% - 25.1%) guaranteed 5HKO / 4HKO (under 0.1%)",
+                "Shadow Ball: 45 - 54 (20.9% - 25.1%) guaranteed 5HKO / under 0.1% chance to 4HKO",
             ].join("\n"),
         )
     })
@@ -600,7 +600,7 @@ describe("英語の結果の文", () => {
 
     it("乱数ありは確定数と乱数の発数と確率を出すこと", () => {
         expect(formatKnockOut(luminaCrashKnockOut, "en")).toBe(
-            "guaranteed 5HKO / 4HKO (under 0.1%)",
+            "guaranteed 5HKO / under 0.1% chance to 4HKO",
         )
     })
 
@@ -614,7 +614,7 @@ describe("英語の結果の文", () => {
                 },
                 "en",
             ),
-        ).toBe("guaranteed 2HKO / OHKO (6.3%)")
+        ).toBe("guaranteed 2HKO / 6.3% chance to OHKO")
     })
 
     it("倒せなければcan't knock outと出すこと", () => {
