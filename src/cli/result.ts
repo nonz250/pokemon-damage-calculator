@@ -163,25 +163,90 @@ export const formatWarnings = (
 }
 
 const COMMANDER_ERROR_PREFIX = /^error: /
+const SUGGESTION_SEPARATOR = ", "
+/** commander 15 の使い方の誤りの文の形。suggestion は 2 行目の (Did you mean …?) */
+const COMMANDER_USAGE_ERRORS = {
+    missingArgument: /^missing required argument '(.*)'$/s,
+    optionArgumentMissing: /^option '(.*)' argument missing$/s,
+    requiredOptionMissing: /^required option '(.*)' not specified$/s,
+    unknownOption:
+        /^unknown option '(.*?)'(?:\n\(Did you mean (?:one of )?(.*)\?\))?$/s,
+    tooManyArguments:
+        /^too many arguments(?: for '(.*?)')?\. Expected (\d+) arguments? but got (\d+): (.*)\.$/s,
+    unknownCommand:
+        /^unknown command '(.*?)'(?:\n\(Did you mean (?:one of )?(.*)\?\))?$/s,
+} as const
+
+const suggestionsOf = (text: string | undefined): readonly string[] =>
+    text === undefined ? [] : text.split(SUGGESTION_SEPARATOR)
 
 /**
- * ja: --json を渡したときは commander の使い方の誤りも標準エラーに JSON 1 行で出すようにします。--json を持たないコマンドは、渡されたかを requestsJson で判定します。
- * en: Makes commander print usage errors as one JSON line when --json is given. A command without --json decides it with requestsJson.
+ * ja: commander の使い方の誤りの文（error: を除いたもの）を表示の言語にします。形に合わない文はそのまま返します。
+ * en: Rewords a usage error of commander, without error:, in the language. Returns a sentence out of the known forms as it is.
+ */
+export const usageErrorMessageOf = (
+    message: string,
+    language: Language,
+): string => {
+    // outputError は誤りの種類を渡さないので文の形で判別する。commander の版で文が変わると訳されずに英語で出る
+    const { usage } = messagesOf(language).errors
+    const patterns = COMMANDER_USAGE_ERRORS
+    const missingArgument = patterns.missingArgument.exec(message)
+    if (missingArgument !== null)
+        return usage.missingArgument(missingArgument[1] ?? "")
+    const optionArgumentMissing = patterns.optionArgumentMissing.exec(message)
+    if (optionArgumentMissing !== null)
+        return usage.optionArgumentMissing(optionArgumentMissing[1] ?? "")
+    const requiredOptionMissing = patterns.requiredOptionMissing.exec(message)
+    if (requiredOptionMissing !== null)
+        return usage.requiredOptionMissing(requiredOptionMissing[1] ?? "")
+    const unknownOption = patterns.unknownOption.exec(message)
+    if (unknownOption !== null)
+        return usage.unknownOption(
+            unknownOption[1] ?? "",
+            suggestionsOf(unknownOption[2]),
+        )
+    const tooManyArguments = patterns.tooManyArguments.exec(message)
+    if (tooManyArguments !== null)
+        return usage.tooManyArguments(
+            tooManyArguments[1],
+            Number(tooManyArguments[2]),
+            Number(tooManyArguments[3]),
+            tooManyArguments[4] ?? "",
+        )
+    const unknownCommand = patterns.unknownCommand.exec(message)
+    if (unknownCommand !== null)
+        return usage.unknownCommand(
+            unknownCommand[1] ?? "",
+            suggestionsOf(unknownCommand[2]),
+        )
+    return message
+}
+
+/**
+ * ja: commander の使い方の誤りを表示の言語で出すようにします。--json を渡したときは標準エラーに JSON 1 行で出します。--json を持たないコマンドは、渡されたかを requestsJson で判定します。
+ * en: Makes commander print usage errors in the language, as one JSON line when --json is given. A command without --json decides it with requestsJson.
  */
 export const withUsageErrors = (
     command: Command,
+    language: Language,
     requestsJson: () => boolean = () => command.opts().json === true,
 ): Command =>
     command.configureOutput({
         outputError: (text, write) => {
             // 使い方の誤りは commander がアクションの手前で出すため、errorResult を通らない
-            if (!requestsJson()) {
+            if (!COMMANDER_ERROR_PREFIX.test(text)) {
                 write(text)
                 return
             }
-            const message = text.replace(COMMANDER_ERROR_PREFIX, "").trimEnd()
+            const message = usageErrorMessageOf(
+                text.replace(COMMANDER_ERROR_PREFIX, "").trimEnd(),
+                language,
+            )
             write(
-                `${JSON.stringify({ error: { code: EXIT_USAGE_ERROR, message } })}\n`,
+                requestsJson()
+                    ? `${JSON.stringify({ error: { code: EXIT_USAGE_ERROR, message } })}\n`
+                    : `${messagesOf(language).errors.usage.prefix}${message}\n`,
             )
         },
     })

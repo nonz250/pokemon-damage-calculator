@@ -16,6 +16,14 @@ const hitsKnockOut = (hits: number): string =>
 const usesOf = (uses: number): string =>
     uses === SINGULAR_COUNT ? `${uses} use` : `${uses} uses`
 
+/** commander と同じく、候補を 2 行目に添える */
+const didYouMean = (suggestions: readonly string[]): string => {
+    if (suggestions.length === 0) return ""
+    if (suggestions.length === SINGULAR_COUNT)
+        return `\n(Did you mean ${suggestions.join(LIST_SEPARATOR)}?)`
+    return `\n(Did you mean one of ${suggestions.join(LIST_SEPARATOR)}?)`
+}
+
 export const en: Messages = {
     output: {
         none: "none",
@@ -103,6 +111,20 @@ export const en: Messages = {
         unknownChoice: (field, raw, choices) =>
             `Unknown ${field}: ${raw} (one of ${choices.join(LIST_SEPARATOR)})`,
         invalid: (field, reason) => `Invalid ${field}: ${reason}`,
+        usage: {
+            prefix: "error: ",
+            missingArgument: (name) => `missing required argument '${name}'`,
+            optionArgumentMissing: (flags) =>
+                `option '${flags}' argument missing`,
+            requiredOptionMissing: (flags) =>
+                `required option '${flags}' not specified`,
+            unknownOption: (flag, suggestions) =>
+                `unknown option '${flag}'${didYouMean(suggestions)}`,
+            tooManyArguments: (command, expected, received, args) =>
+                `too many arguments${command === undefined ? "" : ` for '${command}'`}. Expected ${expected} argument${expected === SINGULAR_COUNT ? "" : "s"} but got ${received}: ${args}.`,
+            unknownCommand: (name, suggestions) =>
+                `unknown command '${name}'${didYouMean(suggestions)}`,
+        },
         libraryPhrases: {},
         missingFromList: (id) => `missing ${id}`,
         reasons: {

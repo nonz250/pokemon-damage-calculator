@@ -88,4 +88,5 @@ export const createSearchCommand = (language: Language): Command =>
                     process.exitCode = result.exitCode
                 },
             ),
+        language,
     )

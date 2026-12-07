@@ -5,6 +5,11 @@ import type { Who } from "@/cli/result"
 const languageChoices = LANGUAGES.join(" か ")
 const LIST_SEPARATOR = "、"
 
+const candidatesOf = (suggestions: readonly string[]): string =>
+    suggestions.length === 0
+        ? ""
+        : `（候補: ${suggestions.join(LIST_SEPARATOR)}）`
+
 /** 「攻撃側の」「attackers[0] の」のように、警告の主語を「の」まで付けて返す */
 const whoOf = (who: Who): string => {
     if (who === "attacker") return "攻撃側の"
@@ -85,9 +90,7 @@ export const ja: Messages = {
             terrain: "フィールド",
         },
         unknownId: (kind, raw, suggestions) =>
-            suggestions.length === 0
-                ? `${kind}が見つからない: ${raw}`
-                : `${kind}が見つからない: ${raw}（候補: ${suggestions.join(LIST_SEPARATOR)}）`,
+            `${kind}が見つからない: ${raw}${candidatesOf(suggestions)}`,
         choiceFields: {
             status: "状態異常",
             gender: "性別",
@@ -99,6 +102,21 @@ export const ja: Messages = {
         unknownChoice: (field, raw, choices) =>
             `${field}が見つからない: ${raw}（使える値: ${choices.join(LIST_SEPARATOR)}）`,
         invalid: (field, reason) => `${field} の値が正しくない: ${reason}`,
+        usage: {
+            prefix: "エラー: ",
+            missingArgument: (name) =>
+                `必須の引数 '${name}' が指定されていない`,
+            optionArgumentMissing: (flags) =>
+                `オプション '${flags}' の値が指定されていない`,
+            requiredOptionMissing: (flags) =>
+                `必須のオプション '${flags}' が指定されていない`,
+            unknownOption: (flag, suggestions) =>
+                `オプション '${flag}' が見つからない${candidatesOf(suggestions)}`,
+            tooManyArguments: (command, expected, received, args) =>
+                `${command === undefined ? "" : `'${command}' の`}引数が多すぎる: ${expected} 個のところ ${received} 個ある（${args}）`,
+            unknownCommand: (name, suggestions) =>
+                `コマンド '${name}' が見つからない${candidatesOf(suggestions)}`,
+        },
         libraryPhrases: {
             "no substitute": "みがわりが無い",
             "always critical": "必ず急所に当たる",

@@ -1,4 +1,4 @@
-import type { Command } from "commander"
+import { Command } from "commander"
 import { describe, expect, it } from "vitest"
 import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand } from "@/cli/calc"
@@ -18,6 +18,7 @@ import {
     errorResult,
     exitCodeOf,
     formatWarnings,
+    usageErrorMessageOf,
 } from "./result.js"
 
 describe("exitCodeOf", () => {
@@ -414,16 +415,152 @@ describe("withUsageErrors", () => {
             error: {
                 code: EXIT_USAGE_ERROR,
                 message:
+                    "必須のオプション '--defender <pokemonId>' が指定されていない",
+            },
+        })
+    })
+
+    it("jsonを渡さなければ使い方の誤りをエラーの接頭を付けて日本語で出すこと", async () => {
+        const { written } = await usageErrorOf(createStatsCommand("ja"), [
+            "--unknown-flag",
+        ])
+
+        expect(written).toBe(
+            "エラー: オプション '--unknown-flag' が見つからない\n",
+        )
+    })
+
+    it("英語ではcommanderの文言のままであること", async () => {
+        const { written } = await usageErrorOf(createStatsCommand("en"), [
+            "--unknown-flag",
+        ])
+
+        expect(written).toBe("error: unknown option '--unknown-flag'\n")
+    })
+
+    it("英語のjsonのmessageもcommanderの文言のままであること", async () => {
+        const { written } = await usageErrorOf(createCalcCommand("en"), [
+            "Lumina-Crash",
+            "--attacker",
+            "Espathra",
+            "--json",
+        ])
+
+        expect(JSON.parse(written)).toStrictEqual({
+            error: {
+                code: EXIT_USAGE_ERROR,
+                message:
                     "required option '--defender <pokemonId>' not specified",
             },
         })
     })
 
-    it("jsonを渡さなければ使い方の誤りはcommanderの文言のままであること", async () => {
-        const { written } = await usageErrorOf(createStatsCommand("ja"), [
-            "--unknown-flag",
-        ])
+    it.each<readonly [string, readonly string[], string, string]>([
+        [
+            "必須の引数が無い",
+            ["--attacker", "Espathra", "--defender", "Hippowdon"],
+            "エラー: 必須の引数 'moveId' が指定されていない\n",
+            "error: missing required argument 'moveId'\n",
+        ],
+        [
+            "オプションの値が無い",
+            ["Lumina-Crash", "--defender", "Hippowdon", "--attacker"],
+            "エラー: オプション '--attacker <pokemonId>' の値が指定されていない\n",
+            "error: option '--attacker <pokemonId>' argument missing\n",
+        ],
+        [
+            "必須のオプションが無い",
+            ["Lumina-Crash", "--attacker", "Espathra"],
+            "エラー: 必須のオプション '--defender <pokemonId>' が指定されていない\n",
+            "error: required option '--defender <pokemonId>' not specified\n",
+        ],
+        [
+            "知らないオプションに近いオプションがある",
+            [
+                "Lumina-Crash",
+                "--attacker",
+                "Espathra",
+                "--defender",
+                "Hippowdon",
+                "--attacker-natur",
+                "Timid",
+            ],
+            "エラー: オプション '--attacker-natur' が見つからない（候補: --attacker-nature）\n",
+            "error: unknown option '--attacker-natur'\n(Did you mean --attacker-nature?)\n",
+        ],
+        [
+            "引数が多すぎる",
+            [
+                "Lumina-Crash",
+                "Earthquake",
+                "--attacker",
+                "Espathra",
+                "--defender",
+                "Hippowdon",
+            ],
+            "エラー: 'calc' の引数が多すぎる: 1 個のところ 2 個ある（Lumina-Crash, Earthquake）\n",
+            "error: too many arguments for 'calc'. Expected 1 argument but got 2: Lumina-Crash, Earthquake.\n",
+        ],
+    ])("calcの使い方の誤り（%s）を表示の言語で出すこと", async (_, argv, ja, en) => {
+        // too many arguments は親のあるコマンドでだけ for 'calc' を付けるので、親の下で動かす
+        const writtenIn = async (language: Language): Promise<string> => {
+            let written = ""
+            const calc = createCalcCommand(language)
+                .exitOverride()
+                .configureOutput({
+                    writeErr: (text) => {
+                        written += text
+                    },
+                })
+            await expect(
+                new Command()
+                    .exitOverride()
+                    .addCommand(calc)
+                    .parseAsync(["calc", ...argv], { from: "user" }),
+            ).rejects.toThrow()
+            return written
+        }
 
-        expect(written).toBe("error: unknown option '--unknown-flag'\n")
+        expect(await writtenIn("ja")).toBe(ja)
+        expect(await writtenIn("en")).toBe(en)
+    })
+})
+
+describe("usageErrorMessageOf", () => {
+    it.each([
+        [
+            "unknown command 'calcc'\n(Did you mean calc?)",
+            "コマンド 'calcc' が見つからない（候補: calc）",
+        ],
+        ["unknown command 'nosuch'", "コマンド 'nosuch' が見つからない"],
+        [
+            "unknown option '--foo'\n(Did you mean one of --foo1, --foo2?)",
+            "オプション '--foo' が見つからない（候補: --foo1、--foo2）",
+        ],
+        [
+            "too many arguments. Expected 0 arguments but got 1: x.",
+            "引数が多すぎる: 0 個のところ 1 個ある（x）",
+        ],
+    ])("%sを日本語にすること", (message, expected) => {
+        expect(usageErrorMessageOf(message, "ja")).toBe(expected)
+    })
+
+    it.each([
+        "unknown command 'calcc'\n(Did you mean calc?)",
+        "unknown command 'nosuch'",
+        "unknown option '--foo'\n(Did you mean one of --foo1, --foo2?)",
+        "too many arguments. Expected 0 arguments but got 1: x.",
+        "too many arguments for 'calc'. Expected 2 arguments but got 3: a, b, c.",
+    ])("英語では%sをcommanderの文言のまま返すこと", (message) => {
+        expect(usageErrorMessageOf(message, "en")).toBe(message)
+    })
+
+    it("知らない形の文はそのまま返すこと", () => {
+        expect(
+            usageErrorMessageOf(
+                "option '--a' cannot be used with option '--b'",
+                "ja",
+            ),
+        ).toBe("option '--a' cannot be used with option '--b'")
     })
 })
