@@ -3,11 +3,12 @@ import type { Messages } from "@/cli/messages/messages"
 
 const languageChoices = LANGUAGES.join(" or ")
 
-const ONE = 1
+/** 英語で単数の形（OHKO、1 use）にする数 */
+const SINGULAR_COUNT = 1
 const hitsKnockOut = (hits: number): string =>
-    hits === ONE ? "OHKO" : `${hits}HKO`
+    hits === SINGULAR_COUNT ? "OHKO" : `${hits}HKO`
 const usesOf = (uses: number): string =>
-    uses === ONE ? `${uses} use` : `${uses} uses`
+    uses === SINGULAR_COUNT ? `${uses} use` : `${uses} uses`
 
 export const en: Messages = {
     output: {
