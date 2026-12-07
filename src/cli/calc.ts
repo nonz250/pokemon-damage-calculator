@@ -19,6 +19,8 @@ import {
     toKnockOutJson,
     toPokemonJson,
 } from "@/cli/format"
+import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -38,13 +40,28 @@ import {
     type KnockOutDamage,
 } from "@/index"
 
-const formatKnockOutWithinTurns = ({
-    turns,
-    probability,
-}: {
+interface KnockOutWithinTurns {
     readonly turns: number
     readonly probability: number
-}): string => `${turns} 回の使用までに倒せる確率: ${formatPercent(probability)}`
+}
+
+const formatKnockOutWithinTurns = (
+    { turns, probability }: KnockOutWithinTurns,
+    language: Language,
+): string =>
+    messagesOf(language).output.knockOutWithinTurns(
+        turns,
+        formatPercent(probability, language),
+    )
+
+const formatCriticalByChanceKnockOutWithinTurns = (
+    { turns, probability }: KnockOutWithinTurns,
+    language: Language,
+): string =>
+    messagesOf(language).output.criticalByChanceKnockOutWithinTurns(
+        turns,
+        formatPercent(probability, language),
+    )
 
 /**
  * ja: calc の処理です。例外は投げず、出力と終了コードにして返します。
@@ -53,6 +70,7 @@ const formatKnockOutWithinTurns = ({
 export const runCalc = (
     moveId: string,
     options: CalcOptions,
+    language: Language,
 ): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
@@ -141,6 +159,7 @@ export const runCalc = (
                               rolls,
                               summary,
                               knockOut,
+                              language,
                               typeEffectiveness,
                           ),
                           ...(knockOutWithinTurns === undefined
@@ -148,25 +167,41 @@ export const runCalc = (
                               : [
                                     formatKnockOutWithinTurns(
                                         knockOutWithinTurns,
+                                        language,
                                     ),
                                 ]),
                           ...(criticalByChance === undefined
                               ? []
                               : [
-                                    `急所を含めた確定数: ${formatKnockOut(criticalByChance.knockOut)}`,
+                                    messagesOf(
+                                        language,
+                                    ).output.criticalByChanceKnockOut(
+                                        formatKnockOut(
+                                            criticalByChance.knockOut,
+                                            language,
+                                        ),
+                                    ),
                                     ...(criticalByChance.knockOutWithinTurns ===
                                     undefined
                                         ? []
                                         : [
-                                              `急所を含めた ${formatKnockOutWithinTurns(criticalByChance.knockOutWithinTurns)}`,
+                                              formatCriticalByChanceKnockOutWithinTurns(
+                                                  criticalByChance.knockOutWithinTurns,
+                                                  language,
+                                              ),
                                           ]),
                                 ]),
                           ...(residualDamage === undefined
                               ? []
-                              : [formatResidualDamage(residualDamage)]),
+                              : [
+                                    formatResidualDamage(
+                                        residualDamage,
+                                        language,
+                                    ),
+                                ]),
                           ...(turnOrder === undefined
                               ? []
-                              : [formatTurnOrder(turnOrder)]),
+                              : [formatTurnOrder(turnOrder, language)]),
                       ].join("\n"),
             stderr: formatWarnings(
                 [
@@ -194,7 +229,7 @@ export const runCalc = (
     }
 }
 
-export const createCalcCommand = (): Command =>
+export const createCalcCommand = (language: Language): Command =>
     withJsonUsageErrors(
         addDamageInputOptions(
             new Command("calc")
@@ -217,7 +252,7 @@ export const createCalcCommand = (): Command =>
                     "Print the result, the warnings and the errors as JSON.",
                 ),
         ).action((moveId: string, options: CalcOptions) => {
-            const result = runCalc(moveId, options)
+            const result = runCalc(moveId, options, language)
             if (result.stdout !== "") console.log(result.stdout)
             if (result.stderr !== "") console.error(result.stderr)
             process.exitCode = result.exitCode

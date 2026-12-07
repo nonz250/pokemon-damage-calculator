@@ -28,7 +28,7 @@ describe("runSp", () => {
     }
 
     it("耐久調整の組をHPの小さい順に出し合計が最小の組に印を付けること", () => {
-        expect(runSp("Lumina-Crash", baseOptions)).toStrictEqual({
+        expect(runSp("Lumina-Crash", baseOptions, "ja")).toStrictEqual({
             stdout: [
                 "3 回の使用まで確定で耐える H と D の能力ポイント",
                 "H 0 + D 8 = 8",
@@ -44,7 +44,7 @@ describe("runSp", () => {
 
     it("とくせいを省いた側があれば標準エラーに警告を出すこと", () => {
         const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
-        const result = runSp("Lumina-Crash", withoutAttackerAbility)
+        const result = runSp("Lumina-Crash", withoutAttackerAbility, "ja")
 
         expect(result.stderr).toBe(
             "Warning: attacker has no ability given; calculated without an ability.",
@@ -54,10 +54,14 @@ describe("runSp", () => {
 
     it("防御側のとくせいを省いてもjsonなら標準エラーにJSONの警告を出すこと", () => {
         const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
-        const result = runSp("Lumina-Crash", {
-            ...withoutDefenderAbility,
-            json: true,
-        })
+        const result = runSp(
+            "Lumina-Crash",
+            {
+                ...withoutDefenderAbility,
+                json: true,
+            },
+            "ja",
+        )
 
         expect(JSON.parse(result.stderr)).toStrictEqual({
             warning: {
@@ -69,14 +73,14 @@ describe("runSp", () => {
     })
 
     it("攻撃側が覚えない技は標準エラーに警告を出すこと", () => {
-        expect(runSp("Night-Slash", baseOptions).stderr).toBe(
+        expect(runSp("Night-Slash", baseOptions, "ja").stderr).toBe(
             "Warning: attacker (Espathra) does not learn Night-Slash.",
         )
     })
 
     it("耐久調整のjsonは目的と使用の回数と探した能力と配分を出すこと", () => {
         const parsed = JSON.parse(
-            runSp("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+            runSp("Lumina-Crash", { ...baseOptions, json: true }, "ja").stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
             "goal",
@@ -100,23 +104,31 @@ describe("runSp", () => {
 
     it("耐久調整で満たす組が無ければなしと出すこと", () => {
         expect(
-            runSp("Lumina-Crash", {
-                ...baseOptions,
-                defenderNature: "Impish",
-                turns: "4",
-            }).stdout,
+            runSp(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderNature: "Impish",
+                    turns: "4",
+                },
+                "ja",
+            ).stdout,
         ).toBe("4 回の使用まで確定で耐える H と D の能力ポイント\nなし")
     })
 
     it("耐久調整で満たす組が無ければjsonの配分を空配列にすること", () => {
         expect(
             JSON.parse(
-                runSp("Lumina-Crash", {
-                    ...baseOptions,
-                    defenderNature: "Impish",
-                    turns: "4",
-                    json: true,
-                }).stdout,
+                runSp(
+                    "Lumina-Crash",
+                    {
+                        ...baseOptions,
+                        defenderNature: "Impish",
+                        turns: "4",
+                        json: true,
+                    },
+                    "ja",
+                ).stdout,
             ),
         ).toStrictEqual({
             goal: "survive",
@@ -127,14 +139,14 @@ describe("runSp", () => {
     })
 
     it("火力調整の最小の能力ポイントを出すこと", () => {
-        expect(runSp("Zen-Headbutt", metagrossOnHippowdon).stdout).toBe(
+        expect(runSp("Zen-Headbutt", metagrossOnHippowdon, "ja").stdout).toBe(
             "4 回の使用までに確定で倒す A の能力ポイント: 9",
         )
     })
 
     it("火力調整のjsonは目的と使用の回数と探した能力と値を出すこと", () => {
         const parsed = JSON.parse(
-            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, json: true })
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, json: true }, "ja")
                 .stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
@@ -153,18 +165,22 @@ describe("runSp", () => {
 
     it("火力調整で満たす値が無ければなしと出すこと", () => {
         expect(
-            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" })
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" }, "ja")
                 .stdout,
         ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
     })
 
     it("火力調整で満たす値が無ければjsonの配分をnullにすること", () => {
         const parsed = JSON.parse(
-            runSp("Zen-Headbutt", {
-                ...metagrossOnHippowdon,
-                turns: "3",
-                json: true,
-            }).stdout,
+            runSp(
+                "Zen-Headbutt",
+                {
+                    ...metagrossOnHippowdon,
+                    turns: "3",
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
             "goal",
@@ -182,7 +198,7 @@ describe("runSp", () => {
 
     it("未知の目的は標準エラーと終了コード2になること", () => {
         expect(
-            runSp("Lumina-Crash", { ...baseOptions, goal: "unknown" }),
+            runSp("Lumina-Crash", { ...baseOptions, goal: "unknown" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown goal: unknown",
@@ -195,7 +211,9 @@ describe("runSp", () => {
         "101",
         "1.5",
     ])("範囲外の使用の回数%sは標準エラーと終了コード2になること", (turns) => {
-        expect(runSp("Lumina-Crash", { ...baseOptions, turns })).toStrictEqual({
+        expect(
+            runSp("Lumina-Crash", { ...baseOptions, turns }, "ja"),
+        ).toStrictEqual({
             stdout: "",
             stderr: `Invalid turns: ${turns}`,
             exitCode: 2,
@@ -204,7 +222,11 @@ describe("runSp", () => {
 
     it("耐久調整で防御側の現在のHPを渡すと標準エラーと終了コード2になること", () => {
         expect(
-            runSp("Lumina-Crash", { ...baseOptions, defenderCurrentHp: "100" }),
+            runSp(
+                "Lumina-Crash",
+                { ...baseOptions, defenderCurrentHp: "100" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid defenderCurrentHp: 100",
@@ -214,41 +236,53 @@ describe("runSp", () => {
 
     it("火力調整は防御側の現在のHPから倒すこと", () => {
         expect(
-            runSp("Zen-Headbutt", {
-                ...metagrossOnHippowdon,
-                defenderCurrentHp: "180",
-                turns: "3",
-            }).stdout,
+            runSp(
+                "Zen-Headbutt",
+                {
+                    ...metagrossOnHippowdon,
+                    defenderCurrentHp: "180",
+                    turns: "3",
+                },
+                "ja",
+            ).stdout,
         ).toBe("3 回の使用までに確定で倒す A の能力ポイント: 29")
     })
 
     it("メガストーンを持つ防御側も探せること", () => {
         expect(
-            runSp("Zen-Headbutt", {
-                ...metagrossOnHippowdon,
-                defender: "Kangaskhan",
-                defenderNature: "Jolly",
-                defenderSp: "2,32,0,0,0,32",
-                defenderAbility: "Scrappy",
-                defenderItem: "Kangaskhanite",
-                goal: "survive",
-                turns: "2",
-            }).exitCode,
+            runSp(
+                "Zen-Headbutt",
+                {
+                    ...metagrossOnHippowdon,
+                    defender: "Kangaskhan",
+                    defenderNature: "Jolly",
+                    defenderSp: "2,32,0,0,0,32",
+                    defenderAbility: "Scrappy",
+                    defenderItem: "Kangaskhanite",
+                    goal: "survive",
+                    turns: "2",
+                },
+                "ja",
+            ).exitCode,
         ).toBe(0)
     })
 
     it("メガストーンを持つ防御側の耐久調整はメガシンカ後の種族値で探すこと", () => {
         expect(
-            runSp("Zen-Headbutt", {
-                ...metagrossOnHippowdon,
-                defender: "Kangaskhan",
-                defenderNature: "Jolly",
-                defenderSp: "0,32,0,0,0,0",
-                defenderAbility: "Scrappy",
-                defenderItem: "Kangaskhanite",
-                goal: "survive",
-                turns: "2",
-            }).stdout,
+            runSp(
+                "Zen-Headbutt",
+                {
+                    ...metagrossOnHippowdon,
+                    defender: "Kangaskhan",
+                    defenderNature: "Jolly",
+                    defenderSp: "0,32,0,0,0,0",
+                    defenderAbility: "Scrappy",
+                    defenderItem: "Kangaskhanite",
+                    goal: "survive",
+                    turns: "2",
+                },
+                "ja",
+            ).stdout,
         ).toBe(
             [
                 "2 回の使用まで確定で耐える H と B の能力ポイント",
@@ -257,6 +291,40 @@ describe("runSp", () => {
                 "H 3 + B 1 = 4 (最小)",
                 "H 7 + B 0 = 7",
             ].join("\n"),
+        )
+    })
+
+    it("英語では耐久調整の見出しと最小の印を英語で出すこと", () => {
+        expect(runSp("Lumina-Crash", baseOptions, "en").stdout).toBe(
+            [
+                "Stat points of H and D to survive 3 uses for sure",
+                "H 0 + D 8 = 8",
+                "H 1 + D 6 = 7 (smallest)",
+                "H 7 + D 3 = 10",
+                "H 10 + D 1 = 11",
+                "H 16 + D 0 = 16",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では火力調整の結果を英語で出すこと", () => {
+        expect(runSp("Zen-Headbutt", metagrossOnHippowdon, "en").stdout).toBe(
+            "Stat points of A to knock out within 4 uses for sure: 9",
+        )
+        expect(
+            runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" }, "en")
+                .stdout,
+        ).toBe("Stat points of A to knock out within 3 uses for sure: none")
+    })
+
+    it.each([
+        ["survive", baseOptions],
+        ["knock-out", metagrossOnHippowdon],
+    ] as const)("%sのjsonの標準出力は言語に関わらず同じであること", (_, options) => {
+        const jsonOptions = { ...options, json: true }
+
+        expect(runSp("Zen-Headbutt", jsonOptions, "en").stdout).toBe(
+            runSp("Zen-Headbutt", jsonOptions, "ja").stdout,
         )
     })
 })
@@ -292,7 +360,7 @@ describe("createSpCommand", () => {
     it("コマンドラインから探した組を標準出力に出すこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createSpCommand()
+        await createSpCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -321,7 +389,7 @@ describe("createSpCommand", () => {
     })
 
     it("目的を省くと使用方法の誤りになること", async () => {
-        const parse = createSpCommand()
+        const parse = createSpCommand("ja")
             .exitOverride()
             .configureOutput({ writeErr: () => {} })
             .parseAsync(
@@ -344,7 +412,7 @@ describe("createSpCommand", () => {
     })
 
     it("使用の回数を省くと使用方法の誤りになること", async () => {
-        const parse = createSpCommand()
+        const parse = createSpCommand("ja")
             .exitOverride()
             .configureOutput({ writeErr: () => {} })
             .parseAsync(
@@ -367,11 +435,11 @@ describe("createSpCommand", () => {
     })
 
     it("calcと同じ計算の入力のオプションを受けること", () => {
-        const spFlags = createSpCommand()
+        const spFlags = createSpCommand("ja")
             .options.map((option) => option.long)
             .filter((flag) => flag !== "--goal")
             .sort()
-        const calcFlags = createCalcCommand()
+        const calcFlags = createCalcCommand("ja")
             .options.map((option) => option.long)
             .filter(
                 (flag) =>
@@ -383,7 +451,7 @@ describe("createSpCommand", () => {
     })
 
     it("急所率で混ぜる指定は使用方法の誤りになること", async () => {
-        const parse = createSpCommand()
+        const parse = createSpCommand("ja")
             .exitOverride()
             .configureOutput({ writeErr: () => {} })
             .parseAsync(
@@ -431,18 +499,22 @@ describe("sp の能力ポイントの短い書き方", () => {
 
     it("攻撃側と防御側の短い書き方が6つ並べた形と同じ結果になること", () => {
         expect(
-            runSp("Meteor-Mash", {
-                ...metagrossOnHippowdon,
-                attackerSp: "a32,s32,h2",
-                defenderSp: "HD",
-            }),
-        ).toStrictEqual(runSp("Meteor-Mash", metagrossOnHippowdon))
+            runSp(
+                "Meteor-Mash",
+                {
+                    ...metagrossOnHippowdon,
+                    attackerSp: "a32,s32,h2",
+                    defenderSp: "HD",
+                },
+                "ja",
+            ),
+        ).toStrictEqual(runSp("Meteor-Mash", metagrossOnHippowdon, "ja"))
     })
 
     it("コマンドラインの--attacker-spでもプリセットを読むこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createSpCommand()
+        await createSpCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -472,7 +544,7 @@ describe("sp の能力ポイントの短い書き方", () => {
             )
 
         expect(log).toHaveBeenCalledWith(
-            runSp("Meteor-Mash", metagrossOnHippowdon).stdout,
+            runSp("Meteor-Mash", metagrossOnHippowdon, "ja").stdout,
         )
         expect(process.exitCode).toBe(0)
     })

@@ -1,27 +1,8 @@
 #!/usr/bin/env node
 
-import { Command } from "commander"
-import { createBatchCommand } from "@/cli/batch"
-import { createCalcCommand } from "@/cli/calc"
-import { createConfusionCommand } from "@/cli/confusion"
-import { createSearchCommand } from "@/cli/search"
-import { createSpCommand } from "@/cli/sp"
-import { createStatsCommand } from "@/cli/stats"
-import { versionText } from "@/cli/version"
+import { runProgram } from "@/cli/program"
 
-const program = new Command()
+/** process.argv の先頭の node とスクリプトのパスを飛ばした、利用者の引数の始まり */
+const USER_ARGS_START = 2
 
-program
-    .name("pdc")
-    .description(
-        "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",
-    )
-    .version(versionText())
-program.addCommand(createBatchCommand())
-program.addCommand(createCalcCommand())
-program.addCommand(createConfusionCommand())
-program.addCommand(createSearchCommand())
-program.addCommand(createSpCommand())
-program.addCommand(createStatsCommand())
-
-await program.parseAsync()
+await runProgram(process.argv.slice(USER_ARGS_START), process.env)

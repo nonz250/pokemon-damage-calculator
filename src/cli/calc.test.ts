@@ -27,7 +27,7 @@ describe("runCalc", () => {
     const luminaCrashRange = "45 - 54 (20.9% - 25.1%)"
 
     it("育成内容と技からダメージを標準出力に返すこと", () => {
-        expect(runCalc("Lumina-Crash", baseOptions)).toStrictEqual({
+        expect(runCalc("Lumina-Crash", baseOptions, "ja")).toStrictEqual({
             stdout: [
                 luminaCrashRolls,
                 luminaCrashRange,
@@ -40,11 +40,15 @@ describe("runCalc", () => {
 
     it("急所を指定すると確定数だけになること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                ...espathraDefender,
-                critical: true,
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    critical: true,
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 "51 52 53 54 54 54 55 56 57 57 57 58 59 60 60 61",
@@ -58,10 +62,14 @@ describe("runCalc", () => {
 
     it("残りHPを指定するとそのHPに対する確定数になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderCurrentHp: "100",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderCurrentHp: "100",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 luminaCrashRolls,
@@ -75,13 +83,17 @@ describe("runCalc", () => {
 
     it("相性で無効な技は効果なしと出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defender: "Tyranitar",
-                defenderNature: "Adamant",
-                defenderSp: "32,27,0,0,0,7",
-                defenderAbility: "Sand-Stream",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defender: "Tyranitar",
+                    defenderNature: "Adamant",
+                    defenderSp: "32,27,0,0,0,7",
+                    defenderAbility: "Sand-Stream",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
@@ -95,28 +107,36 @@ describe("runCalc", () => {
 
     it("相性で無効でも定数ダメージで倒せるなら確定数を出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defender: "Tyranitar",
-                defenderNature: "Adamant",
-                defenderSp: "32,27,0,0,0,7",
-                defenderAbility: "Sand-Stream",
-                defenderStatus: "burn",
-                residualDamage: true,
-            }).stdout.split("\n")[2],
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defender: "Tyranitar",
+                    defenderNature: "Adamant",
+                    defenderSp: "32,27,0,0,0,7",
+                    defenderAbility: "Sand-Stream",
+                    defenderStatus: "burn",
+                    residualDamage: true,
+                },
+                "ja",
+            ).stdout.split("\n")[2],
         ).toMatch(/^確定 \d+ 発/)
     })
 
     it("連続技の乱数n発の確率が発ごとの独立した乱数から出ること", () => {
         expect(
-            runCalc("Dual-Wingbeat", {
-                ...baseOptions,
-                attacker: "Scizor",
-                attackerNature: "Adamant",
-                attackerSp: "2,32,0,0,0,32",
-                attackerAbility: "Light-Metal",
-                defenderCurrentHp: "44",
-            }),
+            runCalc(
+                "Dual-Wingbeat",
+                {
+                    ...baseOptions,
+                    attacker: "Scizor",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerAbility: "Light-Metal",
+                    defenderCurrentHp: "44",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 "40 40 40 42 42 42 42 44 44 44 44 46 46 46 46 48",
@@ -130,17 +150,21 @@ describe("runCalc", () => {
 
     it("がんじょうの防御側は確定数が1発増えること", () => {
         const parsed = JSON.parse(
-            runCalc("Zen-Headbutt", {
-                attacker: "Metagross",
-                attackerNature: "Adamant",
-                attackerSp: "2,32,0,0,0,32",
-                attackerAbility: "Clear-Body",
-                defender: "Pikachu",
-                defenderNature: "Timid",
-                defenderSp: "2,0,0,32,0,32",
-                defenderAbility: "Sturdy",
-                json: true,
-            }).stdout,
+            runCalc(
+                "Zen-Headbutt",
+                {
+                    attacker: "Metagross",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerAbility: "Clear-Body",
+                    defender: "Pikachu",
+                    defenderNature: "Timid",
+                    defenderSp: "2,0,0,32,0,32",
+                    defenderAbility: "Sturdy",
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(parsed.knockOut).toStrictEqual({
@@ -152,19 +176,23 @@ describe("runCalc", () => {
 
     it("みがわりの防御側は1回目の使用で倒れないこと", () => {
         const parsed = JSON.parse(
-            runCalc("Zen-Headbutt", {
-                attacker: "Metagross",
-                attackerNature: "Adamant",
-                attackerSp: "2,32,0,0,0,32",
-                attackerAbility: "Clear-Body",
-                defender: "Pikachu",
-                defenderNature: "Timid",
-                defenderSp: "2,0,0,32,0,32",
-                defenderAbility: "Speed-Boost",
-                defenderCurrentHp: "84",
-                defenderSubstitute: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Zen-Headbutt",
+                {
+                    attacker: "Metagross",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerAbility: "Clear-Body",
+                    defender: "Pikachu",
+                    defenderNature: "Timid",
+                    defenderSp: "2,0,0,32,0,32",
+                    defenderAbility: "Speed-Boost",
+                    defenderCurrentHp: "84",
+                    defenderSubstitute: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(parsed.knockOut).toStrictEqual({
@@ -176,18 +204,22 @@ describe("runCalc", () => {
 
     it("こらえるの防御側は1回目の使用をHP1で耐えること", () => {
         const parsed = JSON.parse(
-            runCalc("Zen-Headbutt", {
-                attacker: "Metagross",
-                attackerNature: "Adamant",
-                attackerSp: "2,32,0,0,0,32",
-                attackerAbility: "Clear-Body",
-                defender: "Pikachu",
-                defenderNature: "Timid",
-                defenderSp: "2,0,0,32,0,32",
-                defenderAbility: "Speed-Boost",
-                defenderEndured: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Zen-Headbutt",
+                {
+                    attacker: "Metagross",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerAbility: "Clear-Body",
+                    defender: "Pikachu",
+                    defenderNature: "Timid",
+                    defenderSp: "2,0,0,32,0,32",
+                    defenderAbility: "Speed-Boost",
+                    defenderEndured: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(parsed.knockOut).toStrictEqual({
@@ -199,7 +231,11 @@ describe("runCalc", () => {
 
     it("ステルスロックを指定すると定数ダメージの行を足すこと", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, stealthRock: true }),
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, stealthRock: true },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 luminaCrashRolls,
@@ -215,8 +251,11 @@ describe("runCalc", () => {
 
     it("同じ定数ダメージが続く回を1行にまとめること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, defenderBound: true })
-                .stdout,
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderBound: true },
+                "ja",
+            ).stdout,
         ).toBe(
             [
                 luminaCrashRolls,
@@ -233,11 +272,15 @@ describe("runCalc", () => {
         expect(
             Object.keys(
                 JSON.parse(
-                    runCalc("Lumina-Crash", {
-                        ...baseOptions,
-                        residualDamage: true,
-                        json: true,
-                    }).stdout,
+                    runCalc(
+                        "Lumina-Crash",
+                        {
+                            ...baseOptions,
+                            residualDamage: true,
+                            json: true,
+                        },
+                        "ja",
+                    ).stdout,
                 ),
             ),
         ).toStrictEqual([
@@ -254,11 +297,15 @@ describe("runCalc", () => {
     it("jsonのresidualDamageは出どころつきの列であること", () => {
         expect(
             JSON.parse(
-                runCalc("Lumina-Crash", {
-                    ...baseOptions,
-                    stealthRock: true,
-                    json: true,
-                }).stdout,
+                runCalc(
+                    "Lumina-Crash",
+                    {
+                        ...baseOptions,
+                        stealthRock: true,
+                        json: true,
+                    },
+                    "ja",
+                ).stdout,
             ).residualDamage,
         ).toStrictEqual({
             beforeFirstUse: [{ effectId: "stealth-rock", hpChange: -13 }],
@@ -296,7 +343,7 @@ describe("runCalc", () => {
         }
 
         const parsed = JSON.parse(
-            runCalc("Night-Slash", absolWithAbsoliteZ).stdout,
+            runCalc("Night-Slash", absolWithAbsoliteZ, "ja").stdout,
         )
 
         expect(parsed.rolls).toStrictEqual([
@@ -319,7 +366,7 @@ describe("runCalc", () => {
         }
 
         const parsed = JSON.parse(
-            runCalc("Flamethrower", houndoomWithHoundoominite).stdout,
+            runCalc("Flamethrower", houndoomWithHoundoominite, "ja").stdout,
         )
 
         expect(parsed.rolls).toStrictEqual([
@@ -365,7 +412,7 @@ describe("runCalc", () => {
 
         it("攻撃側の解除を指定しなければ物理技のこうげきが半分のままであること", () => {
             const parsed = JSON.parse(
-                runCalc("Crush-Grip", regigigasAttacksTyranitar).stdout,
+                runCalc("Crush-Grip", regigigasAttacksTyranitar, "ja").stdout,
             )
 
             // こうげき 180 を半分の 90 にし、ぼうぎょ 130 のバンギラスに威力 120 で当てた値
@@ -376,10 +423,14 @@ describe("runCalc", () => {
 
         it("攻撃側の解除を指定すると物理技のこうげきが半分にならないこと", () => {
             const parsed = JSON.parse(
-                runCalc("Crush-Grip", {
-                    ...regigigasAttacksTyranitar,
-                    attackerSlowStartEnded: true,
-                }).stdout,
+                runCalc(
+                    "Crush-Grip",
+                    {
+                        ...regigigasAttacksTyranitar,
+                        attackerSlowStartEnded: true,
+                    },
+                    "ja",
+                ).stdout,
             )
 
             // こうげき 180 のまま、ぼうぎょ 130 のバンギラスに威力 120 で当てた値
@@ -390,7 +441,7 @@ describe("runCalc", () => {
 
         it("防御側の解除を指定しなければ防御側の素早さが半分のまま後に動くこと", () => {
             const parsed = JSON.parse(
-                runCalc("Crunch", tyranitarAttacksRegigigas).stdout,
+                runCalc("Crunch", tyranitarAttacksRegigigas, "ja").stdout,
             )
 
             // バンギラスの素早さ 81 に対し、レジギガスは 120 を半分にした 60
@@ -405,10 +456,14 @@ describe("runCalc", () => {
 
         it("防御側の解除を指定すると防御側の素早さが戻って先に動くこと", () => {
             const parsed = JSON.parse(
-                runCalc("Crunch", {
-                    ...tyranitarAttacksRegigigas,
-                    defenderSlowStartEnded: true,
-                }).stdout,
+                runCalc(
+                    "Crunch",
+                    {
+                        ...tyranitarAttacksRegigigas,
+                        defenderSlowStartEnded: true,
+                    },
+                    "ja",
+                ).stdout,
             )
 
             expect(parsed.turnOrder).toStrictEqual({
@@ -427,7 +482,7 @@ describe("runCalc", () => {
             defenderAbility: _defender,
             ...withoutAbilities
         } = baseOptions
-        const result = runCalc("Lumina-Crash", withoutAbilities)
+        const result = runCalc("Lumina-Crash", withoutAbilities, "ja")
 
         expect(result.stdout.split("\n")[0]).toBe(luminaCrashRolls)
         expect(result.stderr).toBe(
@@ -441,10 +496,14 @@ describe("runCalc", () => {
 
     it("jsonのとくせいの警告は標準エラーにJSONで出すこと", () => {
         const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
-        const result = runCalc("Lumina-Crash", {
-            ...withoutDefenderAbility,
-            json: true,
-        })
+        const result = runCalc(
+            "Lumina-Crash",
+            {
+                ...withoutDefenderAbility,
+                json: true,
+            },
+            "ja",
+        )
 
         expect(JSON.parse(result.stderr)).toStrictEqual({
             warning: {
@@ -458,16 +517,20 @@ describe("runCalc", () => {
     it("メガシンカでとくせいが決まる側には警告を出さないこと", () => {
         const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
         expect(
-            runCalc("Night-Slash", {
-                ...withoutAttackerAbility,
-                attacker: "Absol",
-                attackerItem: "Absolite-Z",
-            }).stderr,
+            runCalc(
+                "Night-Slash",
+                {
+                    ...withoutAttackerAbility,
+                    attacker: "Absol",
+                    attackerItem: "Absolite-Z",
+                },
+                "ja",
+            ).stderr,
         ).toBe("")
     })
 
     it("攻撃側が覚えない技は計算したうえで標準エラーに警告を出すこと", () => {
-        const result = runCalc("Night-Slash", baseOptions)
+        const result = runCalc("Night-Slash", baseOptions, "ja")
 
         expect(result.stdout).not.toBe("")
         expect(result.stderr).toBe(
@@ -479,7 +542,8 @@ describe("runCalc", () => {
     it("jsonの覚えない技の警告は標準エラーにJSONで出すこと", () => {
         expect(
             JSON.parse(
-                runCalc("Night-Slash", { ...baseOptions, json: true }).stderr,
+                runCalc("Night-Slash", { ...baseOptions, json: true }, "ja")
+                    .stderr,
             ),
         ).toStrictEqual({
             warning: {
@@ -490,68 +554,96 @@ describe("runCalc", () => {
 
     it("防御側が覚えない防御側の技にも警告を出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderMove: "Thunderbolt",
-            }).stderr,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderMove: "Thunderbolt",
+                },
+                "ja",
+            ).stderr,
         ).toBe("Warning: defender (Hippowdon) does not learn Thunderbolt.")
     })
 
     it("習得技のデータが無いポケモンには覚えない技の警告を出さないこと", () => {
         expect(
-            runCalc("Night-Slash", {
-                ...baseOptions,
-                attacker: "Xatu",
-                attackerAbility: "Synchronize",
-            }).stderr,
+            runCalc(
+                "Night-Slash",
+                {
+                    ...baseOptions,
+                    attacker: "Xatu",
+                    attackerAbility: "Synchronize",
+                },
+                "ja",
+            ).stderr,
         ).toBe("")
     })
 
     it("表記揺れのあるIDを登録済みのIDとして計算すること", () => {
         expect(
-            runCalc("lumina crash", {
-                ...baseOptions,
-                attacker: "espathra",
-                attackerNature: "TIMID",
-                attackerAbility: "speed boost",
-                attackerItem: "twisted spoon",
-                defender: "hippowdon",
-                defenderNature: "impish",
-                defenderAbility: "Sand Stream",
-                weather: "sunny",
-                terrain: "psychic terrain",
-                json: true,
-            }),
+            runCalc(
+                "lumina crash",
+                {
+                    ...baseOptions,
+                    attacker: "espathra",
+                    attackerNature: "TIMID",
+                    attackerAbility: "speed boost",
+                    attackerItem: "twisted spoon",
+                    defender: "hippowdon",
+                    defenderNature: "impish",
+                    defenderAbility: "Sand Stream",
+                    weather: "sunny",
+                    terrain: "psychic terrain",
+                    json: true,
+                },
+                "ja",
+            ),
         ).toStrictEqual(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                attackerItem: "Twisted-Spoon",
-                weather: "Sunny",
-                terrain: "Psychic-Terrain",
-                json: true,
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    attackerItem: "Twisted-Spoon",
+                    weather: "Sunny",
+                    terrain: "Psychic-Terrain",
+                    json: true,
+                },
+                "ja",
+            ),
         )
     })
 
     it("表記揺れのある防御側の技と手持ちも登録済みのIDにすること", () => {
         expect(
-            runCalc("Beat-Up", {
-                ...baseOptions,
-                party: "garchomp, Mr. Mime",
-                defenderMove: "quick attack",
-            }),
+            runCalc(
+                "Beat-Up",
+                {
+                    ...baseOptions,
+                    party: "garchomp, Mr. Mime",
+                    defenderMove: "quick attack",
+                },
+                "ja",
+            ),
         ).toStrictEqual(
-            runCalc("Beat-Up", {
-                ...baseOptions,
-                party: "Garchomp,Mr-Mime",
-                defenderMove: "Quick-Attack",
-            }),
+            runCalc(
+                "Beat-Up",
+                {
+                    ...baseOptions,
+                    party: "Garchomp,Mr-Mime",
+                    defenderMove: "Quick-Attack",
+                },
+                "ja",
+            ),
         )
     })
 
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, defender: "Unknown" }),
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defender: "Unknown" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Unknown",
@@ -561,7 +653,11 @@ describe("runCalc", () => {
 
     it("未登録のIDに近いIDがあれば候補を標準エラーに出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, attacker: "Espatra" }),
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, attacker: "Espatra" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown pokemon: Espatra (did you mean Espathra?)",
@@ -570,7 +666,7 @@ describe("runCalc", () => {
     })
 
     it("未登録の技は標準エラーと終了コード2になること", () => {
-        expect(runCalc("Unknown", baseOptions)).toStrictEqual({
+        expect(runCalc("Unknown", baseOptions, "ja")).toStrictEqual({
             stdout: "",
             stderr: "Unknown move: Unknown",
             exitCode: 2,
@@ -579,7 +675,7 @@ describe("runCalc", () => {
 
     it("範囲外の回数は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }),
+            runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid hits: 2",
@@ -589,10 +685,14 @@ describe("runCalc", () => {
 
     it("範囲外の残りHPは標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderCurrentHp: "0",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderCurrentHp: "0",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid currentHp: 0",
@@ -602,11 +702,15 @@ describe("runCalc", () => {
 
     it("範囲外のみがわりの残りHPは標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderSubstitute: true,
-                defenderSubstituteHp: "1000",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderSubstitute: true,
+                    defenderSubstituteHp: "1000",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid substituteHp: 1000",
@@ -616,7 +720,7 @@ describe("runCalc", () => {
 
     it("範囲外のまきびしの層は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, spikes: "4" }),
+            runCalc("Lumina-Crash", { ...baseOptions, spikes: "4" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid spikesLayers: 4",
@@ -626,7 +730,11 @@ describe("runCalc", () => {
 
     it("攻撃しないのに接触を指定すると標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, defenderContacts: true }),
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderContacts: true },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid defenderContacts: no attack",
@@ -636,10 +744,14 @@ describe("runCalc", () => {
 
     it("範囲外の能力ランクは標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                attackerRanks: "7,0,0,0,0",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    attackerRanks: "7,0,0,0,0",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid attackerRanks.a: 7",
@@ -649,7 +761,11 @@ describe("runCalc", () => {
 
     it("0回の連続使用は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, consecutiveUses: "0" }),
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, consecutiveUses: "0" },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid consecutiveUses: 0",
@@ -659,7 +775,7 @@ describe("runCalc", () => {
 
     it("負の被弾回数は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, timesHit: "-1" }),
+            runCalc("Lumina-Crash", { ...baseOptions, timesHit: "-1" }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid timesHit: -1",
@@ -669,10 +785,14 @@ describe("runCalc", () => {
 
     it("負の受けたダメージは標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                damageTakenThisTurn: "-1",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    damageTakenThisTurn: "-1",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid damageTakenThisTurn: -1",
@@ -682,10 +802,14 @@ describe("runCalc", () => {
 
     it("範囲外のたくわえた回数は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                stockpileCount: "4",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    stockpileCount: "4",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid stockpileCount: 4",
@@ -695,10 +819,14 @@ describe("runCalc", () => {
 
     it("未登録の状態異常は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                attackerStatus: "burnt",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    attackerStatus: "burnt",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown status: burnt",
@@ -708,10 +836,14 @@ describe("runCalc", () => {
 
     it("未知の性別は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderGender: "unknown",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderGender: "unknown",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown gender: unknown",
@@ -720,7 +852,11 @@ describe("runCalc", () => {
     })
 
     it("jsonの出力が両者と乱数と集計と確定数を持つこと", () => {
-        const result = runCalc("Lumina-Crash", { ...baseOptions, json: true })
+        const result = runCalc(
+            "Lumina-Crash",
+            { ...baseOptions, json: true },
+            "ja",
+        )
 
         expect(Object.keys(JSON.parse(result.stdout))).toStrictEqual([
             "attacker",
@@ -736,7 +872,8 @@ describe("runCalc", () => {
 
     it("jsonの両者は計算に使った育成と実数値を持つこと", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+            runCalc("Lumina-Crash", { ...baseOptions, json: true }, "ja")
+                .stdout,
         )
 
         expect(parsed.attacker).toStrictEqual({
@@ -762,10 +899,14 @@ describe("runCalc", () => {
     it("jsonでとくせいを省いた側はとくせいをnullにすること", () => {
         const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", {
-                ...withoutAttackerAbility,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...withoutAttackerAbility,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(parsed.attacker.abilityId).toBeNull()
@@ -774,14 +915,18 @@ describe("runCalc", () => {
     it("jsonのメガストーンを持つ側はメガシンカ後のポケモンととくせいを出すこと", () => {
         const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
         const parsed = JSON.parse(
-            runCalc("Night-Slash", {
-                ...withoutAttackerAbility,
-                attacker: "Absol",
-                attackerNature: "Adamant",
-                attackerSp: "2,32,0,0,0,32",
-                attackerItem: "Absolite-Z",
-                json: true,
-            }).stdout,
+            runCalc(
+                "Night-Slash",
+                {
+                    ...withoutAttackerAbility,
+                    attacker: "Absol",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerItem: "Absolite-Z",
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(parsed.attacker).toMatchObject({
@@ -793,7 +938,8 @@ describe("runCalc", () => {
 
     it("jsonの乱数と割合が丸められていないこと", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+            runCalc("Lumina-Crash", { ...baseOptions, json: true }, "ja")
+                .stdout,
         )
 
         expect(parsed.rolls).toStrictEqual([
@@ -811,7 +957,8 @@ describe("runCalc", () => {
 
     it("jsonの確率が丸められていないこと", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", { ...baseOptions, json: true }).stdout,
+            runCalc("Lumina-Crash", { ...baseOptions, json: true }, "ja")
+                .stdout,
         )
 
         expect(parsed.knockOut).toStrictEqual({
@@ -824,7 +971,8 @@ describe("runCalc", () => {
     it("jsonは技の最終的なタイプ相性を出すこと", () => {
         const typeEffectivenessOf = (options: CalcOptions) =>
             JSON.parse(
-                runCalc("Lumina-Crash", { ...options, json: true }).stdout,
+                runCalc("Lumina-Crash", { ...options, json: true }, "ja")
+                    .stdout,
             ).typeEffectiveness
 
         expect(typeEffectivenessOf(baseOptions)).toBe(1)
@@ -839,22 +987,26 @@ describe("runCalc", () => {
     it("jsonで変化技のタイプ相性はnullにすること", () => {
         expect(
             JSON.parse(
-                runCalc("Protect", { ...baseOptions, json: true }).stdout,
+                runCalc("Protect", { ...baseOptions, json: true }, "ja").stdout,
             ).typeEffectiveness,
         ).toBeNull()
     })
 
     it("jsonで倒せない技は確定数と乱数n発をnullにすること", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defender: "Tyranitar",
-                defenderNature: "Adamant",
-                defenderSp: "32,27,0,0,0,7",
-                defenderAbility: "Sand-Stream",
-                criticalByChance: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defender: "Tyranitar",
+                    defenderNature: "Adamant",
+                    defenderSp: "32,27,0,0,0,7",
+                    defenderAbility: "Sand-Stream",
+                    criticalByChance: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(parsed.knockOut).toStrictEqual({
@@ -870,7 +1022,7 @@ describe("runCalc", () => {
     })
 
     it("jsonのエラーは標準エラーにJSONを出すこと", () => {
-        const result = runCalc("Unknown", { ...baseOptions, json: true })
+        const result = runCalc("Unknown", { ...baseOptions, json: true }, "ja")
 
         expect(result.stdout).toBe("")
         expect(JSON.parse(result.stderr)).toStrictEqual({
@@ -881,21 +1033,29 @@ describe("runCalc", () => {
 
     it("使用の回数までに倒せる確率は残りHPに対して出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderCurrentHp: "100",
-                turns: "2",
-            }).stdout.split("\n")[3],
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderCurrentHp: "100",
+                    turns: "2",
+                },
+                "ja",
+            ).stdout.split("\n")[3],
         ).toBe("2 回の使用までに倒せる確率: 36.7%")
     })
 
     it("使用の回数までに倒せる確率は確定数と同じ撃破判定の入力から出すこと", () => {
         expect(
-            runCalc("Energy-Ball", {
-                ...baseOptions,
-                defenderItem: "Rindo-Berry",
-                turns: "4",
-            }).stdout,
+            runCalc(
+                "Energy-Ball",
+                {
+                    ...baseOptions,
+                    defenderItem: "Rindo-Berry",
+                    turns: "4",
+                },
+                "ja",
+            ).stdout,
         ).toBe(
             [
                 "34 34 34 35 35 36 36 36 37 37 38 38 38 39 39 40",
@@ -912,7 +1072,7 @@ describe("runCalc", () => {
         "1.5",
     ])("範囲外の使用の回数%sは標準エラーと終了コード2になること", (turns) => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, turns }),
+            runCalc("Lumina-Crash", { ...baseOptions, turns }, "ja"),
         ).toStrictEqual({
             stdout: "",
             stderr: `Invalid turns: ${turns}`,
@@ -922,7 +1082,7 @@ describe("runCalc", () => {
 
     it("使用の回数の下限1を受け付けること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, turns: "1" }),
+            runCalc("Lumina-Crash", { ...baseOptions, turns: "1" }, "ja"),
         ).toStrictEqual({
             stdout: [
                 luminaCrashRolls,
@@ -937,11 +1097,15 @@ describe("runCalc", () => {
 
     it("使用の回数の行は確定数の行と定数ダメージの行のあいだに出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                turns: "2",
-                stealthRock: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    turns: "2",
+                    stealthRock: true,
+                },
+                "ja",
+            ).stdout,
         ).toBe(
             [
                 luminaCrashRolls,
@@ -956,12 +1120,16 @@ describe("runCalc", () => {
 
     it("jsonに使用の回数までに倒せる確率を足すこと", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                turns: "4",
-                stealthRock: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    turns: "4",
+                    stealthRock: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
 
         expect(Object.keys(parsed)).toStrictEqual([
@@ -982,16 +1150,21 @@ describe("runCalc", () => {
 
     it("使用の回数までに倒せる0でない確率は0.1%未満と出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                turns: "4",
-            }).stdout.split("\n")[3],
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    turns: "4",
+                },
+                "ja",
+            ).stdout.split("\n")[3],
         ).toBe("4 回の使用までに倒せる確率: 0.1% 未満")
     })
 
     it("使用の回数の上限100を受け付けること", () => {
         expect(
-            runCalc("Lumina-Crash", { ...baseOptions, turns: "100" }).exitCode,
+            runCalc("Lumina-Crash", { ...baseOptions, turns: "100" }, "ja")
+                .exitCode,
         ).toBe(0)
     })
 
@@ -1009,7 +1182,9 @@ describe("runCalc", () => {
             turns: "2",
         }
 
-        expect(runCalc("Zen-Headbutt", metagrossOnBandPikachu).stdout).toBe(
+        expect(
+            runCalc("Zen-Headbutt", metagrossOnBandPikachu, "ja").stdout,
+        ).toBe(
             [
                 "154 156 159 160 162 163 166 168 169 171 172 175 177 178 180 183",
                 "154 - 183 (137.5% - 163.4%)",
@@ -1024,14 +1199,18 @@ describe("runCalc", () => {
         "2",
     ])("使用の回数%sのあとのすなあらしで倒れる組み合わせは次の使用に数えること", (turns) => {
         expect(
-            runCalc("Seismic-Toss", {
-                ...baseOptions,
-                ...espathraDefender,
-                weather: "Sandstorm",
-                residualDamage: true,
-                defenderCurrentHp: "55",
-                turns,
-            }).stdout.split("\n")[3],
+            runCalc(
+                "Seismic-Toss",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    weather: "Sandstorm",
+                    residualDamage: true,
+                    defenderCurrentHp: "55",
+                    turns,
+                },
+                "ja",
+            ).stdout.split("\n")[3],
         ).toBe(
             turns === "1"
                 ? "1 回の使用までに倒せる確率: 0.0%"
@@ -1041,12 +1220,16 @@ describe("runCalc", () => {
 
     it("急所を含めた確定数を確定数の行の後に出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                ...espathraDefender,
-                defenderCurrentHp: "100",
-                criticalByChance: true,
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    criticalByChance: true,
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 "34 35 35 36 36 36 37 37 38 38 39 39 39 39 40 41",
@@ -1061,14 +1244,18 @@ describe("runCalc", () => {
 
     it("急所を含めた行は急所を含めない行と定数ダメージの行のあいだに出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                ...espathraDefender,
-                defenderCurrentHp: "100",
-                turns: "2",
-                stealthRock: true,
-                criticalByChance: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    turns: "2",
+                    stealthRock: true,
+                    criticalByChance: true,
+                },
+                "ja",
+            ).stdout,
         ).toBe(
             [
                 "34 35 35 36 36 36 37 37 38 38 39 39 39 39 40 41",
@@ -1085,15 +1272,19 @@ describe("runCalc", () => {
 
     it("jsonに急所を含めた結果を入れ子で足すこと", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                ...espathraDefender,
-                defenderCurrentHp: "100",
-                turns: "2",
-                stealthRock: true,
-                criticalByChance: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    turns: "2",
+                    stealthRock: true,
+                    criticalByChance: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
             "attacker",
@@ -1125,24 +1316,32 @@ describe("runCalc", () => {
 
     it("使用の回数を渡さなければjsonの急所を含めた結果は確定数だけであること", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                ...espathraDefender,
-                defenderCurrentHp: "100",
-                criticalByChance: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    criticalByChance: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
         expect(Object.keys(parsed.criticalByChance)).toStrictEqual(["knockOut"])
     })
 
     it("急所と急所率で混ぜる指定を一緒に渡すと標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                critical: true,
-                criticalByChance: true,
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    critical: true,
+                    criticalByChance: true,
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Invalid isCriticalByChance: always critical",
@@ -1152,10 +1351,14 @@ describe("runCalc", () => {
 
     it("防御側の技を渡すと優先度と素早さと先に動く確率の3行を最後に足すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderMove: "Earthquake",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderMove: "Earthquake",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: [
                 luminaCrashRolls,
@@ -1172,11 +1375,15 @@ describe("runCalc", () => {
 
     it("行動順の行は定数ダメージの行の後に出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderMove: "Earthquake",
-                stealthRock: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderMove: "Earthquake",
+                    stealthRock: true,
+                },
+                "ja",
+            ).stdout,
         ).toBe(
             [
                 luminaCrashRolls,
@@ -1193,12 +1400,16 @@ describe("runCalc", () => {
 
     it("jsonは最後にturnOrderを足すこと", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderMove: "Earthquake",
-                stealthRock: true,
-                json: true,
-            }).stdout,
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderMove: "Earthquake",
+                    stealthRock: true,
+                    json: true,
+                },
+                "ja",
+            ).stdout,
         )
         expect(Object.keys(parsed)).toStrictEqual([
             "attacker",
@@ -1228,21 +1439,29 @@ describe("runCalc", () => {
 
     it("行動順の優先度は技ととくせいの加算を足した値を符号付きで出すこと", () => {
         expect(
-            runCalc("Quick-Attack", {
-                ...baseOptions,
-                defenderMove: "Trick-Room",
-            }).stdout.split("\n")[3],
+            runCalc(
+                "Quick-Attack",
+                {
+                    ...baseOptions,
+                    defenderMove: "Trick-Room",
+                },
+                "ja",
+            ).stdout.split("\n")[3],
         ).toBe("優先度: 攻撃側 +1 / 防御側 -7")
     })
 
     it("トリックルームとおいかぜを行動順に渡すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderMove: "Earthquake",
-                trickRoom: true,
-                defenderTailwind: true,
-            })
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderMove: "Earthquake",
+                    trickRoom: true,
+                    defenderTailwind: true,
+                },
+                "ja",
+            )
                 .stdout.split("\n")
                 .slice(3),
         ).toStrictEqual([
@@ -1254,12 +1473,16 @@ describe("runCalc", () => {
 
     it("先に動く確率を小数第1位の百分率で出すこと", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                ...espathraDefender,
-                defenderMove: "Lumina-Crash",
-                attackerItem: "Quick-Claw",
-            })
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderMove: "Lumina-Crash",
+                    attackerItem: "Quick-Claw",
+                },
+                "ja",
+            )
                 .stdout.split("\n")
                 .slice(3),
         ).toStrictEqual([
@@ -1271,10 +1494,14 @@ describe("runCalc", () => {
 
     it("未登録の防御側の技は標準エラーと終了コード2になること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                defenderMove: "Unknown",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    defenderMove: "Unknown",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown move: Unknown",
@@ -1284,11 +1511,15 @@ describe("runCalc", () => {
 
     it("未登録の防御側の技と攻撃側の入力の誤りが両方あるとき防御側の技のエラーになること", () => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                attackerRanks: "7,0,0,0,0",
-                defenderMove: "Unknown",
-            }),
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    attackerRanks: "7,0,0,0,0",
+                    defenderMove: "Unknown",
+                },
+                "ja",
+            ),
         ).toStrictEqual({
             stdout: "",
             stderr: "Unknown move: Unknown",
@@ -1302,16 +1533,130 @@ describe("runCalc", () => {
         "defenderTailwind",
     ] as const)("防御側の技を渡さなければ%sを渡しても行動順を出さないこと", (option) => {
         expect(
-            runCalc("Lumina-Crash", {
-                ...baseOptions,
-                [option]: true,
-            }).stdout,
-        ).toBe(runCalc("Lumina-Crash", baseOptions).stdout)
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    [option]: true,
+                },
+                "ja",
+            ).stdout,
+        ).toBe(runCalc("Lumina-Crash", baseOptions, "ja").stdout)
+    })
+
+    it("英語では確定数を英語の文で出すこと", () => {
+        expect(runCalc("Lumina-Crash", baseOptions, "en").stdout).toBe(
+            [
+                luminaCrashRolls,
+                luminaCrashRange,
+                "guaranteed 5HKO / under 0.1% chance to 4HKO",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では使用の回数までに倒せる確率を英語の文で出すこと", () => {
+        expect(
+            runCalc(
+                "Energy-Ball",
+                {
+                    ...baseOptions,
+                    defenderItem: "Rindo-Berry",
+                    turns: "4",
+                },
+                "en",
+            ).stdout.split("\n")[3],
+        ).toBe("Chance to knock out within 4 uses: 100.0%")
+    })
+
+    it("英語では1回の使用を単数で書くこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, turns: "1" },
+                "en",
+            ).stdout.split("\n")[3],
+        ).toBe("Chance to knock out within 1 use: 0.0%")
+    })
+
+    it("英語では急所を含めた確定数を英語の文で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    criticalByChance: true,
+                },
+                "en",
+            ).stdout.split("\n")[3],
+        ).toBe(
+            "With critical hits by chance: guaranteed 3HKO / 0.5% chance to 2HKO",
+        )
+    })
+
+    it("英語では行動順を英語の文で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderMove: "Earthquake" },
+                "en",
+            )
+                .stdout.split("\n")
+                .slice(3),
+        ).toStrictEqual([
+            "Priority: attacker 0 / defender 0",
+            "Speed: attacker 144 / defender 67",
+            "Chance that the attacker moves before the defender: 100.0%",
+        ])
+    })
+
+    it("英語では急所を含めた確率と定数ダメージの行を英語で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                {
+                    ...baseOptions,
+                    ...espathraDefender,
+                    defenderCurrentHp: "100",
+                    turns: "2",
+                    stealthRock: true,
+                    criticalByChance: true,
+                },
+                "en",
+            )
+                .stdout.split("\n")
+                .slice(2),
+        ).toStrictEqual([
+            "guaranteed 3HKO / 55.5% chance to 2HKO",
+            "Chance to knock out within 2 uses: 55.5%",
+            "With critical hits by chance: guaranteed 3HKO / 59.1% chance to 2HKO",
+            "Chance to knock out within 2 uses with critical hits by chance: 59.1%",
+            "Residual damage before use 1: Stealth Rock -25",
+            "Residual damage after use 1 and later: none",
+        ])
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options: CalcOptions = {
+            ...baseOptions,
+            ...espathraDefender,
+            defenderCurrentHp: "100",
+            turns: "2",
+            stealthRock: true,
+            criticalByChance: true,
+            defenderMove: "Earthquake",
+            json: true,
+        }
+
+        expect(runCalc("Lumina-Crash", options, "en").stdout).toBe(
+            runCalc("Lumina-Crash", options, "ja").stdout,
+        )
     })
 })
 
 describe("calc --help", () => {
-    const command = createCalcCommand()
+    const command = createCalcCommand("ja")
 
     it.each([
         ["calc", "--attacker-sp", createCalcCommand],
@@ -1319,7 +1664,7 @@ describe("calc --help", () => {
         ["sp", "--attacker-sp", createSpCommand],
         ["sp", "--defender-sp", createSpCommand],
     ])("%sの%sに3通りの書き方とプリセットの内訳を出すこと", (_, flag, create) => {
-        const option = create().options.find(
+        const option = create("ja").options.find(
             (candidate) => candidate.long === flag,
         )
         expect(option?.flags).toBe(`${flag} <sp>`)
@@ -1330,7 +1675,7 @@ describe("calc --help", () => {
     })
 
     it("batchの--attackersにspの短い書き方も使えることを出すこと", () => {
-        const option = createBatchCommand().options.find(
+        const option = createBatchCommand("ja").options.find(
             (candidate) => candidate.long === "--attackers",
         )
         expect(option?.description).toContain("AS or a32,s32")
@@ -1353,8 +1698,10 @@ describe("calc --help", () => {
     })
 
     it("spとbatchもコマンドのオプションを先頭に出し同じ順で見出しを並べること", () => {
-        expect(headingsOf(createSpCommand())).toStrictEqual(headingsOf(command))
-        expect(headingsOf(createBatchCommand())).toStrictEqual([
+        expect(headingsOf(createSpCommand("ja"))).toStrictEqual(
+            headingsOf(command),
+        )
+        expect(headingsOf(createBatchCommand("ja"))).toStrictEqual([
             "Options:",
             "Field options:",
             "Move options:",
@@ -1426,7 +1773,7 @@ describe("createCalcCommand", () => {
     it("コマンドラインからダメージを標準出力に出すこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(["Lumina-Crash", ...attackerArgv, ...hippowdonArgv], {
                 from: "user",
@@ -1446,7 +1793,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 ["Lumina-Crash", ...attackerArgv, "--defender", "Unknown"],
@@ -1459,7 +1806,7 @@ describe("createCalcCommand", () => {
     })
 
     it("攻撃側を省くと使用方法の誤りになること", async () => {
-        const parse = createCalcCommand()
+        const parse = createCalcCommand("ja")
             .exitOverride()
             .configureOutput({ writeErr: () => {} })
             .parseAsync(["Lumina-Crash", ...hippowdonArgv], { from: "user" })
@@ -1475,7 +1822,7 @@ describe("createCalcCommand", () => {
     it("負の能力ランクを値として受け取ること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1500,7 +1847,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1522,7 +1869,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1544,7 +1891,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1566,7 +1913,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1588,7 +1935,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1610,7 +1957,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1633,7 +1980,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1655,7 +2002,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1678,7 +2025,7 @@ describe("createCalcCommand", () => {
     it("防御側の技とトリックルームとおいかぜをコマンドラインから受け取ること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1709,7 +2056,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1731,7 +2078,7 @@ describe("createCalcCommand", () => {
     it("まきびしをコマンドラインから受け取ること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1756,7 +2103,7 @@ describe("createCalcCommand", () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
         const error = vi.spyOn(console, "error").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1779,7 +2126,7 @@ describe("createCalcCommand", () => {
     it("jsonを渡すと標準出力がJSONになること", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 ["Lumina-Crash", ...attackerArgv, ...hippowdonArgv, "--json"],
@@ -1825,14 +2172,14 @@ describe("calc の能力ポイントの短い書き方", () => {
     })
 
     it("攻撃側の部分指定と防御側のプリセットが6つ並べた形と同じ結果になること", () => {
-        expect(runCalc("Lumina-Crash", shortForms)).toStrictEqual(
-            runCalc("Lumina-Crash", sixValues),
+        expect(runCalc("Lumina-Crash", shortForms, "ja")).toStrictEqual(
+            runCalc("Lumina-Crash", sixValues, "ja"),
         )
     })
 
     it("jsonの両者の能力ポイントは短い書き方を展開した値になること", () => {
         const parsed = JSON.parse(
-            runCalc("Lumina-Crash", { ...shortForms, json: true }).stdout,
+            runCalc("Lumina-Crash", { ...shortForms, json: true }, "ja").stdout,
         )
 
         expect(parsed.attacker.sp).toStrictEqual({
@@ -1856,7 +2203,7 @@ describe("calc の能力ポイントの短い書き方", () => {
     it("コマンドラインの--attacker-spと--defender-spでも短い書き方を読むこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createCalcCommand()
+        await createCalcCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1882,7 +2229,7 @@ describe("calc の能力ポイントの短い書き方", () => {
             )
 
         expect(log).toHaveBeenCalledWith(
-            runCalc("Lumina-Crash", sixValues).stdout,
+            runCalc("Lumina-Crash", sixValues, "ja").stdout,
         )
         expect(process.exitCode).toBe(0)
     })

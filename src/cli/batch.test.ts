@@ -47,17 +47,20 @@ const batchOf = (
     defenders: unknown,
     options: Omit<BatchOptions, "attackers" | "defenders"> = {},
 ): CommandResult =>
-    runBatch({
-        attackers: listFile(attackers),
-        defenders: listFile(defenders),
-        ...options,
-    })
+    runBatch(
+        {
+            attackers: listFile(attackers),
+            defenders: listFile(defenders),
+            ...options,
+        },
+        "ja",
+    )
 const rowsOf = (result: CommandResult): BatchResult[] =>
     JSON.parse(result.stdout)
 const keysOf = (rows: readonly BatchResult[]) =>
     rows.map((row) => [row.attacker.index, row.moveId, row.defender.index])
 const calcOf = (moveId: string, options: CalcOptions) =>
-    JSON.parse(runCalc(moveId, { ...options, json: true }).stdout)
+    JSON.parse(runCalc(moveId, { ...options, json: true }, "ja").stdout)
 const summaryAndKnockOut = (
     value: Pick<BatchResult, "summary" | "knockOut"> | undefined,
 ) => ({ summary: value?.summary, knockOut: value?.knockOut })
@@ -224,8 +227,8 @@ describe("runBatch", () => {
             batchOf([{ ...pidgeot, moves: ["Facade"] }], [gengar]).stdout,
         ).toBe(
             [
-                "attackers[0] Pidgeot → defenders[0] Gengar",
-                "Facade: 0 - 0 (0.0% - 0.0%) 効果なし",
+                "attackers[0] ピジョット → defenders[0] ゲンガー",
+                "からげんき: 0 - 0 (0.0% - 0.0%) 効果なし",
             ].join("\n"),
         )
     })
@@ -331,16 +334,20 @@ describe("runBatch", () => {
 
     it("ファイルに-を渡すと標準入力から読むこと", () => {
         expect(
-            runBatch({ attackers: "-", defenders: listFile([hippowdon]) }, () =>
-                JSON.stringify([lumina]),
+            runBatch(
+                { attackers: "-", defenders: listFile([hippowdon]) },
+                "ja",
+                () => JSON.stringify([lumina]),
             ),
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
     })
 
     it("防御側だけに-を渡すと防御側を標準入力から読むこと", () => {
         expect(
-            runBatch({ attackers: listFile([lumina]), defenders: "-" }, () =>
-                JSON.stringify([hippowdon]),
+            runBatch(
+                { attackers: listFile([lumina]), defenders: "-" },
+                "ja",
+                () => JSON.stringify([hippowdon]),
             ),
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
     })
@@ -349,7 +356,7 @@ describe("runBatch", () => {
         const readStdin = vi.fn(() => JSON.stringify([lumina]))
 
         expect(
-            runBatch({ attackers: "-", defenders: "-" }, readStdin),
+            runBatch({ attackers: "-", defenders: "-" }, "ja", readStdin),
         ).toStrictEqual(batchOf([lumina], [lumina]))
         expect(readStdin).toHaveBeenCalledTimes(1)
     })
@@ -358,6 +365,7 @@ describe("runBatch", () => {
         expect(
             runBatch(
                 { attackers: "-", defenders: listFile([hippowdon]) },
+                "ja",
                 () => "[",
             ).stderr,
         ).toMatch(/^Invalid attackers: standard input: /)
@@ -373,6 +381,7 @@ describe("runBatch", () => {
         expect(
             runBatch(
                 { attackers: "-", defenders: listFile([hippowdon]) },
+                "ja",
                 await reading,
             ),
         ).toStrictEqual(batchOf([lumina], [hippowdon]))
@@ -386,6 +395,7 @@ describe("runBatch", () => {
         expect(
             runBatch(
                 { attackers: "-", defenders: listFile([hippowdon]) },
+                "ja",
                 await reading,
             ).stderr,
         ).toBe("Invalid attackers: standard input: broken pipe")
@@ -505,11 +515,14 @@ describe("runBatch", () => {
         expect(
             keysOf(
                 rowsOf(
-                    runBatch({
-                        attackers: partyFile,
-                        defenders: partyFile,
-                        json: true,
-                    }),
+                    runBatch(
+                        {
+                            attackers: partyFile,
+                            defenders: partyFile,
+                            json: true,
+                        },
+                        "ja",
+                    ),
                 ),
             ),
         ).toStrictEqual([
@@ -701,17 +714,70 @@ describe("runBatch", () => {
             ),
         ).toStrictEqual({
             stdout: [
-                "attackers[0] Espathra → defenders[0] Hippowdon",
-                "Lumina-Crash: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
-                "Shadow-Ball: 30 - 36 (14.0% - 16.7%) 確定 8 発 / 乱数 6 発 (0.1% 未満)",
+                "attackers[0] クエスパトラ → defenders[0] カバルドン",
+                "ルミナコリジョン: 45 - 54 (20.9% - 25.1%) 確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "シャドーボール: 30 - 36 (14.0% - 16.7%) 確定 8 発 / 乱数 6 発 (0.1% 未満)",
                 "",
-                "attackers[0] Espathra → defenders[1] Gengar",
-                "Lumina-Crash: 116 - 138 (85.9% - 102.2%) 確定 2 発 / 乱数 1 発 (6.3%)",
-                "Shadow-Ball: 78 - 92 (57.8% - 68.1%) 確定 2 発",
+                "attackers[0] クエスパトラ → defenders[1] ゲンガー",
+                "ルミナコリジョン: 116 - 138 (85.9% - 102.2%) 確定 2 発 / 乱数 1 発 (6.3%)",
+                "シャドーボール: 78 - 92 (57.8% - 68.1%) 確定 2 発",
             ].join("\n"),
             stderr: "",
             exitCode: 0,
         })
+    })
+
+    it("英語では見出しのポケモンと技の行を英語名で出すこと", () => {
+        expect(
+            runBatch(
+                {
+                    attackers: listFile([
+                        { ...espathra, moves: ["Lumina-Crash", "Shadow-Ball"] },
+                    ]),
+                    defenders: listFile([gengar]),
+                },
+                "en",
+            ).stdout,
+        ).toBe(
+            [
+                "attackers[0] Espathra → defenders[0] Gengar",
+                "Lumina Crash: 116 - 138 (85.9% - 102.2%) guaranteed 2HKO / 6.3% chance to OHKO",
+                "Shadow Ball: 78 - 92 (57.8% - 68.1%) guaranteed 2HKO",
+            ].join("\n"),
+        )
+    })
+
+    it("日本語名で書いたファイルでも見出しを表示の言語の名前にすること", () => {
+        const attackers = listFile([
+            {
+                pokemonId: "リザードン",
+                itemId: "リザードナイトY",
+                moves: ["じしん"],
+            },
+        ])
+        const defenders = listFile([{ pokemonId: "カバルドン" }])
+
+        expect(
+            runBatch({ attackers, defenders }, "ja").stdout.split("\n")[0],
+        ).toBe("attackers[0] メガリザードンY → defenders[0] カバルドン")
+        expect(
+            runBatch({ attackers, defenders }, "en").stdout.split("\n")[0],
+        ).toBe("attackers[0] Mega Charizard Y → defenders[0] Hippowdon")
+    })
+
+    it("jsonの標準出力は言語に関わらず同じであること", () => {
+        const options = {
+            attackers: listFile([
+                { ...espathra, moves: ["Lumina-Crash", "Shadow-Ball"] },
+                megaKangaskhan,
+            ]),
+            defenders: listFile([hippowdon, gengar]),
+            json: true,
+        }
+
+        expect(runBatch(options, "en").stdout).toBe(
+            runBatch(options, "ja").stdout,
+        )
     })
 
     it("jsonは組み合わせごとに攻撃側と防御側の位置とポケモンを持つこと", () => {
@@ -745,10 +811,14 @@ describe("runBatch", () => {
         "defenders",
     ] as const)("%sのファイルが無ければ標準エラーと終了コード2になること", (side) => {
         const missing = join(dir, "missing.json")
-        const result = runBatch({
-            attackers: side === "attackers" ? missing : listFile([lumina]),
-            defenders: side === "defenders" ? missing : listFile([hippowdon]),
-        })
+        const result = runBatch(
+            {
+                attackers: side === "attackers" ? missing : listFile([lumina]),
+                defenders:
+                    side === "defenders" ? missing : listFile([hippowdon]),
+            },
+            "ja",
+        )
         expect(result.stdout).toBe("")
         expect(result.exitCode).toBe(2)
         expect(result.stderr.startsWith(`Invalid ${side}: ENOENT`)).toBe(true)
@@ -759,10 +829,14 @@ describe("runBatch", () => {
         "defenders",
     ] as const)("%sのファイルがJSONとして読めなければ終了コード2になること", (side) => {
         const broken = rawFile("[")
-        const result = runBatch({
-            attackers: side === "attackers" ? broken : listFile([lumina]),
-            defenders: side === "defenders" ? broken : listFile([hippowdon]),
-        })
+        const result = runBatch(
+            {
+                attackers: side === "attackers" ? broken : listFile([lumina]),
+                defenders:
+                    side === "defenders" ? broken : listFile([hippowdon]),
+            },
+            "ja",
+        )
         expect(result.stdout).toBe("")
         expect(result.exitCode).toBe(2)
         expect(result.stderr.startsWith(`Invalid ${side}: `)).toBe(true)
@@ -782,12 +856,17 @@ describe("runBatch", () => {
             "Invalid defenders: not an array",
         ],
     ] as const)("%sが%jなら並びの形の誤りを出すこと", (side, value, message) => {
-        const result = runBatch({
-            attackers:
-                side === "attackers" ? listFile(value) : listFile([lumina]),
-            defenders:
-                side === "defenders" ? listFile(value) : listFile([hippowdon]),
-        })
+        const result = runBatch(
+            {
+                attackers:
+                    side === "attackers" ? listFile(value) : listFile([lumina]),
+                defenders:
+                    side === "defenders"
+                        ? listFile(value)
+                        : listFile([hippowdon]),
+            },
+            "ja",
+        )
         expect(result).toStrictEqual({
             stdout: "",
             stderr: message,
@@ -796,10 +875,13 @@ describe("runBatch", () => {
     })
 
     it("JSONとして読めないファイルの制御文字もエスケープすること", () => {
-        const result = runBatch({
-            attackers: rawFile("[\u001b]"),
-            defenders: listFile([hippowdon]),
-        })
+        const result = runBatch(
+            {
+                attackers: rawFile("[\u001b]"),
+                defenders: listFile([hippowdon]),
+            },
+            "ja",
+        )
         expect(result.exitCode).toBe(2)
         expect(result.stderr.startsWith("Invalid attackers: ")).toBe(true)
         expect(result.stderr.includes("\\u001b")).toBe(true)
@@ -872,12 +954,15 @@ describe("runBatch", () => {
 
     it("JSONの__proto__のキーも知らないキーにすること", () => {
         expect(
-            runBatch({
-                attackers: rawFile(
-                    '[{"pokemonId":"Espathra","__proto__":{"natureId":"Timid"}}]',
-                ),
-                defenders: listFile([hippowdon]),
-            }).stderr,
+            runBatch(
+                {
+                    attackers: rawFile(
+                        '[{"pokemonId":"Espathra","__proto__":{"natureId":"Timid"}}]',
+                    ),
+                    defenders: listFile([hippowdon]),
+                },
+                "ja",
+            ).stderr,
         ).toBe("Invalid attackers[0].__proto__: unknown key")
     })
 
@@ -1094,7 +1179,7 @@ describe("createBatchCommand", () => {
     it("コマンドラインから一括計算を標準出力に出すこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
-        await createBatchCommand()
+        await createBatchCommand("ja")
             .exitOverride()
             .parseAsync(
                 [
@@ -1111,7 +1196,7 @@ describe("createBatchCommand", () => {
     })
 
     it("攻撃側の並びを省くと使用方法の誤りになること", async () => {
-        const parse = createBatchCommand()
+        const parse = createBatchCommand("ja")
             .exitOverride()
             .configureOutput({ writeErr: () => {} })
             .parseAsync(["--defenders", listFile([hippowdon])], {
@@ -1132,7 +1217,7 @@ describe("createBatchCommand", () => {
         "--defender-move",
         "--attacker",
     ])("calcだけのオプションと育成のオプション%sは受けないこと", async (option) => {
-        const parse = createBatchCommand()
+        const parse = createBatchCommand("ja")
             .exitOverride()
             .configureOutput({ writeErr: () => {} })
             .parseAsync(
@@ -1166,13 +1251,13 @@ describe("createBatchCommand", () => {
             "--defender-item",
         ]
         expect(
-            longFlagsOf(createBatchCommand())
+            longFlagsOf(createBatchCommand("ja"))
                 .filter(
                     (flag) => flag !== "--attackers" && flag !== "--defenders",
                 )
                 .sort(),
         ).toStrictEqual(
-            longFlagsOf(createCalcCommand())
+            longFlagsOf(createCalcCommand("ja"))
                 .filter(
                     (flag) =>
                         !buildFlags.includes(flag) &&
