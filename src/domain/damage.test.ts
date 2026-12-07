@@ -16902,3 +16902,22 @@ describe("calculateDamage: トランジスタ", () => {
         expect(actual).toStrictEqual(expected)
     })
 })
+
+describe("calculateDamage: りゅうのあぎと", () => {
+    it("りゅうのあぎとはドラゴン技のとくこうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Pulse",
+            attacker: pokemon({
+                pokemonId: "Regidrago",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Timid",
+                abilityId: "Dragons-Maw",
+            }) as PokemonReal,
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            88, 90, 90, 91, 93, 94, 94, 96, 97, 97, 99, 100, 100, 102, 103, 105,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
