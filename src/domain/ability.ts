@@ -512,6 +512,11 @@ const abilityHooks = {
             ignoresSubstitute: () => true,
         },
     },
+    Stalwart: {
+        attacker: {
+            ignoresSubstitute: () => true,
+        },
+    },
     Multiscale: {
         defender: {
             damageModifier: ({ defender }) => {

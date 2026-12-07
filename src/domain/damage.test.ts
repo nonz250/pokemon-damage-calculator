@@ -11211,6 +11211,22 @@ describe("calculateKnockOutDamage: みがわり", () => {
         })
     })
 
+    it("すじがねいりはみがわりを無視して本体に当たること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...hippowdonBehindSubstitute,
+                    attacker: myEspathra({ abilityId: "Stalwart" }),
+                },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 3,
+            possibleHitsProbability: 1 / 4096,
+        })
+    })
+
     it("みがわり中はばけのかわが剥がれず壊れた後に剥がれること", () => {
         expect(
             knockOutOf(

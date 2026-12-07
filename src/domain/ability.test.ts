@@ -1689,6 +1689,14 @@ describe("ignoresSubstituteByAbility", () => {
         expect(ignoresSubstituteByAbility("Infiltrator", ctx)).toBe(true)
     })
 
+    it("すじがねいりはみがわりを無視すること", () => {
+        expect(ignoresSubstituteByAbility("Stalwart", ctx)).toBe(true)
+    })
+
+    it("すじがねいりは壁を無視しないこと", () => {
+        expect(ignoresScreensByAbility("Stalwart", ctx)).toBe(false)
+    })
+
     it("abilityIdがundefinedのときは無視しないこと", () => {
         expect(ignoresSubstituteByAbility(undefined, ctx)).toBe(false)
     })
