@@ -292,6 +292,7 @@ const SUPREME_OVERLORD_MAX_FAINTED_ALLIES =
 
 // ダメージ計算式の【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
 const ATTACK_MODIFIER_1_5X = 6144 / 4096
+const ATTACK_MODIFIER_1_3X = 5325 / 4096
 const ATTACK_MODIFIER_2X = 8192 / 4096
 const ATTACK_MODIFIER_HALF = 2048 / 4096
 const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
@@ -425,6 +426,11 @@ const abilityHooks = {
             immune: ({ move }) => move.type === "Electric",
         },
     },
+    "Storm-Drain": {
+        defender: {
+            immune: ({ move }) => move.type === "Water",
+        },
+    },
     "Sap-Sipper": {
         defender: {
             immune: ({ move }) => move.type === "Grass",
@@ -503,6 +509,11 @@ const abilityHooks = {
     Infiltrator: {
         attacker: {
             ignoresScreens: () => true,
+            ignoresSubstitute: () => true,
+        },
+    },
+    Stalwart: {
+        attacker: {
             ignoresSubstitute: () => true,
         },
     },
@@ -731,6 +742,29 @@ const abilityHooks = {
         },
     },
     "Steely-Spirit": typePowerAbilityHooks("Steel", POWER_MODIFIER_1_5X),
+    Transistor: {
+        attacker: {
+            attackModifier: typeAttackModifier(
+                "Electric",
+                ATTACK_MODIFIER_1_3X,
+            ),
+        },
+    },
+    "Dragons-Maw": {
+        attacker: {
+            attackModifier: typeAttackModifier("Dragon", ATTACK_MODIFIER_1_5X),
+        },
+    },
+    "Toxic-Boost": {
+        attacker: {
+            powerModifier: ({ move, attacker }) =>
+                move.category === "physical" &&
+                attacker.status !== undefined &&
+                POISONED_STATUSES.includes(attacker.status)
+                    ? POWER_MODIFIER_1_5X
+                    : 1.0,
+        },
+    },
     "Fire-Mane": typePowerAbilityHooks("Fire", POWER_MODIFIER_1_5X),
     Hustle: {
         attacker: {

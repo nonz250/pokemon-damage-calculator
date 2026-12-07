@@ -11211,6 +11211,22 @@ describe("calculateKnockOutDamage: みがわり", () => {
         })
     })
 
+    it("すじがねいりはみがわりを無視して本体に当たること", () => {
+        expect(
+            knockOutOf(
+                {
+                    ...hippowdonBehindSubstitute,
+                    attacker: myEspathra({ abilityId: "Stalwart" }),
+                },
+                hippowdonHpBehindSubstitute,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 3,
+            possibleHitsProbability: 1 / 4096,
+        })
+    })
+
     it("みがわり中はばけのかわが剥がれず壊れた後に剥がれること", () => {
         expect(
             knockOutOf(
@@ -16877,6 +16893,92 @@ describe("calculateDamage: シード", () => {
         const expected = [
             91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106,
             108,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: トランジスタ", () => {
+    it("トランジスタはでんき技のとくこうを1.3倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Thunderbolt",
+            attacker: pokemon({
+                pokemonId: "Regieleki",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Timid",
+                abilityId: "Transistor",
+            }) as PokemonReal,
+            defender: hdCorviknight(),
+        })
+        // とくこう 152 × 5325/4096 = 197.6… を 198 にした値から出す
+        const expected = [
+            150, 150, 152, 152, 156, 158, 158, 162, 162, 164, 168, 168, 170,
+            170, 174, 176,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: りゅうのあぎと", () => {
+    it("りゅうのあぎとはドラゴン技のとくこうを1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Dragon-Pulse",
+            attacker: pokemon({
+                pokemonId: "Regidrago",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Timid",
+                abilityId: "Dragons-Maw",
+            }) as PokemonReal,
+            defender: hdHippowdon(),
+        })
+        const expected = [
+            88, 90, 90, 91, 93, 94, 94, 96, 97, 97, 99, 100, 100, 102, 103, 105,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: どくぼうそう", () => {
+    it("どく状態のどくぼうそうは物理技の威力を1.5倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Crush-Claw",
+            attacker: {
+                ...(pokemon({
+                    pokemonId: "Zangoose",
+                    sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                    natureId: "Adamant",
+                    abilityId: "Toxic-Boost",
+                }) as PokemonReal),
+                status: "poison",
+            },
+            defender: hdHippowdon(),
+        })
+        // 威力 75 × 1.5 = 112.5 を五捨五超入で 112 にした値から出す
+        const expected = [
+            76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: よびみず", () => {
+    it("よびみずの相手にみず技は通らないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Surf",
+            attacker: csPikachu(),
+            defender: hdCorviknight({ abilityId: "Storm-Drain" }),
+        })
+        expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it("かたやぶりはよびみずを無視してみず技を当てること", () => {
+        const actual = calculateDamage({
+            moveId: "Surf",
+            attacker: csPikachu({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight({ abilityId: "Storm-Drain" }),
+        })
+        const expected = [
+            26, 26, 26, 27, 27, 27, 28, 28, 28, 29, 29, 29, 30, 30, 30, 31,
         ]
         expect(actual).toStrictEqual(expected)
     })
