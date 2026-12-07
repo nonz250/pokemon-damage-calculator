@@ -38,6 +38,7 @@ describe("公開 API", () => {
             "calculateConfusionSelfDamage",
             "calculateDamage",
             "calculateDamageDistribution",
+            "calculateDamageFactors",
             "calculateDamageSummary",
             "calculateKnockOut",
             "calculateKnockOutDamage",
@@ -73,6 +74,30 @@ describe("公開 API", () => {
 
     it("公開 API だけでルミナコリジョンの乱数 16 個が求まること", () => {
         expect(api.calculateDamage(input)).toStrictEqual(luminaCrashRolls)
+    })
+
+    it("公開 API だけでルミナコリジョンの途中の値が求まること", () => {
+        const luminaCrashPower = 80
+        const noPowerModifier = 1
+        const sameTypeAttackBonus = 1.5
+        const hit: api.DamageHitFactors = {
+            power: luminaCrashPower,
+            powerModifier: noPowerModifier,
+        }
+        const formula: api.DamageFormulaFactors = {
+            attack: espathra.realStats.c,
+            defense: hippowdon.realStats.d,
+            hits: [hit],
+        }
+        const expected: api.DamageFactors = {
+            moveType: "Psychic",
+            isStab: true,
+            stab: sameTypeAttackBonus,
+            weatherId: undefined,
+            terrainId: undefined,
+            formula,
+        }
+        expect(api.calculateDamageFactors(input)).toStrictEqual(expected)
     })
 
     it("公開 API だけで割合と確定数まで求まること", () => {
