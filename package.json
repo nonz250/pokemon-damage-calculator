@@ -40,12 +40,15 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.0",
-    "@types/node": "^25.9.3",
+    "@types/node": "^26.6.11",
     "tsdown": "^0.23.0",
     "typescript": "^6.0.3",
     "vitest": "^4.1.9"
   },
   "dependencies": {
     "commander": "^15.0.0"
+  },
+  "engines": {
+    "node": ">=26"
   }
 }
