@@ -22,6 +22,7 @@ import {
     formatBatch,
     toKnockOutJson,
 } from "@/cli/format"
+import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -430,6 +431,7 @@ const combinationsOf = (
  */
 export const runBatch = (
     options: BatchOptions,
+    language: Language,
     readStdin: ReadStdin = NO_STDIN,
 ): CommandResult => {
     // 両方に - を渡したとき、2 回目の読み込みは空になるので 1 回だけ読んで使い回す
@@ -494,7 +496,7 @@ export const runBatch = (
                               knockOut: toKnockOutJson(result.knockOut),
                           })),
                       )
-                    : formatBatch(results),
+                    : formatBatch(results, language),
             stderr: formatWarnings(
                 [...attackers, ...defenderMembers].flatMap(
                     ({ warnings }) => warnings,
@@ -508,7 +510,7 @@ export const runBatch = (
     }
 }
 
-export const createBatchCommand = (): Command =>
+export const createBatchCommand = (language: Language): Command =>
     withJsonUsageErrors(
         addSituationOptions(
             new Command("batch")
@@ -531,6 +533,7 @@ export const createBatchCommand = (): Command =>
             // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
             const result = runBatch(
                 options,
+                language,
                 readsStdin(options)
                     ? await readStdinFrom(process.stdin)
                     : NO_STDIN,

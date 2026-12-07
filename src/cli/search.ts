@@ -1,5 +1,6 @@
 import { Command } from "commander"
 import { searchCatalog } from "@/cli/id"
+import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -29,6 +30,7 @@ export const runSearch = (
     kind: string,
     query: string | undefined,
     options: SearchOptions,
+    _language: Language,
 ): CommandResult => {
     try {
         const entries = searchCatalog(parseKind(kind), query)
@@ -51,7 +53,7 @@ export const runSearch = (
     }
 }
 
-export const createSearchCommand = (): Command =>
+export const createSearchCommand = (language: Language): Command =>
     withJsonUsageErrors(
         new Command("search")
             .description(
@@ -69,7 +71,7 @@ export const createSearchCommand = (): Command =>
                     query: string | undefined,
                     options: SearchOptions,
                 ) => {
-                    const result = runSearch(kind, query, options)
+                    const result = runSearch(kind, query, options, language)
                     if (result.stdout !== "") console.log(result.stdout)
                     if (result.stderr !== "") console.error(result.stderr)
                     process.exitCode = result.exitCode

@@ -1,6 +1,7 @@
 import { Command } from "commander"
 import { DEFAULT_NATURE_ID, DEFAULT_STAT_POINTS, parseBuild } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
+import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -23,6 +24,7 @@ export interface StatsOptions {
 export const runStats = (
     pokemonId: string,
     options: StatsOptions,
+    _language: Language,
 ): CommandResult => {
     try {
         const build = parseBuild({
@@ -49,7 +51,7 @@ export const runStats = (
     }
 }
 
-export const createStatsCommand = (): Command =>
+export const createStatsCommand = (language: Language): Command =>
     withJsonUsageErrors(
         new Command("stats")
             .description("Print the real stats of a build.")
@@ -59,7 +61,7 @@ export const createStatsCommand = (): Command =>
             .option("--ability <abilityId>", "Ability ID.")
             .option("--json", "Print the result and the errors as JSON.")
             .action((pokemonId: string, options: StatsOptions) => {
-                const result = runStats(pokemonId, options)
+                const result = runStats(pokemonId, options, language)
                 if (result.stdout !== "") console.log(result.stdout)
                 if (result.stderr !== "") console.error(result.stderr)
                 // process.exit は書き込みの途中でも終了するため、コードだけ立てる

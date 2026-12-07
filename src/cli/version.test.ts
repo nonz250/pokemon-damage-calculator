@@ -4,7 +4,7 @@ import { DATA_VERSION } from "@/index"
 
 describe("versionText", () => {
     it("CLIの版とデータのゲームバージョンとレギュレーションを1行にすること", () => {
-        expect(versionText()).toBe(
+        expect(versionText("ja")).toBe(
             `0.0.1 (data: game ${DATA_VERSION.gameVersion}, regulation ${DATA_VERSION.regulation})`,
         )
     })
