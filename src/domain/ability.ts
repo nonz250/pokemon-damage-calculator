@@ -745,6 +745,16 @@ const abilityHooks = {
             attackModifier: typeAttackModifier("Dragon", ATTACK_MODIFIER_1_5X),
         },
     },
+    "Toxic-Boost": {
+        attacker: {
+            powerModifier: ({ move, attacker }) =>
+                move.category === "physical" &&
+                attacker.status !== undefined &&
+                POISONED_STATUSES.includes(attacker.status)
+                    ? POWER_MODIFIER_1_5X
+                    : 1.0,
+        },
+    },
     "Fire-Mane": typePowerAbilityHooks("Fire", POWER_MODIFIER_1_5X),
     Hustle: {
         attacker: {
