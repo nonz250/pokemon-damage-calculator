@@ -107,7 +107,7 @@ const SAME_ATTACK_BONUS = 1.5
 const CRITICAL_MODIFIER = 1.5
 /** やけど状態の物理技に掛けるダメージ補正。 */
 const BURN_MODIFIER = 0.5
-/** 【8】の下限。現行データでは到達しない【2】【4】【6】にも pokewiki の式に従って適用する。 */
+/** 【8】の下限。現行データでは到達しない【2】【4】【6】にもダメージ計算式に従って適用する。 */
 const LOWER_LIMIT = 1
 /** ダブルバトルで複数の相手に当たる技へ掛ける補正。 */
 const SPREAD_MODIFIER = 0.75
@@ -986,7 +986,6 @@ const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
  *    15. × ふかしのこぶし・かんつうドリルの接触技にまもる 1024/4096 -> 五捨五超入
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
- * @see https://champions.pokewiki.net/%E3%83%80%E3%83%A1%E3%83%BC%E3%82%B8%E8%A8%88%E7%AE%97%E5%BC%8F
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
     resolveHits(input, "first-hit").hitRolls.reduce(sumRolls, uniformRolls(0))

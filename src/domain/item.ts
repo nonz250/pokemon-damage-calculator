@@ -96,14 +96,14 @@ const LIFE_ORB_MODIFIER = 5324 / 4096
 const LIGHT_BALL_MODIFIER = 2.0
 /** ちからのハチマキが物理技に掛ける威力補正。 */
 const CATEGORY_BOOST_ITEM_MODIFIER = 4505 / 4096
-// pokewiki【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
+// ダメージ計算式の【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
 const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
 const NORMAL_GEM_MODIFIER = 5325 / 4096
 /** 半減きのみが受ける技に掛ける【7】ダメージ補正。 */
 const RESIST_BERRY_MODIFIER = 2048 / 4096
 /** じゅくせいが効いた半減きのみのダメージ補正。効果 2 倍は半減の重ねがけではなく受けるダメージ 1/4 */
 const RIPENED_RESIST_BERRY_MODIFIER = 1024 / 4096
-// pokewiki【1】威力補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
+// ダメージ計算式の【1】威力補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
 const METRONOME_POWER_MODIFIERS: readonly number[] = [
     4096 / 4096,
     4915 / 4096,

@@ -103,7 +103,7 @@ const CASTFORM_WEATHER_FORM_IDS = [
     "Snowy-Castform",
 ]
 
-// M-D で増えた技と、それを覚えるポケモン。Serebii の技のページの一覧による
+// M-D で増えた技と、それを覚えるポケモン。別の情報源の技ごとの一覧による
 const REGULATION_MD_MOVE_LEARNERS: Readonly<Record<string, readonly string[]>> =
     {
         "Magma-Storm": ["Heatran"],
