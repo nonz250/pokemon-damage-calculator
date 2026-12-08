@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import naturesJson from "@/data/natures.json"
 import { getNatureModifier, getNatureModifiers } from "@/domain/nature"
 import { uncheckedId } from "@/domain/test-helper"
 
@@ -46,5 +47,28 @@ describe("getNatureModifiers", () => {
             d: 1.0,
             s: 1.1,
         })
+    })
+})
+
+describe("natures.json のデータ整合性", () => {
+    // HP はせいかくで上下しない
+    const NATURE_STAT_KEYS: readonly (string | null)[] = [
+        "a",
+        "b",
+        "c",
+        "d",
+        "s",
+        null,
+    ]
+
+    it("上がる能力値と下がる能力値が H 以外の能力値か null であること", () => {
+        const invalid = Object.entries(naturesJson)
+            .filter(
+                ([, nature]) =>
+                    !NATURE_STAT_KEYS.includes(nature.increase) ||
+                    !NATURE_STAT_KEYS.includes(nature.decrease),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 })
