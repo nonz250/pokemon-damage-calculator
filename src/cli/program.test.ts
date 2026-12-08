@@ -346,10 +346,10 @@ describe("createProgram のヘルプ", () => {
 
     it.each(
         HELP_WIDTHS,
-    )("%i桁で折り返した日本語のヘルプの行を句読点・閉じ括弧・長音・波ダッシュ・小書きのかなで始めないこと", (helpWidth) => {
+    )("%i桁で折り返した日本語のヘルプの行を句読点・閉じ括弧・長音・波ダッシュ・小書きのかな・「1 つ目」の「目」で始めないこと", (helpWidth) => {
         expect(
             helpLinesOf("ja", helpWidth).filter((line) =>
-                /^\s*[、。，．・：；？！ー〜）」』】〕ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ):;,.!?]/.test(
+                /^\s*[、。，．・：；？！ー〜目）」』】〕ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ):;,.!?]/.test(
                     line,
                 ),
             ),
@@ -390,6 +390,18 @@ describe("createProgram のヘルプ", () => {
 
         expect(help.boxWrap(`${beforeRange} 1〜15 回`, wrapWidth)).toBe(
             `${beforeRange}\n1〜15 回`,
+        )
+    })
+
+    it("「1 つ目」の「目」で行を始めないこと", () => {
+        const wrapWidth = 40
+        const beforeOrdinal = "a".repeat(
+            wrapWidth - " 1 ".length - FULL_WIDTH_COLUMNS,
+        )
+        const help = createProgram("ja", []).createHelp()
+
+        expect(help.boxWrap(`${beforeOrdinal} 1 つ目で計算`, wrapWidth)).toBe(
+            `${beforeOrdinal} 1\nつ目で計算`,
         )
     })
 
