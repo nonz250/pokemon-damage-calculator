@@ -336,6 +336,23 @@ describe("parseBuild", () => {
         )
     })
 
+    it.each([
+        "none",
+        "None",
+        "NONE",
+        " none ",
+    ])("とくせいに %j を渡すと特性なしのIDになること", (abilityId) => {
+        expect(parseBuild({ ...espathra, abilityId }).abilityId).toBe(
+            NO_ABILITY_ID,
+        )
+    })
+
+    it("none を含むだけのとくせいは未登録のとくせいとして例外になること", () => {
+        expect(() => parseBuild({ ...espathra, abilityId: "nonee" })).toThrow(
+            "Unknown ability: nonee",
+        )
+    })
+
     it("もちものを指定するとBuildに載ること", () => {
         expect(parseBuild({ ...espathra, itemId: "Life-Orb" })).toStrictEqual({
             pokemonId: "Espathra",

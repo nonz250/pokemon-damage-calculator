@@ -63,8 +63,16 @@ export const runSp = (
         const goal = parseGoal(options.goal)
         const stderr = formatWarnings(
             [
-                ...abilityWarningsOf("attacker", input.attacker),
-                ...abilityWarningsOf("defender", input.defender),
+                ...abilityWarningsOf(
+                    "attacker",
+                    attackerBuildOptions(options),
+                    input.attacker,
+                ),
+                ...abilityWarningsOf(
+                    "defender",
+                    defenderBuildOptions(options),
+                    input.defender,
+                ),
                 ...learnsetWarningsOf(
                     "attacker",
                     input.attacker.pokemonId,
