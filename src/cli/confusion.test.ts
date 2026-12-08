@@ -245,6 +245,22 @@ describe("confusion の能力ポイントの短い書き方", () => {
         ).toStrictEqual(runConfusion("Hippowdon", hippowdonOptions, "ja"))
     })
 
+    it("残りの振り先を添えたプリセットは6つ並べた形と同じ自傷ダメージになること", () => {
+        expect(
+            runConfusion(
+                "Hippowdon",
+                { ...hippowdonOptions, sp: "HD+S2" },
+                "ja",
+            ),
+        ).toStrictEqual(
+            runConfusion(
+                "Hippowdon",
+                { ...hippowdonOptions, sp: "32,0,0,0,32,2" },
+                "ja",
+            ),
+        )
+    })
+
     it("コマンドラインの--spでも部分指定を読むこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
