@@ -55,6 +55,7 @@ const positionText = (position: ErrorPosition, language: Language): string =>
 /** ライブラリが入力の誤りに投げる例外の文の形 */
 const LIBRARY_INVALID_VALUE = /^Invalid ((?:(?!: ).)+): (.*)$/s
 const LIBRARY_MISSING = /^missing (\S+)$/
+const LIBRARY_HOLDING = /^holding (\S+)$/
 
 // 素のオブジェクトの表なので、constructor のような Object.prototype のキーを句として引かない
 const phraseOf = (
@@ -69,6 +70,9 @@ const rewordLibraryValue = (value: string, language: Language): string => {
         return errors.missingFromList(
             inputNameOf("pokemon", missing[1] ?? "", language),
         )
+    const holding = LIBRARY_HOLDING.exec(value)
+    if (holding !== null)
+        return errors.heldItem(inputNameOf("item", holding[1] ?? "", language))
     return phraseOf(errors.libraryPhrases, value)
 }
 

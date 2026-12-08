@@ -129,6 +129,7 @@ export const en: Messages = {
         },
         libraryPhrases: {},
         missingFromList: (pokemon) => `missing ${pokemon}`,
+        heldItem: (item) => `holding ${item}`,
         reasons: {
             notString: "not a string",
             notNumber: "not a number",
