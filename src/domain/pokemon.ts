@@ -70,7 +70,7 @@ interface PokemonBase extends Pokemon {
     /** 持てる特性。メガシンカ後の姿は持たず、megas.json の特性を使う */
     abilities?: readonly AbilityId[]
 }
-type BasePokemons = Record<string, PokemonBase>
+type BasePokemons = Record<PokemonId, PokemonBase>
 const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
 
 // mega.ts は pokemon.ts を読み込んでいるので、getMega を使うと循環する
@@ -89,7 +89,7 @@ const megaAbilities: ReadonlyMap<string, readonly AbilityId[]> = new Map(
  */
 export const getBaseStats = (pokemonId: PokemonId): StatsValues | undefined =>
     // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
-    isPokemonId(pokemonId) ? pokemons[pokemonId]?.baseStats : undefined
+    isPokemonId(pokemonId) ? pokemons[pokemonId].baseStats : undefined
 
 /**
  * ja: ポケモンが持てる特性を、データの並びのまま返します。隠れ特性があれば最後に並びます。
@@ -101,7 +101,7 @@ export const getPokemonAbilities = (
     // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
     if (!isPokemonId(pokemonId)) return undefined
     // メガシンカ後の特性を pokemons.json にも書くと megas.json と二重になり、食い違っても気づけない
-    return pokemons[pokemonId]?.abilities ?? megaAbilities.get(pokemonId)
+    return pokemons[pokemonId].abilities ?? megaAbilities.get(pokemonId)
 }
 
 export interface PokemonReal extends Pokemon {

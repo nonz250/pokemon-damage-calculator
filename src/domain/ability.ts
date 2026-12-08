@@ -943,7 +943,7 @@ const getAbilityHooks = (abilityId: AbilityId): AbilityHooks | undefined =>
 interface Ability {
     name: { ja: string; en: string }
 }
-type Abilities = Record<string, Ability>
+type Abilities = Record<AbilityId, Ability>
 
 /** 特性 ID に対応する特性データを取得する。 */
 export const getAbility = (abilityId: AbilityId): Ability | undefined => {

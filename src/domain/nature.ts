@@ -13,7 +13,7 @@ export interface Nature {
     decrease: NatureStatKey | null
 }
 
-export type Natures = Record<string, Nature>
+export type Natures = Record<NatureId, Nature>
 
 export const getNatureModifiers = (id: NatureId) => {
     // JSON の文字列は string に広がるので型を偽る。値は natures.json のデータ整合性テストで守る
