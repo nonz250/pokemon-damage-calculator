@@ -23,6 +23,8 @@ import { createStatsCommand } from "@/cli/stats"
 import { versionText } from "@/cli/version"
 
 const JSON_OPTION = "--json"
+const VERSION_FLAGS = "-V, --version"
+const HELP_COMMAND = "help [command]"
 
 const requestsJson = (argv: readonly string[]): boolean =>
     (argv.includes(OPTIONS_END)
@@ -45,7 +47,8 @@ export const createProgram = (
     )
         .name("pdc")
         .description(help.program)
-        .version(versionText(language))
+        .version(versionText(language), VERSION_FLAGS, help.versionOption)
+        .helpCommand(HELP_COMMAND, help.helpCommand)
         .option(`${LANGUAGE_OPTION} <lang>`, help.languageOption)
         .addCommand(createBatchCommand(language))
         .addCommand(createCalcCommand(language))
@@ -53,7 +56,8 @@ export const createProgram = (
         .addCommand(createSearchCommand(language))
         .addCommand(createSpCommand(language))
         .addCommand(createStatsCommand(language))
-    for (const command of program.commands) withHelp(command)
+    for (const command of [program, ...program.commands])
+        withHelp(command, language)
     return program
 }
 
