@@ -524,6 +524,94 @@ describe("createBuild", () => {
         ).toThrow("Invalid sp total: 67")
     })
 
+    it("特性を省略すると 1 つ目の特性が入ること", () => {
+        expect(
+            createBuild({
+                pokemonId: "Garchomp",
+                sp: zeroSp,
+                natureId: "Jolly",
+            }),
+        ).toStrictEqual({
+            pokemonId: "Garchomp",
+            sp: zeroSp,
+            natureId: "Jolly",
+            abilityId: "Sand-Veil",
+        })
+    })
+
+    it("メガシンカ後の姿で特性を省略すると megas.json の特性が入ること", () => {
+        expect(
+            createBuild({
+                pokemonId: "Mega-Venusaur",
+                sp: zeroSp,
+                natureId: "Modest",
+            }).abilityId,
+        ).toBe("Thick-Fat")
+    })
+
+    it("持てない特性を渡してもそのまま返すこと", () => {
+        expect(
+            createBuild({
+                pokemonId: "Garchomp",
+                sp: zeroSp,
+                natureId: "Jolly",
+                abilityId: "Intimidate",
+            }).abilityId,
+        ).toBe("Intimidate")
+    })
+
+    it("空文字の特性は省略として扱わずそのまま返すこと", () => {
+        expect(
+            createBuild({
+                pokemonId: "Garchomp",
+                sp: zeroSp,
+                natureId: "Jolly",
+                abilityId: uncheckedId(""),
+            }).abilityId,
+        ).toBe("")
+    })
+
+    it("特性を渡せば未登録のポケモンでも例外にしないこと", () => {
+        expect(
+            createBuild({
+                pokemonId: uncheckedId("Unknown"),
+                sp: zeroSp,
+                natureId: "Jolly",
+                abilityId: "Intimidate",
+            }).pokemonId,
+        ).toBe("Unknown")
+    })
+
+    it("特性を省略して未登録のポケモンを渡すと例外になること", () => {
+        expect(() =>
+            createBuild({
+                pokemonId: uncheckedId("Unknown"),
+                sp: zeroSp,
+                natureId: "Jolly",
+            }),
+        ).toThrow("Invalid pokemonId: Unknown")
+    })
+
+    it("特性を省略してプロトタイプ由来のポケモンを渡すと例外になること", () => {
+        expect(() =>
+            createBuild({
+                pokemonId: uncheckedId("constructor"),
+                sp: zeroSp,
+                natureId: "Jolly",
+            }),
+        ).toThrow("Invalid pokemonId: constructor")
+    })
+
+    it("能力ポイントの検証を特性の既定より先に行うこと", () => {
+        expect(() =>
+            createBuild({
+                pokemonId: uncheckedId("Unknown"),
+                sp: { ...zeroSp, a: 33 },
+                natureId: "Jolly",
+            }),
+        ).toThrow("Invalid sp.a: 33")
+    })
+
     it("返したBuildから実数値が計算できること", () => {
         expect(
             pokemon(
