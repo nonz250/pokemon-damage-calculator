@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import expeteds from "@/data/moves.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
@@ -14,6 +14,7 @@ import {
     isMoveCategory,
     MOVE_FLAGS,
     type Move,
+    type MoveCategory,
     type MoveFlag,
     type MoveId,
     type Moves,
@@ -25,6 +26,15 @@ import {
 } from "@/domain/move"
 import { isPokemonId } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
+
+describe("Move", () => {
+    it("分類を物理・特殊・変化の union で表すこと", () => {
+        expectTypeOf<Move["category"]>().toEqualTypeOf<MoveCategory>()
+        expectTypeOf<MoveCategory>().toEqualTypeOf<
+            "physical" | "special" | "status"
+        >()
+    })
+})
 
 describe("getMoves", () => {
     it("ルミナコリジョンのわざ情報が取得できること", () => {
