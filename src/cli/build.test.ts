@@ -515,9 +515,11 @@ describe("unownedAbilityWarningsOf", () => {
         abilityId: "Intimidate",
         itemId: undefined,
     }
+    const warningsOf = (options: BuildOptions) =>
+        unownedAbilityWarningsOf("attacker", options, parseBuild(options))
 
     it("持てない特性を明示すると警告を返すこと", () => {
-        expect(unownedAbilityWarningsOf("attacker", garchomp)).toStrictEqual([
+        expect(warningsOf(garchomp)).toStrictEqual([
             {
                 kind: "unownedAbility",
                 who: "attacker",
@@ -529,7 +531,7 @@ describe("unownedAbilityWarningsOf", () => {
 
     it("表記揺れで書いた持てない特性も ID にして警告すること", () => {
         expect(
-            unownedAbilityWarningsOf("attacker", {
+            warningsOf({
                 ...garchomp,
                 pokemonId: "ガブリアス",
                 abilityId: "いかく",
@@ -546,7 +548,7 @@ describe("unownedAbilityWarningsOf", () => {
 
     it("持てる特性を明示したときは返さないこと", () => {
         expect(
-            unownedAbilityWarningsOf("attacker", {
+            warningsOf({
                 ...garchomp,
                 abilityId: "Rough-Skin",
             }),
@@ -555,13 +557,13 @@ describe("unownedAbilityWarningsOf", () => {
 
     it("特性を省いたときと none のときは返さないこと", () => {
         expect(
-            unownedAbilityWarningsOf("attacker", {
+            warningsOf({
                 ...garchomp,
                 abilityId: undefined,
             }),
         ).toStrictEqual([])
         expect(
-            unownedAbilityWarningsOf("attacker", {
+            warningsOf({
                 ...garchomp,
                 abilityId: "none",
             }),
@@ -570,7 +572,7 @@ describe("unownedAbilityWarningsOf", () => {
 
     it("メガストーンを持たせてもメガシンカ前のポケモンが持てない特性なら警告すること", () => {
         expect(
-            unownedAbilityWarningsOf("attacker", {
+            warningsOf({
                 ...garchomp,
                 itemId: "Garchompite",
             }),
@@ -586,7 +588,7 @@ describe("unownedAbilityWarningsOf", () => {
 
     it("メガストーンを持たせてメガシンカ前のポケモンが持てる特性なら返さないこと", () => {
         expect(
-            unownedAbilityWarningsOf("attacker", {
+            warningsOf({
                 ...garchomp,
                 abilityId: "Sand-Veil",
                 itemId: "Garchompite",

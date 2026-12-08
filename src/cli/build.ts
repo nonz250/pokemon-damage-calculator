@@ -74,11 +74,12 @@ export const defaultAbilityInfosOf = (
 export const unownedAbilityWarningsOf = (
     who: Who,
     options: BuildOptions,
+    build: Build,
 ): readonly CliWarning[] => {
     if (options.abilityId === undefined || choosesNoAbility(options)) return []
     // トレースやスキルスワップで対戦中に持てない特性になる場面があるので、計算は止めない。
     // メガストーンを持たせても、指定の誤りに気づけるようメガシンカ前のポケモンで見る
-    const { pokemonId, abilityId } = parseBuild(options)
+    const { pokemonId, abilityId } = build
     const abilities = getPokemonAbilities(pokemonId)
     if (abilities === undefined || abilities.includes(abilityId)) return []
     return [{ kind: "unownedAbility", who, pokemonId, abilityId }]

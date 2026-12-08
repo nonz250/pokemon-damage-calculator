@@ -64,6 +64,8 @@ export const runSp = (
 ): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
+        const attackerBuild = parseBuild(attackerBuildOptions(options))
+        const defenderBuild = parseBuild(defenderBuildOptions(options))
         const goal = parseGoal(options.goal)
         const stderr = formatNotices(
             [
@@ -82,10 +84,12 @@ export const runSp = (
                 ...unownedAbilityWarningsOf(
                     "attacker",
                     attackerBuildOptions(options),
+                    attackerBuild,
                 ),
                 ...unownedAbilityWarningsOf(
                     "defender",
                     defenderBuildOptions(options),
+                    defenderBuild,
                 ),
                 ...learnsetWarningsOf(
                     "attacker",
@@ -100,7 +104,7 @@ export const runSp = (
         if (goal === "survive") {
             const survival = calculateSurvivalStatPoints(
                 input,
-                parseBuild(defenderBuildOptions(options)),
+                defenderBuild,
                 turns,
             )
             return {
@@ -114,7 +118,7 @@ export const runSp = (
         }
         const knockOut = calculateKnockOutStatPoints(
             input,
-            parseBuild(attackerBuildOptions(options)),
+            attackerBuild,
             turns,
         )
         // JSON に undefined は無く、キーを落とすと「無い」と「出していない」が区別できないので、無い配分は null にする
