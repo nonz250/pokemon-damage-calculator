@@ -139,18 +139,29 @@ export const validateStatPoints = (sp: StatPoints): void => {
         throw new Error(`Invalid sp total: ${total}`)
 }
 
+/** createBuild の入力。特性を省略すると、そのポケモンの 1 つ目の特性になる。 */
+export interface BuildInput extends Omit<Build, "abilityId"> {
+    abilityId?: AbilityId
+}
+
+const firstAbilityOf = (pokemonId: PokemonId): AbilityId => {
+    const [first] = getPokemonAbilities(pokemonId) ?? []
+    if (first === undefined) throw new Error(`Invalid pokemonId: ${pokemonId}`)
+    return first
+}
+
 /**
- * ja: 検証済みの育成内容を作ります。
- * en: Creates a validated build.
+ * ja: 検証済みの育成内容を作ります。特性を省略すると、そのポケモンの 1 つ目の特性を使います。
+ * en: Creates a validated build. Without an ability, uses the Pokémon's first ability.
  */
-export const createBuild = (input: Build): Build => {
+export const createBuild = (input: BuildInput): Build => {
     validateStatPoints(input.sp)
     // 入力の sp を共有すると、呼び出し側の書き換えで検証済みの値が崩れる
     return {
         pokemonId: input.pokemonId,
         sp: { ...input.sp },
         natureId: input.natureId,
-        abilityId: input.abilityId,
+        abilityId: input.abilityId ?? firstAbilityOf(input.pokemonId),
         ...(input.itemId !== undefined && { itemId: input.itemId }),
     }
 }

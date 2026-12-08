@@ -37,6 +37,7 @@ export {
 } from "@/domain/nature"
 export {
     type Build,
+    type BuildInput,
     createBuild,
     getPokemonAbilities,
     isPokemonId,
