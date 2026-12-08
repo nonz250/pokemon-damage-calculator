@@ -1,5 +1,5 @@
 import { Command } from "commander"
-import { abilityWarningsOf, parseBuild } from "@/cli/build"
+import { parseBuild } from "@/cli/build"
 import {
     addDamageInputOptions,
     attackerBuildOptions,
@@ -205,16 +205,6 @@ export const runCalc = (
                       ].join("\n"),
             stderr: formatWarnings(
                 [
-                    ...abilityWarningsOf(
-                        "attacker",
-                        attackerBuildOptions(options),
-                        input.attacker,
-                    ),
-                    ...abilityWarningsOf(
-                        "defender",
-                        defenderBuildOptions(options),
-                        input.defender,
-                    ),
                     ...learnsetWarningsOf(
                         "attacker",
                         input.attacker.pokemonId,

@@ -325,13 +325,13 @@ describe("parseBuild", () => {
         })
     })
 
-    it("とくせい未指定は補正の無いIDになること", () => {
+    it("とくせい未指定はポケモンの 1 つ目の特性になること", () => {
         expect(parseBuild({ ...espathra, abilityId: undefined })).toStrictEqual(
             {
                 pokemonId: "Espathra",
                 sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
                 natureId: "Timid",
-                abilityId: NO_ABILITY_ID,
+                abilityId: "Opportunist",
             },
         )
     })

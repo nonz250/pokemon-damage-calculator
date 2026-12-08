@@ -22,6 +22,16 @@ describe("runConfusion", () => {
         })
     })
 
+    it("とくせいに none を渡しても特性なしで計算すること", () => {
+        expect(
+            runConfusion(
+                "Hippowdon",
+                { ...baseOptions, ability: "none" },
+                "ja",
+            ).stdout.split("\n")[0],
+        ).toBe(confusionRolls)
+    })
+
     it("残りHPを指定するとそのHPに対する確定数になること", () => {
         expect(
             runConfusion(
@@ -190,6 +200,14 @@ describe("createConfusionCommand", () => {
 })
 
 describe("confusion --help", () => {
+    it("--abilityに特性を省いたときの既定と none を出すこと", () => {
+        const option = createConfusionCommand("ja").options.find(
+            (candidate) => candidate.long === "--ability",
+        )
+        expect(option?.description).toContain("first ability")
+        expect(option?.description).toContain("none")
+    })
+
     it("--spに3通りの書き方とプリセットの内訳を出すこと", () => {
         const option = createConfusionCommand("ja").options.find(
             (candidate) => candidate.long === "--sp",

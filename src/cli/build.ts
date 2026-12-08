@@ -1,6 +1,5 @@
 import { resolveId, unknownIdError } from "@/cli/id"
 import { InputError, invalidValueError } from "@/cli/input-error"
-import type { CliWarning, Who } from "@/cli/result"
 import {
     type AbilityId,
     type Build,
@@ -11,7 +10,6 @@ import {
     isPokemonId,
     MAXIMUM_STAT_POINT,
     MAXIMUM_TOTAL_STAT_POINTS,
-    type PokemonReal,
     STAT_KEYS,
     type StatPoints,
 } from "@/index"
@@ -38,20 +36,6 @@ export const NO_ABILITY_ARGUMENT = "none"
  */
 export const choosesNoAbility = (options: BuildOptions): boolean =>
     options.abilityId?.trim().toLowerCase() === NO_ABILITY_ARGUMENT
-
-/**
- * ja: とくせいを指定しなかったポケモンの警告を返します。メガシンカでとくせいが決まったポケモンには出しません。
- * en: Warns when the Pokemon got no ability, unless mega evolution gave it one.
- */
-export const abilityWarningsOf = (
-    who: Who,
-    options: BuildOptions,
-    real: PokemonReal,
-): readonly CliWarning[] =>
-    // 未指定のとくせいはどの補正も掛からないまま計算できてしまい、出力からは気づけない
-    options.abilityId === undefined && real.abilityId === NO_ABILITY_ID
-        ? [{ kind: "noAbility", who }]
-        : []
 
 const STAT_POINT_COUNT = 6
 const INTEGER_PATTERN = /^-?\d+$/
@@ -235,7 +219,8 @@ export const parseBuild = (options: BuildOptions): Build => {
         pokemonId,
         sp,
         natureId,
-        abilityId: noAbility ? NO_ABILITY_ID : (abilityId ?? NO_ABILITY_ID),
+        ...(noAbility && { abilityId: NO_ABILITY_ID }),
+        ...(abilityId !== undefined && { abilityId }),
         ...(itemId !== undefined && { itemId }),
     })
 }

@@ -476,42 +476,67 @@ describe("runCalc", () => {
         })
     })
 
-    it("とくせいを省いた側があれば計算したうえで標準エラーに警告を出すこと", () => {
-        const {
-            attackerAbility: _attacker,
-            defenderAbility: _defender,
-            ...withoutAbilities
-        } = baseOptions
-        const result = runCalc("Lumina-Crash", withoutAbilities, "ja")
+    describe("とくせいを省いた側", () => {
+        const garchompOnMetagross: CalcOptions = {
+            attacker: "ガブリアス",
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            defender: "メタグロス",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+        }
+        const azumarillDefender: CalcOptions = {
+            ...baseOptions,
+            attacker: "Charizard",
+            attackerNature: "Modest",
+            attackerSp: "0,0,0,32,2,32",
+            attackerAbility: "Blaze",
+            defender: "Azumarill",
+            defenderNature: "Bold",
+            defenderSp: "32,0,32,0,2,0",
+        }
+        const { defenderAbility: _, ...withoutDefenderAbility } =
+            azumarillDefender
+        const rollsOf = (options: CalcOptions) =>
+            JSON.parse(
+                runCalc("Flamethrower", { ...options, json: true }, "ja")
+                    .stdout,
+            ).rolls
 
-        expect(result.stdout.split("\n")[0]).toBe(luminaCrashRolls)
-        expect(result.stderr).toBe(
-            [
-                "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
-                "警告: 防御側の特性が指定されていないので、特性なしで計算した。",
-            ].join("\n"),
-        )
-        expect(result.exitCode).toBe(0)
-    })
-
-    it("jsonのとくせいの警告は標準エラーにJSONで出すこと", () => {
-        const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
-        const result = runCalc(
-            "Lumina-Crash",
-            {
-                ...withoutDefenderAbility,
-                json: true,
-            },
-            "ja",
-        )
-
-        expect(JSON.parse(result.stderr)).toStrictEqual({
-            warning: {
-                message:
-                    "防御側の特性が指定されていないので、特性なしで計算した。",
-            },
+        it("ポケモンの 1 つ目の特性で計算して特性なしの警告を出さないこと", () => {
+            // すながくれ・クリアボディはどちらもじしんのダメージに効かない
+            expect(runCalc("じしん", garchompOnMetagross, "ja")).toStrictEqual({
+                stdout: [
+                    "116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138",
+                    "116 - 138 (74.8% - 89.0%)",
+                    "確定 2 発",
+                ].join("\n"),
+                stderr: "",
+                exitCode: 0,
+            })
         })
-        expect(result.exitCode).toBe(0)
+
+        it("jsonでは計算に使った 1 つ目の特性のIDを出すこと", () => {
+            const parsed = JSON.parse(
+                runCalc("じしん", { ...garchompOnMetagross, json: true }, "ja")
+                    .stdout,
+            )
+
+            expect(parsed.attacker.abilityId).toBe("Sand-Veil")
+            expect(parsed.defender.abilityId).toBe("Clear-Body")
+        })
+
+        it("1 つ目の特性がダメージに効くときはその特性で計算すること", () => {
+            // マリルリの 1 つ目の特性はあついしぼうで、ほのお技の攻撃が半分になる
+            expect(rollsOf(withoutDefenderAbility)).toStrictEqual(
+                rollsOf({ ...azumarillDefender, defenderAbility: "Thick-Fat" }),
+            )
+            expect(rollsOf(withoutDefenderAbility).at(-1)).toBeLessThan(
+                rollsOf({ ...azumarillDefender, defenderAbility: "none" }).at(
+                    -1,
+                ),
+            )
+        })
     })
 
     it("メガシンカでとくせいが決まる側には警告を出さないこと", () => {
@@ -894,22 +919,6 @@ describe("runCalc", () => {
             itemId: null,
             realStats: { h: 215, a: 132, b: 154, c: 79, d: 124, s: 67 },
         })
-    })
-
-    it("jsonでとくせいを省いた側はとくせいをnullにすること", () => {
-        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
-        const parsed = JSON.parse(
-            runCalc(
-                "Lumina-Crash",
-                {
-                    ...withoutAttackerAbility,
-                    json: true,
-                },
-                "ja",
-            ).stdout,
-        )
-
-        expect(parsed.attacker.abilityId).toBeNull()
     })
 
     it("jsonのメガストーンを持つ側はメガシンカ後のポケモンととくせいを出すこと", () => {
@@ -1589,21 +1598,6 @@ describe("runCalc", () => {
         )
     })
 
-    it("英語ではとくせいの警告を英語の文で出すこと", () => {
-        const {
-            attackerAbility: _attacker,
-            defenderAbility: _defender,
-            ...withoutAbilities
-        } = baseOptions
-
-        expect(runCalc("Lumina-Crash", withoutAbilities, "en").stderr).toBe(
-            [
-                "Warning: attacker has no ability given; calculated without an ability.",
-                "Warning: defender has no ability given; calculated without an ability.",
-            ].join("\n"),
-        )
-    })
-
     it("英語では覚えない技の警告にポケモンと技の英語名を出すこと", () => {
         expect(runCalc("Night-Slash", baseOptions, "en").stderr).toBe(
             "Warning: attacker (Espathra) does not learn Night Slash.",
@@ -1787,6 +1781,21 @@ describe("calc --help", () => {
         expect(option?.description).toContain("a32,s32")
         expect(option?.description).toContain("AS (a32,s32,h2)")
         expect(option?.description).toContain("HD (h32,d32,b2)")
+    })
+
+    it.each([
+        ["calc", "--attacker-ability", createCalcCommand],
+        ["calc", "--defender-ability", createCalcCommand],
+        ["sp", "--attacker-ability", createSpCommand],
+        ["sp", "--defender-ability", createSpCommand],
+        ["batch", "--attackers", createBatchCommand],
+    ])("%sの%sに特性を省いたときの既定と none を出すこと", (_, flag, create) => {
+        const option = create("ja").options.find(
+            (candidate) => candidate.long === flag,
+        )
+        expect(option?.description).toContain("first ability")
+        expect(option?.description).toContain("none")
+        expect(option?.description).not.toContain("prints a warning")
     })
 
     it("batchの--attackersにspの短い書き方も使えることを出すこと", () => {
