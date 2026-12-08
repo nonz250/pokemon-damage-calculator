@@ -83,5 +83,5 @@ export {
 } from "@/domain/status-condition"
 export { getTerrain, isTerrainId, type TerrainId } from "@/domain/terrain"
 export { calculateTurnOrder, type TurnOrder } from "@/domain/turn-order"
-export { getType, type TypeId } from "@/domain/type"
+export { getType, isTypeId, type TypeId } from "@/domain/type"
 export { getWeather, isWeatherId, type WeatherId } from "@/domain/weather"
