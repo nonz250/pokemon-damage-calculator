@@ -6,12 +6,13 @@ import {
     statPointsDescription,
 } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
+import { unknownIdError } from "@/cli/id"
 import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import { pokemon } from "@/index"
 
@@ -29,7 +30,7 @@ export interface StatsOptions {
 export const runStats = (
     pokemonId: string,
     options: StatsOptions,
-    _language: Language,
+    language: Language,
 ): CommandResult => {
     try {
         const build = parseBuild({
@@ -42,7 +43,7 @@ export const runStats = (
         const real = pokemon(build)
         // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
         // 届かない。pokemon の戻り値の型に合わせて残す
-        if (real === undefined) throw new Error(`Unknown pokemon: ${pokemonId}`)
+        if (real === undefined) throw unknownIdError("pokemon", pokemonId)
         return {
             stdout:
                 options.json === true
@@ -52,12 +53,12 @@ export const runStats = (
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 
 export const createStatsCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         new Command("stats")
             .description("Print the real stats of a build.")
             .argument("<pokemonId>", "Pokemon ID.")
@@ -76,4 +77,5 @@ export const createStatsCommand = (language: Language): Command =>
                 // process.exit は書き込みの途中でも終了するため、コードだけ立てる
                 process.exitCode = result.exitCode
             }),
+        language,
     )

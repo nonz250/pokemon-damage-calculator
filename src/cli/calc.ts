@@ -26,7 +26,7 @@ import {
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import {
     calculateDamage,
@@ -221,16 +221,17 @@ export const runCalc = (
                           )),
                 ],
                 options.json === true,
+                language,
             ),
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 
 export const createCalcCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         addDamageInputOptions(
             new Command("calc")
                 .description("Calculate the damage of one move.")
@@ -257,4 +258,5 @@ export const createCalcCommand = (language: Language): Command =>
             if (result.stderr !== "") console.error(result.stderr)
             process.exitCode = result.exitCode
         }),
+        language,
     )

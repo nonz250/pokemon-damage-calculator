@@ -1,3 +1,4 @@
+import { InputError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { type CatalogEntry, type CatalogKind, getCatalog } from "@/index"
 
@@ -153,17 +154,16 @@ export const suggestIds = (
 }
 
 /**
- * ja: 未登録の ID のエラーを作ります。近い ID があれば候補として message に足します。
- * en: Creates the error for an unknown ID, adding close IDs to the message.
+ * ja: 未登録の ID のエラーを作ります。近い ID を候補として持たせます。
+ * en: Creates the error for an unknown ID with the close IDs as suggestions.
  */
-export const unknownIdError = (kind: CatalogKind, raw: string): Error => {
-    const suggestions = suggestIds(kind, raw)
-    return new Error(
-        suggestions.length === 0
-            ? `Unknown ${kind}: ${raw}`
-            : `Unknown ${kind}: ${raw} (did you mean ${suggestions.join(", ")}?)`,
-    )
-}
+export const unknownIdError = (kind: CatalogKind, raw: string): InputError =>
+    new InputError({
+        kind: "unknownId",
+        catalogKind: kind,
+        raw,
+        suggestions: suggestIds(kind, raw),
+    })
 
 const namesById = new Map<
     CatalogKind,
@@ -189,6 +189,20 @@ export const displayNameOf = (
     id: string,
     language: Language,
 ): string => namesOf(kind).get(id)?.[language] ?? id
+
+/**
+ * ja: 登録済みの ID を、そのまま入力に使える表示の言語の名前にします。名前が元の ID に戻らないときは ID を返します。
+ * en: Returns the name of a registered ID in the language that resolves back to it as input, or the ID when the name does not.
+ */
+export const inputNameOf = (
+    kind: CatalogKind,
+    id: string,
+    language: Language,
+): string => {
+    const name = displayNameOf(kind, id, language)
+    // 英語の Pyroar ♂ と Pyroar ♀ のように記号だけが違う名前は同じ表記になり、どちらにも決まらない
+    return resolveId(kind, name) === id ? name : id
+}
 
 /**
  * ja: ID・英語名・日本語名のどれかに語を含む項目を data の並びで返します。表記揺れは無視し、語を含む項目が無ければ近い ID の項目を返します。語を省くとすべて返します。

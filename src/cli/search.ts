@@ -1,12 +1,13 @@
 import { Command } from "commander"
 import { searchCatalog } from "@/cli/id"
+import { InputError } from "@/cli/input-error"
 import { LANGUAGES, type Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import { CATALOG_KINDS, type CatalogKind } from "@/index"
 
@@ -17,9 +18,12 @@ export interface SearchOptions {
 const parseKind = (raw: string): CatalogKind => {
     const kind = CATALOG_KINDS.find((id) => id === raw)
     if (kind === undefined)
-        throw new Error(
-            `Unknown kind: ${raw} (one of ${CATALOG_KINDS.join(", ")})`,
-        )
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "kind",
+            raw,
+            choices: CATALOG_KINDS,
+        })
     return kind
 }
 
@@ -56,12 +60,12 @@ export const runSearch = (
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 
 export const createSearchCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         new Command("search")
             .description(
                 "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the name in the display language and the name in the other language, tab separated.",
@@ -84,4 +88,5 @@ export const createSearchCommand = (language: Language): Command =>
                     process.exitCode = result.exitCode
                 },
             ),
+        language,
     )

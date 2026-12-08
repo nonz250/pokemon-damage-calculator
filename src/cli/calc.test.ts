@@ -487,8 +487,8 @@ describe("runCalc", () => {
         expect(result.stdout.split("\n")[0]).toBe(luminaCrashRolls)
         expect(result.stderr).toBe(
             [
-                "Warning: attacker has no ability given; calculated without an ability.",
-                "Warning: defender has no ability given; calculated without an ability.",
+                "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
+                "警告: 防御側の特性が指定されていないので、特性なしで計算した。",
             ].join("\n"),
         )
         expect(result.exitCode).toBe(0)
@@ -508,7 +508,7 @@ describe("runCalc", () => {
         expect(JSON.parse(result.stderr)).toStrictEqual({
             warning: {
                 message:
-                    "defender has no ability given; calculated without an ability.",
+                    "防御側の特性が指定されていないので、特性なしで計算した。",
             },
         })
         expect(result.exitCode).toBe(0)
@@ -534,7 +534,7 @@ describe("runCalc", () => {
 
         expect(result.stdout).not.toBe("")
         expect(result.stderr).toBe(
-            "Warning: attacker (Espathra) does not learn Night-Slash.",
+            "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
         )
         expect(result.exitCode).toBe(0)
     })
@@ -547,7 +547,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             warning: {
-                message: "attacker (Espathra) does not learn Night-Slash.",
+                message: "攻撃側のクエスパトラは つじぎりを覚えない。",
             },
         })
     })
@@ -562,7 +562,7 @@ describe("runCalc", () => {
                 },
                 "ja",
             ).stderr,
-        ).toBe("Warning: defender (Hippowdon) does not learn Thunderbolt.")
+        ).toBe("警告: 防御側のカバルドンは 10まんボルトを覚えない。")
     })
 
     it("習得技のデータが無いポケモンには覚えない技の警告を出さないこと", () => {
@@ -646,7 +646,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown pokemon: Unknown",
+            stderr: "ポケモンが見つからない: Unknown",
             exitCode: 2,
         })
     })
@@ -660,7 +660,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown pokemon: Espatra (did you mean Espathra?)",
+            stderr: "ポケモンが見つからない: Espatra（候補: クエスパトラ）",
             exitCode: 2,
         })
     })
@@ -668,7 +668,7 @@ describe("runCalc", () => {
     it("未登録の技は標準エラーと終了コード2になること", () => {
         expect(runCalc("Unknown", baseOptions, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "Unknown move: Unknown",
+            stderr: "技が見つからない: Unknown",
             exitCode: 2,
         })
     })
@@ -678,7 +678,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, hits: "2" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid hits: 2",
+            stderr: "hits の値が正しくない: 2",
             exitCode: 2,
         })
     })
@@ -695,7 +695,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid currentHp: 0",
+            stderr: "currentHp の値が正しくない: 0",
             exitCode: 2,
         })
     })
@@ -713,7 +713,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid substituteHp: 1000",
+            stderr: "substituteHp の値が正しくない: 1000",
             exitCode: 2,
         })
     })
@@ -723,7 +723,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, spikes: "4" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid spikesLayers: 4",
+            stderr: "spikesLayers の値が正しくない: 4",
             exitCode: 2,
         })
     })
@@ -737,7 +737,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid defenderContacts: no attack",
+            stderr: "defenderContacts の値が正しくない: 攻撃しない",
             exitCode: 2,
         })
     })
@@ -754,7 +754,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid attackerRanks.a: 7",
+            stderr: "attackerRanks.a の値が正しくない: 7",
             exitCode: 2,
         })
     })
@@ -768,7 +768,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid consecutiveUses: 0",
+            stderr: "consecutiveUses の値が正しくない: 0",
             exitCode: 2,
         })
     })
@@ -778,7 +778,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, timesHit: "-1" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid timesHit: -1",
+            stderr: "timesHit の値が正しくない: -1",
             exitCode: 2,
         })
     })
@@ -795,7 +795,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid damageTakenThisTurn: -1",
+            stderr: "damageTakenThisTurn の値が正しくない: -1",
             exitCode: 2,
         })
     })
@@ -812,7 +812,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid stockpileCount: 4",
+            stderr: "stockpileCount の値が正しくない: 4",
             exitCode: 2,
         })
     })
@@ -829,7 +829,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown status: burnt",
+            stderr: "状態異常が見つからない: burnt（使える値: burn、poison、badly-poisoned、paralysis、sleep、freeze）",
             exitCode: 2,
         })
     })
@@ -846,7 +846,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown gender: unknown",
+            stderr: "性別が見つからない: unknown（使える値: male、female、genderless）",
             exitCode: 2,
         })
     })
@@ -1026,7 +1026,7 @@ describe("runCalc", () => {
 
         expect(result.stdout).toBe("")
         expect(JSON.parse(result.stderr)).toStrictEqual({
-            error: { code: 2, message: "Unknown move: Unknown" },
+            error: { code: 2, message: "技が見つからない: Unknown" },
         })
         expect(result.exitCode).toBe(2)
     })
@@ -1075,7 +1075,7 @@ describe("runCalc", () => {
             runCalc("Lumina-Crash", { ...baseOptions, turns }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: `Invalid turns: ${turns}`,
+            stderr: `turns の値が正しくない: ${turns}`,
             exitCode: 2,
         })
     })
@@ -1344,7 +1344,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid isCriticalByChance: always critical",
+            stderr: "isCriticalByChance の値が正しくない: 必ず急所に当たる",
             exitCode: 2,
         })
     })
@@ -1504,7 +1504,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown move: Unknown",
+            stderr: "技が見つからない: Unknown",
             exitCode: 2,
         })
     })
@@ -1522,7 +1522,7 @@ describe("runCalc", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown move: Unknown",
+            stderr: "技が見つからない: Unknown",
             exitCode: 2,
         })
     })
@@ -1552,6 +1552,86 @@ describe("runCalc", () => {
                 "guaranteed 5HKO / under 0.1% chance to 4HKO",
             ].join("\n"),
         )
+    })
+
+    it("英語ではとくせいの警告を英語の文で出すこと", () => {
+        const {
+            attackerAbility: _attacker,
+            defenderAbility: _defender,
+            ...withoutAbilities
+        } = baseOptions
+
+        expect(runCalc("Lumina-Crash", withoutAbilities, "en").stderr).toBe(
+            [
+                "Warning: attacker has no ability given; calculated without an ability.",
+                "Warning: defender has no ability given; calculated without an ability.",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では覚えない技の警告にポケモンと技の英語名を出すこと", () => {
+        expect(runCalc("Night-Slash", baseOptions, "en").stderr).toBe(
+            "Warning: attacker (Espathra) does not learn Night Slash.",
+        )
+    })
+
+    it("英語ではjsonの警告のmessageも英語にすること", () => {
+        expect(
+            JSON.parse(
+                runCalc("Night-Slash", { ...baseOptions, json: true }, "en")
+                    .stderr,
+            ),
+        ).toStrictEqual({
+            warning: {
+                message: "attacker (Espathra) does not learn Night Slash.",
+            },
+        })
+    })
+
+    it("英語では未登録のIDの候補を英語名で出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, attacker: "Espatra" },
+                "en",
+            ),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown pokemon: Espatra (did you mean Espathra?)",
+            exitCode: 2,
+        })
+    })
+
+    it("英語では選択肢の誤りに使える値を添えること", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, attackerStatus: "burnt" },
+                "en",
+            ).stderr,
+        ).toBe(
+            "Unknown status: burnt (one of burn, poison, badly-poisoned, paralysis, sleep, freeze)",
+        )
+    })
+
+    it("英語ではライブラリの誤りを英語のまま出すこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderCurrentHp: "0" },
+                "en",
+            ).stderr,
+        ).toBe("Invalid currentHp: 0")
+    })
+
+    it("英語ではjsonのエラーのmessageも英語にすること", () => {
+        expect(
+            JSON.parse(
+                runCalc("Unknown", { ...baseOptions, json: true }, "en").stderr,
+            ),
+        ).toStrictEqual({
+            error: { code: 2, message: "Unknown move: Unknown" },
+        })
     })
 
     it("英語では使用の回数までに倒せる確率を英語の文で出すこと", () => {
@@ -1800,7 +1880,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
+        expect(error).toHaveBeenCalledWith("ポケモンが見つからない: Unknown")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1860,7 +1940,9 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Unknown gender: unknown")
+        expect(error).toHaveBeenCalledWith(
+            "性別が見つからない: unknown（使える値: male、female、genderless）",
+        )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1882,7 +1964,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid faintedAllies: -1")
+        expect(error).toHaveBeenCalledWith("faintedAllies の値が正しくない: -1")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1904,7 +1986,9 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid damageTakenThisTurn: -1")
+        expect(error).toHaveBeenCalledWith(
+            "damageTakenThisTurn の値が正しくない: -1",
+        )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1926,7 +2010,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Unknown pokemon: Unknown")
+        expect(error).toHaveBeenCalledWith("ポケモンが見つからない: Unknown")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1948,7 +2032,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid stockpileCount: 4")
+        expect(error).toHaveBeenCalledWith("stockpileCount の値が正しくない: 4")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1971,7 +2055,9 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid substituteHp: 1000")
+        expect(error).toHaveBeenCalledWith(
+            "substituteHp の値が正しくない: 1000",
+        )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -1993,7 +2079,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid turns: 0")
+        expect(error).toHaveBeenCalledWith("turns の値が正しくない: 0")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -2016,7 +2102,7 @@ describe("createCalcCommand", () => {
             )
 
         expect(error).toHaveBeenCalledWith(
-            "Invalid isCriticalByChance: always critical",
+            "isCriticalByChance の値が正しくない: 必ず急所に当たる",
         )
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
@@ -2070,7 +2156,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid boundTurns: 6")
+        expect(error).toHaveBeenCalledWith("boundTurns の値が正しくない: 6")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
@@ -2118,7 +2204,7 @@ describe("createCalcCommand", () => {
                 { from: "user" },
             )
 
-        expect(error).toHaveBeenCalledWith("Invalid toxicTurns: 16")
+        expect(error).toHaveBeenCalledWith("toxicTurns の値が正しくない: 16")
         expect(log).not.toHaveBeenCalled()
         expect(process.exitCode).toBe(2)
     })
