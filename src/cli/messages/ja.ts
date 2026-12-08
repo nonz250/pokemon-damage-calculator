@@ -61,8 +61,8 @@ export const ja: Messages = {
             battleState: "戦闘中の状態のオプション:",
             residualDamage: "定数ダメージのオプション:",
         },
-        statPoints: (subject, presets) =>
-            `${STAT_POINTS_SUBJECTS[subject]}。h,a,b,c,d,s の 6 つの値を 0,32,0,0,2,32 のように並べるか、a32,s32,d2 のように振る能力の文字と値だけを書き、書かなかった能力は 0 にする。プリセット ${presets.join(LIST_SEPARATOR)} も使える。`,
+        statPoints: (subject, presets, remainder) =>
+            `${STAT_POINTS_SUBJECTS[subject]}。h,a,b,c,d,s の 6 つの値を 0,32,0,0,2,32 のように並べるか、a32,s32,d2 のように振る能力の文字と値だけを書き、書かなかった能力は 0 にする。プリセット ${presets.join(LIST_SEPARATOR)} も使える。プリセットの残りの ${remainder} は、AS+B2、HB+S2 のように + と振っていない能力の文字と値を添えると振り先を変えられる。`,
         damageInput: {
             attacker: "攻撃側のポケモンの ID。",
             attackerNature: "攻撃側の性格の ID。",

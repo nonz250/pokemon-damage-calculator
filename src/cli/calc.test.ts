@@ -1917,6 +1917,28 @@ describe("calc --help", () => {
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
 
+    it.each(
+        (["ja", "en"] as const).flatMap((language) =>
+            (
+                [
+                    ["calc", "--attacker-sp", createCalcCommand],
+                    ["calc", "--defender-sp", createCalcCommand],
+                    ["sp", "--attacker-sp", createSpCommand],
+                    ["sp", "--defender-sp", createSpCommand],
+                ] as const
+            ).map(
+                ([name, flag, create]) =>
+                    [language, name, flag, create] as const,
+            ),
+        ),
+    )("%sで%sの%sに残りの振り先を添える書き方の例を出すこと", (language, _, flag, create) => {
+        const description = create(language).options.find(
+            (candidate) => candidate.long === flag,
+        )?.description
+        expect(description).toContain("AS+B2")
+        expect(description).toContain("HB+S2")
+    })
+
     it.each([
         ["calc", "--attacker-ability", createCalcCommand],
         ["calc", "--defender-ability", createCalcCommand],

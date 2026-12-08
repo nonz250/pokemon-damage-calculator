@@ -221,6 +221,17 @@ describe("confusion --help", () => {
         expect(option?.description).toContain("AS (a32,s32,h2)")
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
+
+    it.each([
+        "ja",
+        "en",
+    ] as const)("%sで--spに残りの振り先を添える書き方の例を出すこと", (language) => {
+        const description = createConfusionCommand(language).options.find(
+            (candidate) => candidate.long === "--sp",
+        )?.description
+        expect(description).toContain("AS+B2")
+        expect(description).toContain("HB+S2")
+    })
 })
 
 describe("confusion の能力ポイントの短い書き方", () => {
