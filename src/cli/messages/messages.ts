@@ -1,9 +1,85 @@
+import type { CalcOptions } from "@/cli/damage-input"
 import type { ChoiceField } from "@/cli/input-error"
 import type { Who } from "@/cli/result"
 import type { CatalogKind, ResidualEffectId } from "@/index"
 
+/** calc・sp・batch が共有する計算の入力のオプション。キーは commander の attributeName と同じ */
+export type DamageInputOptionKey = Exclude<
+    keyof CalcOptions,
+    | "attackerSp"
+    | "defenderSp"
+    | "turns"
+    | "criticalByChance"
+    | "defenderMove"
+    | "json"
+>
+
+/** 能力ポイントのオプションの持ち主。pokemon は stats・confusion の 1 匹 */
+export type StatPointsSubject = "pokemon" | "attacker" | "defender"
+
+/** CLI のコマンドの名前 */
+export type CommandName =
+    | "batch"
+    | "calc"
+    | "confusion"
+    | "search"
+    | "sp"
+    | "stats"
+
 /** CLI が人に向けて出す文の辞書。言語ごとに全項目を揃える */
 export interface Messages {
+    /** --help に出す説明。オプション名・プレースホルダー・ID は訳さない */
+    readonly help: {
+        readonly program: string
+        readonly languageOption: string
+        readonly commands: Readonly<Record<CommandName, string>>
+        readonly arguments: {
+            readonly moveId: string
+            readonly pokemonId: string
+            /** kinds は search で探せる種類の識別子 */
+            readonly kind: (kinds: readonly string[]) => string
+            readonly query: string
+        }
+        /** 計算の入力のオプションを分ける見出し */
+        readonly optionGroups: {
+            readonly build: string
+            readonly field: string
+            readonly move: string
+            readonly battleState: string
+            readonly residualDamage: string
+        }
+        /** presets はプリセットの名前と内訳 */
+        readonly statPoints: (
+            subject: StatPointsSubject,
+            presets: readonly string[],
+        ) => string
+        readonly damageInput: Readonly<Record<DamageInputOptionKey, string>>
+        readonly calc: {
+            readonly turns: string
+            readonly criticalByChance: string
+            readonly defenderMove: string
+        }
+        readonly sp: {
+            readonly goal: string
+            readonly turns: string
+        }
+        readonly batch: {
+            readonly attackers: string
+            readonly defenders: string
+        }
+        /** stats・confusion の 1 匹のオプション */
+        readonly pokemon: {
+            readonly nature: string
+            readonly ability: string
+            readonly item: string
+            readonly ranks: string
+            readonly currentHp: string
+        }
+        /** 警告を出すコマンドの --json */
+        readonly jsonWithWarnings: string
+        /** 警告を出さないコマンドの --json */
+        readonly json: string
+    }
     readonly output: {
         /** 該当するものが無いことを表す語 */
         readonly none: string

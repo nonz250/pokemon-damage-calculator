@@ -1,5 +1,8 @@
 import { resolveId, unknownIdError } from "@/cli/id"
 import { InputError, invalidValueError } from "@/cli/input-error"
+import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
+import type { StatPointsSubject } from "@/cli/messages/messages"
 import type { CliWarning, Who } from "@/cli/result"
 import {
     type AbilityId,
@@ -58,7 +61,6 @@ const PARTIAL_STAT_POINTS_PATTERN = /^[a-z]/i
 const PARTIAL_STAT_POINTS_SEPARATOR = /[\s,]+/
 const OUTER_SEPARATORS = /^[\s,]+|[\s,]+$/g
 const OMITTED_STAT_POINT = 0
-const alternatives = new Intl.ListFormat("en", { type: "disjunction" })
 
 const emptyStatPoints = (): StatPoints => ({
     h: OMITTED_STAT_POINT,
@@ -117,11 +119,13 @@ const describePreset = (preset: StatPointsPreset): string => {
 const describedPresets = STAT_POINTS_PRESETS.map(describePreset)
 
 /**
- * ja: 能力ポイントのオプションの説明を作ります。3 通りの書き方とプリセットの内訳を並べます。
- * en: Describes a stat points option with its three forms and the values of the presets.
+ * ja: 能力ポイントのオプションの説明を表示の言語で作ります。3 通りの書き方とプリセットの内訳を並べます。
+ * en: Describes a stat points option in the language with its three forms and the values of the presets.
  */
-export const statPointsDescription = (subject: string): string =>
-    `${subject}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${alternatives.format(describedPresets)}.`
+export const statPointsDescription = (
+    subject: StatPointsSubject,
+    language: Language,
+): string => messagesOf(language).help.statPoints(subject, describedPresets)
 
 const findPreset = (name: string): StatPointsPreset | undefined =>
     STAT_POINTS_PRESETS.find(

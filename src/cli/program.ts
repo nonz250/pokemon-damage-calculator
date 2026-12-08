@@ -36,24 +36,21 @@ const requestsJson = (argv: readonly string[]): boolean =>
 export const createProgram = (
     language: Language,
     argv: readonly string[],
-): Command =>
+): Command => {
+    const { help } = messagesOf(language)
     // --lang はプログラムのオプションなので、値が無い誤りはサブコマンドの --json を読めないプログラムの階層で出る
-    withUsageErrors(new Command(), language, () => requestsJson(argv))
+    return withUsageErrors(new Command(), language, () => requestsJson(argv))
         .name("pdc")
-        .description(
-            "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",
-        )
+        .description(help.program)
         .version(versionText(language))
-        .option(
-            `${LANGUAGE_OPTION} <lang>`,
-            "Language of the output: ja or en. Defaults to the PDC_LANG environment variable, or ja without it.",
-        )
+        .option(`${LANGUAGE_OPTION} <lang>`, help.languageOption)
         .addCommand(createBatchCommand(language))
         .addCommand(createCalcCommand(language))
         .addCommand(createConfusionCommand(language))
         .addCommand(createSearchCommand(language))
         .addCommand(createSpCommand(language))
         .addCommand(createStatsCommand(language))
+}
 
 /**
  * ja: 正しくない言語の値を、使い方の誤りの標準エラーと終了コードにします。--json があれば JSON 1 行にします。

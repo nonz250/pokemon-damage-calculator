@@ -15,6 +15,7 @@ import {
 } from "@/cli/format"
 import { InputError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -115,26 +116,17 @@ export const runSp = (
     }
 }
 
-export const createSpCommand = (language: Language): Command =>
-    withUsageErrors(
+export const createSpCommand = (language: Language): Command => {
+    const { help } = messagesOf(language)
+    return withUsageErrors(
         addDamageInputOptions(
             new Command("sp")
-                .description(
-                    "Find the stat points to survive a move or to knock out with it.",
-                )
-                .argument("<moveId>", "Move ID.")
-                .requiredOption(
-                    "--goal <goal>",
-                    "survive finds the defender's HP and defense stat points to survive the uses. knock-out finds the attacker's stat points to knock out within the uses. survive starts the defender at full HP, so it doesn't take --defender-current-hp.",
-                )
-                .requiredOption(
-                    "--turns <n>",
-                    "Uses of the move to survive or to knock out within (1 to 100).",
-                )
-                .option(
-                    "--json",
-                    "Print the result, the warnings and the errors as JSON.",
-                ),
+                .description(help.commands.sp)
+                .argument("<moveId>", help.arguments.moveId)
+                .requiredOption("--goal <goal>", help.sp.goal)
+                .requiredOption("--turns <n>", help.sp.turns)
+                .option("--json", help.jsonWithWarnings),
+            language,
         ).action((moveId: string, options: SpOptions) => {
             const result = runSp(moveId, options, language)
             if (result.stdout !== "") console.log(result.stdout)
@@ -143,3 +135,4 @@ export const createSpCommand = (language: Language): Command =>
         }),
         language,
     )
+}
