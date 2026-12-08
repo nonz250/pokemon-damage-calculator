@@ -18,7 +18,7 @@ type Terrain = {
     defenderPowerByMove: Partial<Record<MoveId, number>>
 }
 
-type Terrains = Record<string, Terrain>
+type Terrains = Record<TerrainId, Terrain>
 
 export const getTerrain = (terrainId: TerrainId) => {
     const terrains = terrainsJson as unknown as Terrains

@@ -21,7 +21,7 @@ export interface Mega {
  * 値が配列なのは 1 つのメガストーンが複数の種に対応するため。ニャオニクス
  * ナイトは雌雄で別のメガに、カエンジシナイトは雌雄で同じメガになる
  */
-export type Megas = Readonly<Record<string, readonly Mega[]>>
+export type Megas = Readonly<Partial<Record<ItemId, readonly Mega[]>>>
 const megas = deepFreeze(megasJson) as unknown as Megas
 
 export const getMega = (itemId: ItemId): readonly Mega[] | undefined =>

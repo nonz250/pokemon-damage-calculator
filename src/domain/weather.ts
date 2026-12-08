@@ -18,7 +18,7 @@ type Weather = {
     statBoost: Partial<Record<TypeId, Partial<Record<StatKey, number>>>>
 }
 
-type Weathers = Record<string, Weather>
+type Weathers = Record<WeatherId, Weather>
 
 export const getWeather = (weatherId: WeatherId) => {
     const weathers = weathersJson as unknown as Weathers

@@ -119,7 +119,7 @@ export interface CombatStatRef {
 export interface Move {
     readonly name: { readonly ja: string; readonly en: string }
     readonly type: TypeId
-    readonly category: string /* "physical" | "special" | "status" */
+    readonly category: MoveCategory
     readonly power: Power
     /** 命中率。省略時は命中判定をしない技。ダメージ計算では参照しない */
     readonly accuracy?: number
