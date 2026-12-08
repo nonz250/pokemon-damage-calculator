@@ -545,7 +545,7 @@ describe("withUsageErrors", () => {
                 "--defender",
                 "Hippowdon",
             ],
-            "エラー: 'calc' の引数が多すぎる: 1 個のところ 2 個ある（Lumina-Crash, Earthquake）\n",
+            "エラー: 'calc' の引数が多すぎる: 1 個のところ 2 個ある（Lumina-Crash、Earthquake）\n",
             "error: too many arguments for 'calc'. Expected 1 argument but got 2: Lumina-Crash, Earthquake.\n",
         ],
     ])("calcの使い方の誤り（%s）を表示の言語で出すこと", async (_, argv, ja, en) => {
@@ -610,6 +610,14 @@ describe("usageErrorMessageOf", () => {
             "too many arguments. Expected 0 arguments but got 1: x.",
             "引数が多すぎる: 0 個のところ 1 個ある（x）",
         ],
+        [
+            "too many arguments for 'calc'. Expected 2 arguments but got 3: a, b, c.",
+            "'calc' の引数が多すぎる: 2 個のところ 3 個ある（a、b、c）",
+        ],
+        [
+            "too many arguments. Expected 1 argument but got 2: a, b, c.",
+            "引数が多すぎる: 1 個のところ 2 個ある（a, b, c）",
+        ],
     ])("%sを日本語にすること", (message, expected) => {
         expect(usageErrorMessageOf(message, "ja")).toBe(expected)
     })
@@ -620,6 +628,7 @@ describe("usageErrorMessageOf", () => {
         "unknown option '--foo'\n(Did you mean one of --foo1, --foo2?)",
         "too many arguments. Expected 0 arguments but got 1: x.",
         "too many arguments for 'calc'. Expected 2 arguments but got 3: a, b, c.",
+        "too many arguments. Expected 1 argument but got 2: a, b, c.",
     ])("英語では%sをcommanderの文言のまま返すこと", (message) => {
         expect(usageErrorMessageOf(message, "en")).toBe(message)
     })

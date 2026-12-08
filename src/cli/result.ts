@@ -183,6 +183,7 @@ export const formatWarnings = (
 
 const COMMANDER_ERROR_PREFIX = /^error: /
 const SUGGESTION_SEPARATOR = ", "
+const ARGUMENT_SEPARATOR = ", "
 /** commander 15 の使い方の誤りの文の形。suggestion は 2 行目の (Did you mean …?) */
 const COMMANDER_USAGE_ERRORS = {
     missingArgument: /^missing required argument '(?<name>.*)'$/s,
@@ -198,6 +199,12 @@ const COMMANDER_USAGE_ERRORS = {
 
 const suggestionsOf = (text: string | undefined): readonly string[] =>
     text === undefined ? [] : text.split(SUGGESTION_SEPARATOR)
+
+// commander は引数を ", " でつなぐので、", " を含む引数があると数が合わず分けられない。そのときは 1 つの文のまま渡す
+const argumentsOf = (text: string, received: number): readonly string[] => {
+    const args = text.split(ARGUMENT_SEPARATOR)
+    return args.length === received ? args : [text]
+}
 
 /**
  * ja: error: を除いた commander の使い方の誤りの文を表示の言語にします。形に合わない文はそのまま返します。
@@ -230,13 +237,15 @@ export const usageErrorMessageOf = (
             suggestionsOf(unknownOption.groups?.suggestions),
         )
     const tooManyArguments = patterns.tooManyArguments.exec(message)
-    if (tooManyArguments !== null)
+    if (tooManyArguments !== null) {
+        const received = Number(tooManyArguments.groups?.received)
         return usage.tooManyArguments(
             tooManyArguments.groups?.command,
             Number(tooManyArguments.groups?.expected),
-            Number(tooManyArguments.groups?.received),
-            tooManyArguments.groups?.args ?? "",
+            received,
+            argumentsOf(tooManyArguments.groups?.args ?? "", received),
         )
+    }
     const unknownCommand = patterns.unknownCommand.exec(message)
     if (unknownCommand !== null)
         return usage.unknownCommand(

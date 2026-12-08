@@ -123,7 +123,7 @@ export const en: Messages = {
             unknownOption: (flag, suggestions) =>
                 `unknown option '${flag}'${didYouMean(suggestions)}`,
             tooManyArguments: (command, expected, received, args) =>
-                `too many arguments${command === undefined ? "" : ` for '${command}'`}. Expected ${expected} argument${expected === SINGULAR_COUNT ? "" : "s"} but got ${received}: ${args}.`,
+                `too many arguments${command === undefined ? "" : ` for '${command}'`}. Expected ${expected} argument${expected === SINGULAR_COUNT ? "" : "s"} but got ${received}: ${args.join(LIST_SEPARATOR)}.`,
             unknownCommand: (name, suggestions) =>
                 `unknown command '${name}'${didYouMean(suggestions)}`,
         },
