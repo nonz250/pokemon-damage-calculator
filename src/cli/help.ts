@@ -11,7 +11,6 @@ const WIDE_CHARACTER_RANGES =
 /** 行頭に置かない文字。句読点・中黒・閉じ括弧・長音・小書きのかな */
 const NO_BREAK_BEFORE =
     "、。，．・：；？！ー）」』】〕ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ):;,.!?"
-/** 行末に置かない開き括弧 */
 const NO_BREAK_AFTER = "(（「『【〔"
 const WIDE_CHARACTER = new RegExp(`[${WIDE_CHARACTER_RANGES}]`, "u")
 const WIDE_CHARACTER_WIDTH = 2
