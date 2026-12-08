@@ -176,3 +176,32 @@ describe("createProgram", () => {
         )
     })
 })
+
+describe("createProgram のヘルプ", () => {
+    const helpOf = (command: string, language: Language): string => {
+        const subcommand = createProgram(language, []).commands.find(
+            (candidate) => candidate.name() === command,
+        )
+        if (subcommand === undefined) throw new Error(`No ${command} command`)
+        return subcommand.helpInformation()
+    }
+
+    it.each([
+        "batch",
+        "calc",
+        "confusion",
+        "search",
+        "sp",
+        "stats",
+    ])("%sのヘルプの末尾に全体のオプションとして--langを出すこと", (command) => {
+        const lines = helpOf(command, "en").trimEnd().split("\n")
+        const heading = lines.indexOf("Global Options:")
+
+        expect(heading).toBeGreaterThan(0)
+        expect(
+            lines
+                .slice(heading + 1)
+                .some((line) => /^ {2}--lang <lang> /.test(line)),
+        ).toBe(true)
+    })
+})
