@@ -8,14 +8,17 @@ const HELP_FLAGS = "-h, --help"
 /** 端末で 2 桁を占める全角の文字の範囲。かな・漢字・全角の記号 */
 const WIDE_CHARACTER_RANGES =
     "\\u1100-\\u115f\\u2e80-\\ua4cf\\uac00-\\ud7a3\\uf900-\\ufaff\\ufe30-\\ufe4f\\uff00-\\uff60\\uffe0-\\uffe6"
-/** 行頭に置かない句読点と閉じ括弧 */
-const NO_BREAK_BEFORE = "、。）」』"
+/** 行頭に置かない文字。句読点・中黒・閉じ括弧・長音・小書きのかな */
+const NO_BREAK_BEFORE =
+    "、。，．・：；？！ー）」』】〕ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ):;,.!?"
+/** 行末に置かない開き括弧 */
+const NO_BREAK_AFTER = "(（「『【〔"
 const WIDE_CHARACTER = new RegExp(`[${WIDE_CHARACTER_RANGES}]`, "u")
 const WIDE_CHARACTER_WIDTH = 2
 const NARROW_CHARACTER_WIDTH = 1
-/** 折り返せる単位。空白で区切った語か全角の 1 文字に、後ろに続く行頭に置かない文字を付ける */
+/** 折り返せる単位。空白で区切った語か全角の 1 文字に、前の開き括弧と後ろの行頭に置かない文字を付ける */
 const WRAP_CHUNK = new RegExp(
-    `\\s*(?:[^\\s${WIDE_CHARACTER_RANGES}]+|\\S)[${NO_BREAK_BEFORE}]*`,
+    `\\s*[${NO_BREAK_AFTER}]*(?:[^\\s${WIDE_CHARACTER_RANGES}]+|\\S)[${NO_BREAK_BEFORE}]*`,
     "gu",
 )
 const LINE_BREAK = /\r\n|\n/
