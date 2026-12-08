@@ -61,8 +61,8 @@ export const ja: Messages = {
             battleState: "戦闘中の状態のオプション:",
             residualDamage: "定数ダメージのオプション:",
         },
-        statPoints: (subject, presets) =>
-            `${STAT_POINTS_SUBJECTS[subject]}。h,a,b,c,d,s の 6 つの値を 0,32,0,0,2,32 のように並べるか、a32,s32,d2 のように振る能力の文字と値だけを書き、書かなかった能力は 0 にする。プリセット ${presets.join(LIST_SEPARATOR)} も使える。`,
+        statPoints: (subject, presets, remainder) =>
+            `${STAT_POINTS_SUBJECTS[subject]}。h,a,b,c,d,s の 6 つの値を 0,32,0,0,2,32 のように並べるか、a32,s32,d2 のように振る能力の文字と値だけを書き、書かなかった能力は 0 にする。プリセット ${presets.join(LIST_SEPARATOR)} も使える。プリセットの残りの ${remainder} は、AS+B2、HB+S2 のように + と振っていない能力の文字と値を添えると振り先を変えられる。`,
         damageInput: {
             attacker: "攻撃側のポケモンの ID。",
             attackerNature: "攻撃側の性格の ID。",
@@ -328,9 +328,16 @@ export const ja: Messages = {
             noDamagingMoves: (pokemon) =>
                 `${pokemon} はダメージを与える技を覚えない`,
             unreadableStdin: (message) => `標準入力: ${message}`,
-            presetNotAlone: (preset) => `プリセット ${preset} は単独で書く`,
+            presetNotAlone: (preset) =>
+                `プリセット ${preset} は単独で書くか、残りの振り先を ${preset}+<能力の文字><値> の形で添える`,
             noStatLetter: (word, letters) =>
                 `${word}（能力の文字 ${letters.join(LIST_SEPARATOR)} のどれかに値を付けて a32 のように書く）`,
+            remainderForm: (preset, written) =>
+                `${preset}+${written}（${preset}+ のあとには能力の文字 1 つと値を書く）`,
+            maxedStat: (preset, stat, points) =>
+                `${preset} は ${stat} に ${points} 振っている`,
+            remainderExceeded: (preset, stat, points, remainder) =>
+                `${stat}${points} は ${preset} の残りの ${remainder} を超えている`,
         },
     },
 }

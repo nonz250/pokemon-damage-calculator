@@ -1917,6 +1917,28 @@ describe("calc --help", () => {
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
 
+    it.each(
+        (["ja", "en"] as const).flatMap((language) =>
+            (
+                [
+                    ["calc", "--attacker-sp", createCalcCommand],
+                    ["calc", "--defender-sp", createCalcCommand],
+                    ["sp", "--attacker-sp", createSpCommand],
+                    ["sp", "--defender-sp", createSpCommand],
+                ] as const
+            ).map(
+                ([name, flag, create]) =>
+                    [language, name, flag, create] as const,
+            ),
+        ),
+    )("%sで%sの%sに残りの振り先を添える書き方の例を出すこと", (language, _, flag, create) => {
+        const description = create(language).options.find(
+            (candidate) => candidate.long === flag,
+        )?.description
+        expect(description).toContain("AS+B2")
+        expect(description).toContain("HB+S2")
+    })
+
     it.each([
         ["calc", "--attacker-ability", createCalcCommand],
         ["calc", "--defender-ability", createCalcCommand],
@@ -2459,6 +2481,22 @@ describe("calc の能力ポイントの短い書き方", () => {
         expect(runCalc("Lumina-Crash", shortForms, "ja")).toStrictEqual(
             runCalc("Lumina-Crash", sixValues, "ja"),
         )
+    })
+
+    it("攻撃側と防御側の残りの振り先を添えたプリセットが6つ並べた形と同じ結果になること", () => {
+        const sixValuesOfPresets: CalcOptions = {
+            ...sixValues,
+            attackerSp: "0,32,0,2,0,32",
+            defenderSp: "32,0,32,0,0,2",
+        }
+
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...sixValues, attackerSp: "AS+C2", defenderSp: "HB+S2" },
+                "ja",
+            ),
+        ).toStrictEqual(runCalc("Lumina-Crash", sixValuesOfPresets, "ja"))
     })
 
     it("jsonの両者の能力ポイントは短い書き方を展開した値になること", () => {
