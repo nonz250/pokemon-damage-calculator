@@ -68,13 +68,14 @@ export const defaultAbilityInfosOf = (
 }
 
 /**
- * ja: 明示した特性がそのポケモンの持てる特性でないときの警告を返します。省略と none には出しません。
- * en: Warns when the given ability is not one the Pokemon can have. Not for an omitted ability or none.
+ * ja: 明示した特性がそのポケモンの持てる特性でないときの警告を返します。メガシンカするときはメガシンカ後の姿の特性も持てる特性とみなします。省略と none には出しません。
+ * en: Warns when the given ability is not one the Pokemon can have, counting the mega form's ability when it mega evolves. Not for an omitted ability or none.
  */
 export const unownedAbilityWarningsOf = (
     who: Who,
     options: BuildOptions,
     build: Build,
+    real: PokemonReal,
 ): readonly CliWarning[] => {
     if (options.abilityId === undefined || choosesNoAbility(options)) return []
     // トレースやスキルスワップで対戦中に持てない特性になる場面があるので、計算は止めない。
@@ -82,6 +83,12 @@ export const unownedAbilityWarningsOf = (
     const { pokemonId, abilityId } = build
     const abilities = getPokemonAbilities(pokemonId)
     if (abilities === undefined || abilities.includes(abilityId)) return []
+    // メガシンカ後の姿の特性は、計算に実際に使う特性なので書いても誤りではない
+    const megaAbilities =
+        real.pokemonId === pokemonId
+            ? []
+            : (getPokemonAbilities(real.pokemonId) ?? [])
+    if (megaAbilities.includes(abilityId)) return []
     return [{ kind: "unownedAbility", who, pokemonId, abilityId }]
 }
 

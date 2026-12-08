@@ -587,6 +587,37 @@ describe("runCalc", () => {
             expect(result.exitCode).toBe(0)
         })
 
+        it("メガストーンでメガシンカするときはメガシンカ後の姿の特性を明示しても警告を出さないこと", () => {
+            expect(
+                runCalc(
+                    "かえんほうしゃ",
+                    {
+                        ...garchompOnMetagross,
+                        attacker: "リザードン",
+                        attackerAbility: "ひでり",
+                        attackerItem: "リザードナイトY",
+                        defenderAbility: "クリアボディ",
+                    },
+                    "ja",
+                ).stderr,
+            ).toBe("")
+        })
+
+        it("メガストーンを持たせてもメガシンカ前のポケモンもメガシンカ後の姿も持てない特性なら警告を出すこと", () => {
+            expect(
+                runCalc(
+                    "じしん",
+                    {
+                        ...garchompOnMetagross,
+                        attackerAbility: "いかく",
+                        attackerItem: "ガブリアスナイト",
+                        defenderAbility: "クリアボディ",
+                    },
+                    "ja",
+                ).stderr,
+            ).toBe("警告: 攻撃側のガブリアスは いかくを特性に持てない。")
+        })
+
         it("英語では持てない特性の警告を英語名で出すこと", () => {
             expect(
                 runCalc(
