@@ -130,7 +130,7 @@ export const readStdinFrom = async (stdin: Readable): Promise<ReadStdin> => {
 const readsStdin = (options: BatchOptions): boolean =>
     options.attackers === STDIN_PATH || options.defenders === STDIN_PATH
 
-/** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず、入力の誤り（InputError）にする */
+/** 読めないファイルも壊れた JSON も渡した入力の誤りなので、SyntaxError のまま終了コード 3 にせず、InputError にする */
 const readJson = (side: Side, path: string, readStdin: ReadStdin): unknown => {
     const fromStdin = path === STDIN_PATH
     try {
