@@ -1,7 +1,19 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import naturesJson from "@/data/natures.json"
-import { getNatureModifier, getNatureModifiers } from "@/domain/nature"
+import {
+    getNatureModifier,
+    getNatureModifiers,
+    type Nature,
+} from "@/domain/nature"
 import { uncheckedId } from "@/domain/test-helper"
+
+describe("Nature", () => {
+    it("上がる能力値と下がる能力値を H 以外の能力値キーか null で表すこと", () => {
+        type Expected = "a" | "b" | "c" | "d" | "s" | null
+        expectTypeOf<Nature["increase"]>().toEqualTypeOf<Expected>()
+        expectTypeOf<Nature["decrease"]>().toEqualTypeOf<Expected>()
+    })
+})
 
 describe("getNatureModifier", () => {
     it("おくびょうは S↑ A↓", () => {
