@@ -240,35 +240,103 @@ describe("runBatch", () => {
         ])
     })
 
-    it("とくせいを省いた要素ごとに位置を付けた警告を1回だけ出すこと", () => {
-        const result = batchOf(
-            [lumina, { pokemonId: "Pikachu", moves: ["Thunderbolt"] }],
-            [hippowdon, pikachu],
-        )
+    it("とくせいを省いた要素は 1 つ目の特性で計算し、位置を付けた情報をJSONで出すこと", () => {
+        const { abilityId: _, ...azumarill } = {
+            pokemonId: "Azumarill",
+            natureId: "Bold",
+            sp: "32,0,32,0,2,0",
+            abilityId: "Thick-Fat",
+        }
+        const charizard = {
+            pokemonId: "Charizard",
+            natureId: "Modest",
+            sp: "0,0,0,32,2,32",
+            abilityId: "Blaze",
+            moves: ["Flamethrower"],
+        }
+        const result = batchOf([charizard], [azumarill], { json: true })
 
-        expect(result.stderr).toBe(
+        expect(summaryAndKnockOut(rowsOf(result)[0])).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Flamethrower", {
+                    attacker: "Charizard",
+                    attackerNature: "Modest",
+                    attackerSp: "0,0,0,32,2,32",
+                    attackerAbility: "Blaze",
+                    defender: "Azumarill",
+                    defenderNature: "Bold",
+                    defenderSp: "32,0,32,0,2,0",
+                    defenderAbility: "Thick-Fat",
+                }),
+            ),
+        )
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            info: {
+                message:
+                    "defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+            },
+        })
+    })
+
+    it("とくせいを省いた要素ごとに位置を付けた情報を1回だけ出すこと", () => {
+        expect(
+            batchOf(
+                [lumina, { pokemonId: "Pikachu", moves: ["Thunderbolt"] }],
+                [hippowdon, pikachu],
+            ).stderr,
+        ).toBe(
             [
-                "警告: attackers[1] の特性が指定されていないので、特性なしで計算した。",
-                "警告: defenders[1] の特性が指定されていないので、特性なしで計算した。",
+                "情報: attackers[1] のピカチュウは特性が指定されていないので、1 つ目の特性の せいでんきで計算した（持てる特性: せいでんき、ひらいしん）。",
+                "情報: defenders[1] のピカチュウは特性が指定されていないので、1 つ目の特性の せいでんきで計算した（持てる特性: せいでんき、ひらいしん）。",
             ].join("\n"),
         )
+    })
+
+    it("要素に持てない特性を書くと位置を付けた警告を出し、すべての組み合わせを計算すること", () => {
+        const result = batchOf(
+            [lumina],
+            [{ ...hippowdon, abilityId: "Intimidate" }, gengar],
+            { json: true },
+        )
+
+        expect(keysOf(rowsOf(result))).toStrictEqual([
+            [0, "Lumina-Crash", 0],
+            [0, "Lumina-Crash", 1],
+        ])
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            warning: {
+                message: "defenders[0] のカバルドンは いかくを特性に持てない。",
+            },
+        })
         expect(result.exitCode).toBe(0)
     })
 
-    it("jsonのとくせいの警告は要素ごとに標準エラーへJSONで出すこと", () => {
-        const result = batchOf([lumina], [hippowdon, pikachu], { json: true })
+    it("要素のとくせいに none を書くと特性なしで計算して警告を出さないこと", () => {
+        const result = batchOf(
+            [lumina],
+            [
+                { ...hippowdon, abilityId: "none" },
+                { ...pikachu, abilityId: "None" },
+            ],
+            { json: true },
+        )
 
         expect(
-            result.stderr.split("\n").map((line) => JSON.parse(line)),
+            rowsOf(result).map((row) => row.summary.maxDamage),
         ).toStrictEqual([
-            {
-                warning: {
-                    message:
-                        "defenders[1] の特性が指定されていないので、特性なしで計算した。",
-                },
-            },
+            calcOf("Lumina-Crash", {
+                ...espathraOnHippowdon,
+                defenderAbility: "none",
+            }).summary.maxDamage,
+            calcOf("Lumina-Crash", {
+                ...espathraOnHippowdon,
+                defender: "Pikachu",
+                defenderNature: "Hardy",
+                defenderSp: "0,0,0,0,0,0",
+                defenderAbility: "none",
+            }).summary.maxDamage,
         ])
-        expect(result.exitCode).toBe(0)
+        expect(result.stderr).toBe("")
     })
 
     it("書いた技のうち攻撃側が覚えない技ごとに位置を付けた警告を出すこと", () => {
@@ -758,7 +826,7 @@ describe("runBatch", () => {
         ).toBe("attackers[0] Mega Charizard Y → defenders[0] Hippowdon")
     })
 
-    it("英語では警告を位置と英語名で出すこと", () => {
+    it("英語では情報と警告を位置と英語名で出すこと", () => {
         expect(
             runBatch(
                 {
@@ -771,8 +839,8 @@ describe("runBatch", () => {
             ).stderr,
         ).toBe(
             [
+                "Info: defenders[1] (Pikachu) has no ability given; calculated with Static, the first of Static, Lightning Rod.",
                 "Warning: attackers[0] (Pidgeot) does not learn Lumina Crash.",
-                "Warning: defenders[1] has no ability given; calculated without an ability.",
             ].join("\n"),
         )
     })

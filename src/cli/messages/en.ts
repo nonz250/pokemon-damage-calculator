@@ -9,7 +9,7 @@ const LIST_SEPARATOR = ", "
 const STATUS_IDS = STATUS_CONDITIONS.join(LIST_SEPARATOR)
 const GENDER_IDS = GENDERS.join(LIST_SEPARATOR)
 const ABILITY_LEFT_OUT =
-    "Leaving it out calculates without an ability and prints a warning."
+    "Leaving it out uses the Pokemon's first ability, and none calculates without an ability."
 const HELD_SEED =
     "Leave out the change from a held seed; it activates on its terrain."
 const HAZARD_SWITCH_IN =
@@ -181,13 +181,13 @@ export const en: Messages = {
         },
         batch: {
             attackers:
-                "JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                'JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId uses the Pokemon\'s first ability, and "none" calculates without an ability.',
             defenders:
                 "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - reads the standard input, and - for both reads it once for both.",
         },
         pokemon: {
             nature: "Nature ID.",
-            ability: "Ability ID.",
+            ability: `Ability ID. ${ABILITY_LEFT_OUT}`,
             item: "Item ID. Only a Mega Stone changes the damage.",
             ranks: "Stat ranks.",
             currentHp: "Current HP.",
@@ -258,12 +258,17 @@ export const en: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (data: game ${gameVersion}, regulation ${regulation})`,
     },
+    infos: {
+        prefix: "Info: ",
+        defaultAbility: (who, pokemon, ability, abilities) =>
+            `${whoText(who)} (${pokemon}) has no ability given; calculated with ${ability}, the first of ${abilities.join(LIST_SEPARATOR)}.`,
+    },
     warnings: {
         prefix: "Warning: ",
-        noAbility: (who) =>
-            `${whoText(who)} has no ability given; calculated without an ability.`,
         notLearned: (who, pokemon, move) =>
             `${whoText(who)} (${pokemon}) does not learn ${move}.`,
+        unownedAbility: (who, pokemon, ability) =>
+            `${whoText(who)} (${pokemon}) does not have ${ability} as an ability.`,
     },
     errors: {
         invalidLanguageOption: (raw) =>

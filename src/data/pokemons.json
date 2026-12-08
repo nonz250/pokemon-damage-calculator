@@ -10,7 +10,8 @@
       "c": 100,
       "d": 100,
       "s": 80
-    }
+    },
+    "abilities": ["Overgrow", "Chlorophyll"]
   },
   "Charizard": {
     "name": { "ja": "リザードン", "en": "Charizard" },
@@ -23,7 +24,8 @@
       "c": 109,
       "d": 85,
       "s": 100
-    }
+    },
+    "abilities": ["Blaze", "Solar-Power"]
   },
   "Blastoise": {
     "name": { "ja": "カメックス", "en": "Blastoise" },
@@ -36,7 +38,8 @@
       "c": 85,
       "d": 105,
       "s": 78
-    }
+    },
+    "abilities": ["Torrent", "Rain-Dish"]
   },
   "Beedrill": {
     "name": { "ja": "スピアー", "en": "Beedrill" },
@@ -49,7 +52,8 @@
       "c": 45,
       "d": 80,
       "s": 75
-    }
+    },
+    "abilities": ["Swarm", "Sniper"]
   },
   "Pidgeot": {
     "name": { "ja": "ピジョット", "en": "Pidgeot" },
@@ -62,7 +66,8 @@
       "c": 70,
       "d": 70,
       "s": 101
-    }
+    },
+    "abilities": ["Keen-Eye", "Tangled-Feet", "Big-Pecks"]
   },
   "Arbok": {
     "name": { "ja": "アーボック", "en": "Arbok" },
@@ -75,7 +80,8 @@
       "c": 65,
       "d": 79,
       "s": 80
-    }
+    },
+    "abilities": ["Intimidate", "Shed-Skin", "Unnerve"]
   },
   "Pikachu": {
     "name": { "ja": "ピカチュウ", "en": "Pikachu" },
@@ -88,7 +94,8 @@
       "c": 50,
       "d": 50,
       "s": 90
-    }
+    },
+    "abilities": ["Static", "Lightning-Rod"]
   },
   "Raichu": {
     "name": { "ja": "ライチュウ", "en": "Raichu" },
@@ -101,7 +108,8 @@
       "c": 90,
       "d": 80,
       "s": 110
-    }
+    },
+    "abilities": ["Static", "Lightning-Rod"]
   },
   "Alolan-Raichu": {
     "name": { "ja": "アローラライチュウ", "en": "Alolan Raichu" },
@@ -114,7 +122,8 @@
       "c": 95,
       "d": 85,
       "s": 110
-    }
+    },
+    "abilities": ["Surge-Surfer"]
   },
   "Clefable": {
     "name": { "ja": "ピクシー", "en": "Clefable" },
@@ -127,7 +136,8 @@
       "c": 95,
       "d": 90,
       "s": 60
-    }
+    },
+    "abilities": ["Cute-Charm", "Magic-Guard", "Unaware"]
   },
   "Ninetales": {
     "name": { "ja": "キュウコン", "en": "Ninetales" },
@@ -140,7 +150,8 @@
       "c": 81,
       "d": 100,
       "s": 100
-    }
+    },
+    "abilities": ["Flash-Fire", "Drought"]
   },
   "Alolan-Ninetales": {
     "name": { "ja": "アローラキュウコン", "en": "Alolan Ninetales" },
@@ -153,7 +164,8 @@
       "c": 81,
       "d": 100,
       "s": 109
-    }
+    },
+    "abilities": ["Snow-Cloak", "Snow-Warning"]
   },
   "Wigglytuff": {
     "name": { "ja": "プクリン", "en": "Wigglytuff" },
@@ -166,7 +178,8 @@
       "c": 85,
       "d": 50,
       "s": 45
-    }
+    },
+    "abilities": ["Cute-Charm", "Competitive", "Frisk"]
   },
   "Vileplume": {
     "name": { "ja": "ラフレシア", "en": "Vileplume" },
@@ -179,7 +192,8 @@
       "c": 110,
       "d": 90,
       "s": 50
-    }
+    },
+    "abilities": ["Chlorophyll", "Effect-Spore"]
   },
   "Persian": {
     "name": { "ja": "ペルシアン", "en": "Persian" },
@@ -192,7 +206,8 @@
       "c": 65,
       "d": 65,
       "s": 115
-    }
+    },
+    "abilities": ["Limber", "Technician", "Unnerve"]
   },
   "Alolan-Persian": {
     "name": { "ja": "アローラペルシアン", "en": "Alolan Persian" },
@@ -205,7 +220,8 @@
       "c": 75,
       "d": 65,
       "s": 115
-    }
+    },
+    "abilities": ["Fur-Coat", "Technician", "Rattled"]
   },
   "Arcanine": {
     "name": { "ja": "ウインディ", "en": "Arcanine" },
@@ -218,7 +234,8 @@
       "c": 100,
       "d": 80,
       "s": 95
-    }
+    },
+    "abilities": ["Intimidate", "Flash-Fire", "Justified"]
   },
   "Hisuian-Arcanine": {
     "name": { "ja": "ヒスイウインディ", "en": "Hisuian Arcanine" },
@@ -231,7 +248,8 @@
       "c": 95,
       "d": 80,
       "s": 90
-    }
+    },
+    "abilities": ["Intimidate", "Flash-Fire", "Rock-Head"]
   },
   "Alakazam": {
     "name": { "ja": "フーディン", "en": "Alakazam" },
@@ -244,7 +262,8 @@
       "c": 135,
       "d": 95,
       "s": 120
-    }
+    },
+    "abilities": ["Synchronize", "Inner-Focus", "Magic-Guard"]
   },
   "Machamp": {
     "name": { "ja": "カイリキー", "en": "Machamp" },
@@ -257,7 +276,8 @@
       "c": 65,
       "d": 85,
       "s": 55
-    }
+    },
+    "abilities": ["Guts", "No-Guard", "Steadfast"]
   },
   "Victreebel": {
     "name": { "ja": "ウツボット", "en": "Victreebel" },
@@ -270,7 +290,8 @@
       "c": 100,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Chlorophyll", "Gluttony"]
   },
   "Slowbro": {
     "name": { "ja": "ヤドラン", "en": "Slowbro" },
@@ -283,7 +304,8 @@
       "c": 100,
       "d": 80,
       "s": 30
-    }
+    },
+    "abilities": ["Oblivious", "Own-Tempo", "Regenerator"]
   },
   "Galarian-Slowbro": {
     "name": { "ja": "ガラルヤドラン", "en": "Galarian Slowbro" },
@@ -296,7 +318,8 @@
       "c": 100,
       "d": 70,
       "s": 30
-    }
+    },
+    "abilities": ["Quick-Draw", "Own-Tempo", "Regenerator"]
   },
   "Farfetchd": {
     "name": { "ja": "カモネギ", "en": "Farfetch’d" },
@@ -309,7 +332,8 @@
       "c": 58,
       "d": 62,
       "s": 60
-    }
+    },
+    "abilities": ["Keen-Eye", "Inner-Focus", "Defiant"]
   },
   "Gengar": {
     "name": { "ja": "ゲンガー", "en": "Gengar" },
@@ -322,7 +346,8 @@
       "c": 130,
       "d": 75,
       "s": 110
-    }
+    },
+    "abilities": ["Cursed-Body"]
   },
   "Kangaskhan": {
     "name": { "ja": "ガルーラ", "en": "Kangaskhan" },
@@ -335,7 +360,8 @@
       "c": 40,
       "d": 80,
       "s": 90
-    }
+    },
+    "abilities": ["Early-Bird", "Scrappy", "Inner-Focus"]
   },
   "Starmie": {
     "name": { "ja": "スターミー", "en": "Starmie" },
@@ -348,7 +374,8 @@
       "c": 100,
       "d": 85,
       "s": 115
-    }
+    },
+    "abilities": ["Illuminate", "Natural-Cure", "Analytic"]
   },
   "Mr-Mime": {
     "name": { "ja": "バリヤード", "en": "Mr. Mime" },
@@ -361,7 +388,8 @@
       "c": 100,
       "d": 120,
       "s": 90
-    }
+    },
+    "abilities": ["Soundproof", "Filter", "Technician"]
   },
   "Pinsir": {
     "name": { "ja": "カイロス", "en": "Pinsir" },
@@ -374,7 +402,8 @@
       "c": 55,
       "d": 70,
       "s": 85
-    }
+    },
+    "abilities": ["Hyper-Cutter", "Mold-Breaker", "Moxie"]
   },
   "Tauros": {
     "name": { "ja": "ケンタロス", "en": "Tauros" },
@@ -387,7 +416,8 @@
       "c": 40,
       "d": 70,
       "s": 110
-    }
+    },
+    "abilities": ["Intimidate", "Anger-Point", "Sheer-Force"]
   },
   "Paldean-Tauros-Combat-Breed": {
     "name": {
@@ -403,7 +433,8 @@
       "c": 30,
       "d": 70,
       "s": 100
-    }
+    },
+    "abilities": ["Intimidate", "Anger-Point", "Cud-Chew"]
   },
   "Paldean-Tauros-Blaze-Breed": {
     "name": {
@@ -419,7 +450,8 @@
       "c": 30,
       "d": 70,
       "s": 100
-    }
+    },
+    "abilities": ["Intimidate", "Anger-Point", "Cud-Chew"]
   },
   "Paldean-Tauros-Aqua-Breed": {
     "name": {
@@ -435,7 +467,8 @@
       "c": 30,
       "d": 70,
       "s": 100
-    }
+    },
+    "abilities": ["Intimidate", "Anger-Point", "Cud-Chew"]
   },
   "Gyarados": {
     "name": { "ja": "ギャラドス", "en": "Gyarados" },
@@ -448,7 +481,8 @@
       "c": 60,
       "d": 100,
       "s": 81
-    }
+    },
+    "abilities": ["Intimidate", "Moxie"]
   },
   "Ditto": {
     "name": { "ja": "メタモン", "en": "Ditto" },
@@ -461,7 +495,8 @@
       "c": 48,
       "d": 48,
       "s": 48
-    }
+    },
+    "abilities": ["Limber", "Imposter"]
   },
   "Vaporeon": {
     "name": { "ja": "シャワーズ", "en": "Vaporeon" },
@@ -474,7 +509,8 @@
       "c": 110,
       "d": 95,
       "s": 65
-    }
+    },
+    "abilities": ["Water-Absorb", "Hydration"]
   },
   "Jolteon": {
     "name": { "ja": "サンダース", "en": "Jolteon" },
@@ -487,7 +523,8 @@
       "c": 110,
       "d": 95,
       "s": 130
-    }
+    },
+    "abilities": ["Volt-Absorb", "Quick-Feet"]
   },
   "Flareon": {
     "name": { "ja": "ブースター", "en": "Flareon" },
@@ -500,7 +537,8 @@
       "c": 95,
       "d": 110,
       "s": 65
-    }
+    },
+    "abilities": ["Flash-Fire", "Guts"]
   },
   "Aerodactyl": {
     "name": { "ja": "プテラ", "en": "Aerodactyl" },
@@ -513,7 +551,8 @@
       "c": 60,
       "d": 75,
       "s": 130
-    }
+    },
+    "abilities": ["Rock-Head", "Pressure", "Unnerve"]
   },
   "Snorlax": {
     "name": { "ja": "カビゴン", "en": "Snorlax" },
@@ -526,7 +565,8 @@
       "c": 65,
       "d": 110,
       "s": 30
-    }
+    },
+    "abilities": ["Immunity", "Thick-Fat", "Gluttony"]
   },
   "Dragonite": {
     "name": { "ja": "カイリュー", "en": "Dragonite" },
@@ -539,7 +579,8 @@
       "c": 100,
       "d": 100,
       "s": 80
-    }
+    },
+    "abilities": ["Inner-Focus", "Multiscale"]
   },
   "Meganium": {
     "name": { "ja": "メガニウム", "en": "Meganium" },
@@ -552,7 +593,8 @@
       "c": 83,
       "d": 100,
       "s": 80
-    }
+    },
+    "abilities": ["Overgrow", "Leaf-Guard"]
   },
   "Typhlosion": {
     "name": { "ja": "バクフーン", "en": "Typhlosion" },
@@ -565,7 +607,8 @@
       "c": 109,
       "d": 85,
       "s": 100
-    }
+    },
+    "abilities": ["Blaze", "Flash-Fire"]
   },
   "Hisuian-Typhlosion": {
     "name": { "ja": "ヒスイバクフーン", "en": "Hisuian Typhlosion" },
@@ -578,7 +621,8 @@
       "c": 119,
       "d": 85,
       "s": 95
-    }
+    },
+    "abilities": ["Blaze", "Frisk"]
   },
   "Feraligatr": {
     "name": { "ja": "オーダイル", "en": "Feraligatr" },
@@ -591,7 +635,8 @@
       "c": 79,
       "d": 83,
       "s": 78
-    }
+    },
+    "abilities": ["Torrent", "Sheer-Force"]
   },
   "Ariados": {
     "name": { "ja": "アリアドス", "en": "Ariados" },
@@ -604,7 +649,8 @@
       "c": 60,
       "d": 70,
       "s": 40
-    }
+    },
+    "abilities": ["Swarm", "Insomnia", "Sniper"]
   },
   "Ampharos": {
     "name": { "ja": "デンリュウ", "en": "Ampharos" },
@@ -617,7 +663,8 @@
       "c": 115,
       "d": 90,
       "s": 55
-    }
+    },
+    "abilities": ["Static", "Plus"]
   },
   "Azumarill": {
     "name": { "ja": "マリルリ", "en": "Azumarill" },
@@ -630,7 +677,8 @@
       "c": 60,
       "d": 80,
       "s": 50
-    }
+    },
+    "abilities": ["Thick-Fat", "Huge-Power", "Sap-Sipper"]
   },
   "Politoed": {
     "name": { "ja": "ニョロトノ", "en": "Politoed" },
@@ -643,7 +691,8 @@
       "c": 90,
       "d": 100,
       "s": 70
-    }
+    },
+    "abilities": ["Water-Absorb", "Damp", "Drizzle"]
   },
   "Espeon": {
     "name": { "ja": "エーフィ", "en": "Espeon" },
@@ -656,7 +705,8 @@
       "c": 130,
       "d": 95,
       "s": 110
-    }
+    },
+    "abilities": ["Synchronize", "Magic-Bounce"]
   },
   "Umbreon": {
     "name": { "ja": "ブラッキー", "en": "Umbreon" },
@@ -669,7 +719,8 @@
       "c": 60,
       "d": 130,
       "s": 65
-    }
+    },
+    "abilities": ["Synchronize", "Inner-Focus"]
   },
   "Slowking": {
     "name": { "ja": "ヤドキング", "en": "Slowking" },
@@ -682,7 +733,8 @@
       "c": 100,
       "d": 110,
       "s": 30
-    }
+    },
+    "abilities": ["Oblivious", "Own-Tempo", "Regenerator"]
   },
   "Galarian-Slowking": {
     "name": { "ja": "ガラルヤドキング", "en": "Galarian Slowking" },
@@ -695,7 +747,8 @@
       "c": 110,
       "d": 110,
       "s": 30
-    }
+    },
+    "abilities": ["Curious-Medicine", "Own-Tempo", "Regenerator"]
   },
   "Forretress": {
     "name": { "ja": "フォレトス", "en": "Forretress" },
@@ -708,7 +761,8 @@
       "c": 60,
       "d": 60,
       "s": 40
-    }
+    },
+    "abilities": ["Sturdy", "Overcoat"]
   },
   "Steelix": {
     "name": { "ja": "ハガネール", "en": "Steelix" },
@@ -721,7 +775,8 @@
       "c": 55,
       "d": 65,
       "s": 30
-    }
+    },
+    "abilities": ["Rock-Head", "Sturdy", "Sheer-Force"]
   },
   "Qwilfish": {
     "name": { "ja": "ハリーセン", "en": "Qwilfish" },
@@ -734,7 +789,8 @@
       "c": 55,
       "d": 55,
       "s": 85
-    }
+    },
+    "abilities": ["Poison-Point", "Swift-Swim", "Intimidate"]
   },
   "Scizor": {
     "name": { "ja": "ハッサム", "en": "Scizor" },
@@ -747,7 +803,8 @@
       "c": 55,
       "d": 80,
       "s": 65
-    }
+    },
+    "abilities": ["Swarm", "Technician", "Light-Metal"]
   },
   "Heracross": {
     "name": { "ja": "ヘラクロス", "en": "Heracross" },
@@ -760,7 +817,8 @@
       "c": 40,
       "d": 95,
       "s": 85
-    }
+    },
+    "abilities": ["Swarm", "Guts", "Moxie"]
   },
   "Skarmory": {
     "name": { "ja": "エアームド", "en": "Skarmory" },
@@ -773,7 +831,8 @@
       "c": 40,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Keen-Eye", "Sturdy", "Weak-Armor"]
   },
   "Houndoom": {
     "name": { "ja": "ヘルガー", "en": "Houndoom" },
@@ -786,7 +845,8 @@
       "c": 110,
       "d": 80,
       "s": 95
-    }
+    },
+    "abilities": ["Early-Bird", "Flash-Fire", "Unnerve"]
   },
   "Tyranitar": {
     "name": { "ja": "バンギラス", "en": "Tyranitar" },
@@ -799,7 +859,8 @@
       "c": 95,
       "d": 100,
       "s": 61
-    }
+    },
+    "abilities": ["Sand-Stream", "Unnerve"]
   },
   "Sceptile": {
     "name": { "ja": "ジュカイン", "en": "Sceptile" },
@@ -812,7 +873,8 @@
       "c": 105,
       "d": 85,
       "s": 120
-    }
+    },
+    "abilities": ["Overgrow", "Unburden"]
   },
   "Blaziken": {
     "name": { "ja": "バシャーモ", "en": "Blaziken" },
@@ -825,7 +887,8 @@
       "c": 110,
       "d": 70,
       "s": 80
-    }
+    },
+    "abilities": ["Blaze", "Speed-Boost"]
   },
   "Swampert": {
     "name": { "ja": "ラグラージ", "en": "Swampert" },
@@ -838,7 +901,8 @@
       "c": 85,
       "d": 90,
       "s": 60
-    }
+    },
+    "abilities": ["Torrent", "Damp"]
   },
   "Pelipper": {
     "name": { "ja": "ペリッパー", "en": "Pelipper" },
@@ -851,7 +915,8 @@
       "c": 95,
       "d": 70,
       "s": 65
-    }
+    },
+    "abilities": ["Keen-Eye", "Drizzle", "Rain-Dish"]
   },
   "Gardevoir": {
     "name": { "ja": "サーナイト", "en": "Gardevoir" },
@@ -864,7 +929,8 @@
       "c": 125,
       "d": 115,
       "s": 80
-    }
+    },
+    "abilities": ["Synchronize", "Trace", "Telepathy"]
   },
   "Sableye": {
     "name": { "ja": "ヤミラミ", "en": "Sableye" },
@@ -877,7 +943,8 @@
       "c": 65,
       "d": 65,
       "s": 50
-    }
+    },
+    "abilities": ["Keen-Eye", "Stall", "Prankster"]
   },
   "Mawile": {
     "name": { "ja": "クチート", "en": "Mawile" },
@@ -890,7 +957,8 @@
       "c": 55,
       "d": 55,
       "s": 50
-    }
+    },
+    "abilities": ["Hyper-Cutter", "Intimidate", "Sheer-Force"]
   },
   "Aggron": {
     "name": { "ja": "ボスゴドラ", "en": "Aggron" },
@@ -903,7 +971,8 @@
       "c": 60,
       "d": 60,
       "s": 50
-    }
+    },
+    "abilities": ["Sturdy", "Rock-Head", "Heavy-Metal"]
   },
   "Medicham": {
     "name": { "ja": "チャーレム", "en": "Medicham" },
@@ -916,7 +985,8 @@
       "c": 60,
       "d": 75,
       "s": 80
-    }
+    },
+    "abilities": ["Pure-Power", "Telepathy"]
   },
   "Manectric": {
     "name": { "ja": "ライボルト", "en": "Manectric" },
@@ -929,7 +999,8 @@
       "c": 105,
       "d": 60,
       "s": 105
-    }
+    },
+    "abilities": ["Static", "Lightning-Rod", "Minus"]
   },
   "Swalot": {
     "name": { "ja": "マルノーム", "en": "Swalot" },
@@ -942,7 +1013,8 @@
       "c": 73,
       "d": 83,
       "s": 55
-    }
+    },
+    "abilities": ["Liquid-Ooze", "Sticky-Hold", "Gluttony"]
   },
   "Sharpedo": {
     "name": { "ja": "サメハダー", "en": "Sharpedo" },
@@ -955,7 +1027,8 @@
       "c": 95,
       "d": 40,
       "s": 95
-    }
+    },
+    "abilities": ["Rough-Skin", "Speed-Boost"]
   },
   "Camerupt": {
     "name": { "ja": "バクーダ", "en": "Camerupt" },
@@ -968,7 +1041,8 @@
       "c": 105,
       "d": 75,
       "s": 40
-    }
+    },
+    "abilities": ["Magma-Armor", "Solid-Rock", "Anger-Point"]
   },
   "Torkoal": {
     "name": { "ja": "コータス", "en": "Torkoal" },
@@ -981,7 +1055,8 @@
       "c": 85,
       "d": 70,
       "s": 20
-    }
+    },
+    "abilities": ["White-Smoke", "Drought", "Shell-Armor"]
   },
   "Grumpig": {
     "name": { "ja": "ブーピッグ", "en": "Grumpig" },
@@ -994,7 +1069,8 @@
       "c": 90,
       "d": 110,
       "s": 80
-    }
+    },
+    "abilities": ["Thick-Fat", "Own-Tempo", "Gluttony"]
   },
   "Flygon": {
     "name": { "ja": "フライゴン", "en": "Flygon" },
@@ -1007,7 +1083,8 @@
       "c": 80,
       "d": 80,
       "s": 100
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Altaria": {
     "name": { "ja": "チルタリス", "en": "Altaria" },
@@ -1020,7 +1097,8 @@
       "c": 70,
       "d": 105,
       "s": 80
-    }
+    },
+    "abilities": ["Natural-Cure", "Cloud-Nine"]
   },
   "Zangoose": {
     "name": { "ja": "ザングース", "en": "Zangoose" },
@@ -1033,7 +1111,8 @@
       "c": 60,
       "d": 60,
       "s": 90
-    }
+    },
+    "abilities": ["Immunity", "Toxic-Boost"]
   },
   "Seviper": {
     "name": { "ja": "ハブネーク", "en": "Seviper" },
@@ -1046,7 +1125,8 @@
       "c": 100,
       "d": 60,
       "s": 65
-    }
+    },
+    "abilities": ["Shed-Skin", "Infiltrator"]
   },
   "Milotic": {
     "name": { "ja": "ミロカロス", "en": "Milotic" },
@@ -1059,7 +1139,8 @@
       "c": 100,
       "d": 125,
       "s": 81
-    }
+    },
+    "abilities": ["Marvel-Scale", "Competitive", "Cute-Charm"]
   },
   "Castform": {
     "name": { "ja": "ポワルン", "en": "Castform" },
@@ -1072,7 +1153,8 @@
       "c": 70,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Forecast"]
   },
   "Sunny-Castform": {
     "name": { "ja": "ポワルン(たいようのすがた)", "en": "Sunny Castform" },
@@ -1085,7 +1167,8 @@
       "c": 70,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Forecast"]
   },
   "Rainy-Castform": {
     "name": { "ja": "ポワルン(あまみずのすがた)", "en": "Rainy Castform" },
@@ -1098,7 +1181,8 @@
       "c": 70,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Forecast"]
   },
   "Snowy-Castform": {
     "name": { "ja": "ポワルン(ゆきぐものすがた)", "en": "Snowy Castform" },
@@ -1111,7 +1195,8 @@
       "c": 70,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Forecast"]
   },
   "Kecleon": {
     "name": { "ja": "カクレオン", "en": "Kecleon" },
@@ -1124,7 +1209,8 @@
       "c": 60,
       "d": 120,
       "s": 40
-    }
+    },
+    "abilities": ["Color-Change", "Protean"]
   },
   "Banette": {
     "name": { "ja": "ジュペッタ", "en": "Banette" },
@@ -1137,7 +1223,8 @@
       "c": 83,
       "d": 63,
       "s": 65
-    }
+    },
+    "abilities": ["Insomnia", "Frisk", "Cursed-Body"]
   },
   "Chimecho": {
     "name": { "ja": "チリーン", "en": "Chimecho" },
@@ -1150,7 +1237,8 @@
       "c": 95,
       "d": 90,
       "s": 65
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Absol": {
     "name": { "ja": "アブソル", "en": "Absol" },
@@ -1163,7 +1251,8 @@
       "c": 75,
       "d": 60,
       "s": 75
-    }
+    },
+    "abilities": ["Pressure", "Super-Luck", "Justified"]
   },
   "Glalie": {
     "name": { "ja": "オニゴーリ", "en": "Glalie" },
@@ -1176,7 +1265,8 @@
       "c": 80,
       "d": 80,
       "s": 80
-    }
+    },
+    "abilities": ["Inner-Focus", "Ice-Body", "Moody"]
   },
   "Salamence": {
     "name": { "ja": "ボーマンダ", "en": "Salamence" },
@@ -1189,7 +1279,8 @@
       "c": 110,
       "d": 80,
       "s": 100
-    }
+    },
+    "abilities": ["Intimidate", "Moxie"]
   },
   "Metagross": {
     "name": { "ja": "メタグロス", "en": "Metagross" },
@@ -1202,7 +1293,8 @@
       "c": 95,
       "d": 90,
       "s": 70
-    }
+    },
+    "abilities": ["Clear-Body", "Light-Metal"]
   },
   "Regirock": {
     "name": { "ja": "レジロック", "en": "Regirock" },
@@ -1215,7 +1307,8 @@
       "c": 50,
       "d": 100,
       "s": 50
-    }
+    },
+    "abilities": ["Clear-Body", "Sturdy"]
   },
   "Regice": {
     "name": { "ja": "レジアイス", "en": "Regice" },
@@ -1228,7 +1321,8 @@
       "c": 100,
       "d": 200,
       "s": 50
-    }
+    },
+    "abilities": ["Clear-Body", "Ice-Body"]
   },
   "Registeel": {
     "name": { "ja": "レジスチル", "en": "Registeel" },
@@ -1241,7 +1335,8 @@
       "c": 75,
       "d": 150,
       "s": 50
-    }
+    },
+    "abilities": ["Clear-Body", "Light-Metal"]
   },
   "Latias": {
     "name": { "ja": "ラティアス", "en": "Latias" },
@@ -1254,7 +1349,8 @@
       "c": 110,
       "d": 130,
       "s": 110
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Latios": {
     "name": { "ja": "ラティオス", "en": "Latios" },
@@ -1267,7 +1363,8 @@
       "c": 130,
       "d": 110,
       "s": 110
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Torterra": {
     "name": { "ja": "ドダイトス", "en": "Torterra" },
@@ -1280,7 +1377,8 @@
       "c": 75,
       "d": 85,
       "s": 56
-    }
+    },
+    "abilities": ["Overgrow", "Shell-Armor"]
   },
   "Infernape": {
     "name": { "ja": "ゴウカザル", "en": "Infernape" },
@@ -1293,7 +1391,8 @@
       "c": 104,
       "d": 71,
       "s": 108
-    }
+    },
+    "abilities": ["Blaze", "Iron-Fist"]
   },
   "Empoleon": {
     "name": { "ja": "エンペルト", "en": "Empoleon" },
@@ -1306,7 +1405,8 @@
       "c": 111,
       "d": 101,
       "s": 60
-    }
+    },
+    "abilities": ["Torrent", "Competitive"]
   },
   "Staraptor": {
     "name": { "ja": "ムクホーク", "en": "Staraptor" },
@@ -1319,7 +1419,8 @@
       "c": 50,
       "d": 60,
       "s": 100
-    }
+    },
+    "abilities": ["Intimidate", "Reckless"]
   },
   "Luxray": {
     "name": { "ja": "レントラー", "en": "Luxray" },
@@ -1332,7 +1433,8 @@
       "c": 95,
       "d": 79,
       "s": 70
-    }
+    },
+    "abilities": ["Rivalry", "Intimidate", "Guts"]
   },
   "Roserade": {
     "name": { "ja": "ロズレイド", "en": "Roserade" },
@@ -1345,7 +1447,8 @@
       "c": 125,
       "d": 105,
       "s": 90
-    }
+    },
+    "abilities": ["Natural-Cure", "Poison-Point", "Technician"]
   },
   "Rampardos": {
     "name": { "ja": "ラムパルド", "en": "Rampardos" },
@@ -1358,7 +1461,8 @@
       "c": 65,
       "d": 50,
       "s": 58
-    }
+    },
+    "abilities": ["Mold-Breaker", "Sheer-Force"]
   },
   "Bastiodon": {
     "name": { "ja": "トリデプス", "en": "Bastiodon" },
@@ -1371,7 +1475,8 @@
       "c": 47,
       "d": 138,
       "s": 30
-    }
+    },
+    "abilities": ["Sturdy", "Soundproof"]
   },
   "Lopunny": {
     "name": { "ja": "ミミロップ", "en": "Lopunny" },
@@ -1384,7 +1489,8 @@
       "c": 54,
       "d": 96,
       "s": 105
-    }
+    },
+    "abilities": ["Cute-Charm", "Klutz", "Limber"]
   },
   "Spiritomb": {
     "name": { "ja": "ミカルゲ", "en": "Spiritomb" },
@@ -1397,7 +1503,8 @@
       "c": 92,
       "d": 108,
       "s": 35
-    }
+    },
+    "abilities": ["Pressure", "Infiltrator"]
   },
   "Garchomp": {
     "name": { "ja": "ガブリアス", "en": "Garchomp" },
@@ -1410,7 +1517,8 @@
       "c": 80,
       "d": 85,
       "s": 102
-    }
+    },
+    "abilities": ["Sand-Veil", "Rough-Skin"]
   },
   "Lucario": {
     "name": { "ja": "ルカリオ", "en": "Lucario" },
@@ -1423,7 +1531,8 @@
       "c": 115,
       "d": 70,
       "s": 90
-    }
+    },
+    "abilities": ["Steadfast", "Inner-Focus", "Justified"]
   },
   "Hippowdon": {
     "name": { "ja": "カバルドン", "en": "Hippowdon" },
@@ -1436,7 +1545,8 @@
       "c": 68,
       "d": 72,
       "s": 47
-    }
+    },
+    "abilities": ["Sand-Stream", "Sand-Force"]
   },
   "Toxicroak": {
     "name": { "ja": "ドクロッグ", "en": "Toxicroak" },
@@ -1449,7 +1559,8 @@
       "c": 86,
       "d": 65,
       "s": 85
-    }
+    },
+    "abilities": ["Anticipation", "Dry-Skin", "Poison-Touch"]
   },
   "Abomasnow": {
     "name": { "ja": "ユキノオー", "en": "Abomasnow" },
@@ -1462,7 +1573,8 @@
       "c": 92,
       "d": 85,
       "s": 60
-    }
+    },
+    "abilities": ["Snow-Warning", "Soundproof"]
   },
   "Weavile": {
     "name": { "ja": "マニューラ", "en": "Weavile" },
@@ -1475,7 +1587,8 @@
       "c": 45,
       "d": 85,
       "s": 125
-    }
+    },
+    "abilities": ["Pressure", "Pickpocket"]
   },
   "Rhyperior": {
     "name": { "ja": "ドサイドン", "en": "Rhyperior" },
@@ -1488,7 +1601,8 @@
       "c": 55,
       "d": 55,
       "s": 40
-    }
+    },
+    "abilities": ["Lightning-Rod", "Solid-Rock", "Reckless"]
   },
   "Leafeon": {
     "name": { "ja": "リーフィア", "en": "Leafeon" },
@@ -1501,7 +1615,8 @@
       "c": 60,
       "d": 65,
       "s": 95
-    }
+    },
+    "abilities": ["Leaf-Guard", "Chlorophyll"]
   },
   "Glaceon": {
     "name": { "ja": "グレイシア", "en": "Glaceon" },
@@ -1514,7 +1629,8 @@
       "c": 130,
       "d": 95,
       "s": 65
-    }
+    },
+    "abilities": ["Snow-Cloak", "Ice-Body"]
   },
   "Gliscor": {
     "name": { "ja": "グライオン", "en": "Gliscor" },
@@ -1527,7 +1643,8 @@
       "c": 45,
       "d": 75,
       "s": 95
-    }
+    },
+    "abilities": ["Hyper-Cutter", "Sand-Veil", "Poison-Heal"]
   },
   "Mamoswine": {
     "name": { "ja": "マンムー", "en": "Mamoswine" },
@@ -1540,7 +1657,8 @@
       "c": 70,
       "d": 60,
       "s": 80
-    }
+    },
+    "abilities": ["Oblivious", "Snow-Cloak", "Thick-Fat"]
   },
   "Porygon-Z": {
     "name": { "ja": "ポリゴンＺ", "en": "Porygon-Z" },
@@ -1553,7 +1671,8 @@
       "c": 135,
       "d": 75,
       "s": 90
-    }
+    },
+    "abilities": ["Adaptability", "Download", "Analytic"]
   },
   "Gallade": {
     "name": { "ja": "エルレイド", "en": "Gallade" },
@@ -1566,7 +1685,8 @@
       "c": 65,
       "d": 115,
       "s": 80
-    }
+    },
+    "abilities": ["Steadfast", "Sharpness", "Justified"]
   },
   "Froslass": {
     "name": { "ja": "ユキメノコ", "en": "Froslass" },
@@ -1579,7 +1699,8 @@
       "c": 80,
       "d": 70,
       "s": 110
-    }
+    },
+    "abilities": ["Snow-Cloak", "Cursed-Body"]
   },
   "Rotom": {
     "name": { "ja": "ロトム", "en": "Rotom" },
@@ -1592,7 +1713,8 @@
       "c": 95,
       "d": 77,
       "s": 91
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Heat-Rotom": {
     "name": { "ja": "ヒートロトム", "en": "Heat Rotom" },
@@ -1605,7 +1727,8 @@
       "c": 105,
       "d": 107,
       "s": 86
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Wash-Rotom": {
     "name": { "ja": "ウォッシュロトム", "en": "Wash Rotom" },
@@ -1618,7 +1741,8 @@
       "c": 105,
       "d": 107,
       "s": 86
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Frost-Rotom": {
     "name": { "ja": "フロストロトム", "en": "Frost Rotom" },
@@ -1631,7 +1755,8 @@
       "c": 105,
       "d": 107,
       "s": 86
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Fan-Rotom": {
     "name": { "ja": "スピンロトム", "en": "Fan Rotom" },
@@ -1644,7 +1769,8 @@
       "c": 105,
       "d": 107,
       "s": 86
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Mow-Rotom": {
     "name": { "ja": "カットロトム", "en": "Mow Rotom" },
@@ -1657,7 +1783,8 @@
       "c": 105,
       "d": 107,
       "s": 86
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Heatran": {
     "name": { "ja": "ヒードラン", "en": "Heatran" },
@@ -1670,7 +1797,8 @@
       "c": 130,
       "d": 106,
       "s": 77
-    }
+    },
+    "abilities": ["Flash-Fire", "Flame-Body"]
   },
   "Regigigas": {
     "name": { "ja": "レジギガス", "en": "Regigigas" },
@@ -1683,7 +1811,8 @@
       "c": 80,
       "d": 110,
       "s": 100
-    }
+    },
+    "abilities": ["Slow-Start"]
   },
   "Serperior": {
     "name": { "ja": "ジャローダ", "en": "Serperior" },
@@ -1696,7 +1825,8 @@
       "c": 75,
       "d": 95,
       "s": 113
-    }
+    },
+    "abilities": ["Overgrow", "Contrary"]
   },
   "Emboar": {
     "name": { "ja": "エンブオー", "en": "Emboar" },
@@ -1709,7 +1839,8 @@
       "c": 100,
       "d": 65,
       "s": 65
-    }
+    },
+    "abilities": ["Blaze", "Reckless"]
   },
   "Samurott": {
     "name": { "ja": "ダイケンキ", "en": "Samurott" },
@@ -1722,7 +1853,8 @@
       "c": 108,
       "d": 70,
       "s": 70
-    }
+    },
+    "abilities": ["Torrent", "Shell-Armor"]
   },
   "Hisuian-Samurott": {
     "name": { "ja": "ヒスイダイケンキ", "en": "Hisuian Samurott" },
@@ -1735,7 +1867,8 @@
       "c": 100,
       "d": 65,
       "s": 85
-    }
+    },
+    "abilities": ["Torrent", "Sharpness"]
   },
   "Watchog": {
     "name": { "ja": "ミルホッグ", "en": "Watchog" },
@@ -1748,7 +1881,8 @@
       "c": 60,
       "d": 69,
       "s": 77
-    }
+    },
+    "abilities": ["Illuminate", "Keen-Eye", "Analytic"]
   },
   "Liepard": {
     "name": { "ja": "レパルダス", "en": "Liepard" },
@@ -1761,7 +1895,8 @@
       "c": 88,
       "d": 50,
       "s": 106
-    }
+    },
+    "abilities": ["Limber", "Unburden", "Prankster"]
   },
   "Simisage": {
     "name": { "ja": "ヤナッキー", "en": "Simisage" },
@@ -1774,7 +1909,8 @@
       "c": 98,
       "d": 63,
       "s": 101
-    }
+    },
+    "abilities": ["Gluttony", "Overgrow"]
   },
   "Simisear": {
     "name": { "ja": "バオッキー", "en": "Simisear" },
@@ -1787,7 +1923,8 @@
       "c": 98,
       "d": 63,
       "s": 101
-    }
+    },
+    "abilities": ["Gluttony", "Blaze"]
   },
   "Simipour": {
     "name": { "ja": "ヒヤッキー", "en": "Simipour" },
@@ -1800,7 +1937,8 @@
       "c": 98,
       "d": 63,
       "s": 101
-    }
+    },
+    "abilities": ["Gluttony", "Torrent"]
   },
   "Musharna": {
     "name": { "ja": "ムシャーナ", "en": "Musharna" },
@@ -1813,7 +1951,8 @@
       "c": 107,
       "d": 95,
       "s": 29
-    }
+    },
+    "abilities": ["Forewarn", "Synchronize", "Telepathy"]
   },
   "Excadrill": {
     "name": { "ja": "ドリュウズ", "en": "Excadrill" },
@@ -1826,7 +1965,8 @@
       "c": 50,
       "d": 65,
       "s": 88
-    }
+    },
+    "abilities": ["Sand-Rush", "Sand-Force", "Mold-Breaker"]
   },
   "Audino": {
     "name": { "ja": "タブンネ", "en": "Audino" },
@@ -1839,7 +1979,8 @@
       "c": 60,
       "d": 86,
       "s": 50
-    }
+    },
+    "abilities": ["Healer", "Regenerator", "Klutz"]
   },
   "Conkeldurr": {
     "name": { "ja": "ローブシン", "en": "Conkeldurr" },
@@ -1852,7 +1993,8 @@
       "c": 55,
       "d": 65,
       "s": 45
-    }
+    },
+    "abilities": ["Guts", "Sheer-Force", "Iron-Fist"]
   },
   "Scolipede": {
     "name": { "ja": "ペンドラー", "en": "Scolipede" },
@@ -1865,7 +2007,8 @@
       "c": 55,
       "d": 69,
       "s": 112
-    }
+    },
+    "abilities": ["Poison-Point", "Swarm", "Speed-Boost"]
   },
   "Whimsicott": {
     "name": { "ja": "エルフーン", "en": "Whimsicott" },
@@ -1878,7 +2021,8 @@
       "c": 77,
       "d": 75,
       "s": 116
-    }
+    },
+    "abilities": ["Prankster", "Infiltrator", "Chlorophyll"]
   },
   "Krookodile": {
     "name": { "ja": "ワルビアル", "en": "Krookodile" },
@@ -1891,7 +2035,8 @@
       "c": 65,
       "d": 70,
       "s": 92
-    }
+    },
+    "abilities": ["Intimidate", "Moxie", "Anger-Point"]
   },
   "Scrafty": {
     "name": { "ja": "ズルズキン", "en": "Scrafty" },
@@ -1904,7 +2049,8 @@
       "c": 45,
       "d": 115,
       "s": 58
-    }
+    },
+    "abilities": ["Shed-Skin", "Moxie", "Intimidate"]
   },
   "Cofagrigus": {
     "name": { "ja": "デスカーン", "en": "Cofagrigus" },
@@ -1917,7 +2063,8 @@
       "c": 95,
       "d": 105,
       "s": 30
-    }
+    },
+    "abilities": ["Mummy"]
   },
   "Garbodor": {
     "name": { "ja": "ダストダス", "en": "Garbodor" },
@@ -1930,7 +2077,8 @@
       "c": 60,
       "d": 82,
       "s": 75
-    }
+    },
+    "abilities": ["Stench", "Weak-Armor", "Aftermath"]
   },
   "Zoroark": {
     "name": { "ja": "ゾロアーク", "en": "Zoroark" },
@@ -1943,7 +2091,8 @@
       "c": 120,
       "d": 60,
       "s": 105
-    }
+    },
+    "abilities": ["Illusion"]
   },
   "Hisuian-Zoroark": {
     "name": { "ja": "ヒスイゾロアーク", "en": "Hisuian Zoroark" },
@@ -1956,7 +2105,8 @@
       "c": 125,
       "d": 60,
       "s": 110
-    }
+    },
+    "abilities": ["Illusion"]
   },
   "Reuniclus": {
     "name": { "ja": "ランクルス", "en": "Reuniclus" },
@@ -1969,7 +2119,8 @@
       "c": 125,
       "d": 85,
       "s": 30
-    }
+    },
+    "abilities": ["Overcoat", "Magic-Guard", "Regenerator"]
   },
   "Vanilluxe": {
     "name": { "ja": "バイバニラ", "en": "Vanilluxe" },
@@ -1982,7 +2133,8 @@
       "c": 110,
       "d": 95,
       "s": 79
-    }
+    },
+    "abilities": ["Ice-Body", "Snow-Warning", "Weak-Armor"]
   },
   "Emolga": {
     "name": { "ja": "エモンガ", "en": "Emolga" },
@@ -1995,7 +2147,8 @@
       "c": 75,
       "d": 60,
       "s": 103
-    }
+    },
+    "abilities": ["Static", "Motor-Drive"]
   },
   "Eelektross": {
     "name": { "ja": "シビルドン", "en": "Eelektross" },
@@ -2008,7 +2161,8 @@
       "c": 105,
       "d": 80,
       "s": 50
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Chandelure": {
     "name": { "ja": "シャンデラ", "en": "Chandelure" },
@@ -2021,7 +2175,8 @@
       "c": 145,
       "d": 90,
       "s": 80
-    }
+    },
+    "abilities": ["Flash-Fire", "Flame-Body", "Infiltrator"]
   },
   "Beartic": {
     "name": { "ja": "ツンベアー", "en": "Beartic" },
@@ -2034,7 +2189,8 @@
       "c": 70,
       "d": 80,
       "s": 50
-    }
+    },
+    "abilities": ["Snow-Cloak", "Slush-Rush", "Swift-Swim"]
   },
   "Cryogonal": {
     "name": { "ja": "フリージオ", "en": "Cryogonal" },
@@ -2047,7 +2203,8 @@
       "c": 95,
       "d": 135,
       "s": 105
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Stunfisk": {
     "name": { "ja": "マッギョ", "en": "Stunfisk" },
@@ -2060,7 +2217,8 @@
       "c": 81,
       "d": 99,
       "s": 32
-    }
+    },
+    "abilities": ["Static", "Limber", "Sand-Veil"]
   },
   "Galarian-Stunfisk": {
     "name": { "ja": "ガラルマッギョ", "en": "Galarian Stunfisk" },
@@ -2073,7 +2231,8 @@
       "c": 66,
       "d": 84,
       "s": 32
-    }
+    },
+    "abilities": ["Mimicry"]
   },
   "Golurk": {
     "name": { "ja": "ゴルーグ", "en": "Golurk" },
@@ -2086,7 +2245,8 @@
       "c": 55,
       "d": 80,
       "s": 55
-    }
+    },
+    "abilities": ["Iron-Fist", "Klutz", "No-Guard"]
   },
   "Hydreigon": {
     "name": { "ja": "サザンドラ", "en": "Hydreigon" },
@@ -2099,7 +2259,8 @@
       "c": 125,
       "d": 90,
       "s": 98
-    }
+    },
+    "abilities": ["Levitate"]
   },
   "Volcarona": {
     "name": { "ja": "ウルガモス", "en": "Volcarona" },
@@ -2112,7 +2273,8 @@
       "c": 135,
       "d": 105,
       "s": 100
-    }
+    },
+    "abilities": ["Flame-Body", "Swarm"]
   },
   "Cobalion": {
     "name": { "ja": "コバルオン", "en": "Cobalion" },
@@ -2125,7 +2287,8 @@
       "c": 90,
       "d": 72,
       "s": 108
-    }
+    },
+    "abilities": ["Justified"]
   },
   "Terrakion": {
     "name": { "ja": "テラキオン", "en": "Terrakion" },
@@ -2138,7 +2301,8 @@
       "c": 72,
       "d": 90,
       "s": 108
-    }
+    },
+    "abilities": ["Justified"]
   },
   "Virizion": {
     "name": { "ja": "ビリジオン", "en": "Virizion" },
@@ -2151,7 +2315,8 @@
       "c": 90,
       "d": 129,
       "s": 108
-    }
+    },
+    "abilities": ["Justified"]
   },
   "Chesnaught": {
     "name": { "ja": "ブリガロン", "en": "Chesnaught" },
@@ -2164,7 +2329,8 @@
       "c": 74,
       "d": 75,
       "s": 64
-    }
+    },
+    "abilities": ["Overgrow", "Bulletproof"]
   },
   "Delphox": {
     "name": { "ja": "マフォクシー", "en": "Delphox" },
@@ -2177,7 +2343,8 @@
       "c": 114,
       "d": 100,
       "s": 104
-    }
+    },
+    "abilities": ["Blaze", "Magician"]
   },
   "Greninja": {
     "name": { "ja": "ゲッコウガ", "en": "Greninja" },
@@ -2190,7 +2357,8 @@
       "c": 103,
       "d": 71,
       "s": 122
-    }
+    },
+    "abilities": ["Torrent", "Protean"]
   },
   "Greninja-Battle-Bond": {
     "name": {
@@ -2206,7 +2374,8 @@
       "c": 103,
       "d": 71,
       "s": 122
-    }
+    },
+    "abilities": ["Battle-Bond"]
   },
   "Diggersby": {
     "name": { "ja": "ホルード", "en": "Diggersby" },
@@ -2219,7 +2388,8 @@
       "c": 50,
       "d": 77,
       "s": 78
-    }
+    },
+    "abilities": ["Pickup", "Cheek-Pouch", "Huge-Power"]
   },
   "Talonflame": {
     "name": { "ja": "ファイアロー", "en": "Talonflame" },
@@ -2232,7 +2402,8 @@
       "c": 74,
       "d": 69,
       "s": 126
-    }
+    },
+    "abilities": ["Flame-Body", "Gale-Wings"]
   },
   "Vivillon": {
     "name": { "ja": "ビビヨン", "en": "Vivillon" },
@@ -2245,7 +2416,8 @@
       "c": 90,
       "d": 50,
       "s": 89
-    }
+    },
+    "abilities": ["Shield-Dust", "Compound-Eyes", "Friend-Guard"]
   },
   "Pyroar-Male": {
     "name": { "ja": "カエンジシ(オスのすがた)", "en": "Pyroar ♂" },
@@ -2258,7 +2430,8 @@
       "c": 109,
       "d": 66,
       "s": 106
-    }
+    },
+    "abilities": ["Rivalry", "Unnerve", "Moxie"]
   },
   "Pyroar-Female": {
     "name": { "ja": "カエンジシ(メスのすがた)", "en": "Pyroar ♀" },
@@ -2271,7 +2444,8 @@
       "c": 109,
       "d": 66,
       "s": 106
-    }
+    },
+    "abilities": ["Rivalry", "Unnerve", "Moxie"]
   },
   "Eternal-Floette": {
     "name": { "ja": "フラエッテ(えいえんのはな)", "en": "Eternal Floette" },
@@ -2284,7 +2458,8 @@
       "c": 125,
       "d": 128,
       "s": 92
-    }
+    },
+    "abilities": ["Flower-Veil", "Symbiosis"]
   },
   "Florges": {
     "name": { "ja": "フラージェス", "en": "Florges" },
@@ -2297,7 +2472,8 @@
       "c": 112,
       "d": 154,
       "s": 75
-    }
+    },
+    "abilities": ["Flower-Veil", "Symbiosis"]
   },
   "Gogoat": {
     "name": { "ja": "ゴーゴート", "en": "Gogoat" },
@@ -2310,7 +2486,8 @@
       "c": 97,
       "d": 81,
       "s": 68
-    }
+    },
+    "abilities": ["Sap-Sipper", "Grass-Pelt"]
   },
   "Pangoro": {
     "name": { "ja": "ゴロンダ", "en": "Pangoro" },
@@ -2323,7 +2500,8 @@
       "c": 69,
       "d": 71,
       "s": 58
-    }
+    },
+    "abilities": ["Iron-Fist", "Mold-Breaker", "Scrappy"]
   },
   "Furfrou": {
     "name": { "ja": "トリミアン", "en": "Furfrou" },
@@ -2336,7 +2514,8 @@
       "c": 65,
       "d": 90,
       "s": 102
-    }
+    },
+    "abilities": ["Fur-Coat"]
   },
   "Meowstic": {
     "name": { "ja": "ニャオニクス(オス)", "en": "Meowstic" },
@@ -2349,7 +2528,8 @@
       "c": 83,
       "d": 81,
       "s": 104
-    }
+    },
+    "abilities": ["Keen-Eye", "Infiltrator", "Prankster"]
   },
   "Female-Meowstic": {
     "name": { "ja": "ニャオニクス(メス)", "en": "Female Meowstic" },
@@ -2362,7 +2542,8 @@
       "c": 83,
       "d": 81,
       "s": 104
-    }
+    },
+    "abilities": ["Keen-Eye", "Infiltrator", "Competitive"]
   },
   "Aegislash-Shield-Forme": {
     "name": {
@@ -2378,7 +2559,8 @@
       "c": 50,
       "d": 140,
       "s": 60
-    }
+    },
+    "abilities": ["Stance-Change"]
   },
   "Blade-Aegislash": {
     "name": { "ja": "ギルガルド(ブレードフォルム)", "en": "Blade Aegislash" },
@@ -2391,7 +2573,8 @@
       "c": 140,
       "d": 50,
       "s": 60
-    }
+    },
+    "abilities": ["Stance-Change"]
   },
   "Aromatisse": {
     "name": { "ja": "フレフワン", "en": "Aromatisse" },
@@ -2404,7 +2587,8 @@
       "c": 99,
       "d": 89,
       "s": 29
-    }
+    },
+    "abilities": ["Healer", "Aroma-Veil"]
   },
   "Slurpuff": {
     "name": { "ja": "ペロリーム", "en": "Slurpuff" },
@@ -2417,7 +2601,8 @@
       "c": 85,
       "d": 75,
       "s": 72
-    }
+    },
+    "abilities": ["Sweet-Veil", "Unburden"]
   },
   "Malamar": {
     "name": { "ja": "カラマネロ", "en": "Malamar" },
@@ -2430,7 +2615,8 @@
       "c": 68,
       "d": 75,
       "s": 73
-    }
+    },
+    "abilities": ["Contrary", "Suction-Cups", "Infiltrator"]
   },
   "Barbaracle": {
     "name": { "ja": "ガメノデス", "en": "Barbaracle" },
@@ -2443,7 +2629,8 @@
       "c": 54,
       "d": 86,
       "s": 68
-    }
+    },
+    "abilities": ["Tough-Claws", "Sniper", "Pickpocket"]
   },
   "Dragalge": {
     "name": { "ja": "ドラミドロ", "en": "Dragalge" },
@@ -2456,7 +2643,8 @@
       "c": 97,
       "d": 123,
       "s": 44
-    }
+    },
+    "abilities": ["Poison-Point", "Poison-Touch", "Adaptability"]
   },
   "Clawitzer": {
     "name": { "ja": "ブロスター", "en": "Clawitzer" },
@@ -2469,7 +2657,8 @@
       "c": 120,
       "d": 89,
       "s": 59
-    }
+    },
+    "abilities": ["Mega-Launcher"]
   },
   "Heliolisk": {
     "name": { "ja": "エレザード", "en": "Heliolisk" },
@@ -2482,7 +2671,8 @@
       "c": 109,
       "d": 94,
       "s": 109
-    }
+    },
+    "abilities": ["Dry-Skin", "Sand-Veil", "Solar-Power"]
   },
   "Tyrantrum": {
     "name": { "ja": "ガチゴラス", "en": "Tyrantrum" },
@@ -2495,7 +2685,8 @@
       "c": 69,
       "d": 59,
       "s": 71
-    }
+    },
+    "abilities": ["Strong-Jaw", "Rock-Head"]
   },
   "Aurorus": {
     "name": { "ja": "アマルルガ", "en": "Aurorus" },
@@ -2508,7 +2699,8 @@
       "c": 99,
       "d": 92,
       "s": 58
-    }
+    },
+    "abilities": ["Refrigerate", "Snow-Warning"]
   },
   "Sylveon": {
     "name": { "ja": "ニンフィア", "en": "Sylveon" },
@@ -2521,7 +2713,8 @@
       "c": 110,
       "d": 130,
       "s": 60
-    }
+    },
+    "abilities": ["Cute-Charm", "Pixilate"]
   },
   "Hawlucha": {
     "name": { "ja": "ルチャブル", "en": "Hawlucha" },
@@ -2534,7 +2727,8 @@
       "c": 74,
       "d": 63,
       "s": 118
-    }
+    },
+    "abilities": ["Limber", "Unburden", "Mold-Breaker"]
   },
   "Dedenne": {
     "name": { "ja": "デデンネ", "en": "Dedenne" },
@@ -2547,7 +2741,8 @@
       "c": 81,
       "d": 67,
       "s": 101
-    }
+    },
+    "abilities": ["Cheek-Pouch", "Pickup", "Plus"]
   },
   "Goodra": {
     "name": { "ja": "ヌメルゴン", "en": "Goodra" },
@@ -2560,7 +2755,8 @@
       "c": 110,
       "d": 150,
       "s": 80
-    }
+    },
+    "abilities": ["Sap-Sipper", "Hydration", "Gooey"]
   },
   "Hisuian-Goodra": {
     "name": { "ja": "ヒスイヌメルゴン", "en": "Hisuian Goodra" },
@@ -2573,7 +2769,8 @@
       "c": 110,
       "d": 150,
       "s": 60
-    }
+    },
+    "abilities": ["Sap-Sipper", "Shell-Armor", "Gooey"]
   },
   "Klefki": {
     "name": { "ja": "クレッフィ", "en": "Klefki" },
@@ -2586,7 +2783,8 @@
       "c": 80,
       "d": 87,
       "s": 75
-    }
+    },
+    "abilities": ["Prankster", "Magician"]
   },
   "Trevenant": {
     "name": { "ja": "オーロット", "en": "Trevenant" },
@@ -2599,7 +2797,8 @@
       "c": 65,
       "d": 82,
       "s": 56
-    }
+    },
+    "abilities": ["Natural-Cure", "Frisk", "Harvest"]
   },
   "Gourgeist-Small-Size": {
     "name": { "ja": "パンプジン(こだましゅ)", "en": "Gourgeist (Small Size)" },
@@ -2612,7 +2811,8 @@
       "c": 58,
       "d": 75,
       "s": 99
-    }
+    },
+    "abilities": ["Pickup", "Frisk", "Insomnia"]
   },
   "Gourgeist-Average-Size": {
     "name": {
@@ -2628,7 +2828,8 @@
       "c": 58,
       "d": 75,
       "s": 84
-    }
+    },
+    "abilities": ["Pickup", "Frisk", "Insomnia"]
   },
   "Gourgeist-Large-Size": {
     "name": {
@@ -2644,7 +2845,8 @@
       "c": 58,
       "d": 75,
       "s": 69
-    }
+    },
+    "abilities": ["Pickup", "Frisk", "Insomnia"]
   },
   "Gourgeist-Super-Size": {
     "name": {
@@ -2660,7 +2862,8 @@
       "c": 58,
       "d": 75,
       "s": 54
-    }
+    },
+    "abilities": ["Pickup", "Frisk", "Insomnia"]
   },
   "Avalugg": {
     "name": { "ja": "クレベース", "en": "Avalugg" },
@@ -2673,7 +2876,8 @@
       "c": 44,
       "d": 46,
       "s": 28
-    }
+    },
+    "abilities": ["Own-Tempo", "Ice-Body", "Sturdy"]
   },
   "Hisuian-Avalugg": {
     "name": { "ja": "ヒスイクレベース", "en": "Hisuian Avalugg" },
@@ -2686,7 +2890,8 @@
       "c": 34,
       "d": 36,
       "s": 38
-    }
+    },
+    "abilities": ["Strong-Jaw", "Ice-Body", "Sturdy"]
   },
   "Noivern": {
     "name": { "ja": "オンバーン", "en": "Noivern" },
@@ -2699,7 +2904,8 @@
       "c": 97,
       "d": 80,
       "s": 123
-    }
+    },
+    "abilities": ["Frisk", "Infiltrator", "Telepathy"]
   },
   "Decidueye": {
     "name": { "ja": "ジュナイパー", "en": "Decidueye" },
@@ -2712,7 +2918,8 @@
       "c": 100,
       "d": 100,
       "s": 70
-    }
+    },
+    "abilities": ["Overgrow", "Long-Reach"]
   },
   "Hisuian-Decidueye": {
     "name": { "ja": "ヒスイジュナイパー", "en": "Hisuian Decidueye" },
@@ -2725,7 +2932,8 @@
       "c": 95,
       "d": 95,
       "s": 60
-    }
+    },
+    "abilities": ["Overgrow", "Scrappy"]
   },
   "Incineroar": {
     "name": { "ja": "ガオガエン", "en": "Incineroar" },
@@ -2738,7 +2946,8 @@
       "c": 80,
       "d": 90,
       "s": 60
-    }
+    },
+    "abilities": ["Blaze", "Intimidate"]
   },
   "Primarina": {
     "name": { "ja": "アシレーヌ", "en": "Primarina" },
@@ -2751,7 +2960,8 @@
       "c": 126,
       "d": 116,
       "s": 60
-    }
+    },
+    "abilities": ["Torrent", "Liquid-Voice"]
   },
   "Toucannon": {
     "name": { "ja": "ドデカバシ", "en": "Toucannon" },
@@ -2764,7 +2974,8 @@
       "c": 75,
       "d": 75,
       "s": 60
-    }
+    },
+    "abilities": ["Keen-Eye", "Skill-Link", "Sheer-Force"]
   },
   "Crabominable": {
     "name": { "ja": "ケケンカニ", "en": "Crabominable" },
@@ -2777,7 +2988,8 @@
       "c": 62,
       "d": 67,
       "s": 43
-    }
+    },
+    "abilities": ["Hyper-Cutter", "Iron-Fist", "Anger-Point"]
   },
   "Lycanroc": {
     "name": { "ja": "ルガルガン(まひる)", "en": "Lycanroc" },
@@ -2790,7 +3002,8 @@
       "c": 55,
       "d": 65,
       "s": 112
-    }
+    },
+    "abilities": ["Keen-Eye", "Sand-Rush", "Steadfast"]
   },
   "Midnight-Lycanroc": {
     "name": { "ja": "ルガルガン(まよなか)", "en": "Midnight Lycanroc" },
@@ -2803,7 +3016,8 @@
       "c": 55,
       "d": 75,
       "s": 82
-    }
+    },
+    "abilities": ["Keen-Eye", "Vital-Spirit", "No-Guard"]
   },
   "Dusk-Lycanroc": {
     "name": { "ja": "ルガルガン(たそがれ)", "en": "Dusk Lycanroc" },
@@ -2816,7 +3030,8 @@
       "c": 55,
       "d": 65,
       "s": 110
-    }
+    },
+    "abilities": ["Tough-Claws"]
   },
   "Toxapex": {
     "name": { "ja": "ドヒドイデ", "en": "Toxapex" },
@@ -2829,7 +3044,8 @@
       "c": 53,
       "d": 142,
       "s": 35
-    }
+    },
+    "abilities": ["Merciless", "Limber", "Regenerator"]
   },
   "Mudsdale": {
     "name": { "ja": "バンバドロ", "en": "Mudsdale" },
@@ -2842,7 +3058,8 @@
       "c": 55,
       "d": 85,
       "s": 35
-    }
+    },
+    "abilities": ["Own-Tempo", "Stamina", "Inner-Focus"]
   },
   "Araquanid": {
     "name": { "ja": "オニシズクモ", "en": "Araquanid" },
@@ -2855,7 +3072,8 @@
       "c": 50,
       "d": 132,
       "s": 42
-    }
+    },
+    "abilities": ["Water-Bubble", "Water-Absorb"]
   },
   "Salazzle": {
     "name": { "ja": "エンニュート", "en": "Salazzle" },
@@ -2868,7 +3086,8 @@
       "c": 111,
       "d": 60,
       "s": 117
-    }
+    },
+    "abilities": ["Corrosion", "Oblivious"]
   },
   "Tsareena": {
     "name": { "ja": "アマージョ", "en": "Tsareena" },
@@ -2881,7 +3100,8 @@
       "c": 50,
       "d": 98,
       "s": 72
-    }
+    },
+    "abilities": ["Leaf-Guard", "Queenly-Majesty", "Sweet-Veil"]
   },
   "Oranguru": {
     "name": { "ja": "ヤレユータン", "en": "Oranguru" },
@@ -2894,7 +3114,8 @@
       "c": 90,
       "d": 110,
       "s": 60
-    }
+    },
+    "abilities": ["Inner-Focus", "Telepathy", "Symbiosis"]
   },
   "Passimian": {
     "name": { "ja": "ナゲツケサル", "en": "Passimian" },
@@ -2907,7 +3128,8 @@
       "c": 40,
       "d": 60,
       "s": 80
-    }
+    },
+    "abilities": ["Receiver", "Defiant"]
   },
   "Golisopod": {
     "name": { "ja": "グソクムシャ", "en": "Golisopod" },
@@ -2920,7 +3142,8 @@
       "c": 60,
       "d": 90,
       "s": 40
-    }
+    },
+    "abilities": ["Emergency-Exit"]
   },
   "Mimikyu": {
     "name": { "ja": "ミミッキュ", "en": "Mimikyu" },
@@ -2933,7 +3156,8 @@
       "c": 50,
       "d": 105,
       "s": 96
-    }
+    },
+    "abilities": ["Disguise"]
   },
   "Drampa": {
     "name": { "ja": "ジジーロン", "en": "Drampa" },
@@ -2946,7 +3170,8 @@
       "c": 135,
       "d": 91,
       "s": 36
-    }
+    },
+    "abilities": ["Berserk", "Sap-Sipper", "Cloud-Nine"]
   },
   "Kommo-o": {
     "name": { "ja": "ジャラランガ", "en": "Kommo-o" },
@@ -2959,7 +3184,8 @@
       "c": 100,
       "d": 105,
       "s": 85
-    }
+    },
+    "abilities": ["Bulletproof", "Soundproof", "Overcoat"]
   },
   "Rillaboom": {
     "name": { "ja": "ゴリランダー", "en": "Rillaboom" },
@@ -2972,7 +3198,8 @@
       "c": 60,
       "d": 70,
       "s": 85
-    }
+    },
+    "abilities": ["Overgrow", "Grassy-Surge"]
   },
   "Cinderace": {
     "name": { "ja": "エースバーン", "en": "Cinderace" },
@@ -2985,7 +3212,8 @@
       "c": 65,
       "d": 75,
       "s": 119
-    }
+    },
+    "abilities": ["Blaze", "Libero"]
   },
   "Inteleon": {
     "name": { "ja": "インテレオン", "en": "Inteleon" },
@@ -2998,7 +3226,8 @@
       "c": 125,
       "d": 65,
       "s": 120
-    }
+    },
+    "abilities": ["Torrent", "Sniper"]
   },
   "Corviknight": {
     "name": { "ja": "アーマーガア", "en": "Corviknight" },
@@ -3011,7 +3240,8 @@
       "c": 53,
       "d": 85,
       "s": 67
-    }
+    },
+    "abilities": ["Pressure", "Unnerve", "Mirror-Armor"]
   },
   "Thievul": {
     "name": { "ja": "フォクスライ", "en": "Thievul" },
@@ -3024,7 +3254,8 @@
       "c": 87,
       "d": 92,
       "s": 90
-    }
+    },
+    "abilities": ["Run-Away", "Unburden", "Stakeout"]
   },
   "Flapple": {
     "name": { "ja": "アップリュー", "en": "Flapple" },
@@ -3037,7 +3268,8 @@
       "c": 95,
       "d": 60,
       "s": 70
-    }
+    },
+    "abilities": ["Ripen", "Gluttony", "Hustle"]
   },
   "Appletun": {
     "name": { "ja": "タルップル", "en": "Appletun" },
@@ -3050,7 +3282,8 @@
       "c": 100,
       "d": 80,
       "s": 30
-    }
+    },
+    "abilities": ["Ripen", "Gluttony", "Thick-Fat"]
   },
   "Sandaconda": {
     "name": { "ja": "サダイジャ", "en": "Sandaconda" },
@@ -3063,7 +3296,8 @@
       "c": 65,
       "d": 70,
       "s": 71
-    }
+    },
+    "abilities": ["Sand-Spit", "Shed-Skin", "Sand-Veil"]
   },
   "Toxtricity-Amped-Form": {
     "name": { "ja": "ストリンダー(ハイ)", "en": "Toxtricity (Amped Form)" },
@@ -3076,7 +3310,8 @@
       "c": 114,
       "d": 70,
       "s": 75
-    }
+    },
+    "abilities": ["Punk-Rock", "Plus", "Technician"]
   },
   "Low-Key-Toxtricity": {
     "name": { "ja": "ストリンダー(ロー)", "en": "Low Key Toxtricity" },
@@ -3089,7 +3324,8 @@
       "c": 114,
       "d": 70,
       "s": 75
-    }
+    },
+    "abilities": ["Punk-Rock", "Minus", "Technician"]
   },
   "Grapploct": {
     "name": { "ja": "オトスパス", "en": "Grapploct" },
@@ -3102,7 +3338,8 @@
       "c": 70,
       "d": 80,
       "s": 42
-    }
+    },
+    "abilities": ["Limber", "Technician"]
   },
   "Polteageist": {
     "name": { "ja": "ポットデス", "en": "Polteageist" },
@@ -3115,7 +3352,8 @@
       "c": 134,
       "d": 114,
       "s": 70
-    }
+    },
+    "abilities": ["Weak-Armor", "Cursed-Body"]
   },
   "Hatterene": {
     "name": { "ja": "ブリムオン", "en": "Hatterene" },
@@ -3128,7 +3366,8 @@
       "c": 136,
       "d": 103,
       "s": 29
-    }
+    },
+    "abilities": ["Healer", "Anticipation", "Magic-Bounce"]
   },
   "Grimmsnarl": {
     "name": { "ja": "オーロンゲ", "en": "Grimmsnarl" },
@@ -3141,7 +3380,8 @@
       "c": 95,
       "d": 75,
       "s": 60
-    }
+    },
+    "abilities": ["Prankster", "Frisk", "Pickpocket"]
   },
   "Perrserker": {
     "name": { "ja": "ニャイキング", "en": "Perrserker" },
@@ -3154,7 +3394,8 @@
       "c": 50,
       "d": 60,
       "s": 50
-    }
+    },
+    "abilities": ["Battle-Armor", "Tough-Claws", "Steely-Spirit"]
   },
   "Sirfetchd": {
     "name": { "ja": "ネギガナイト", "en": "Sirfetch’d" },
@@ -3167,7 +3408,8 @@
       "c": 68,
       "d": 82,
       "s": 65
-    }
+    },
+    "abilities": ["Steadfast", "Scrappy"]
   },
   "Mr-Rime": {
     "name": { "ja": "バリコオル", "en": "Mr. Rime" },
@@ -3180,7 +3422,8 @@
       "c": 110,
       "d": 100,
       "s": 70
-    }
+    },
+    "abilities": ["Tangled-Feet", "Screen-Cleaner", "Ice-Body"]
   },
   "Runerigus": {
     "name": { "ja": "デスバーン", "en": "Runerigus" },
@@ -3193,7 +3436,8 @@
       "c": 50,
       "d": 105,
       "s": 30
-    }
+    },
+    "abilities": ["Wandering-Spirit"]
   },
   "Alcremie": {
     "name": { "ja": "マホイップ", "en": "Alcremie" },
@@ -3206,7 +3450,8 @@
       "c": 110,
       "d": 121,
       "s": 64
-    }
+    },
+    "abilities": ["Sweet-Veil", "Aroma-Veil"]
   },
   "Falinks": {
     "name": { "ja": "タイレーツ", "en": "Falinks" },
@@ -3219,7 +3464,8 @@
       "c": 70,
       "d": 60,
       "s": 75
-    }
+    },
+    "abilities": ["Battle-Armor", "Defiant"]
   },
   "Pincurchin": {
     "name": { "ja": "バチンウニ", "en": "Pincurchin" },
@@ -3232,7 +3478,8 @@
       "c": 91,
       "d": 85,
       "s": 15
-    }
+    },
+    "abilities": ["Lightning-Rod", "Electric-Surge"]
   },
   "Indeedee": {
     "name": { "ja": "イエッサン(オス)", "en": "Indeedee" },
@@ -3245,7 +3492,8 @@
       "c": 105,
       "d": 95,
       "s": 95
-    }
+    },
+    "abilities": ["Inner-Focus", "Synchronize", "Psychic-Surge"]
   },
   "Female-Indeedee": {
     "name": { "ja": "イエッサン(メス)", "en": "Female Indeedee" },
@@ -3258,7 +3506,8 @@
       "c": 95,
       "d": 105,
       "s": 85
-    }
+    },
+    "abilities": ["Own-Tempo", "Synchronize", "Psychic-Surge"]
   },
   "Morpeko": {
     "name": { "ja": "モルペコ", "en": "Morpeko" },
@@ -3271,7 +3520,8 @@
       "c": 70,
       "d": 58,
       "s": 97
-    }
+    },
+    "abilities": ["Hunger-Switch"]
   },
   "Morpeko-Hangry-Mode": {
     "name": { "ja": "モルペコ(はらぺこもよう)", "en": "Morpeko (Hangry Mode)" },
@@ -3284,7 +3534,8 @@
       "c": 70,
       "d": 58,
       "s": 97
-    }
+    },
+    "abilities": ["Hunger-Switch"]
   },
   "Dragapult": {
     "name": { "ja": "ドラパルト", "en": "Dragapult" },
@@ -3297,7 +3548,8 @@
       "c": 100,
       "d": 75,
       "s": 142
-    }
+    },
+    "abilities": ["Clear-Body", "Infiltrator", "Cursed-Body"]
   },
   "Regieleki": {
     "name": { "ja": "レジエレキ", "en": "Regieleki" },
@@ -3310,7 +3562,8 @@
       "c": 100,
       "d": 50,
       "s": 200
-    }
+    },
+    "abilities": ["Transistor"]
   },
   "Regidrago": {
     "name": { "ja": "レジドラゴ", "en": "Regidrago" },
@@ -3323,7 +3576,8 @@
       "c": 100,
       "d": 50,
       "s": 80
-    }
+    },
+    "abilities": ["Dragons-Maw"]
   },
   "Wyrdeer": {
     "name": { "ja": "アヤシシ", "en": "Wyrdeer" },
@@ -3336,7 +3590,8 @@
       "c": 105,
       "d": 75,
       "s": 65
-    }
+    },
+    "abilities": ["Intimidate", "Frisk", "Sap-Sipper"]
   },
   "Kleavor": {
     "name": { "ja": "バサギリ", "en": "Kleavor" },
@@ -3349,7 +3604,8 @@
       "c": 45,
       "d": 70,
       "s": 85
-    }
+    },
+    "abilities": ["Swarm", "Sheer-Force", "Sharpness"]
   },
   "Basculegion": {
     "name": { "ja": "イダイトウ(オス)", "en": "Basculegion" },
@@ -3362,7 +3618,8 @@
       "c": 80,
       "d": 75,
       "s": 78
-    }
+    },
+    "abilities": ["Swift-Swim", "Adaptability", "Mold-Breaker"]
   },
   "Female-Basculegion": {
     "name": { "ja": "イダイトウ(メス)", "en": "Female Basculegion" },
@@ -3375,7 +3632,8 @@
       "c": 100,
       "d": 75,
       "s": 78
-    }
+    },
+    "abilities": ["Swift-Swim", "Adaptability", "Mold-Breaker"]
   },
   "Sneasler": {
     "name": { "ja": "オオニューラ", "en": "Sneasler" },
@@ -3388,7 +3646,8 @@
       "c": 40,
       "d": 80,
       "s": 120
-    }
+    },
+    "abilities": ["Pressure", "Unburden", "Poison-Touch"]
   },
   "Overqwil": {
     "name": { "ja": "ハリーマン", "en": "Overqwil" },
@@ -3401,7 +3660,8 @@
       "c": 65,
       "d": 65,
       "s": 85
-    }
+    },
+    "abilities": ["Poison-Point", "Swift-Swim", "Intimidate"]
   },
   "Meowscarada": {
     "name": { "ja": "マスカーニャ", "en": "Meowscarada" },
@@ -3414,7 +3674,8 @@
       "c": 81,
       "d": 70,
       "s": 123
-    }
+    },
+    "abilities": ["Overgrow", "Protean"]
   },
   "Skeledirge": {
     "name": { "ja": "ラウドボーン", "en": "Skeledirge" },
@@ -3427,7 +3688,8 @@
       "c": 110,
       "d": 75,
       "s": 66
-    }
+    },
+    "abilities": ["Blaze", "Unaware"]
   },
   "Quaquaval": {
     "name": { "ja": "ウェーニバル", "en": "Quaquaval" },
@@ -3440,7 +3702,8 @@
       "c": 85,
       "d": 75,
       "s": 85
-    }
+    },
+    "abilities": ["Torrent", "Moxie"]
   },
   "Pawmot": {
     "name": { "ja": "パーモット", "en": "Pawmot" },
@@ -3453,7 +3716,8 @@
       "c": 70,
       "d": 60,
       "s": 105
-    }
+    },
+    "abilities": ["Volt-Absorb", "Natural-Cure", "Iron-Fist"]
   },
   "Maushold": {
     "name": { "ja": "イッカネズミ", "en": "Maushold" },
@@ -3466,7 +3730,8 @@
       "c": 65,
       "d": 75,
       "s": 111
-    }
+    },
+    "abilities": ["Friend-Guard", "Cheek-Pouch", "Technician"]
   },
   "Arboliva": {
     "name": { "ja": "オリーヴァ", "en": "Arboliva" },
@@ -3479,7 +3744,8 @@
       "c": 125,
       "d": 109,
       "s": 39
-    }
+    },
+    "abilities": ["Seed-Sower", "Harvest"]
   },
   "Squawkabilly-Green-Plumage": {
     "name": {
@@ -3495,7 +3761,8 @@
       "c": 45,
       "d": 51,
       "s": 92
-    }
+    },
+    "abilities": ["Intimidate", "Hustle", "Guts"]
   },
   "Squawkabilly-Blue-Plumage": {
     "name": {
@@ -3511,7 +3778,8 @@
       "c": 45,
       "d": 51,
       "s": 92
-    }
+    },
+    "abilities": ["Intimidate", "Hustle", "Guts"]
   },
   "Squawkabilly-Yellow-Plumage": {
     "name": {
@@ -3527,7 +3795,8 @@
       "c": 45,
       "d": 51,
       "s": 92
-    }
+    },
+    "abilities": ["Intimidate", "Hustle", "Sheer-Force"]
   },
   "Squawkabilly-White-Plumage": {
     "name": {
@@ -3543,7 +3812,8 @@
       "c": 45,
       "d": 51,
       "s": 92
-    }
+    },
+    "abilities": ["Intimidate", "Hustle", "Sheer-Force"]
   },
   "Garganacl": {
     "name": { "ja": "キョジオーン", "en": "Garganacl" },
@@ -3556,7 +3826,8 @@
       "c": 45,
       "d": 90,
       "s": 35
-    }
+    },
+    "abilities": ["Purifying-Salt", "Sturdy", "Clear-Body"]
   },
   "Armarouge": {
     "name": { "ja": "グレンアルマ", "en": "Armarouge" },
@@ -3569,7 +3840,8 @@
       "c": 125,
       "d": 80,
       "s": 75
-    }
+    },
+    "abilities": ["Flash-Fire", "Weak-Armor"]
   },
   "Ceruledge": {
     "name": { "ja": "ソウブレイズ", "en": "Ceruledge" },
@@ -3582,7 +3854,8 @@
       "c": 60,
       "d": 100,
       "s": 85
-    }
+    },
+    "abilities": ["Flash-Fire", "Weak-Armor"]
   },
   "Bellibolt": {
     "name": { "ja": "ハラバリー", "en": "Bellibolt" },
@@ -3595,7 +3868,8 @@
       "c": 103,
       "d": 83,
       "s": 45
-    }
+    },
+    "abilities": ["Electromorphosis", "Static", "Damp"]
   },
   "Mabosstiff": {
     "name": { "ja": "マフィティフ", "en": "Mabosstiff" },
@@ -3608,7 +3882,8 @@
       "c": 60,
       "d": 70,
       "s": 85
-    }
+    },
+    "abilities": ["Intimidate", "Guard-Dog", "Stakeout"]
   },
   "Grafaiai": {
     "name": { "ja": "タギングル", "en": "Grafaiai" },
@@ -3621,7 +3896,8 @@
       "c": 80,
       "d": 72,
       "s": 110
-    }
+    },
+    "abilities": ["Unburden", "Poison-Touch", "Prankster"]
   },
   "Scovillain": {
     "name": { "ja": "スコヴィラン", "en": "Scovillain" },
@@ -3634,7 +3910,8 @@
       "c": 108,
       "d": 65,
       "s": 75
-    }
+    },
+    "abilities": ["Chlorophyll", "Insomnia", "Moody"]
   },
   "Espathra": {
     "name": { "ja": "クエスパトラ", "en": "Espathra" },
@@ -3647,7 +3924,8 @@
       "c": 101,
       "d": 60,
       "s": 105
-    }
+    },
+    "abilities": ["Opportunist", "Frisk", "Speed-Boost"]
   },
   "Tinkaton": {
     "name": { "ja": "デカヌチャン", "en": "Tinkaton" },
@@ -3660,7 +3938,8 @@
       "c": 70,
       "d": 105,
       "s": 94
-    }
+    },
+    "abilities": ["Mold-Breaker", "Own-Tempo", "Pickpocket"]
   },
   "Palafin-Zero-Form": {
     "name": { "ja": "イルカマン(ナイーブ)", "en": "Palafin (Zero Form)" },
@@ -3673,7 +3952,8 @@
       "c": 53,
       "d": 62,
       "s": 100
-    }
+    },
+    "abilities": ["Zero-to-Hero"]
   },
   "Hero-Form-Palafin": {
     "name": { "ja": "イルカマン(マイティ)", "en": "Hero Form Palafin" },
@@ -3686,7 +3966,8 @@
       "c": 106,
       "d": 87,
       "s": 100
-    }
+    },
+    "abilities": ["Zero-to-Hero"]
   },
   "Orthworm": {
     "name": { "ja": "ミミズズ", "en": "Orthworm" },
@@ -3699,7 +3980,8 @@
       "c": 60,
       "d": 55,
       "s": 65
-    }
+    },
+    "abilities": ["Earth-Eater", "Sand-Veil"]
   },
   "Glimmora": {
     "name": { "ja": "キラフロル", "en": "Glimmora" },
@@ -3712,7 +3994,8 @@
       "c": 130,
       "d": 81,
       "s": 86
-    }
+    },
+    "abilities": ["Toxic-Debris", "Corrosion"]
   },
   "Houndstone": {
     "name": { "ja": "ハカドッグ", "en": "Houndstone" },
@@ -3725,7 +4008,8 @@
       "c": 50,
       "d": 97,
       "s": 68
-    }
+    },
+    "abilities": ["Sand-Rush", "Fluffy"]
   },
   "Flamigo": {
     "name": { "ja": "カラミンゴ", "en": "Flamigo" },
@@ -3738,7 +4022,8 @@
       "c": 75,
       "d": 64,
       "s": 90
-    }
+    },
+    "abilities": ["Scrappy", "Tangled-Feet", "Costar"]
   },
   "Dondozo": {
     "name": { "ja": "ヘイラッシャ", "en": "Dondozo" },
@@ -3751,7 +4036,8 @@
       "c": 65,
       "d": 65,
       "s": 35
-    }
+    },
+    "abilities": ["Unaware", "Oblivious", "Water-Veil"]
   },
   "Tatsugiri-Curly-Form": {
     "name": {
@@ -3767,7 +4053,8 @@
       "c": 120,
       "d": 95,
       "s": 82
-    }
+    },
+    "abilities": ["Commander", "Storm-Drain"]
   },
   "Tatsugiri-Droopy-Form": {
     "name": {
@@ -3783,7 +4070,8 @@
       "c": 120,
       "d": 95,
       "s": 82
-    }
+    },
+    "abilities": ["Commander", "Storm-Drain"]
   },
   "Tatsugiri-Stretchy-Form": {
     "name": {
@@ -3799,7 +4087,8 @@
       "c": 120,
       "d": 95,
       "s": 82
-    }
+    },
+    "abilities": ["Commander", "Storm-Drain"]
   },
   "Annihilape": {
     "name": { "ja": "コノヨザル", "en": "Annihilape" },
@@ -3812,7 +4101,8 @@
       "c": 50,
       "d": 90,
       "s": 90
-    }
+    },
+    "abilities": ["Vital-Spirit", "Inner-Focus", "Defiant"]
   },
   "Farigiraf": {
     "name": { "ja": "リキキリン", "en": "Farigiraf" },
@@ -3825,7 +4115,8 @@
       "c": 110,
       "d": 70,
       "s": 60
-    }
+    },
+    "abilities": ["Cud-Chew", "Armor-Tail", "Sap-Sipper"]
   },
   "Kingambit": {
     "name": { "ja": "ドドゲザン", "en": "Kingambit" },
@@ -3838,7 +4129,8 @@
       "c": 60,
       "d": 85,
       "s": 50
-    }
+    },
+    "abilities": ["Defiant", "Supreme-Overlord", "Pressure"]
   },
   "Baxcalibur": {
     "name": { "ja": "セグレイブ", "en": "Baxcalibur" },
@@ -3851,7 +4143,8 @@
       "c": 75,
       "d": 86,
       "s": 87
-    }
+    },
+    "abilities": ["Thermal-Exchange", "Ice-Body"]
   },
   "Gholdengo": {
     "name": { "ja": "サーフゴー", "en": "Gholdengo" },
@@ -3864,7 +4157,8 @@
       "c": 133,
       "d": 91,
       "s": 84
-    }
+    },
+    "abilities": ["Good-as-Gold"]
   },
   "Sinistcha": {
     "name": { "ja": "ヤバソチャ", "en": "Sinistcha" },
@@ -3877,7 +4171,8 @@
       "c": 121,
       "d": 80,
       "s": 70
-    }
+    },
+    "abilities": ["Hospitality", "Heatproof"]
   },
   "Archaludon": {
     "name": { "ja": "ブリジュラス", "en": "Archaludon" },
@@ -3890,7 +4185,8 @@
       "c": 125,
       "d": 65,
       "s": 85
-    }
+    },
+    "abilities": ["Stamina", "Sturdy", "Stalwart"]
   },
   "Hydrapple": {
     "name": { "ja": "カミツオロチ", "en": "Hydrapple" },
@@ -3903,7 +4199,8 @@
       "c": 120,
       "d": 80,
       "s": 44
-    }
+    },
+    "abilities": ["Supersweet-Syrup", "Regenerator", "Sticky-Hold"]
   },
   "Mega-Venusaur": {
     "name": { "ja": "メガフシギバナ", "en": "Mega Venusaur" },
@@ -5034,6 +5331,7 @@
       "c": 95,
       "d": 70,
       "s": 95
-    }
+    },
+    "abilities": ["Synchronize", "Early-Bird", "Magic-Bounce"]
   }
 }

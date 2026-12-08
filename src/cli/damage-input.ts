@@ -1,8 +1,10 @@
 import type { Command } from "commander"
 import {
     type BuildOptions,
+    choosesNoAbility,
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
+    NO_ABILITY_ID,
     parseBuild,
     statPointsDescription,
 } from "@/cli/build"
@@ -315,7 +317,10 @@ export const parsePokemonReal = (options: BuildOptions): PokemonReal => {
     // ポケモンとせいかくの ID は parseBuild が先に確かめているため、ここには
     // 届かない。pokemon の戻り値の型に合わせて残す
     if (real === undefined) throw unknownIdError("pokemon", options.pokemonId)
-    return real
+    // 特性が消えた状態はメガシンカしても消えたまま。megaPokemon で上書きを止めると、API の Build の意味が変わる
+    return choosesNoAbility(options)
+        ? { ...real, abilityId: NO_ABILITY_ID }
+        : real
 }
 
 /**
