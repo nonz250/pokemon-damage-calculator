@@ -2461,6 +2461,22 @@ describe("calc の能力ポイントの短い書き方", () => {
         )
     })
 
+    it("攻撃側と防御側の残りの振り先を添えたプリセットが6つ並べた形と同じ結果になること", () => {
+        const sixValuesOfPresets: CalcOptions = {
+            ...sixValues,
+            attackerSp: "0,32,0,2,0,32",
+            defenderSp: "32,0,32,0,0,2",
+        }
+
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...sixValues, attackerSp: "AS+C2", defenderSp: "HB+S2" },
+                "ja",
+            ),
+        ).toStrictEqual(runCalc("Lumina-Crash", sixValuesOfPresets, "ja"))
+    })
+
     it("jsonの両者の能力ポイントは短い書き方を展開した値になること", () => {
         const parsed = JSON.parse(
             runCalc("Lumina-Crash", { ...shortForms, json: true }, "ja").stdout,

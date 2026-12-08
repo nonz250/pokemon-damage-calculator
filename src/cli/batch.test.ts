@@ -393,6 +393,14 @@ describe("runBatch", () => {
         )
     })
 
+    it("能力ポイントの文字列は残りの振り先を添えたプリセットでも受け取ること", () => {
+        expect(
+            batchOf([lumina], [{ ...hippowdon, sp: "HB+S2" }]),
+        ).toStrictEqual(
+            batchOf([lumina], [{ ...hippowdon, sp: [32, 0, 32, 0, 0, 2] }]),
+        )
+    })
+
     it("ファイルに-を渡すと標準入力から読むこと", () => {
         expect(
             runBatch(
@@ -1121,6 +1129,10 @@ describe("runBatch", () => {
         [
             [{ ...espathra, sp: "ASX" }],
             "attackers[0]: 能力ポイントのプリセットが見つからない: ASX（使える値: AS、CS、HA、HC、HB、HD）",
+        ],
+        [
+            [{ ...espathra, sp: "AS+A2" }],
+            "attackers[0]: sp の値が正しくない: AS は a に 32 振っている",
         ],
 
         [

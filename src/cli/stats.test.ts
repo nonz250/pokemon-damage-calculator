@@ -329,6 +329,8 @@ describe("stats の能力ポイントの短い書き方", () => {
         ["A32,a2", "sp の値が正しくない: a が重なっている"],
         ["a33", "sp.a の値が正しくない: 33"],
         ["a32,b32,c3", "sp total の値が正しくない: 67"],
+        ["AS+A2", "sp の値が正しくない: AS は a に 32 振っている"],
+        ["AS+B3", "sp の値が正しくない: b3 は AS の残りの 2 を超えている"],
     ])("%s はjsonならエラーのJSONを1行出し終了コード2になること", (sp, message) => {
         const result = runStats(
             "Garchomp",
@@ -346,6 +348,43 @@ describe("stats の能力ポイントの短い書き方", () => {
             error: { code: 2, message },
         })
         expect(result.exitCode).toBe(2)
+    })
+
+    it("残りの振り先を添えると、既定の振り先のHではなく添えたBに2を振ること", () => {
+        // H = 108 + 0 + 75、B = 95 + 2 + 20。ほかは AS と同じ
+        expect(
+            runStats("Garchomp", { ...jollyGarchomp, sp: "AS+B2" }, "ja")
+                .stdout,
+        ).toBe(
+            ["H 183", "A 182", "B 117", "C  90", "D 105", "S 169"].join("\n"),
+        )
+    })
+
+    it("残りの振り先を添えたプリセットは6つ並べた形と同じ実数値になること", () => {
+        expect(
+            runStats("Garchomp", { ...jollyGarchomp, sp: "HB+S2" }, "ja"),
+        ).toStrictEqual(
+            runStats(
+                "Garchomp",
+                { ...jollyGarchomp, sp: "32,0,32,0,0,2" },
+                "ja",
+            ),
+        )
+    })
+
+    it("コマンドラインの--spでも残りの振り先を添えたプリセットを読むこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createStatsCommand("ja")
+            .exitOverride()
+            .parseAsync(["Garchomp", "--nature", "Jolly", "--sp", "AS+B2"], {
+                from: "user",
+            })
+
+        expect(log).toHaveBeenCalledWith(
+            ["H 183", "A 182", "B 117", "C  90", "D 105", "S 169"].join("\n"),
+        )
+        expect(process.exitCode).toBe(0)
     })
 
     it("コマンドラインの--spでもプリセットを読むこと", async () => {
