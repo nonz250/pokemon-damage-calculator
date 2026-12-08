@@ -85,11 +85,13 @@ export const runSp = (
                     "attacker",
                     attackerBuildOptions(options),
                     attackerBuild,
+                    input.attacker,
                 ),
                 ...unownedAbilityWarningsOf(
                     "defender",
                     defenderBuildOptions(options),
                     defenderBuild,
+                    input.defender,
                 ),
                 ...learnsetWarningsOf(
                     "attacker",

@@ -516,7 +516,12 @@ describe("unownedAbilityWarningsOf", () => {
         itemId: undefined,
     }
     const warningsOf = (options: BuildOptions) =>
-        unownedAbilityWarningsOf("attacker", options, parseBuild(options))
+        unownedAbilityWarningsOf(
+            "attacker",
+            options,
+            parseBuild(options),
+            parsePokemonReal(options),
+        )
 
     it("持てない特性を明示すると警告を返すこと", () => {
         expect(warningsOf(garchomp)).toStrictEqual([
@@ -582,6 +587,35 @@ describe("unownedAbilityWarningsOf", () => {
                 who: "attacker",
                 pokemonId: "Garchomp",
                 abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("メガストーンでメガシンカするときはメガシンカ後の姿の特性を明示しても返さないこと", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+                itemId: "Charizardite-Y",
+            }),
+        ).toStrictEqual([])
+    })
+
+    it("メガストーンを持たせても種が合わずメガシンカしないときはメガシンカ後の姿の特性を持てない特性として警告すること", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+                itemId: "Garchompite",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Charizard",
+                abilityId: "Drought",
             },
         ])
     })
