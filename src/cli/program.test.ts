@@ -366,6 +366,17 @@ describe("createProgram のヘルプ", () => {
         ).toStrictEqual([])
     })
 
+    it("半角の語のすぐ後ろの開き括弧を次の行に送ること", () => {
+        /** commander の折り返す下限。開き括弧の直後の全角の文字がちょうど幅を超える */
+        const wrapWidth = 40
+        const beforeOpening = "a".repeat(wrapWidth - " ID(".length)
+        const help = createProgram("ja", []).createHelp()
+
+        expect(
+            help.boxWrap(`${beforeOpening} ID(既定: "Hardy")`, wrapWidth),
+        ).toBe(`${beforeOpening} ID\n(既定: "Hardy")`)
+    })
+
     it("日本語のヘルプの折り返した行も説明の列の位置にそろえること", () => {
         const lines = helpOf("stats", "ja").split("\n")
         const first = lines.findIndex((line) => line.startsWith("  --sp <sp>"))
