@@ -3,10 +3,12 @@ import type { Readable } from "node:stream"
 import { text } from "node:stream/consumers"
 import { Command } from "commander"
 import {
-    abilityWarningsOf,
     type BuildOptions,
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
+    defaultAbilityInfosOf,
+    parseBuild,
+    unownedAbilityWarningsOf,
 } from "@/cli/build"
 import {
     addSituationOptions,
@@ -30,11 +32,12 @@ import {
 } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import {
+    type CliInfo,
     type CliWarning,
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    formatWarnings,
+    formatNotices,
     withUsageErrors,
 } from "@/cli/result"
 import {
@@ -262,6 +265,7 @@ interface Member {
     /** 計算に使うポケモン。メガストーンを持てばメガシンカ後で、要素に書いた pokemonId と違う */
     readonly pokemonId: PokemonId
     readonly moves: readonly MoveId[] | undefined
+    readonly infos: readonly CliInfo[]
     readonly warnings: readonly CliWarning[]
 }
 
@@ -288,12 +292,19 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         abilityId,
         itemId,
     }
+    const parsedBuild = withPosition(position, () => parseBuild(build))
     const real = withPosition(position, () => parsePokemonReal(build))
     return {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
-        warnings: abilityWarningsOf({ position }, real),
+        infos: defaultAbilityInfosOf({ position }, build, real),
+        warnings: unownedAbilityWarningsOf(
+            { position },
+            build,
+            parsedBuild,
+            real,
+        ),
     }
 }
 
@@ -316,13 +327,14 @@ const damagingMovesOf = (
 interface Attacker {
     readonly build: BuildOptions
     readonly moves: readonly MoveId[]
+    readonly infos: readonly CliInfo[]
     readonly warnings: readonly CliWarning[]
     /** 技を省いた要素。組ごとにダメージの大きい順に並べ替える */
     readonly sortsMoves: boolean
 }
 
 const parseAttacker = (element: unknown, index: number): Attacker => {
-    const { build, pokemonId, moves, warnings } = parseMember(
+    const { build, pokemonId, moves, infos, warnings } = parseMember(
         "attackers",
         index,
         element,
@@ -331,6 +343,7 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
         return {
             build,
             moves,
+            infos,
             warnings: [
                 ...warnings,
                 ...moves.flatMap((moveId) =>
@@ -346,6 +359,7 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
     return {
         build,
         moves: damagingMovesOf(elementPosition("attackers", index), pokemonId),
+        infos,
         warnings,
         sortsMoves: true,
     }
@@ -503,7 +517,10 @@ export const runBatch = (
                           })),
                       )
                     : formatBatch(results, language),
-            stderr: formatWarnings(
+            stderr: formatNotices(
+                [...attackers, ...defenderMembers].flatMap(
+                    ({ infos }) => infos,
+                ),
                 [...attackers, ...defenderMembers].flatMap(
                     ({ warnings }) => warnings,
                 ),
@@ -531,7 +548,7 @@ export const createBatchCommand = (language: Language): Command =>
                 )
                 .requiredOption(
                     "--attackers <file>",
-                    "JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                    'JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId uses the Pokemon\'s first ability, and "none" calculates without an ability.',
                 )
                 .requiredOption(
                     "--defenders <file>",

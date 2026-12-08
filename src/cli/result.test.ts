@@ -13,10 +13,12 @@ import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
 import { createStatsCommand } from "@/cli/stats"
 import {
+    type CliInfo,
     type CliWarning,
     EXIT_USAGE_ERROR,
     errorResult,
     exitCodeOf,
+    formatNotices,
     formatWarnings,
     usageErrorMessageOf,
     withUsageErrors,
@@ -320,7 +322,12 @@ describe("errorResult of the errors from the library", () => {
 
 describe("formatWarnings", () => {
     const warnings: readonly CliWarning[] = [
-        { kind: "noAbility", who: "attacker" },
+        {
+            kind: "notLearned",
+            who: "attacker",
+            pokemonId: "Espathra",
+            moveId: "Night-Slash",
+        },
         {
             kind: "notLearned",
             who: "defender",
@@ -332,7 +339,7 @@ describe("formatWarnings", () => {
     it("警告を1行ずつ警告の接頭を付けて日本語で並べること", () => {
         expect(formatWarnings(warnings, false, "ja")).toBe(
             [
-                "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
+                "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
                 "警告: 防御側のカバルドンは 10まんボルトを覚えない。",
             ].join("\n"),
         )
@@ -341,7 +348,7 @@ describe("formatWarnings", () => {
     it("英語では英語の名前とWarningの接頭で並べること", () => {
         expect(formatWarnings(warnings, false, "en")).toBe(
             [
-                "Warning: attacker has no ability given; calculated without an ability.",
+                "Warning: attacker (Espathra) does not learn Night Slash.",
                 "Warning: defender (Hippowdon) does not learn Thunderbolt.",
             ].join("\n"),
         )
@@ -349,7 +356,6 @@ describe("formatWarnings", () => {
 
     it("batchの位置を主語にすること", () => {
         const positioned: readonly CliWarning[] = [
-            { kind: "noAbility", who: { position: "defenders[1]" } },
             {
                 kind: "notLearned",
                 who: { position: "attackers[0]" },
@@ -359,14 +365,12 @@ describe("formatWarnings", () => {
         ]
 
         expect(formatWarnings(positioned, false, "ja")).toBe(
-            [
-                "警告: defenders[1] の特性が指定されていないので、特性なしで計算した。",
-                "警告: attackers[0] のカバルドンは 10まんボルトを覚えない。",
-            ].join("\n"),
+            ["警告: attackers[0] のカバルドンは 10まんボルトを覚えない。"].join(
+                "\n",
+            ),
         )
         expect(formatWarnings(positioned, false, "en")).toBe(
             [
-                "Warning: defenders[1] has no ability given; calculated without an ability.",
                 "Warning: attackers[0] (Hippowdon) does not learn Thunderbolt.",
             ].join("\n"),
         )
@@ -377,8 +381,7 @@ describe("formatWarnings", () => {
             [
                 JSON.stringify({
                     warning: {
-                        message:
-                            "攻撃側の特性が指定されていないので、特性なしで計算した。",
+                        message: "攻撃側のクエスパトラは つじぎりを覚えない。",
                     },
                 }),
                 JSON.stringify({
@@ -391,8 +394,79 @@ describe("formatWarnings", () => {
         )
     })
 
+    it("持てない特性の警告を表示の言語の名前で出すこと", () => {
+        const unowned: readonly CliWarning[] = [
+            {
+                kind: "unownedAbility",
+                who: { position: "attackers[0]" },
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ]
+
+        expect(formatWarnings(unowned, false, "ja")).toBe(
+            "警告: attackers[0] のガブリアスは いかくを特性に持てない。",
+        )
+        expect(formatWarnings(unowned, false, "en")).toBe(
+            "Warning: attackers[0] (Garchomp) does not have Intimidate as an ability.",
+        )
+    })
+
     it("警告が無ければ空文字にすること", () => {
         expect(formatWarnings([], false, "ja")).toBe("")
+    })
+})
+
+describe("formatNotices", () => {
+    const infos: readonly CliInfo[] = [
+        {
+            kind: "defaultAbility",
+            who: { position: "defenders[0]" },
+            pokemonId: "Azumarill",
+            abilityId: "Thick-Fat",
+            abilities: ["Thick-Fat", "Huge-Power", "Sap-Sipper"],
+        },
+    ]
+    const warnings: readonly CliWarning[] = [
+        {
+            kind: "notLearned",
+            who: "attacker",
+            pokemonId: "Espathra",
+            moveId: "Night-Slash",
+        },
+    ]
+
+    it("情報を情報の接頭で先に、警告をそのあとに並べること", () => {
+        expect(formatNotices(infos, warnings, false, "ja")).toBe(
+            [
+                "情報: defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+                "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では英語の名前とInfoの接頭で並べること", () => {
+        expect(formatNotices(infos, [], false, "en")).toBe(
+            "Info: defenders[0] (Azumarill) has no ability given; calculated with Thick Fat, the first of Thick Fat, Huge Power, Sap Sipper.",
+        )
+    })
+
+    it("jsonのときは情報をinfo、警告をwarningの1行のJSONにすること", () => {
+        expect(
+            formatNotices(infos, warnings, true, "ja")
+                .split("\n")
+                .map((line) => Object.keys(JSON.parse(line))),
+        ).toStrictEqual([["info"], ["warning"]])
+    })
+
+    it("情報も警告も無ければ空文字にすること", () => {
+        expect(formatNotices([], [], false, "ja")).toBe("")
+    })
+
+    it("警告だけなら警告の行だけにすること", () => {
+        expect(formatNotices([], warnings, false, "ja")).toBe(
+            "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
+        )
     })
 })
 

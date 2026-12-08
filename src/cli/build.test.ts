@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest"
 import {
     type BuildOptions,
+    defaultAbilityInfosOf,
     NO_ABILITY_ID,
     parseBuild,
     parseStatPoints,
+    unownedAbilityWarningsOf,
 } from "@/cli/build"
+import { parsePokemonReal } from "@/cli/damage-input"
 import { validateStatPoints } from "@/index"
 
 describe("parseStatPoints", () => {
@@ -325,14 +328,31 @@ describe("parseBuild", () => {
         })
     })
 
-    it("とくせい未指定は補正の無いIDになること", () => {
+    it("とくせい未指定はポケモンの 1 つ目の特性になること", () => {
         expect(parseBuild({ ...espathra, abilityId: undefined })).toStrictEqual(
             {
                 pokemonId: "Espathra",
                 sp: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
                 natureId: "Timid",
-                abilityId: NO_ABILITY_ID,
+                abilityId: "Opportunist",
             },
+        )
+    })
+
+    it.each([
+        "none",
+        "None",
+        "NONE",
+        " none ",
+    ])("とくせいに %j を渡すと特性なしのIDになること", (abilityId) => {
+        expect(parseBuild({ ...espathra, abilityId }).abilityId).toBe(
+            NO_ABILITY_ID,
+        )
+    })
+
+    it("none を含むだけのとくせいは未登録のとくせいとして例外になること", () => {
+        expect(() => parseBuild({ ...espathra, abilityId: "nonee" })).toThrow(
+            "Unknown ability: nonee",
         )
     })
 
@@ -438,5 +458,193 @@ describe("parseBuild", () => {
         expect(() => parseBuild({ ...espathra, sp: "a32,b32,c3" })).toThrow(
             "Invalid sp total: 67",
         )
+    })
+})
+
+describe("defaultAbilityInfosOf", () => {
+    const garchomp: BuildOptions = {
+        pokemonId: "Garchomp",
+        natureId: "Jolly",
+        sp: "0,0,0,0,0,0",
+        abilityId: undefined,
+        itemId: undefined,
+    }
+    const infosOf = (options: BuildOptions) =>
+        defaultAbilityInfosOf("attacker", options, parsePokemonReal(options))
+
+    it("持てる特性が 2 つのポケモンで省くと 1 つ目の特性と持てる特性を返すこと", () => {
+        expect(infosOf(garchomp)).toStrictEqual([
+            {
+                kind: "defaultAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Sand-Veil",
+                abilities: ["Sand-Veil", "Rough-Skin"],
+            },
+        ])
+    })
+
+    it("持てる特性が 1 つのポケモンでは返さないこと", () => {
+        expect(infosOf({ ...garchomp, pokemonId: "Wash-Rotom" })).toStrictEqual(
+            [],
+        )
+    })
+
+    it("特性を明示したときは返さないこと", () => {
+        expect(infosOf({ ...garchomp, abilityId: "Rough-Skin" })).toStrictEqual(
+            [],
+        )
+    })
+
+    it("none を渡したときは返さないこと", () => {
+        expect(infosOf({ ...garchomp, abilityId: "none" })).toStrictEqual([])
+    })
+
+    it("メガストーンでメガシンカしたときは返さないこと", () => {
+        expect(infosOf({ ...garchomp, itemId: "Garchompite" })).toStrictEqual(
+            [],
+        )
+    })
+})
+
+describe("unownedAbilityWarningsOf", () => {
+    const garchomp: BuildOptions = {
+        pokemonId: "Garchomp",
+        natureId: "Jolly",
+        sp: "0,0,0,0,0,0",
+        abilityId: "Intimidate",
+        itemId: undefined,
+    }
+    const warningsOf = (options: BuildOptions) =>
+        unownedAbilityWarningsOf(
+            "attacker",
+            options,
+            parseBuild(options),
+            parsePokemonReal(options),
+        )
+
+    it("持てない特性を明示すると警告を返すこと", () => {
+        expect(warningsOf(garchomp)).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("表記揺れで書いた持てない特性も ID にして警告すること", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "ガブリアス",
+                abilityId: "いかく",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("持てる特性を明示したときは返さないこと", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                abilityId: "Rough-Skin",
+            }),
+        ).toStrictEqual([])
+    })
+
+    it("特性を省いたときと none のときは返さないこと", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                abilityId: undefined,
+            }),
+        ).toStrictEqual([])
+        expect(
+            warningsOf({
+                ...garchomp,
+                abilityId: "none",
+            }),
+        ).toStrictEqual([])
+    })
+
+    it("メガストーンを持たせてもメガシンカ前のポケモンが持てない特性なら警告すること", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                itemId: "Garchompite",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("メガストーンでメガシンカするときはメガシンカ後の姿の特性を明示しても返さないこと", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+                itemId: "Charizardite-Y",
+            }),
+        ).toStrictEqual([])
+    })
+
+    it("メガストーンを持たせても種が合わずメガシンカしないときはメガシンカ後の姿の特性を持てない特性として警告すること", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+                itemId: "Garchompite",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+            },
+        ])
+    })
+
+    it("種に合うメガストーンでももう一方のメガシンカ後の姿の特性なら警告すること", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+                itemId: "Charizardite-X",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+            },
+        ])
+    })
+
+    it("メガストーンを持たせてメガシンカ前のポケモンが持てる特性なら返さないこと", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                abilityId: "Sand-Veil",
+                itemId: "Garchompite",
+            }),
+        ).toStrictEqual([])
     })
 })

@@ -75,12 +75,17 @@ export const en: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (data: game ${gameVersion}, regulation ${regulation})`,
     },
+    infos: {
+        prefix: "Info: ",
+        defaultAbility: (who, pokemon, ability, abilities) =>
+            `${whoText(who)} (${pokemon}) has no ability given; calculated with ${ability}, the first of ${abilities.join(LIST_SEPARATOR)}.`,
+    },
     warnings: {
         prefix: "Warning: ",
-        noAbility: (who) =>
-            `${whoText(who)} has no ability given; calculated without an ability.`,
         notLearned: (who, pokemon, move) =>
             `${whoText(who)} (${pokemon}) does not learn ${move}.`,
+        unownedAbility: (who, pokemon, ability) =>
+            `${whoText(who)} (${pokemon}) does not have ${ability} as an ability.`,
     },
     errors: {
         invalidLanguageOption: (raw) =>
