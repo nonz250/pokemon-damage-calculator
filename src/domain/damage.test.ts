@@ -15641,6 +15641,18 @@ describe("calculateDamage: ひとでなし", () => {
         expect(actual).toStrictEqual(nonCriticalRolls)
     })
 
+    it("カブトアーマーの相手にも急所にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: {
+                ...hdHippowdon({ abilityId: "Battle-Armor" }),
+                status: "poison",
+            },
+        })
+        expect(actual).toStrictEqual(nonCriticalRolls)
+    })
+
     it("状態異常が無ければ発動しないこと", () => {
         const actual = calculateDamage({
             moveId: "Zen-Headbutt",
