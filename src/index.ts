@@ -37,7 +37,9 @@ export {
 } from "@/domain/nature"
 export {
     type Build,
+    type BuildInput,
     createBuild,
+    getPokemonAbilities,
     isPokemonId,
     MAXIMUM_STAT_POINT,
     MAXIMUM_TOTAL_STAT_POINTS,
