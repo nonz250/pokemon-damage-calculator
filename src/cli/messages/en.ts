@@ -67,8 +67,8 @@ export const en: Messages = {
             battleState: "Battle state options:",
             residualDamage: "Residual damage options:",
         },
-        statPoints: (subject, presets) =>
-            `${STAT_POINTS_SUBJECTS[subject]}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${alternatives.format(presets)}.`,
+        statPoints: (subject, presets, remainder) =>
+            `${STAT_POINTS_SUBJECTS[subject]}: six values h,a,b,c,d,s (0,32,0,0,2,32), stat letters with the others 0 (a32,s32,d2), or a preset of ${alternatives.format(presets)}. Add + and a stat letter the preset leaves out with a value to choose where its remaining ${remainder} go (AS+B2, HB+S2).`,
         damageInput: {
             attacker: "Attacker Pokemon ID.",
             attackerNature: "Attacker nature ID.",

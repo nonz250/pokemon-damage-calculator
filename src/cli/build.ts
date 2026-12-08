@@ -187,15 +187,21 @@ const describePreset = (preset: StatPointsPreset): string => {
 }
 
 const describedPresets = STAT_POINTS_PRESETS.map(describePreset)
+const presetsRemainder = Math.max(...STAT_POINTS_PRESETS.map(presetRemainder))
 
 /**
- * ja: 能力ポイントのオプションの説明を表示の言語で作ります。3 通りの書き方とプリセットの内訳を並べます。
- * en: Describes a stat points option in the language with its three forms and the values of the presets.
+ * ja: 能力ポイントのオプションの説明を表示の言語で作ります。3 通りの書き方とプリセットの内訳、プリセットの残りの振り先の添え方を並べます。
+ * en: Describes a stat points option in the language with its three forms, the values of the presets and how to choose where their rest goes.
  */
 export const statPointsDescription = (
     subject: StatPointsSubject,
     language: Language,
-): string => messagesOf(language).help.statPoints(subject, describedPresets)
+): string =>
+    messagesOf(language).help.statPoints(
+        subject,
+        describedPresets,
+        presetsRemainder,
+    )
 
 const findPreset = (name: string): StatPointsPreset | undefined =>
     STAT_POINTS_PRESETS.find(
