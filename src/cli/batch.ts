@@ -6,6 +6,7 @@ import {
     type BuildOptions,
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
+    defaultAbilityInfosOf,
 } from "@/cli/build"
 import {
     addSituationOptions,
@@ -29,11 +30,12 @@ import {
 } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import {
+    type CliInfo,
     type CliWarning,
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    formatWarnings,
+    formatNotices,
     withUsageErrors,
 } from "@/cli/result"
 import {
@@ -261,6 +263,7 @@ interface Member {
     /** 計算に使うポケモン。メガストーンを持てばメガシンカ後で、要素に書いた pokemonId と違う */
     readonly pokemonId: PokemonId
     readonly moves: readonly MoveId[] | undefined
+    readonly infos: readonly CliInfo[]
     readonly warnings: readonly CliWarning[]
 }
 
@@ -292,6 +295,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
+        infos: defaultAbilityInfosOf({ position }, build, real),
         warnings: [],
     }
 }
@@ -315,13 +319,14 @@ const damagingMovesOf = (
 interface Attacker {
     readonly build: BuildOptions
     readonly moves: readonly MoveId[]
+    readonly infos: readonly CliInfo[]
     readonly warnings: readonly CliWarning[]
     /** 技を省いた要素。組ごとにダメージの大きい順に並べ替える */
     readonly sortsMoves: boolean
 }
 
 const parseAttacker = (element: unknown, index: number): Attacker => {
-    const { build, pokemonId, moves, warnings } = parseMember(
+    const { build, pokemonId, moves, infos, warnings } = parseMember(
         "attackers",
         index,
         element,
@@ -330,6 +335,7 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
         return {
             build,
             moves,
+            infos,
             warnings: [
                 ...warnings,
                 ...moves.flatMap((moveId) =>
@@ -345,6 +351,7 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
     return {
         build,
         moves: damagingMovesOf(elementPosition("attackers", index), pokemonId),
+        infos,
         warnings,
         sortsMoves: true,
     }
@@ -502,7 +509,10 @@ export const runBatch = (
                           })),
                       )
                     : formatBatch(results, language),
-            stderr: formatWarnings(
+            stderr: formatNotices(
+                [...attackers, ...defenderMembers].flatMap(
+                    ({ infos }) => infos,
+                ),
                 [...attackers, ...defenderMembers].flatMap(
                     ({ warnings }) => warnings,
                 ),

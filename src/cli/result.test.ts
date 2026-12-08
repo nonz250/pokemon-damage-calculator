@@ -13,10 +13,12 @@ import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
 import { createStatsCommand } from "@/cli/stats"
 import {
+    type CliInfo,
     type CliWarning,
     EXIT_USAGE_ERROR,
     errorResult,
     exitCodeOf,
+    formatNotices,
     formatWarnings,
     usageErrorMessageOf,
     withUsageErrors,
@@ -394,6 +396,59 @@ describe("formatWarnings", () => {
 
     it("警告が無ければ空文字にすること", () => {
         expect(formatWarnings([], false, "ja")).toBe("")
+    })
+})
+
+describe("formatNotices", () => {
+    const infos: readonly CliInfo[] = [
+        {
+            kind: "defaultAbility",
+            who: { position: "defenders[0]" },
+            pokemonId: "Azumarill",
+            abilityId: "Thick-Fat",
+            abilities: ["Thick-Fat", "Huge-Power", "Sap-Sipper"],
+        },
+    ]
+    const warnings: readonly CliWarning[] = [
+        {
+            kind: "notLearned",
+            who: "attacker",
+            pokemonId: "Espathra",
+            moveId: "Night-Slash",
+        },
+    ]
+
+    it("情報を情報の接頭で先に、警告をそのあとに並べること", () => {
+        expect(formatNotices(infos, warnings, false, "ja")).toBe(
+            [
+                "情報: defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+                "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
+            ].join("\n"),
+        )
+    })
+
+    it("英語では英語の名前とInfoの接頭で並べること", () => {
+        expect(formatNotices(infos, [], false, "en")).toBe(
+            "Info: defenders[0] (Azumarill) has no ability given; calculated with Thick Fat, the first of Thick Fat, Huge Power, Sap Sipper.",
+        )
+    })
+
+    it("jsonのときは情報をinfo、警告をwarningの1行のJSONにすること", () => {
+        expect(
+            formatNotices(infos, warnings, true, "ja")
+                .split("\n")
+                .map((line) => Object.keys(JSON.parse(line))),
+        ).toStrictEqual([["info"], ["warning"]])
+    })
+
+    it("情報も警告も無ければ空文字にすること", () => {
+        expect(formatNotices([], [], false, "ja")).toBe("")
+    })
+
+    it("警告だけなら警告の行だけにすること", () => {
+        expect(formatNotices([], warnings, false, "ja")).toBe(
+            "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
+        )
     })
 })
 

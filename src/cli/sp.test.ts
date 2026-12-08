@@ -42,7 +42,7 @@ describe("runSp", () => {
         })
     })
 
-    it("防御側のとくせいを省くと 1 つ目の特性で耐久を逆算して特性なしの警告を出さないこと", () => {
+    it("防御側のとくせいを省くと 1 つ目の特性で耐久を逆算し、使った特性の情報を出すこと", () => {
         // マリルリの 1 つ目の特性はあついしぼうで、ほのお技の攻撃が半分になる
         const azumarill: SpOptions = {
             ...baseOptions,
@@ -72,7 +72,9 @@ describe("runSp", () => {
                 "ja",
             ).stdout,
         )
-        expect(result.stderr).toBe("")
+        expect(result.stderr).toBe(
+            "情報: 防御側のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+        )
         expect(result.exitCode).toBe(0)
     })
 

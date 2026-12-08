@@ -503,7 +503,7 @@ describe("runCalc", () => {
                     .stdout,
             ).rolls
 
-        it("ポケモンの 1 つ目の特性で計算して特性なしの警告を出さないこと", () => {
+        it("ポケモンの 1 つ目の特性で計算して、警告ではなく使った特性の情報を出すこと", () => {
             // すながくれ・クリアボディはどちらもじしんのダメージに効かない
             expect(runCalc("じしん", garchompOnMetagross, "ja")).toStrictEqual({
                 stdout: [
@@ -511,9 +511,76 @@ describe("runCalc", () => {
                     "116 - 138 (74.8% - 89.0%)",
                     "確定 2 発",
                 ].join("\n"),
-                stderr: "",
+                stderr: [
+                    "情報: 攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                ].join("\n"),
                 exitCode: 0,
             })
+        })
+
+        it("jsonでは使った特性の情報を標準エラーにJSONで1行ずつ出すこと", () => {
+            const result = runCalc(
+                "じしん",
+                { ...garchompOnMetagross, json: true },
+                "ja",
+            )
+
+            expect(
+                result.stderr.split("\n").map((line) => JSON.parse(line)),
+            ).toStrictEqual([
+                {
+                    info: {
+                        message:
+                            "攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
+                    },
+                },
+                {
+                    info: {
+                        message:
+                            "防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    },
+                },
+            ])
+            expect(result.exitCode).toBe(0)
+        })
+
+        it("英語では使った特性の情報を英語名とInfoの接頭で出すこと", () => {
+            expect(runCalc("じしん", garchompOnMetagross, "en").stderr).toBe(
+                [
+                    "Info: attacker (Garchomp) has no ability given; calculated with Sand Veil, the first of Sand Veil, Rough Skin.",
+                    "Info: defender (Metagross) has no ability given; calculated with Clear Body, the first of Clear Body, Light Metal.",
+                ].join("\n"),
+            )
+        })
+
+        it("特性を明示した側と持てる特性が 1 つの側には情報を出さないこと", () => {
+            expect(
+                runCalc(
+                    "10まんボルト",
+                    {
+                        ...garchompOnMetagross,
+                        attacker: "ウォッシュロトム",
+                        defenderAbility: "ライトメタル",
+                    },
+                    "ja",
+                ).stderr,
+            ).toBe("")
+        })
+
+        it("情報を警告より先に出すこと", () => {
+            expect(
+                runCalc(
+                    "ルミナコリジョン",
+                    { ...garchompOnMetagross, attackerAbility: "さめはだ" },
+                    "ja",
+                ).stderr,
+            ).toBe(
+                [
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "警告: 攻撃側のガブリアスは ルミナコリジョンを覚えない。",
+                ].join("\n"),
+            )
         })
 
         it("jsonでは計算に使った 1 つ目の特性のIDを出すこと", () => {
