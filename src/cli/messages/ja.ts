@@ -129,7 +129,7 @@ export const ja: Messages = {
                 "1 回目の使用の終わりの時点で、防御側のもうどくが何ターン目か。1〜15 で、既定は 1。",
             defenderBound: "攻撃側が防御側をバインドしている。",
             defenderBoundTurns:
-                "バインドのダメージが残るターン数。1〜5 で、既定は 1 回目の使用で始まるバインドの 4。続いているバインドは残りのターン数を渡す。",
+                "バインドのダメージが残るターン数。1〜5 で、既定は 4。これは 1 回目の使用で始まるバインドのターン数。続いているバインドは残りのターン数を渡す。",
             defenderAttacks:
                 "防御側が毎ターン技で攻撃側を攻撃する。--attacker-moving-after-defender を渡すと防御側が先に動く。--defender-protected のターンと、--defender-endured か --defender-switched-in を渡したときの 1 ターン目は数えない。",
             defenderContacts:
