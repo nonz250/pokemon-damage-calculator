@@ -620,6 +620,24 @@ describe("unownedAbilityWarningsOf", () => {
         ])
     })
 
+    it("種に合うメガストーンでももう一方のメガシンカ後の姿の特性なら警告すること", () => {
+        expect(
+            warningsOf({
+                ...garchomp,
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+                itemId: "Charizardite-X",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Charizard",
+                abilityId: "Drought",
+            },
+        ])
+    })
+
     it("メガストーンを持たせてメガシンカ前のポケモンが持てる特性なら返さないこと", () => {
         expect(
             warningsOf({
