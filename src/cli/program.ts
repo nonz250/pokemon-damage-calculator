@@ -2,6 +2,7 @@ import { Command } from "commander"
 import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand } from "@/cli/calc"
 import { createConfusionCommand } from "@/cli/confusion"
+import { withHelp } from "@/cli/help"
 import {
     type InvalidLanguage,
     LANGUAGE_OPTION,
@@ -22,6 +23,8 @@ import { createStatsCommand } from "@/cli/stats"
 import { versionText } from "@/cli/version"
 
 const JSON_OPTION = "--json"
+const VERSION_FLAGS = "-V, --version"
+const HELP_COMMAND = "help [command]"
 
 const requestsJson = (argv: readonly string[]): boolean =>
     (argv.includes(OPTIONS_END)
@@ -36,24 +39,25 @@ const requestsJson = (argv: readonly string[]): boolean =>
 export const createProgram = (
     language: Language,
     argv: readonly string[],
-): Command =>
+): Command => {
+    const { help } = messagesOf(language)
     // --lang はプログラムのオプションなので、値が無い誤りはサブコマンドの --json を読めないプログラムの階層で出る
-    withUsageErrors(new Command(), language, () => requestsJson(argv))
+    const program = withUsageErrors(new Command(), language, () =>
+        requestsJson(argv),
+    )
         .name("pdc")
-        .description(
-            "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",
-        )
-        .version(versionText(language))
-        .option(
-            `${LANGUAGE_OPTION} <lang>`,
-            "Language of the output: ja or en. Defaults to the PDC_LANG environment variable, or ja without it.",
-        )
+        .description(help.program)
+        .version(versionText(language), VERSION_FLAGS, help.versionOption)
+        .helpCommand(HELP_COMMAND, help.helpCommand)
+        .option(`${LANGUAGE_OPTION} <lang>`, help.languageOption)
         .addCommand(createBatchCommand(language))
         .addCommand(createCalcCommand(language))
         .addCommand(createConfusionCommand(language))
         .addCommand(createSearchCommand(language))
         .addCommand(createSpCommand(language))
         .addCommand(createStatsCommand(language))
+    return withHelp(program, language)
+}
 
 /**
  * ja: 正しくない言語の値を、使い方の誤りの標準エラーと終了コードにします。--json があれば JSON 1 行にします。

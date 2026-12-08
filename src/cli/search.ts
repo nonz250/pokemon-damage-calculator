@@ -1,4 +1,5 @@
 import { Command } from "commander"
+import { withHelp } from "@/cli/help"
 import { searchCatalog } from "@/cli/id"
 import { InputError } from "@/cli/input-error"
 import { LANGUAGES, type Language } from "@/cli/language"
@@ -64,29 +65,29 @@ export const runSearch = (
     }
 }
 
-export const createSearchCommand = (language: Language): Command =>
-    withUsageErrors(
-        new Command("search")
-            .description(
-                "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the name in the display language and the name in the other language, tab separated.",
-            )
-            .argument("<kind>", `One of ${CATALOG_KINDS.join(", ")}.`)
-            .argument(
-                "[query]",
-                "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
-            )
-            .option("--json", "Print the result and the errors as JSON.")
-            .action(
-                (
-                    kind: string,
-                    query: string | undefined,
-                    options: SearchOptions,
-                ) => {
-                    const result = runSearch(kind, query, options, language)
-                    if (result.stdout !== "") console.log(result.stdout)
-                    if (result.stderr !== "") console.error(result.stderr)
-                    process.exitCode = result.exitCode
-                },
-            ),
+export const createSearchCommand = (language: Language): Command => {
+    const { help } = messagesOf(language)
+    return withHelp(
+        withUsageErrors(
+            new Command("search")
+                .description(help.commands.search)
+                .argument("<kind>", help.arguments.kind(CATALOG_KINDS))
+                .argument("[query]", help.arguments.query)
+                .option("--json", help.json)
+                .action(
+                    (
+                        kind: string,
+                        query: string | undefined,
+                        options: SearchOptions,
+                    ) => {
+                        const result = runSearch(kind, query, options, language)
+                        if (result.stdout !== "") console.log(result.stdout)
+                        if (result.stderr !== "") console.error(result.stderr)
+                        process.exitCode = result.exitCode
+                    },
+                ),
+            language,
+        ),
         language,
     )
+}

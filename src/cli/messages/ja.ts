@@ -1,9 +1,26 @@
 import { LANGUAGE_ENV, LANGUAGE_OPTION, LANGUAGES } from "@/cli/language"
 import type { Messages } from "@/cli/messages/messages"
 import type { Who } from "@/cli/result"
+import { GENDERS, STATUS_CONDITIONS } from "@/index"
 
 const languageChoices = LANGUAGES.join(" か ")
 const LIST_SEPARATOR = "、"
+/** 識別子を並べる区切り */
+const ID_SEPARATOR = "・"
+const STATUS_IDS = STATUS_CONDITIONS.join(ID_SEPARATOR)
+const GENDER_IDS = GENDERS.join(ID_SEPARATOR)
+const ABILITY_LEFT_OUT =
+    "省くと持てる特性の 1 つ目で計算し、none を渡すと特性なしで計算する。"
+const HELD_SEED =
+    "持っているシードによる変化は含めずに書く。シードは対応するフィールドで発動する。"
+const HAZARD_SWITCH_IN =
+    "交代で出る前の HP を --defender-current-hp で渡す。防御側がすでに場にいるなら、これは渡さない。メガストーンを持つ防御側は、メガシンカした姿で出てくる。出てきたあとにメガシンカするものは、設置技のダメージを引いた HP を --defender-current-hp で渡し、これは渡さない。"
+
+const STAT_POINTS_SUBJECTS = {
+    pokemon: "能力ポイント",
+    attacker: "攻撃側の能力ポイント",
+    defender: "防御側の能力ポイント",
+} as const
 
 const candidatesOf = (suggestions: readonly string[]): string =>
     suggestions.length === 0
@@ -18,6 +35,171 @@ const whoOf = (who: Who): string => {
 }
 
 export const ja: Messages = {
+    help: {
+        program:
+            "ポケモンのダメージ計算機。ポケモン・技・特性・持ち物・性格・天候・フィールドの ID は、英語名や日本語名でも指定できる。大文字と小文字、空白、記号、ひらがなとカタカナの違いは無視する。",
+        languageOption:
+            "表示の言語。ja か en。省くと環境変数 PDC_LANG の値を使い、それも無ければ ja にする。",
+        commands: {
+            batch: "攻撃側の技を、防御側の全員に対して計算する。",
+            calc: "技 1 回のダメージを計算する。",
+            confusion: "混乱したポケモンが自分に与えるダメージを計算する。",
+            search: "ID・英語名・日本語名から ID を探す。ID、表示の言語の名前、もう一方の言語の名前をタブ区切りで出す。",
+            sp: "技を耐える、または技で倒すのに要る能力ポイントを求める。",
+            stats: "育成したポケモンの実数値を出す。",
+        },
+        arguments: {
+            moveId: "技の ID。",
+            pokemonId: "ポケモンの ID。",
+            kind: (kinds) => `${kinds.join(ID_SEPARATOR)} のどれか。`,
+            query: "ID か名前の一部。表記の揺れは無視する。含むものが無ければ近い ID を出す。省くとその種類の ID をすべて出す。",
+        },
+        optionGroups: {
+            build: "育成のオプション:",
+            field: "場のオプション:",
+            move: "技のオプション:",
+            battleState: "戦闘中の状態のオプション:",
+            residualDamage: "定数ダメージのオプション:",
+        },
+        statPoints: (subject, presets) =>
+            `${STAT_POINTS_SUBJECTS[subject]}。h,a,b,c,d,s の 6 つの値を 0,32,0,0,2,32 のように並べるか、a32,s32,d2 のように振る能力の文字と値だけを書き、書かなかった能力は 0 にする。プリセット ${presets.join(LIST_SEPARATOR)} も使える。`,
+        damageInput: {
+            attacker: "攻撃側のポケモンの ID。",
+            attackerNature: "攻撃側の性格の ID。",
+            attackerAbility: `攻撃側の特性の ID。${ABILITY_LEFT_OUT}`,
+            attackerItem: "攻撃側の持ち物の ID。",
+            defender: "防御側のポケモンの ID。",
+            defenderNature: "防御側の性格の ID。",
+            defenderAbility: `防御側の特性の ID。${ABILITY_LEFT_OUT}`,
+            defenderItem: "防御側の持ち物の ID。",
+            weather: "天候の ID。",
+            weatherNegated: "場のほかのポケモンが天候の効果を消している。",
+            terrain: "フィールドの ID。",
+            gravity: "場がじゅうりょくの状態。",
+            trickRoom:
+                "場がトリックルームの状態。pdc calc が --defender-move で出す行動順だけが変わり、ダメージは変わらない。",
+            attackerTailwind:
+                "攻撃側の場がおいかぜの状態。攻撃側の素早さを 2 倍にする。",
+            defenderTailwind:
+                "防御側の場がおいかぜの状態。防御側の素早さを 2 倍にする。",
+            battleFormat: "バトルの形式。singles か doubles。",
+            loneTarget: "技の範囲にいるのが防御側だけ。",
+            reflect: "防御側の場にリフレクターがある。",
+            lightScreen: "防御側の場にひかりのかべがある。",
+            auroraVeil: "防御側の場にオーロラベールがある。",
+            friendGuarded: "防御側の味方にフレンドガードのポケモンがいる。",
+            helpingHand: "攻撃側がてだすけを受けている。",
+            plusMinusAlly: "攻撃側の味方にプラスかマイナスのポケモンがいる。",
+            steelySpiritAlly:
+                "攻撃側の味方にはがねのせいしんのポケモンがいる。",
+            critical: "技が急所に当たる。",
+            criticalStage: "上乗せする急所ランク。",
+            attackerStatus: `攻撃側の状態異常の ID。${STATUS_IDS} のどれか。`,
+            defenderStatus: `防御側の状態異常の ID。${STATUS_IDS} のどれか。`,
+            attackerRanks: `攻撃側の能力ランク。${HELD_SEED}`,
+            defenderRanks: `防御側の能力ランク。${HELD_SEED}`,
+            attackerCurrentHp: "攻撃側の現在の HP。",
+            defenderCurrentHp: "防御側の現在の HP。",
+            attackerGender: `攻撃側の性別。${GENDER_IDS} のどれか。`,
+            defenderGender: `防御側の性別。${GENDER_IDS} のどれか。`,
+            attackerConsumedItem: "攻撃側が持っていた持ち物を失っている。",
+            defenderConsumedItem: "防御側が持っていた持ち物を失っている。",
+            attackerIngrained: "攻撃側がねをはるで根を張っている。",
+            defenderIngrained: "防御側がねをはるで根を張っている。",
+            attackerMagnetRisen: "攻撃側がでんじふゆうで浮いている。",
+            defenderMagnetRisen: "防御側がでんじふゆうで浮いている。",
+            attackerSlowStartEnded:
+                "攻撃側のスロースタートが切れていて、攻撃と素早さが半分にならない。",
+            defenderSlowStartEnded:
+                "防御側のスロースタートが切れていて、素早さが半分にならない。",
+            defenderSwitchedIn: "防御側がこのターンに交代で出てきた。",
+            defenderMinimized: "防御側がちいさくなるを使っている。",
+            defenderProtected: "防御側がまもっている。",
+            defenderDefenseless: "防御側が直前にきょけんとつげきを使った。",
+            defenderSubstitute:
+                "防御側がみがわりの後ろにいる。みがわりを出したあとの HP を --defender-current-hp で渡す。",
+            defenderSubstituteHp:
+                "防御側のみがわりの残り HP。既定は防御側がいま出したみがわりの HP。しっぽきりやバトンタッチで受け継いだみがわりは、受け継いだときの HP を渡す。",
+            defenderEndured: "防御側がこのターンにこらえるを使った。",
+            residualDamage:
+                "定数ダメージと回復を確定数に含める。対象は設置技・天候・フィールド・状態異常・バインド・持ち物・特性。下の定数ダメージのオプションを 1 つでも渡すと、これも有効になる。",
+            stealthRock: `防御側がステルスロックの上に交代で出てきて、1 回目の使用の前にダメージを受ける。${HAZARD_SWITCH_IN}`,
+            spikes: `防御側が交代で出てきたときのまきびしの層の数。0〜3 で、1 回目の使用の前にダメージを受ける。${HAZARD_SWITCH_IN}`,
+            defenderToxicTurns:
+                "1 回目の使用の終わりの時点で、防御側のもうどくが何ターン目か。1〜15 で、既定は 1。",
+            defenderBound: "攻撃側が防御側をバインドしている。",
+            defenderBoundTurns:
+                "バインドのダメージが残るターン数。1〜5 で、既定は 4。これは 1 回目の使用で始まるバインドのターン数。続いているバインドは残りのターン数を渡す。",
+            defenderAttacks:
+                "防御側が毎ターン技で攻撃側を攻撃する。--attacker-moving-after-defender を渡すと防御側が先に動く。--defender-protected のターンと、--defender-endured か --defender-switched-in を渡したときの 1 ターン目は数えない。",
+            defenderContacts:
+                "防御側の技が接触技。--defender-attacks と一緒に渡す。",
+            attackerMovingAfterDefender: "攻撃側が防御側より後に動く。",
+            attackerMovingLast:
+                "攻撃側がこのターンに場のポケモンの中で最後に動く。",
+            attackerDamagedThisTurn:
+                "攻撃側がこのターンに技のダメージを受けた。",
+            defenderDamagedThisTurn:
+                "防御側がこのターンにすでにダメージを受けた。",
+            defenderDisguiseBroken: "防御側のばけのかわがすでに剥がれている。",
+            attackerRanksLoweredThisTurn:
+                "攻撃側がこのターンに能力を下げられた。",
+            attackerMoveFailedLastTurn: "攻撃側の前のターンの技が失敗した。",
+            moveAlreadyUsedThisTurn:
+                "このターンにほかのポケモンがすでにこの技を使った。",
+            attackerCharged:
+                "攻撃側がじゅうでんの状態。特性のでんきにかえるか、技のじゅうでんでこの状態になる。",
+            attackerFireBoosted:
+                "攻撃側がもらいびでほのおの威力が上がっている。メガシンカのあとも続く。",
+            attackerLiberoOrProteanUsed:
+                "攻撃側が場に出てからリベロかへんげんじざいをすでに使った。タイプは育成したポケモンのままにする。",
+            hits: "連続技の当たる回数。",
+            consecutiveUses: "技を続けて使った回数。",
+            timesHit: "攻撃側がこのバトルで攻撃を受けた回数。",
+            faintedAllies: "攻撃側の陣営の倒れたポケモンの数。",
+            damageTakenThisTurn: "攻撃側がこのターンに受けたダメージ。",
+            party: "ふくろだたきに加わる手持ちのポケモンの ID。",
+            stockpileCount: "攻撃側がたくわえるを使った回数。",
+        },
+        calc: {
+            turns: "技を n 回使うまでに倒せる確率も出す。n は 1〜100。",
+            criticalByChance:
+                "各発が急所率どおりに急所に当たるとしたときの確定数も出す。急所率は技・特性・持ち物と --critical-stage から決まり、急所ランク 0 では 1/24。--critical とは一緒に使えない。",
+            defenderMove:
+                "防御側がこのターンに使う技。両方の優先度と素早さ、攻撃側が防御側より先に動く確率も出す。ダメージと確定数は変えない。--attacker-moving-after-defender・--defender-attacks・--defender-contacts は設定せず、--defender-switched-in・--defender-protected・--defender-endured との食い違いも確かめない。はやてのつばさは --attacker-current-hp と --defender-current-hp を読むので、--stealth-rock か --spikes を渡したときは交代で出る前の HP を読む。",
+        },
+        sp: {
+            goal: "survive は、防御側が技を耐える H と B か D の能力ポイントを求める。knock-out は、攻撃側が技で倒すのに要る能力ポイントを求める。survive は防御側の HP が満タンの状態から計算するので、--defender-current-hp は受け付けない。",
+            turns: "技を何回使われるまで耐えるか、または何回使うまでに倒すか。1〜100。",
+        },
+        batch: {
+            attackers:
+                '攻撃側の JSON ファイル。- を渡すと標準入力から読む。中身は育成したポケモンの配列で、要素は pokemonId と、省ける natureId・sp・abilityId・itemId・moves を持つ。値は pdc calc と同じ。sp は AS や a32,s32 のような短い書き方のほか、6 つの数の配列や、h・a・b・c・d・s をキーにしたオブジェクトでも書け、オブジェクトで省いた能力は 0 にする。moves は技の ID の配列で、省くと攻撃側が覚えるダメージを与える技をすべて、防御側ごとに強い順に計算する。abilityId を省くと持てる特性の 1 つ目で計算し、"none" を書くと特性なしで計算する。',
+            defenders:
+                "防御側の JSON ファイル。形は --attackers と同じ。moves は確かめるが使わないので、同じファイルを両方に渡せる。- を渡すと標準入力から読み、両方に - を渡すと 1 回だけ読んで両方に使う。",
+        },
+        pokemon: {
+            nature: "性格の ID。",
+            ability: `特性の ID。${ABILITY_LEFT_OUT}`,
+            item: "持ち物の ID。ダメージが変わるのはメガストーンだけ。",
+            ranks: "能力ランク。",
+            currentHp: "現在の HP。",
+        },
+        jsonWithWarnings: "結果・警告・エラーを JSON で出す。",
+        json: "結果とエラーを JSON で出す。",
+        titles: {
+            "Usage:": "使い方:",
+            "Arguments:": "引数:",
+            "Options:": "オプション:",
+            "Global Options:": "全体のオプション:",
+            "Commands:": "コマンド:",
+        },
+        helpOption: "ヘルプを出す。",
+        versionOption: "CLI とデータの版を出す。",
+        helpCommand: "コマンドのヘルプを出す。",
+        withDefaultValue: (description, value) =>
+            `${description}(既定: ${value})`,
+    },
     output: {
         none: "なし",
         percentUnder: (percent) => `${percent}% 未満`,

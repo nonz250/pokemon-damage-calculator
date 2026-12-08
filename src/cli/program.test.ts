@@ -176,3 +176,240 @@ describe("createProgram", () => {
         )
     })
 })
+
+describe("createProgram のヘルプ", () => {
+    const helpOf = (command: string, language: Language): string => {
+        const subcommand = createProgram(language, []).commands.find(
+            (candidate) => candidate.name() === command,
+        )
+        if (subcommand === undefined) throw new Error(`No ${command} command`)
+        return subcommand.helpInformation()
+    }
+
+    it.each([
+        "batch",
+        "calc",
+        "confusion",
+        "search",
+        "sp",
+        "stats",
+    ])("%sのヘルプの末尾に全体のオプションとして--langを出すこと", (command) => {
+        const lines = helpOf(command, "en").trimEnd().split("\n")
+        const heading = lines.indexOf("Global Options:")
+
+        expect(heading).toBeGreaterThan(0)
+        expect(
+            lines
+                .slice(heading + 1)
+                .some((line) => /^ {2}--lang <lang> /.test(line)),
+        ).toBe(true)
+    })
+
+    const JAPANESE = /[\u3040-\u30ff\u4e00-\u9fff]/
+    const descriptionsOf = (language: Language): readonly string[] => {
+        const program = createProgram(language, [])
+        return [
+            program.description(),
+            ...program.commands.flatMap((command) => [
+                command.description(),
+                ...command.registeredArguments.map(
+                    (argument) => argument.description,
+                ),
+                ...command.options.map((option) => option.description),
+            ]),
+        ]
+    }
+
+    it("日本語ではコマンド・引数・オプションの説明をすべて日本語で出すこと", () => {
+        expect(
+            descriptionsOf("ja").filter(
+                (description) => !JAPANESE.test(description),
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("英語ではコマンド・引数・オプションの説明に日本語を出さないこと", () => {
+        expect(
+            descriptionsOf("en").filter((description) =>
+                JAPANESE.test(description),
+            ),
+        ).toStrictEqual([])
+    })
+
+    const programHelpOf = (language: Language): string =>
+        createProgram(language, []).helpInformation()
+
+    it("日本語ではプログラムのヘルプの見出しと-h・-V・helpコマンドの説明を日本語で出すこと", () => {
+        const lines = programHelpOf("ja").split("\n")
+
+        expect(lines[0]).toBe("使い方: pdc [options] [command]")
+        expect(lines).toContain("オプション:")
+        expect(lines).toContain("コマンド:")
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}-V, --version +CLI とデータの版を出す。$/,
+            ),
+        )
+        expect(lines).toContainEqual(
+            expect.stringMatching(/^ {2}-h, --help +ヘルプを出す。$/),
+        )
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}help \[command\] +コマンドのヘルプを出す。$/,
+            ),
+        )
+    })
+
+    it("日本語ではサブコマンドのヘルプの見出しと既定値の注記を日本語で出すこと", () => {
+        const lines = helpOf("calc", "ja").split("\n")
+
+        expect(lines[0]).toBe("使い方: pdc calc [options] <moveId>")
+        expect(lines).toContain("引数:")
+        expect(lines).toContain("オプション:")
+        expect(lines).toContain("全体のオプション:")
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}--attacker-nature <natureId> +攻撃側の性格の ID。\(既定: "Hardy"\)$/,
+            ),
+        )
+    })
+
+    it.each([
+        "batch",
+        "calc",
+        "confusion",
+        "search",
+        "sp",
+        "stats",
+    ])("日本語の%sのヘルプにcommanderの英語の固定の文を残さないこと", (command) => {
+        expect(helpOf(command, "ja")).not.toMatch(
+            /Usage:|Arguments:|Options:|Commands:|display help|output the version|default:/,
+        )
+    })
+
+    it("英語ではcommanderの見出しと既定値の注記を英語のまま出すこと", () => {
+        const lines = helpOf("calc", "en").split("\n")
+
+        expect(lines[0]).toBe("Usage: pdc calc [options] <moveId>")
+        expect(lines).toContain("Arguments:")
+        expect(lines).toContain("Options:")
+        expect(lines).toContain("Global Options:")
+        expect(lines).toContainEqual(
+            expect.stringMatching(/^ {2}-h, --help +display help for command$/),
+        )
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}--attacker-nature <natureId> +Attacker nature ID\. \(default: "Hardy"\)$/,
+            ),
+        )
+        expect(programHelpOf("en")).toMatch(
+            /^ {2}-V, --version +output the version number$/m,
+        )
+    })
+
+    /** 説明の列が commander の折り返す下限の 40 桁を超える端末の幅 */
+    const HELP_WIDTHS = [80, 100, 120]
+    const FULL_WIDTH = /[\u3000-\u30ff\u4e00-\u9fff\uff01-\uff60]/
+    const FULL_WIDTH_COLUMNS = 2
+    const HALF_WIDTH_COLUMNS = 1
+    const widthOf = (line: string): number =>
+        [...line].reduce(
+            (width, character) =>
+                width +
+                (FULL_WIDTH.test(character)
+                    ? FULL_WIDTH_COLUMNS
+                    : HALF_WIDTH_COLUMNS),
+            0,
+        )
+    const helpLinesOf = (
+        language: Language,
+        helpWidth: number,
+    ): readonly string[] => {
+        const program = createProgram(language, [])
+        return [program, ...program.commands].flatMap((command) =>
+            command
+                .configureOutput({ getOutHelpWidth: () => helpWidth })
+                .helpInformation()
+                .split("\n"),
+        )
+    }
+
+    it.each(
+        HELP_WIDTHS,
+    )("日本語のヘルプを全角を2桁と数えて%i桁の端末の幅で折り返すこと", (helpWidth) => {
+        expect(
+            helpLinesOf("ja", helpWidth).filter(
+                (line) => widthOf(line) > helpWidth,
+            ),
+        ).toStrictEqual([])
+    })
+
+    it.each(
+        HELP_WIDTHS,
+    )("%i桁で折り返した日本語のヘルプの行を句読点・閉じ括弧・長音・波ダッシュ・小書きのかな・「1 つ目」の「目」で始めないこと", (helpWidth) => {
+        expect(
+            helpLinesOf("ja", helpWidth).filter((line) =>
+                /^\s*[、。，．・：；？！ー〜目）」』】〕ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ):;,.!?]/.test(
+                    line,
+                ),
+            ),
+        ).toStrictEqual([])
+    })
+
+    it.each(
+        HELP_WIDTHS,
+    )("%i桁で折り返した日本語のヘルプの行を開き括弧で終えないこと", (helpWidth) => {
+        expect(
+            helpLinesOf("ja", helpWidth).filter((line) =>
+                /[(（「『【〔]$/.test(line),
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("半角の語のすぐ後ろの開き括弧を次の行に送ること", () => {
+        /** commander の折り返す下限。開き括弧の直後の全角の文字がちょうど幅を超える */
+        const wrapWidth = 40
+        const beforeOpening = "a".repeat(wrapWidth - " ID(".length)
+        const help = createProgram("ja", []).createHelp()
+
+        expect(
+            help.boxWrap(`${beforeOpening} ID(既定: "Hardy")`, wrapWidth),
+        ).toBe(`${beforeOpening} ID\n(既定: "Hardy")`)
+    })
+
+    it.each([
+        { boundary: "「〜」の手前", before: " 1".length },
+        {
+            boundary: "「〜」の後ろ",
+            before: " 1".length + FULL_WIDTH_COLUMNS,
+        },
+    ])("数の範囲を幅の境目が$boundaryに来ても割らないこと", ({ before }) => {
+        const wrapWidth = 40
+        const beforeRange = "a".repeat(wrapWidth - before)
+        const help = createProgram("ja", []).createHelp()
+
+        expect(help.boxWrap(`${beforeRange} 1〜15 回`, wrapWidth)).toBe(
+            `${beforeRange}\n1〜15 回`,
+        )
+    })
+
+    it("「1 つ目」の「目」で行を始めないこと", () => {
+        const wrapWidth = 40
+        const beforeOrdinal = "a".repeat(
+            wrapWidth - " 1 ".length - FULL_WIDTH_COLUMNS,
+        )
+        const help = createProgram("ja", []).createHelp()
+
+        expect(help.boxWrap(`${beforeOrdinal} 1 つ目で計算`, wrapWidth)).toBe(
+            `${beforeOrdinal} 1\nつ目で計算`,
+        )
+    })
+
+    it("日本語のヘルプの折り返した行も説明の列の位置にそろえること", () => {
+        const lines = helpOf("stats", "ja").split("\n")
+        const first = lines.findIndex((line) => line.startsWith("  --sp <sp>"))
+        const descriptionColumn = lines[first]?.indexOf("能力ポイント。")
+
+        expect(lines[first + 1]?.search(/\S/)).toBe(descriptionColumn)
+    })
+})
