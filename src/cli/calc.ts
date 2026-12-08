@@ -19,6 +19,7 @@ import {
     toKnockOutJson,
     toPokemonJson,
 } from "@/cli/format"
+import { withHelp } from "@/cli/help"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import {
@@ -232,22 +233,25 @@ export const runCalc = (
 
 export const createCalcCommand = (language: Language): Command => {
     const { help } = messagesOf(language)
-    return withUsageErrors(
-        addDamageInputOptions(
-            new Command("calc")
-                .description(help.commands.calc)
-                .argument("<moveId>", help.arguments.moveId)
-                .option("--turns <n>", help.calc.turns)
-                .option("--critical-by-chance", help.calc.criticalByChance)
-                .option("--defender-move <moveId>", help.calc.defenderMove)
-                .option("--json", help.jsonWithWarnings),
+    return withHelp(
+        withUsageErrors(
+            addDamageInputOptions(
+                new Command("calc")
+                    .description(help.commands.calc)
+                    .argument("<moveId>", help.arguments.moveId)
+                    .option("--turns <n>", help.calc.turns)
+                    .option("--critical-by-chance", help.calc.criticalByChance)
+                    .option("--defender-move <moveId>", help.calc.defenderMove)
+                    .option("--json", help.jsonWithWarnings),
+                language,
+            ).action((moveId: string, options: CalcOptions) => {
+                const result = runCalc(moveId, options, language)
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                process.exitCode = result.exitCode
+            }),
             language,
-        ).action((moveId: string, options: CalcOptions) => {
-            const result = runCalc(moveId, options, language)
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            process.exitCode = result.exitCode
-        }),
+        ),
         language,
     )
 }

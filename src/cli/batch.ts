@@ -22,6 +22,7 @@ import {
     formatBatch,
     toKnockOutJson,
 } from "@/cli/format"
+import { withHelp } from "@/cli/help"
 import {
     type ErrorPosition,
     InputError,
@@ -525,27 +526,30 @@ export const runBatch = (
 
 export const createBatchCommand = (language: Language): Command => {
     const { help } = messagesOf(language)
-    return withUsageErrors(
-        addSituationOptions(
-            new Command("batch")
-                .description(help.commands.batch)
-                .requiredOption("--attackers <file>", help.batch.attackers)
-                .requiredOption("--defenders <file>", help.batch.defenders)
-                .option("--json", help.jsonWithWarnings),
-            language,
-        ).action(async (options: BatchOptions) => {
-            // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
-            const result = runBatch(
-                options,
+    return withHelp(
+        withUsageErrors(
+            addSituationOptions(
+                new Command("batch")
+                    .description(help.commands.batch)
+                    .requiredOption("--attackers <file>", help.batch.attackers)
+                    .requiredOption("--defenders <file>", help.batch.defenders)
+                    .option("--json", help.jsonWithWarnings),
                 language,
-                readsStdin(options)
-                    ? await readStdinFrom(process.stdin)
-                    : NO_STDIN,
-            )
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            process.exitCode = result.exitCode
-        }),
+            ).action(async (options: BatchOptions) => {
+                // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
+                const result = runBatch(
+                    options,
+                    language,
+                    readsStdin(options)
+                        ? await readStdinFrom(process.stdin)
+                        : NO_STDIN,
+                )
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                process.exitCode = result.exitCode
+            }),
+            language,
+        ),
         language,
     )
 }

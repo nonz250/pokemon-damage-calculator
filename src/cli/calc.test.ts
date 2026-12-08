@@ -1773,7 +1773,7 @@ describe("calc --help", () => {
 
     it("オプションをコマンドのオプションのあとに用途ごとの見出しに分けること", () => {
         expect(headingsOf(command)).toStrictEqual([
-            "Options:",
+            "オプション:",
             "育成のオプション:",
             "場のオプション:",
             "技のオプション:",
@@ -1798,7 +1798,7 @@ describe("calc --help", () => {
             headingsOf(command),
         )
         expect(headingsOf(createBatchCommand("ja"))).toStrictEqual([
-            "Options:",
+            "オプション:",
             "場のオプション:",
             "技のオプション:",
             "戦闘中の状態のオプション:",
