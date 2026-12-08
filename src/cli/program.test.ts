@@ -307,32 +307,62 @@ describe("createProgram のヘルプ", () => {
         )
     })
 
-    /** 端末の幅が分からないときの commander のヘルプの幅 */
-    const DEFAULT_HELP_WIDTH = 80
+    /** 説明の列が commander の折り返す下限の 40 桁を超える端末の幅 */
+    const HELP_WIDTHS = [80, 100, 120]
     const FULL_WIDTH = /[\u3000-\u30ff\u4e00-\u9fff\uff01-\uff60]/
+    const FULL_WIDTH_COLUMNS = 2
+    const HALF_WIDTH_COLUMNS = 1
     const widthOf = (line: string): number =>
         [...line].reduce(
-            (width, character) => width + (FULL_WIDTH.test(character) ? 2 : 1),
+            (width, character) =>
+                width +
+                (FULL_WIDTH.test(character)
+                    ? FULL_WIDTH_COLUMNS
+                    : HALF_WIDTH_COLUMNS),
             0,
         )
-    const helpLinesOf = (language: Language): readonly string[] => {
+    const helpLinesOf = (
+        language: Language,
+        helpWidth: number,
+    ): readonly string[] => {
         const program = createProgram(language, [])
         return [program, ...program.commands].flatMap((command) =>
-            command.helpInformation().split("\n"),
+            command
+                .configureOutput({ getOutHelpWidth: () => helpWidth })
+                .helpInformation()
+                .split("\n"),
         )
     }
 
-    it("日本語のヘルプを全角を2桁と数えた端末の幅で折り返すこと", () => {
+    it.each(
+        HELP_WIDTHS,
+    )("日本語のヘルプを全角を2桁と数えて%i桁の端末の幅で折り返すこと", (helpWidth) => {
         expect(
-            helpLinesOf("ja").filter(
-                (line) => widthOf(line) > DEFAULT_HELP_WIDTH,
+            helpLinesOf("ja", helpWidth).filter(
+                (line) => widthOf(line) > helpWidth,
             ),
         ).toStrictEqual([])
     })
 
-    it("日本語のヘルプの折り返した行を句読点や閉じ括弧で始めないこと", () => {
+    it.each(
+        HELP_WIDTHS,
+    )("%i桁で折り返した日本語のヘルプの行を句読点・閉じ括弧・長音・小書きのかなで始めないこと", (helpWidth) => {
         expect(
-            helpLinesOf("ja").filter((line) => /^\s*[、。）」』]/.test(line)),
+            helpLinesOf("ja", helpWidth).filter((line) =>
+                /^\s*[、。，．・：；？！ー）」』】〕ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ):;,.!?]/.test(
+                    line,
+                ),
+            ),
+        ).toStrictEqual([])
+    })
+
+    it.each(
+        HELP_WIDTHS,
+    )("%i桁で折り返した日本語のヘルプの行を開き括弧で終えないこと", (helpWidth) => {
+        expect(
+            helpLinesOf("ja", helpWidth).filter((line) =>
+                /[(（「『【〔]$/.test(line),
+            ),
         ).toStrictEqual([])
     })
 
