@@ -306,4 +306,41 @@ describe("createProgram のヘルプ", () => {
             /^ {2}-V, --version +output the version number$/m,
         )
     })
+
+    /** 端末の幅が分からないときの commander のヘルプの幅 */
+    const DEFAULT_HELP_WIDTH = 80
+    const FULL_WIDTH = /[\u3000-\u30ff\u4e00-\u9fff\uff01-\uff60]/
+    const widthOf = (line: string): number =>
+        [...line].reduce(
+            (width, character) => width + (FULL_WIDTH.test(character) ? 2 : 1),
+            0,
+        )
+    const helpLinesOf = (language: Language): readonly string[] => {
+        const program = createProgram(language, [])
+        return [program, ...program.commands].flatMap((command) =>
+            command.helpInformation().split("\n"),
+        )
+    }
+
+    it("日本語のヘルプを全角を2桁と数えた端末の幅で折り返すこと", () => {
+        expect(
+            helpLinesOf("ja").filter(
+                (line) => widthOf(line) > DEFAULT_HELP_WIDTH,
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("日本語のヘルプの折り返した行を句読点や閉じ括弧で始めないこと", () => {
+        expect(
+            helpLinesOf("ja").filter((line) => /^\s*[、。）」』]/.test(line)),
+        ).toStrictEqual([])
+    })
+
+    it("日本語のヘルプの折り返した行も説明の列の位置にそろえること", () => {
+        const lines = helpOf("stats", "ja").split("\n")
+        const first = lines.findIndex((line) => line.startsWith("  --sp <sp>"))
+        const descriptionColumn = lines[first]?.indexOf("能力ポイント。")
+
+        expect(lines[first + 1]?.search(/\S/)).toBe(descriptionColumn)
+    })
 })
