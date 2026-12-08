@@ -458,6 +458,11 @@ describe("calculateSingleHitRolls", () => {
         const SUN_STRENGTHEN_MODIFIER = 6144 / 4096
         const FUR_COAT_DEFENSE_MULTIPLIER = 2
         const RANK_PLUS_TWO_MULTIPLIER = 2
+        const RANK_PLUS_ONE_MULTIPLIER = 1.5
+        const MARVEL_SCALE_DEFENSE_MULTIPLIER = 1.5
+        // ぼうぎょ 76 のランク -6 は 2/8 倍
+        const DEFENSE_76_AT_RANK_MINUS_SIX = Math.floor((76 * 2) / 8)
+        const SAME_TYPE_ATTACK_BONUS = 1.5
 
         // 実機での検証結果の条件。威力 65 のはたきおとす、こうげき 187 のランク +2、
         // ぼうぎょ 104 のファーコート、相性 2 倍、やけど、シングル
@@ -523,7 +528,7 @@ describe("calculateSingleHitRolls", () => {
                     ...baseInput,
                     power: 75,
                     attack: 221,
-                    defense: 19,
+                    defense: DEFENSE_76_AT_RANK_MINUS_SIX,
                     modifiers: {
                         ...baseInput.modifiers,
                         power: {
@@ -546,6 +551,86 @@ describe("calculateSingleHitRolls", () => {
             ).toStrictEqual([
                 103, 104, 105, 106, 107, 109, 110, 111, 112, 113, 115, 116, 117,
                 118, 119, 121,
+            ])
+        })
+
+        it("ほかのダメージ補正が無いかわらわりで実機の6が出ること", () => {
+            // 実機での検証結果の条件。威力 75、こうげき 200、ぼうぎょ 100 のランク +1 とふしぎなうろこ
+            expect(
+                calculateSingleHitRolls({
+                    ...baseInput,
+                    power: 75,
+                    attack: 200,
+                    defense:
+                        100 *
+                        RANK_PLUS_ONE_MULTIPLIER *
+                        MARVEL_SCALE_DEFENSE_MULTIPLIER,
+                    modifiers: {
+                        ...baseInput.modifiers,
+                        stab: 1,
+                        typeEffectiveness: 1,
+                        finalDamage: {
+                            ...baseInput.modifiers.finalDamage,
+                            protectPierce: PROTECT_PIERCE_MODIFIER,
+                        },
+                    },
+                }),
+            ).toStrictEqual([6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8])
+        })
+
+        it("タイプ一致で相性2倍のぶちかましで実機の70が出ること", () => {
+            // 実機での検証結果の条件。威力 120、こうげき 196、ぼうぎょ 111
+            expect(
+                calculateSingleHitRolls({
+                    ...baseInput,
+                    power: 120,
+                    attack: 196,
+                    defense: 111,
+                    modifiers: {
+                        ...baseInput.modifiers,
+                        stab: SAME_TYPE_ATTACK_BONUS,
+                        typeEffectiveness: 2,
+                        finalDamage: {
+                            ...baseInput.modifiers.finalDamage,
+                            protectPierce: PROTECT_PIERCE_MODIFIER,
+                        },
+                    },
+                }),
+            ).toStrictEqual([
+                60, 60, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71,
+            ])
+        })
+
+        it("壁の無いほのおのパンチで実機の119と132が出ること", () => {
+            // 実機での検証結果の条件。威力 75 にかんそうはだの威力 1.25 倍、こうげき 161、
+            // ぼうぎょ 76 のランク -6、にほんばれ
+            expect(
+                calculateSingleHitRolls({
+                    ...baseInput,
+                    power: 75,
+                    attack: 161,
+                    defense: DEFENSE_76_AT_RANK_MINUS_SIX,
+                    modifiers: {
+                        ...baseInput.modifiers,
+                        power: {
+                            ...baseInput.modifiers.power,
+                            defenderAbility: DRY_SKIN_POWER_MODIFIER,
+                        },
+                        weather: {
+                            weaken: 1,
+                            strengthen: SUN_STRENGTHEN_MODIFIER,
+                        },
+                        stab: 1,
+                        typeEffectiveness: 1,
+                        finalDamage: {
+                            ...baseInput.modifiers.finalDamage,
+                            protectPierce: PROTECT_PIERCE_MODIFIER,
+                        },
+                    },
+                }),
+            ).toStrictEqual([
+                112, 113, 115, 116, 117, 119, 120, 121, 123, 124, 125, 126, 128,
+                129, 130, 132,
             ])
         })
     })
@@ -5464,6 +5549,21 @@ describe("calculateDamage: ちいさくなる状態", () => {
 })
 
 describe("calculateDamage: まもり状態", () => {
+    const a238MegaExcadrill = () =>
+        megaPokemon({
+            pokemonId: "Excadrill",
+            sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Adamant",
+            abilityId: NO_ABILITY_ID,
+            itemId: "Excadrite",
+        }) as PokemonReal
+    const b80Vaporeon = () =>
+        pokemon({
+            pokemonId: "Vaporeon",
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId: NO_ABILITY_ID,
+        }) as PokemonReal
     const zero = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
     const dragonClawBase = [
         40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48,
@@ -5557,19 +5657,8 @@ describe("calculateDamage: まもり状態", () => {
 
     it("かんつうドリルはダブルの壁と合算して1/4を掛け、実機の27が最大乱数で出ること", () => {
         // 実機での検証結果の条件。A238 のメガドリュウズのあなをほるを、B80 のシャワーズへ。ダブルでリフレクターあり
-        const attacker = megaPokemon({
-            pokemonId: "Excadrill",
-            sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
-            natureId: "Adamant",
-            abilityId: NO_ABILITY_ID,
-            itemId: "Excadrite",
-        }) as PokemonReal
-        const defender = pokemon({
-            pokemonId: "Vaporeon",
-            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
-            natureId: "Hardy",
-            abilityId: NO_ABILITY_ID,
-        }) as PokemonReal
+        const attacker = a238MegaExcadrill()
+        const defender = b80Vaporeon()
         expect(attacker.realStats.a).toBe(238)
         expect(defender.realStats.b).toBe(80)
 
@@ -5583,6 +5672,24 @@ describe("calculateDamage: まもり状態", () => {
         })
         expect(actual).toStrictEqual([
             23, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 25, 26, 26, 26, 27,
+        ])
+    })
+
+    it("かんつうドリルはほかのダメージ補正が無ければ1/4だけを掛け、実機の35が出ること", () => {
+        // 実機での検証結果の条件。A238 のメガドリュウズのあなをほるを、B80 のシャワーズへ
+        const attacker = a238MegaExcadrill()
+        const defender = b80Vaporeon()
+        expect(attacker.realStats.a).toBe(238)
+        expect(defender.realStats.b).toBe(80)
+
+        const actual = calculateDamage({
+            moveId: "Dig",
+            attacker,
+            defender,
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual([
+            34, 34, 34, 35, 35, 35, 36, 36, 37, 37, 37, 38, 38, 38, 39, 40,
         ])
     })
 
