@@ -243,6 +243,18 @@ export interface Messages {
                 word: string,
                 letters: readonly string[],
             ) => string
+            readonly remainderForm: (preset: string, written: string) => string
+            readonly maxedStat: (
+                preset: string,
+                stat: string,
+                points: number,
+            ) => string
+            readonly remainderExceeded: (
+                preset: string,
+                stat: string,
+                points: string,
+                remainder: number,
+            ) => string
         }
     }
 }

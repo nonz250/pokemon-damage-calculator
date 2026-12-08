@@ -333,6 +333,12 @@ export const en: Messages = {
             presetNotAlone: (preset) => `write the preset ${preset} alone`,
             noStatLetter: (word, letters) =>
                 `${word} (write a stat letter ${alternatives.format(letters)} with its value, such as a32)`,
+            remainderForm: (preset, written) =>
+                `${preset}+${written} (write one stat letter with its value after ${preset}+)`,
+            maxedStat: (preset, stat, points) =>
+                `${preset} already puts ${points} in ${stat}`,
+            remainderExceeded: (preset, stat, points, remainder) =>
+                `${stat}${points} is more than the ${remainder} that ${preset} leaves`,
         },
     },
 }

@@ -104,6 +104,9 @@ const parseStatPoint = (
 }
 
 const PRESET_NAME_PATTERN = /^[a-z]+$/i
+// 名前が 1 文字のものはプリセットの形として読まない。a+32 は部分指定の値の符号の誤りとして今のエラーを出すため
+const PRESET_WITH_REMAINDER_PATTERN = /^([a-z]{2,})\+(.*)$/i
+const REMAINDER_TARGET_PATTERN = /^([a-z])(\d+)$/i
 const PARTIAL_STAT_POINTS_PATTERN = /^[a-z]/i
 const PARTIAL_STAT_POINTS_SEPARATOR = /[\s,]+/
 const OUTER_SEPARATORS = /^[\s,]+|[\s,]+$/g
@@ -199,7 +202,7 @@ const findPreset = (name: string): StatPointsPreset | undefined =>
         (candidate) => candidate.name === name.toUpperCase(),
     )
 
-const parsePresetStatPoints = (name: string): StatPoints => {
+const presetOf = (name: string): StatPointsPreset => {
     const preset = findPreset(name)
     if (preset === undefined)
         throw new InputError({
@@ -208,7 +211,52 @@ const parsePresetStatPoints = (name: string): StatPoints => {
             raw: name,
             choices: STAT_POINTS_PRESETS.map((candidate) => candidate.name),
         })
-    return presetStatPoints(preset)
+    return preset
+}
+
+const parsePresetStatPoints = (name: string): StatPoints =>
+    presetStatPoints(presetOf(name))
+
+const parsePresetWithRemainder = (
+    name: string,
+    written: string,
+): StatPoints => {
+    const preset = presetOf(name)
+    const [, letter = "", digits = ""] =
+        REMAINDER_TARGET_PATTERN.exec(written) ?? []
+    const key = letter.toLowerCase()
+    if (!isStatKey(key))
+        throw new InputError({
+            kind: "invalid",
+            field: "sp",
+            reason: { kind: "remainderForm", preset: name, written },
+        })
+    if (preset.maxed.includes(key))
+        throw new InputError({
+            kind: "invalid",
+            field: "sp",
+            reason: {
+                kind: "maxedStat",
+                preset: name,
+                stat: key,
+                points: MAXIMUM_STAT_POINT,
+            },
+        })
+    const points = Number(digits)
+    const remainder = presetRemainder(preset)
+    if (points > remainder)
+        throw new InputError({
+            kind: "invalid",
+            field: "sp",
+            reason: {
+                kind: "remainderExceeded",
+                preset: name,
+                stat: key,
+                points: digits,
+                remainder,
+            },
+        })
+    return presetStatPoints(preset, { key, points })
 }
 
 const parsePartialStatPoints = (text: string): StatPoints => {
@@ -254,13 +302,19 @@ const parseSixStatPoints = (raw: string): StatPoints => {
 }
 
 /**
- * ja: 能力ポイントの文字列を読みます。カンマ区切りの 6 個の整数、a32,s32 のように能力の文字と値で書いた部分指定、AS のようなプリセットの名前を受けます。値の範囲は見ません。
- * en: Parses stat points written as six comma separated integers, as stat letters with values (a32,s32) or as a preset name (AS). Ignores ranges.
+ * ja: 能力ポイントの文字列を読みます。カンマ区切りの 6 個の整数、a32,s32 のように能力の文字と値で書いた部分指定、AS のようなプリセットの名前、AS+B2 のように残りの振り先を添えたプリセットを受けます。値の範囲は見ません。
+ * en: Parses stat points written as six comma separated integers, as stat letters with values (a32,s32), as a preset name (AS) or as a preset with where its rest goes (AS+B2). Ignores ranges.
  */
 export const parseStatPoints = (raw: string): StatPoints => {
     const text = raw.replace(OUTER_SEPARATORS, "")
     // 部分指定より先に見ないと、AS が「a の値が S」と読まれる
     if (PRESET_NAME_PATTERN.test(text)) return parsePresetStatPoints(text)
+    const withRemainder = PRESET_WITH_REMAINDER_PATTERN.exec(text)
+    if (withRemainder !== null)
+        return parsePresetWithRemainder(
+            withRemainder[1] ?? "",
+            withRemainder[2] ?? "",
+        )
     if (PARTIAL_STAT_POINTS_PATTERN.test(text))
         return parsePartialStatPoints(text)
     return parseSixStatPoints(raw)

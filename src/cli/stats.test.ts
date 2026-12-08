@@ -147,6 +147,12 @@ describe("runStats", () => {
             "Invalid sp: x32 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
         ],
         [{ sp: "AS,b2" }, "Invalid sp: write the preset AS alone"],
+        [
+            { sp: "AS+H1D1" },
+            "Invalid sp: AS+H1D1 (write one stat letter with its value after AS+)",
+        ],
+        [{ sp: "AS+A2" }, "Invalid sp: AS already puts 32 in a"],
+        [{ sp: "AS+B3" }, "Invalid sp: b3 is more than the 2 that AS leaves"],
     ])("英語では入力の誤り%jを英語の文で出すこと", (options, message) => {
         expect(
             runStats("Espathra", { ...espathraOptions, ...options }, "en"),
@@ -159,6 +165,15 @@ describe("runStats", () => {
             "sp の値が正しくない: x32（能力の文字 h、a、b、c、d、s のどれかに値を付けて a32 のように書く）",
         ],
         [{ sp: "AS,b2" }, "sp の値が正しくない: プリセット AS は単独で書く"],
+        [
+            { sp: "AS+H1D1" },
+            "sp の値が正しくない: AS+H1D1（AS+ のあとには能力の文字 1 つと値を書く）",
+        ],
+        [{ sp: "AS+A2" }, "sp の値が正しくない: AS は a に 32 振っている"],
+        [
+            { sp: "AS+B3" },
+            "sp の値が正しくない: b3 は AS の残りの 2 を超えている",
+        ],
     ])("能力ポイントの書き方の誤り%jを日本語の文で出すこと", (options, message) => {
         expect(
             runStats("Espathra", { ...espathraOptions, ...options }, "ja")
