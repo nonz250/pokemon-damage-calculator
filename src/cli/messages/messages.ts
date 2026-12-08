@@ -93,6 +93,8 @@ export interface Messages {
         readonly libraryPhrases: Readonly<Partial<Record<string, string>>>
         /** ライブラリの例外の Invalid party: missing <ID> の値。pokemon は入力に戻る表示の言語の名前か ID */
         readonly missingFromList: (pokemon: string) => string
+        /** ライブラリの例外の Invalid <side>ConsumedItem: holding <ID> の値。item は入力に戻る表示の言語の名前か ID */
+        readonly heldItem: (item: string) => string
         /** commander の使い方の誤り。フラグ・引数・コマンドの名前は識別子のまま出す */
         readonly usage: {
             readonly prefix: string

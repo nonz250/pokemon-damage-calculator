@@ -257,6 +257,19 @@ describe("errorResult of the errors from the library", () => {
         )
     })
 
+    it("持っている持ち物を表示の言語の名前にすること", () => {
+        const error = new Error(
+            "Invalid attackerConsumedItem: holding Kings-Rock",
+        )
+
+        expect(errorResult(error, false, "ja").stderr).toBe(
+            "attackerConsumedItem の値が正しくない: おうじゃのしるし を持っている",
+        )
+        expect(errorResult(error, false, "en").stderr).toBe(
+            "Invalid attackerConsumedItem: holding King’s Rock",
+        )
+    })
+
     it("名前が入力に戻らない足りないポケモンはIDで出すこと", () => {
         const error = new Error("Invalid party: missing Pyroar-Male")
 
