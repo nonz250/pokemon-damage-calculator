@@ -59,6 +59,7 @@ describe("公開 API", () => {
             "getMega",
             "getMoves",
             "getNatureModifiers",
+            "getPokemonAbilities",
             "getTerrain",
             "getType",
             "getWeather",
@@ -150,6 +151,32 @@ describe("公開 API", () => {
             itemId: "Kangaskhanite",
         })
         expect(api.megaPokemon(build)?.pokemonId).toBe("Mega-Kangaskhan")
+    })
+
+    it("公開 API だけで特性を省略した育成内容からダメージが求まること", () => {
+        const azumarillOf = (abilityId?: api.AbilityId) =>
+            api.pokemon(
+                api.createBuild({
+                    pokemonId: "Azumarill",
+                    sp: { h: 32, a: 32, b: 0, c: 0, d: 0, s: 2 },
+                    natureId: "Adamant",
+                    ...(abilityId !== undefined && { abilityId }),
+                }),
+            ) as api.PokemonReal
+        const damageOf = (attacker: api.PokemonReal) =>
+            api.calculateDamage({
+                moveId: "Liquidation",
+                attacker,
+                defender: hippowdon,
+            })
+
+        expect(azumarillOf().abilityId).toBe("Thick-Fat")
+        expect(damageOf(azumarillOf())).toStrictEqual(
+            damageOf(azumarillOf("Thick-Fat")),
+        )
+        expect(damageOf(azumarillOf())).not.toStrictEqual(
+            damageOf(azumarillOf("Huge-Power")),
+        )
     })
 
     it("公開 API だけで耐久調整ができること", () => {
