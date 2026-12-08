@@ -67,7 +67,8 @@ $ pdc stats --help
                          (a32,s32,h2)、CS (c32,s32,h2)、HA (h32,a32,b2)、HC
                          (h32,c32,b2)、HB (h32,b32,d2)、HD (h32,d32,b2) も使え
                          る。(既定: "0,0,0,0,0,0")
-  --ability <abilityId>  特性の ID。
+  --ability <abilityId>  特性の ID。省くと持てる特性の 1 つ目で計算し、none を渡
+                         すと特性なしで計算する。
   --json                 結果とエラーを JSON で出す。
   -h, --help             ヘルプを出す。
 
