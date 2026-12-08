@@ -83,11 +83,8 @@ export const unownedAbilityWarningsOf = (
     const abilities = getPokemonAbilities(pokemonId)
     if (abilities === undefined || abilities.includes(abilityId)) return []
     // メガシンカ後の姿の特性は、計算に実際に使う特性なので書いても誤りではない
-    const megaAbilities =
-        real.pokemonId === pokemonId
-            ? []
-            : (getPokemonAbilities(real.pokemonId) ?? [])
-    if (megaAbilities.includes(abilityId)) return []
+    const realAbilities = getPokemonAbilities(real.pokemonId) ?? []
+    if (realAbilities.includes(abilityId)) return []
     return [{ kind: "unownedAbility", who, pokemonId, abilityId }]
 }
 
