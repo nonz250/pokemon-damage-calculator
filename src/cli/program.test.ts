@@ -346,10 +346,10 @@ describe("createProgram のヘルプ", () => {
 
     it.each(
         HELP_WIDTHS,
-    )("%i桁で折り返した日本語のヘルプの行を句読点・閉じ括弧・長音・小書きのかなで始めないこと", (helpWidth) => {
+    )("%i桁で折り返した日本語のヘルプの行を句読点・閉じ括弧・長音・波ダッシュ・小書きのかなで始めないこと", (helpWidth) => {
         expect(
             helpLinesOf("ja", helpWidth).filter((line) =>
-                /^\s*[、。，．・：；？！ー）」』】〕ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ):;,.!?]/.test(
+                /^\s*[、。，．・：；？！ー〜）」』】〕ぁぃぅぇぉっゃゅょゎァィゥェォッャュョヮヵヶ):;,.!?]/.test(
                     line,
                 ),
             ),
@@ -375,6 +375,22 @@ describe("createProgram のヘルプ", () => {
         expect(
             help.boxWrap(`${beforeOpening} ID(既定: "Hardy")`, wrapWidth),
         ).toBe(`${beforeOpening} ID\n(既定: "Hardy")`)
+    })
+
+    it.each([
+        { boundary: "「〜」の手前", before: " 1".length },
+        {
+            boundary: "「〜」の後ろ",
+            before: " 1".length + FULL_WIDTH_COLUMNS,
+        },
+    ])("数の範囲を幅の境目が$boundaryに来ても割らないこと", ({ before }) => {
+        const wrapWidth = 40
+        const beforeRange = "a".repeat(wrapWidth - before)
+        const help = createProgram("ja", []).createHelp()
+
+        expect(help.boxWrap(`${beforeRange} 1〜15 回`, wrapWidth)).toBe(
+            `${beforeRange}\n1〜15 回`,
+        )
     })
 
     it("日本語のヘルプの折り返した行も説明の列の位置にそろえること", () => {
