@@ -1754,20 +1754,36 @@ describe("calc --help", () => {
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
 
-    it("batchの--attackersにspの短い書き方も使えることを出すこと", () => {
-        const option = createBatchCommand("ja").options.find(
+    it.each([
+        ["ja", "AS や a32,s32"],
+        ["en", "AS or a32,s32"],
+    ] as const)("batchの--attackersにspの短い書き方も使えることを%sで出すこと", (language, text) => {
+        const option = createBatchCommand(language).options.find(
             (candidate) => candidate.long === "--attackers",
         )
-        expect(option?.description).toContain("AS or a32,s32")
+        expect(option?.description).toContain(text)
     })
     const headingsOf = (target: Command) =>
-        target.helpInformation().match(/^(?:[A-Z][a-z ]* )?[Oo]ptions:$/gm)
+        target
+            .helpInformation()
+            .match(/^(?:(?:[A-Z][a-z ]* )?[Oo]ptions|\S*オプション):$/gm)
     const groupOf = (flag: string): string | undefined =>
         command.options.find((option) => option.long === flag)
             ?.helpGroupHeading ?? "Options:"
 
     it("オプションをコマンドのオプションのあとに用途ごとの見出しに分けること", () => {
         expect(headingsOf(command)).toStrictEqual([
+            "Options:",
+            "育成のオプション:",
+            "場のオプション:",
+            "技のオプション:",
+            "戦闘中の状態のオプション:",
+            "定数ダメージのオプション:",
+        ])
+    })
+
+    it("英語では用途ごとの見出しを英語で出すこと", () => {
+        expect(headingsOf(createCalcCommand("en"))).toStrictEqual([
             "Options:",
             "Build options:",
             "Field options:",
@@ -1783,27 +1799,27 @@ describe("calc --help", () => {
         )
         expect(headingsOf(createBatchCommand("ja"))).toStrictEqual([
             "Options:",
-            "Field options:",
-            "Move options:",
-            "Battle state options:",
-            "Residual damage options:",
+            "場のオプション:",
+            "技のオプション:",
+            "戦闘中の状態のオプション:",
+            "定数ダメージのオプション:",
         ])
     })
 
     it.each([
-        ["--attacker", "Build options:"],
-        ["--defender-item", "Build options:"],
-        ["--weather", "Field options:"],
-        ["--steely-spirit-ally", "Field options:"],
-        ["--critical", "Move options:"],
-        ["--hits", "Move options:"],
-        ["--stockpile-count", "Move options:"],
-        ["--attacker-status", "Battle state options:"],
-        ["--defender-endured", "Battle state options:"],
-        ["--attacker-moving-after-defender", "Battle state options:"],
-        ["--attacker-libero-or-protean-used", "Battle state options:"],
-        ["--residual-damage", "Residual damage options:"],
-        ["--defender-contacts", "Residual damage options:"],
+        ["--attacker", "育成のオプション:"],
+        ["--defender-item", "育成のオプション:"],
+        ["--weather", "場のオプション:"],
+        ["--steely-spirit-ally", "場のオプション:"],
+        ["--critical", "技のオプション:"],
+        ["--hits", "技のオプション:"],
+        ["--stockpile-count", "技のオプション:"],
+        ["--attacker-status", "戦闘中の状態のオプション:"],
+        ["--defender-endured", "戦闘中の状態のオプション:"],
+        ["--attacker-moving-after-defender", "戦闘中の状態のオプション:"],
+        ["--attacker-libero-or-protean-used", "戦闘中の状態のオプション:"],
+        ["--residual-damage", "定数ダメージのオプション:"],
+        ["--defender-contacts", "定数ダメージのオプション:"],
         ["--turns", "Options:"],
         ["--defender-move", "Options:"],
         ["--json", "Options:"],

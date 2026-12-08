@@ -204,4 +204,35 @@ describe("createProgram のヘルプ", () => {
                 .some((line) => /^ {2}--lang <lang> /.test(line)),
         ).toBe(true)
     })
+
+    const JAPANESE = /[\u3040-\u30ff\u4e00-\u9fff]/
+    const descriptionsOf = (language: Language): readonly string[] => {
+        const program = createProgram(language, [])
+        return [
+            program.description(),
+            ...program.commands.flatMap((command) => [
+                command.description(),
+                ...command.registeredArguments.map(
+                    (argument) => argument.description,
+                ),
+                ...command.options.map((option) => option.description),
+            ]),
+        ]
+    }
+
+    it("日本語ではコマンド・引数・オプションの説明をすべて日本語で出すこと", () => {
+        expect(
+            descriptionsOf("ja").filter(
+                (description) => !JAPANESE.test(description),
+            ),
+        ).toStrictEqual([])
+    })
+
+    it("英語ではコマンド・引数・オプションの説明に日本語を出さないこと", () => {
+        expect(
+            descriptionsOf("en").filter((description) =>
+                JAPANESE.test(description),
+            ),
+        ).toStrictEqual([])
+    })
 })
