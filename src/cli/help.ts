@@ -31,7 +31,7 @@ const titleOf = (help: Help, title: string): string =>
         : title
 
 const optionDescriptionOf = (help: Help, option: Option): string => {
-    // commander と同じく、値を取るオプションにだけ既定値を出す。choices・preset・env は使っていないので注記しない
+    // 値を取るオプションにだけ既定値を出す。既定値を持つ真偽のオプションと choices・preset・env は使っていないので注記しない
     if (
         option.defaultValue === undefined ||
         !(option.required || option.optional)
