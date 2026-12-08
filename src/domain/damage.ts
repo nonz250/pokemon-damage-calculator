@@ -107,7 +107,7 @@ const SAME_ATTACK_BONUS = 1.5
 const CRITICAL_MODIFIER = 1.5
 /** やけど状態の物理技に掛けるダメージ補正。 */
 const BURN_MODIFIER = 0.5
-/** 【8】の下限。現行データでは到達しない【2】【4】【6】にもチャンピオンズのダメージ計算式に従って適用する。 */
+/** 【8】の下限。現行データでは到達しない【2】【4】【6】にもダメージ計算式に従って適用する。 */
 const LOWER_LIMIT = 1
 /** ダブルバトルで複数の相手に当たる技へ掛ける補正。 */
 const SPREAD_MODIFIER = 0.75
