@@ -62,20 +62,24 @@ const phraseOf = (
     value: string,
 ): string => (Object.hasOwn(phrases, value) ? (phrases[value] ?? value) : value)
 
+const rewordLibraryValue = (value: string, language: Language): string => {
+    const { errors } = messagesOf(language)
+    const missing = LIBRARY_MISSING.exec(value)
+    if (missing !== null)
+        return errors.missingFromList(
+            inputNameOf("pokemon", missing[1] ?? "", language),
+        )
+    return phraseOf(errors.libraryPhrases, value)
+}
+
 const rewordLibraryError = (message: string, language: Language): string => {
     // ライブラリに言語を持ち込まないため、例外の文の形を読んで CLI で組み直す
     const matched = LIBRARY_INVALID_VALUE.exec(message)
     if (matched === null) return message
     const [, field = "", value = ""] = matched
-    const { errors } = messagesOf(language)
-    const missing = LIBRARY_MISSING.exec(value)
-    return errors.invalid(
+    return messagesOf(language).errors.invalid(
         field,
-        missing === null
-            ? phraseOf(errors.libraryPhrases, value)
-            : errors.missingFromList(
-                  inputNameOf("pokemon", missing[1] ?? "", language),
-              ),
+        rewordLibraryValue(value, language),
     )
 }
 
