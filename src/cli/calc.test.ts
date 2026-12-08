@@ -476,42 +476,200 @@ describe("runCalc", () => {
         })
     })
 
-    it("とくせいを省いた側があれば計算したうえで標準エラーに警告を出すこと", () => {
-        const {
-            attackerAbility: _attacker,
-            defenderAbility: _defender,
-            ...withoutAbilities
-        } = baseOptions
-        const result = runCalc("Lumina-Crash", withoutAbilities, "ja")
+    describe("とくせいを省いた側", () => {
+        const garchompOnMetagross: CalcOptions = {
+            attacker: "ガブリアス",
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            defender: "メタグロス",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+        }
+        const azumarillDefender: CalcOptions = {
+            ...baseOptions,
+            attacker: "Charizard",
+            attackerNature: "Modest",
+            attackerSp: "0,0,0,32,2,32",
+            attackerAbility: "Blaze",
+            defender: "Azumarill",
+            defenderNature: "Bold",
+            defenderSp: "32,0,32,0,2,0",
+        }
+        const { defenderAbility: _, ...withoutDefenderAbility } =
+            azumarillDefender
+        const rollsOf = (options: CalcOptions) =>
+            JSON.parse(
+                runCalc("Flamethrower", { ...options, json: true }, "ja")
+                    .stdout,
+            ).rolls
 
-        expect(result.stdout.split("\n")[0]).toBe(luminaCrashRolls)
-        expect(result.stderr).toBe(
-            [
-                "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
-                "警告: 防御側の特性が指定されていないので、特性なしで計算した。",
-            ].join("\n"),
-        )
-        expect(result.exitCode).toBe(0)
-    })
-
-    it("jsonのとくせいの警告は標準エラーにJSONで出すこと", () => {
-        const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
-        const result = runCalc(
-            "Lumina-Crash",
-            {
-                ...withoutDefenderAbility,
-                json: true,
-            },
-            "ja",
-        )
-
-        expect(JSON.parse(result.stderr)).toStrictEqual({
-            warning: {
-                message:
-                    "防御側の特性が指定されていないので、特性なしで計算した。",
-            },
+        it("ポケモンの 1 つ目の特性で計算して、警告ではなく使った特性の情報を出すこと", () => {
+            // すながくれ・クリアボディはどちらもじしんのダメージに効かない
+            expect(runCalc("じしん", garchompOnMetagross, "ja")).toStrictEqual({
+                stdout: [
+                    "116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138",
+                    "116 - 138 (74.8% - 89.0%)",
+                    "確定 2 発",
+                ].join("\n"),
+                stderr: [
+                    "情報: 攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                ].join("\n"),
+                exitCode: 0,
+            })
         })
-        expect(result.exitCode).toBe(0)
+
+        it("jsonでは使った特性の情報を標準エラーにJSONで1行ずつ出すこと", () => {
+            const result = runCalc(
+                "じしん",
+                { ...garchompOnMetagross, json: true },
+                "ja",
+            )
+
+            expect(
+                result.stderr.split("\n").map((line) => JSON.parse(line)),
+            ).toStrictEqual([
+                {
+                    info: {
+                        message:
+                            "攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
+                    },
+                },
+                {
+                    info: {
+                        message:
+                            "防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    },
+                },
+            ])
+            expect(result.exitCode).toBe(0)
+        })
+
+        it("英語では使った特性の情報を英語名とInfoの接頭で出すこと", () => {
+            expect(runCalc("じしん", garchompOnMetagross, "en").stderr).toBe(
+                [
+                    "Info: attacker (Garchomp) has no ability given; calculated with Sand Veil, the first of Sand Veil, Rough Skin.",
+                    "Info: defender (Metagross) has no ability given; calculated with Clear Body, the first of Clear Body, Light Metal.",
+                ].join("\n"),
+            )
+        })
+
+        it("特性を明示した側と持てる特性が 1 つの側には情報を出さないこと", () => {
+            expect(
+                runCalc(
+                    "10まんボルト",
+                    {
+                        ...garchompOnMetagross,
+                        attacker: "ウォッシュロトム",
+                        defenderAbility: "ライトメタル",
+                    },
+                    "ja",
+                ).stderr,
+            ).toBe("")
+        })
+
+        it("持てない特性を明示すると計算したうえで警告を出し、終了コードは0のままにすること", () => {
+            const result = runCalc(
+                "じしん",
+                { ...garchompOnMetagross, attackerAbility: "いかく" },
+                "ja",
+            )
+
+            expect(result.stdout.split("\n")[1]).toBe(
+                "116 - 138 (74.8% - 89.0%)",
+            )
+            expect(result.stderr).toBe(
+                [
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "警告: 攻撃側のガブリアスは いかくを特性に持てない。",
+                ].join("\n"),
+            )
+            expect(result.exitCode).toBe(0)
+        })
+
+        it("メガストーンでメガシンカするときはメガシンカ後の姿の特性を明示しても警告を出さないこと", () => {
+            expect(
+                runCalc(
+                    "かえんほうしゃ",
+                    {
+                        ...garchompOnMetagross,
+                        attacker: "リザードン",
+                        attackerAbility: "ひでり",
+                        attackerItem: "リザードナイトY",
+                        defenderAbility: "クリアボディ",
+                    },
+                    "ja",
+                ).stderr,
+            ).toBe("")
+        })
+
+        it("メガストーンを持たせてもメガシンカ前のポケモンもメガシンカ後の姿も持てない特性なら警告を出すこと", () => {
+            expect(
+                runCalc(
+                    "じしん",
+                    {
+                        ...garchompOnMetagross,
+                        attackerAbility: "いかく",
+                        attackerItem: "ガブリアスナイト",
+                        defenderAbility: "クリアボディ",
+                    },
+                    "ja",
+                ).stderr,
+            ).toBe("警告: 攻撃側のガブリアスは いかくを特性に持てない。")
+        })
+
+        it("英語では持てない特性の警告を英語名で出すこと", () => {
+            expect(
+                runCalc(
+                    "じしん",
+                    {
+                        ...garchompOnMetagross,
+                        attackerAbility: "いかく",
+                        defenderAbility: "none",
+                    },
+                    "en",
+                ).stderr,
+            ).toBe(
+                "Warning: attacker (Garchomp) does not have Intimidate as an ability.",
+            )
+        })
+
+        it("情報を警告より先に出すこと", () => {
+            expect(
+                runCalc(
+                    "ルミナコリジョン",
+                    { ...garchompOnMetagross, attackerAbility: "さめはだ" },
+                    "ja",
+                ).stderr,
+            ).toBe(
+                [
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "警告: 攻撃側のガブリアスは ルミナコリジョンを覚えない。",
+                ].join("\n"),
+            )
+        })
+
+        it("jsonでは計算に使った 1 つ目の特性のIDを出すこと", () => {
+            const parsed = JSON.parse(
+                runCalc("じしん", { ...garchompOnMetagross, json: true }, "ja")
+                    .stdout,
+            )
+
+            expect(parsed.attacker.abilityId).toBe("Sand-Veil")
+            expect(parsed.defender.abilityId).toBe("Clear-Body")
+        })
+
+        it("1 つ目の特性がダメージに効くときはその特性で計算すること", () => {
+            // マリルリの 1 つ目の特性はあついしぼうで、ほのお技の攻撃が半分になる
+            expect(rollsOf(withoutDefenderAbility)).toStrictEqual(
+                rollsOf({ ...azumarillDefender, defenderAbility: "Thick-Fat" }),
+            )
+            expect(rollsOf(withoutDefenderAbility).at(-1)).toBeLessThan(
+                rollsOf({ ...azumarillDefender, defenderAbility: "none" }).at(
+                    -1,
+                ),
+            )
+        })
     })
 
     it("メガシンカでとくせいが決まる側には警告を出さないこと", () => {
@@ -896,22 +1054,6 @@ describe("runCalc", () => {
         })
     })
 
-    it("jsonでとくせいを省いた側はとくせいをnullにすること", () => {
-        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
-        const parsed = JSON.parse(
-            runCalc(
-                "Lumina-Crash",
-                {
-                    ...withoutAttackerAbility,
-                    json: true,
-                },
-                "ja",
-            ).stdout,
-        )
-
-        expect(parsed.attacker.abilityId).toBeNull()
-    })
-
     it("jsonのメガストーンを持つ側はメガシンカ後のポケモンととくせいを出すこと", () => {
         const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
         const parsed = JSON.parse(
@@ -932,6 +1074,41 @@ describe("runCalc", () => {
         expect(parsed.attacker).toMatchObject({
             pokemonId: "Mega-Absol-Z",
             abilityId: "Sharpness",
+            itemId: "Absolite-Z",
+        })
+    })
+
+    it("jsonでとくせいに none を渡した側はとくせいをnullにして警告を出さないこと", () => {
+        const result = runCalc(
+            "Lumina-Crash",
+            { ...baseOptions, defenderAbility: "none", json: true },
+            "ja",
+        )
+
+        expect(JSON.parse(result.stdout).defender.abilityId).toBeNull()
+        expect(result.stderr).toBe("")
+    })
+
+    it("jsonでメガストーンを持たせてとくせいに none を渡すとメガシンカ後を特性なしで出すこと", () => {
+        const parsed = JSON.parse(
+            runCalc(
+                "Night-Slash",
+                {
+                    ...baseOptions,
+                    attacker: "Absol",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerAbility: "none",
+                    attackerItem: "Absolite-Z",
+                    json: true,
+                },
+                "ja",
+            ).stdout,
+        )
+
+        expect(parsed.attacker).toMatchObject({
+            pokemonId: "Mega-Absol-Z",
+            abilityId: null,
             itemId: "Absolite-Z",
         })
     })
@@ -1554,21 +1731,6 @@ describe("runCalc", () => {
         )
     })
 
-    it("英語ではとくせいの警告を英語の文で出すこと", () => {
-        const {
-            attackerAbility: _attacker,
-            defenderAbility: _defender,
-            ...withoutAbilities
-        } = baseOptions
-
-        expect(runCalc("Lumina-Crash", withoutAbilities, "en").stderr).toBe(
-            [
-                "Warning: attacker has no ability given; calculated without an ability.",
-                "Warning: defender has no ability given; calculated without an ability.",
-            ].join("\n"),
-        )
-    })
-
     it("英語では覚えない技の警告にポケモンと技の英語名を出すこと", () => {
         expect(runCalc("Night-Slash", baseOptions, "en").stderr).toBe(
             "Warning: attacker (Espathra) does not learn Night Slash.",
@@ -1752,6 +1914,21 @@ describe("calc --help", () => {
         expect(option?.description).toContain("a32,s32")
         expect(option?.description).toContain("AS (a32,s32,h2)")
         expect(option?.description).toContain("HD (h32,d32,b2)")
+    })
+
+    it.each([
+        ["calc", "--attacker-ability", createCalcCommand],
+        ["calc", "--defender-ability", createCalcCommand],
+        ["sp", "--attacker-ability", createSpCommand],
+        ["sp", "--defender-ability", createSpCommand],
+        ["batch", "--attackers", createBatchCommand],
+    ])("%sの%sに特性を省いたときの既定と none を出すこと", (_, flag, create) => {
+        const option = create("ja").options.find(
+            (candidate) => candidate.long === flag,
+        )
+        expect(option?.description).toContain("first ability")
+        expect(option?.description).toContain("none")
+        expect(option?.description).not.toContain("prints a warning")
     })
 
     it("batchの--attackersにspの短い書き方も使えることを出すこと", () => {

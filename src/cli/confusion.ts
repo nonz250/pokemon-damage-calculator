@@ -94,7 +94,10 @@ export const createConfusionCommand = (language: Language): Command =>
                 statPointsDescription("Stat points"),
                 DEFAULT_STAT_POINTS,
             )
-            .option("--ability <abilityId>", "Ability ID.")
+            .option(
+                "--ability <abilityId>",
+                "Ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
+            )
             .option(
                 "--item <itemId>",
                 "Item ID. Only a Mega Stone changes the damage.",

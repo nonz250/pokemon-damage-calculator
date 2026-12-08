@@ -59,11 +59,26 @@ export interface Messages {
             regulation: string,
         ) => string
     }
+    readonly infos: {
+        /** 情報の行の頭に付ける語 */
+        readonly prefix: string
+        /** abilities は持てる特性の表示の言語の名前で、ability はその 1 つ目 */
+        readonly defaultAbility: (
+            who: Who,
+            pokemon: string,
+            ability: string,
+            abilities: readonly string[],
+        ) => string
+    }
     readonly warnings: {
         /** 警告の行の頭に付ける語 */
         readonly prefix: string
-        readonly noAbility: (who: Who) => string
         readonly notLearned: (who: Who, pokemon: string, move: string) => string
+        readonly unownedAbility: (
+            who: Who,
+            pokemon: string,
+            ability: string,
+        ) => string
     }
     readonly errors: {
         readonly invalidLanguageOption: (raw: string) => string

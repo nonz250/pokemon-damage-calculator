@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { BuildOptions } from "@/cli/build"
+import { type BuildOptions, NO_ABILITY_ID } from "@/cli/build"
 import { createCalcCommand } from "@/cli/calc"
 import {
     attackerBuildOptions,
@@ -114,6 +114,18 @@ describe("parsePokemonReal", () => {
         const real = parsePokemonReal(kangaskhan)
         expect(real.pokemonId).toBe("Mega-Kangaskhan")
         expect(real.abilityId).toBe("Parental-Bond")
+    })
+
+    it("とくせいを指定してメガストーンを持たせるとメガシンカ後のとくせいになること", () => {
+        expect(
+            parsePokemonReal({ ...kangaskhan, abilityId: "Scrappy" }).abilityId,
+        ).toBe("Parental-Bond")
+    })
+
+    it("とくせいに none を渡すとメガシンカしても特性なしのままになること", () => {
+        const real = parsePokemonReal({ ...kangaskhan, abilityId: "none" })
+        expect(real.pokemonId).toBe("Mega-Kangaskhan")
+        expect(real.abilityId).toBe(NO_ABILITY_ID)
     })
 
     it("種が合わないメガストーンではメガシンカしないこと", () => {
