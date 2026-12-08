@@ -77,8 +77,6 @@ export const en: Messages = {
     },
     warnings: {
         prefix: "Warning: ",
-        noAbility: (who) =>
-            `${whoText(who)} has no ability given; calculated without an ability.`,
         notLearned: (who, pokemon, move) =>
             `${whoText(who)} (${pokemon}) does not learn ${move}.`,
     },

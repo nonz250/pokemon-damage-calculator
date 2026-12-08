@@ -68,7 +68,10 @@ export const createStatsCommand = (language: Language): Command =>
                 statPointsDescription("Stat points"),
                 DEFAULT_STAT_POINTS,
             )
-            .option("--ability <abilityId>", "Ability ID.")
+            .option(
+                "--ability <abilityId>",
+                "Ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
+            )
             .option("--json", "Print the result and the errors as JSON.")
             .action((pokemonId: string, options: StatsOptions) => {
                 const result = runStats(pokemonId, options, language)

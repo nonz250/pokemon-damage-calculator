@@ -138,20 +138,16 @@ export const errorResult = (
 export type Who = "attacker" | "defender" | { readonly position: string }
 
 /** 計算は続けた警告。文にするのは表示の直前 */
-export type CliWarning =
-    | { readonly kind: "noAbility"; readonly who: Who }
-    | {
-          readonly kind: "notLearned"
-          readonly who: Who
-          readonly pokemonId: PokemonId
-          readonly moveId: MoveId
-      }
+export type CliWarning = {
+    readonly kind: "notLearned"
+    readonly who: Who
+    readonly pokemonId: PokemonId
+    readonly moveId: MoveId
+}
 
 const warningMessage = (warning: CliWarning, language: Language): string => {
     const { warnings } = messagesOf(language)
     switch (warning.kind) {
-        case "noAbility":
-            return warnings.noAbility(warning.who)
         case "notLearned":
             return warnings.notLearned(
                 warning.who,

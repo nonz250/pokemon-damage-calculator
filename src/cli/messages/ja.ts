@@ -70,8 +70,6 @@ export const ja: Messages = {
     },
     warnings: {
         prefix: "警告: ",
-        noAbility: (who) =>
-            `${whoOf(who)}特性が指定されていないので、特性なしで計算した。`,
         notLearned: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}は ${move}を覚えない。`,
     },

@@ -62,7 +62,6 @@ export interface Messages {
     readonly warnings: {
         /** 警告の行の頭に付ける語 */
         readonly prefix: string
-        readonly noAbility: (who: Who) => string
         readonly notLearned: (who: Who, pokemon: string, move: string) => string
     }
     readonly errors: {

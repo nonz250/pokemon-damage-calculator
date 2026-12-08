@@ -37,6 +37,22 @@ describe("runStats", () => {
         })
     })
 
+    it("とくせいを省いても none を渡しても実数値は変わらず標準エラーが空であること", () => {
+        const { ability: _, ...withoutAbility } = espathraOptions
+        const expected = {
+            stdout: espathraStats.join("\n"),
+            stderr: "",
+            exitCode: 0,
+        }
+
+        expect(runStats("Espathra", withoutAbility, "ja")).toStrictEqual(
+            expected,
+        )
+        expect(
+            runStats("Espathra", { ...espathraOptions, ability: "none" }, "ja"),
+        ).toStrictEqual(expected)
+    })
+
     it("未登録のポケモンは標準エラーと終了コード2になること", () => {
         expect(runStats("Unknown", espathraOptions, "ja")).toStrictEqual({
             stdout: "",
@@ -221,6 +237,14 @@ describe("createStatsCommand", () => {
 })
 
 describe("stats --help", () => {
+    it("--abilityに特性を省いたときの既定と none を出すこと", () => {
+        const option = createStatsCommand("ja").options.find(
+            (candidate) => candidate.long === "--ability",
+        )
+        expect(option?.description).toContain("first ability")
+        expect(option?.description).toContain("none")
+    })
+
     it("--spに3通りの書き方とプリセットの内訳を出すこと", () => {
         const option = createStatsCommand("ja").options.find(
             (candidate) => candidate.long === "--sp",

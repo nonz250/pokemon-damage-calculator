@@ -741,7 +741,7 @@ export const addDamageInputOptions = (command: Command): Command => {
             )
             .option(
                 "--attacker-ability <abilityId>",
-                "Attacker ability ID. Leaving it out calculates without an ability and prints a warning.",
+                "Attacker ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
             )
             .option("--attacker-item <itemId>", "Attacker item ID.")
             .requiredOption("--defender <pokemonId>", "Defender Pokemon ID.")
@@ -757,7 +757,7 @@ export const addDamageInputOptions = (command: Command): Command => {
             )
             .option(
                 "--defender-ability <abilityId>",
-                "Defender ability ID. Leaving it out calculates without an ability and prints a warning.",
+                "Defender ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
             )
             .option("--defender-item <itemId>", "Defender item ID."),
     ).optionsGroup(callerGroup)

@@ -3,7 +3,6 @@ import type { Readable } from "node:stream"
 import { text } from "node:stream/consumers"
 import { Command } from "commander"
 import {
-    abilityWarningsOf,
     type BuildOptions,
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
@@ -293,7 +292,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
-        warnings: abilityWarningsOf({ position }, build, real),
+        warnings: [],
     }
 }
 
@@ -531,7 +530,7 @@ export const createBatchCommand = (language: Language): Command =>
                 )
                 .requiredOption(
                     "--attackers <file>",
-                    "JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
+                    'JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId uses the Pokemon\'s first ability, and "none" calculates without an ability.',
                 )
                 .requiredOption(
                     "--defenders <file>",

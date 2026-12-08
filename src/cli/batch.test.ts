@@ -240,35 +240,37 @@ describe("runBatch", () => {
         ])
     })
 
-    it("とくせいを省いた要素ごとに位置を付けた警告を1回だけ出すこと", () => {
-        const result = batchOf(
-            [lumina, { pokemonId: "Pikachu", moves: ["Thunderbolt"] }],
-            [hippowdon, pikachu],
+    it("とくせいを省いた要素は 1 つ目の特性で計算して特性なしの警告を出さないこと", () => {
+        const { abilityId: _, ...azumarill } = {
+            pokemonId: "Azumarill",
+            natureId: "Bold",
+            sp: "32,0,32,0,2,0",
+            abilityId: "Thick-Fat",
+        }
+        const charizard = {
+            pokemonId: "Charizard",
+            natureId: "Modest",
+            sp: "0,0,0,32,2,32",
+            abilityId: "Blaze",
+            moves: ["Flamethrower"],
+        }
+        const result = batchOf([charizard], [azumarill], { json: true })
+
+        expect(summaryAndKnockOut(rowsOf(result)[0])).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Flamethrower", {
+                    attacker: "Charizard",
+                    attackerNature: "Modest",
+                    attackerSp: "0,0,0,32,2,32",
+                    attackerAbility: "Blaze",
+                    defender: "Azumarill",
+                    defenderNature: "Bold",
+                    defenderSp: "32,0,32,0,2,0",
+                    defenderAbility: "Thick-Fat",
+                }),
+            ),
         )
-
-        expect(result.stderr).toBe(
-            [
-                "警告: attackers[1] の特性が指定されていないので、特性なしで計算した。",
-                "警告: defenders[1] の特性が指定されていないので、特性なしで計算した。",
-            ].join("\n"),
-        )
-        expect(result.exitCode).toBe(0)
-    })
-
-    it("jsonのとくせいの警告は要素ごとに標準エラーへJSONで出すこと", () => {
-        const result = batchOf([lumina], [hippowdon, pikachu], { json: true })
-
-        expect(
-            result.stderr.split("\n").map((line) => JSON.parse(line)),
-        ).toStrictEqual([
-            {
-                warning: {
-                    message:
-                        "defenders[1] の特性が指定されていないので、特性なしで計算した。",
-                },
-            },
-        ])
-        expect(result.exitCode).toBe(0)
+        expect(result.stderr).toBe("")
     })
 
     it("要素のとくせいに none を書くと特性なしで計算して警告を出さないこと", () => {
@@ -800,7 +802,6 @@ describe("runBatch", () => {
         ).toBe(
             [
                 "Warning: attackers[0] (Pidgeot) does not learn Lumina Crash.",
-                "Warning: defenders[1] has no ability given; calculated without an ability.",
             ].join("\n"),
         )
     })
