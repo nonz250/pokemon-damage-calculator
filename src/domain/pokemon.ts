@@ -1,3 +1,4 @@
+import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
 import type { AbilityId } from "@/domain/ability"
 import { deepFreeze } from "@/domain/deep-freeze"
@@ -66,9 +67,21 @@ interface PokemonBase extends Pokemon {
     /** 体重(kg)。0.1kg 刻みで、計算には weightHg に変換して使う */
     weight: number
     baseStats: BaseStats
+    /** 持てる特性。メガシンカ後の姿は持たず、megas.json の特性を使う */
+    abilities?: readonly AbilityId[]
 }
 type BasePokemons = Record<string, PokemonBase>
 const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
+
+// mega.ts は pokemon.ts を読み込んでいるので、getMega を使うと循環する
+const megaAbilities: ReadonlyMap<string, readonly AbilityId[]> = new Map(
+    Object.values(megasJson)
+        .flat()
+        .map(({ megaPokemonId, abilityId }) => [
+            megaPokemonId,
+            Object.freeze([abilityId as AbilityId]),
+        ]),
+)
 
 /**
  * ja: 種族値を取得します。
@@ -77,6 +90,19 @@ const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
 export const getBaseStats = (pokemonId: PokemonId): StatsValues | undefined =>
     // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
     isPokemonId(pokemonId) ? pokemons[pokemonId]?.baseStats : undefined
+
+/**
+ * ja: ポケモンが持てる特性を、データの並び（特性 1・特性 2・隠れ特性）で返します。
+ * en: Returns the abilities the Pokémon can have, in the order of the data.
+ */
+export const getPokemonAbilities = (
+    pokemonId: PokemonId,
+): readonly AbilityId[] | undefined => {
+    // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
+    if (!isPokemonId(pokemonId)) return undefined
+    // メガシンカ後の特性を pokemons.json にも書くと megas.json と二重になり、食い違っても気づけない
+    return pokemons[pokemonId]?.abilities ?? megaAbilities.get(pokemonId)
+}
 
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId

@@ -38,6 +38,7 @@ export {
 export {
     type Build,
     createBuild,
+    getPokemonAbilities,
     isPokemonId,
     MAXIMUM_STAT_POINT,
     MAXIMUM_TOTAL_STAT_POINTS,

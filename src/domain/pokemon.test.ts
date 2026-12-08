@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest"
 import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
-import { isAbilityId } from "@/domain/ability"
+import { type AbilityId, isAbilityId } from "@/domain/ability"
 import {
     calculateRealABCDS,
     calculateRealHP,
     createBuild,
     getBaseStats,
+    getPokemonAbilities,
     pokemon,
     type StatPoints,
     toWeightHg,
@@ -102,6 +103,83 @@ describe("getBaseStats", () => {
 
     it("プロトタイプ由来のポケモンはundefinedを返すこと", () => {
         expect(getBaseStats(uncheckedId("constructor"))).toBe(undefined)
+    })
+})
+
+describe("getPokemonAbilities", () => {
+    it("特性が 1 つのポケモンはその 1 件を返すこと", () => {
+        expect(getPokemonAbilities("Wash-Rotom")).toStrictEqual(["Levitate"])
+    })
+
+    it("特性が 2 つのポケモンは特性 1・特性 2 の順で返すこと", () => {
+        expect(getPokemonAbilities("Garchomp")).toStrictEqual([
+            "Sand-Veil",
+            "Rough-Skin",
+        ])
+    })
+
+    it("隠れ特性を持つポケモンは特性 1・特性 2・隠れ特性の順で返すこと", () => {
+        expect(getPokemonAbilities("Azumarill")).toStrictEqual([
+            "Thick-Fat",
+            "Huge-Power",
+            "Sap-Sipper",
+        ])
+    })
+
+    it("フォルム違いはその姿の特性を返すこと", () => {
+        expect(getPokemonAbilities("Dusk-Lycanroc")).toStrictEqual([
+            "Tough-Claws",
+        ])
+        expect(getPokemonAbilities("Meowstic")).toStrictEqual([
+            "Keen-Eye",
+            "Infiltrator",
+            "Prankster",
+        ])
+        expect(getPokemonAbilities("Female-Meowstic")).toStrictEqual([
+            "Keen-Eye",
+            "Infiltrator",
+            "Competitive",
+        ])
+    })
+
+    it("対戦中に変わる姿はその姿の特性を返すこと", () => {
+        expect(getPokemonAbilities("Morpeko-Hangry-Mode")).toStrictEqual([
+            "Hunger-Switch",
+        ])
+        expect(getPokemonAbilities("Blade-Aegislash")).toStrictEqual([
+            "Stance-Change",
+        ])
+    })
+
+    it("メガシンカ後の姿は megas.json の特性 1 件を返すこと", () => {
+        expect(getPokemonAbilities("Mega-Venusaur")).toStrictEqual([
+            "Thick-Fat",
+        ])
+    })
+
+    it("雌雄で同じメガシンカ後の姿も特性を 1 件だけ返すこと", () => {
+        expect(getPokemonAbilities("Mega-Pyroar")).toStrictEqual(["Fire-Mane"])
+    })
+
+    it("存在しないポケモンはundefinedを返すこと", () => {
+        expect(getPokemonAbilities(uncheckedId("Unknown"))).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のポケモンはundefinedを返すこと", () => {
+        expect(getPokemonAbilities(uncheckedId("constructor"))).toBe(undefined)
+    })
+
+    it("返した一覧を書き換えられないこと", () => {
+        const abilities = getPokemonAbilities("Garchomp") as AbilityId[]
+        const megaAbilities = getPokemonAbilities(
+            "Mega-Venusaur",
+        ) as AbilityId[]
+        expect(() => abilities.push("Intimidate")).toThrow(TypeError)
+        expect(() => megaAbilities.push("Intimidate")).toThrow(TypeError)
+        expect(getPokemonAbilities("Garchomp")).toStrictEqual([
+            "Sand-Veil",
+            "Rough-Skin",
+        ])
     })
 })
 

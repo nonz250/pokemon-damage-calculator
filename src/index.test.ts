@@ -59,6 +59,7 @@ describe("公開 API", () => {
             "getMega",
             "getMoves",
             "getNatureModifiers",
+            "getPokemonAbilities",
             "getTerrain",
             "getType",
             "getWeather",
