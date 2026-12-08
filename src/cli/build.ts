@@ -79,7 +79,6 @@ export const unownedAbilityWarningsOf = (
 ): readonly CliWarning[] => {
     if (options.abilityId === undefined || choosesNoAbility(options)) return []
     // トレースやスキルスワップで対戦中に持てない特性になる場面があるので、計算は止めない。
-    // メガストーンを持たせても、指定の誤りに気づけるようメガシンカ前のポケモンで見る
     const { pokemonId, abilityId } = build
     const abilities = getPokemonAbilities(pokemonId)
     if (abilities === undefined || abilities.includes(abilityId)) return []
