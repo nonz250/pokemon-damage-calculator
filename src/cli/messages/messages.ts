@@ -25,7 +25,6 @@ export type CommanderTitle =
     | "Global Options:"
     | "Commands:"
 
-/** CLI のコマンドの名前 */
 export type CommandName =
     | "batch"
     | "calc"
