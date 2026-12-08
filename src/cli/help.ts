@@ -8,9 +8,9 @@ const HELP_FLAGS = "-h, --help"
 /** 端末で 2 桁を占める全角の文字の範囲。かな・漢字・全角の記号 */
 const WIDE_CHARACTER_RANGES =
     "\\u1100-\\u115f\\u2e80-\\ua4cf\\uac00-\\ud7a3\\uf900-\\ufaff\\ufe30-\\ufe4f\\uff00-\\uff60\\uffe0-\\uffe6"
-/** 行頭に置かない文字。句読点・中黒・閉じ括弧・長音・波ダッシュ・小書きのかな */
+/** 行頭に置かない文字。句読点・中黒・閉じ括弧・長音・波ダッシュ・小書きのかな・「1 つ目」の「目」 */
 const NO_BREAK_BEFORE =
-    "、。，．・：；？！ー〜）」』】〕ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ):;,.!?"
+    "、。，．・：；？！ー〜目）」』】〕ぁぃぅぇぉっゃゅょゎゕゖァィゥェォッャュョヮヵヶ):;,.!?"
 const NO_BREAK_AFTER = "(（「『【〔"
 const WIDE_CHARACTER = new RegExp(`[${WIDE_CHARACTER_RANGES}]`, "u")
 const WIDE_CHARACTER_WIDTH = 2
