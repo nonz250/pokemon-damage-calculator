@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest"
+import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
+import { isAbilityId } from "@/domain/ability"
 import {
     calculateRealABCDS,
     calculateRealHP,
@@ -120,6 +122,7 @@ const USABLE_LIST_POKEMON_COUNT = 296
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
+const MIN_ABILITY_COUNT = 1
 const OFF_LIST_POKEMON_IDS = ["Xatu", "Morpeko-Hangry-Mode"]
 const FORM_POKEMON_IDS = [
     "Alolan-Raichu",
@@ -189,6 +192,7 @@ describe("pokemons.json のデータ整合性", () => {
             types: ["Electric", "Dark"],
             weight: 3,
             baseStats: { h: 58, a: 95, b: 58, c: 70, d: 58, s: 97 },
+            abilities: ["Hunger-Switch"],
         })
     })
 
@@ -256,6 +260,60 @@ describe("pokemons.json のデータ整合性", () => {
             (name, index) => names.indexOf(name) !== index,
         )
         expect(duplicated).toStrictEqual([])
+    })
+})
+
+const megaPokemonIds = new Set(
+    Object.values(megasJson).flatMap((megas) =>
+        megas.map(({ megaPokemonId }) => megaPokemonId),
+    ),
+)
+const abilitiesOf = (entry: object): unknown =>
+    "abilities" in entry ? entry.abilities : undefined
+const abilityListsOfNonMega = Object.entries(pokemonsJson)
+    .filter(([id]) => !megaPokemonIds.has(id))
+    .map(([id, entry]) => [id, abilitiesOf(entry)] as const)
+
+describe("pokemons.json の特性の一覧", () => {
+    it("メガシンカ後でない全件が特性を 1 件以上持つこと", () => {
+        const invalid = abilityListsOfNonMega
+            .filter(
+                ([, abilities]) =>
+                    !Array.isArray(abilities) ||
+                    abilities.length < MIN_ABILITY_COUNT,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("メガシンカ後の姿は特性の一覧を持たないこと", () => {
+        const invalid = Object.entries(pokemonsJson)
+            .filter(
+                ([id, entry]) =>
+                    megaPokemonIds.has(id) && abilitiesOf(entry) !== undefined,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("一覧の特性がすべて abilities.json に登録されていること", () => {
+        const unknown = abilityListsOfNonMega.flatMap(([id, abilities]) =>
+            (Array.isArray(abilities) ? abilities : [])
+                .filter((abilityId) => !isAbilityId(abilityId))
+                .map((abilityId) => `${id}: ${abilityId}`),
+        )
+        expect(unknown).toStrictEqual([])
+    })
+
+    it("同じ特性を 2 回持たないこと", () => {
+        const invalid = abilityListsOfNonMega
+            .filter(
+                ([, abilities]) =>
+                    Array.isArray(abilities) &&
+                    new Set(abilities).size !== abilities.length,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 })
 
