@@ -10,6 +10,8 @@ import {
 } from "@/cli/build"
 import { resolveId, unknownIdError } from "@/cli/id"
 import { InputError, invalidValueError } from "@/cli/input-error"
+import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import type { CliWarning, Who } from "@/cli/result"
 import {
     type BattleFormat,
@@ -144,8 +146,6 @@ const BATTLE_FORMATS: readonly BattleFormat[] = ["singles", "doubles"]
 // 区別できない。範囲はドメインの使用の回数の上限に合わせて CLI で見る
 const MINIMUM_TURNS = 1
 const MAXIMUM_TURNS = 100
-const STATUS_IDS_HELP = STATUS_CONDITIONS.join(", ")
-const GENDER_IDS_HELP = GENDERS.join(", ")
 
 const parseInteger = (field: string, raw: string): number => {
     const text = raw.trim()
@@ -519,203 +519,103 @@ export const toCalculateDamageInput = (
  * ja: 育成を除いた計算の入力のオプション（戦闘中の状態・場の状況・技の入力）を登録します。calc・sp・batch で共有します。
  * en: Registers the damage input options other than the builds. Shared by calc, sp and batch.
  */
-export const addSituationOptions = (command: Command): Command => {
+export const addSituationOptions = (
+    command: Command,
+    language: Language,
+): Command => {
+    const { damageInput: options, optionGroups: groups } =
+        messagesOf(language).help
     // 呼び出し側があとから足すオプションに、ここで決めた見出しを残さない
     const callerGroup = command.optionsGroup()
     return command
-        .optionsGroup("Field options:")
-        .option("--weather <weatherId>", "Weather ID.")
-        .option(
-            "--weather-negated",
-            "Another Pokemon on the field negates weather effects.",
-        )
-        .option("--terrain <terrainId>", "Terrain ID.")
-        .option("--gravity", "Gravity is in effect on the field.")
-        .option(
-            "--trick-room",
-            "Trick Room is in effect on the field. Only changes the turn order that pdc calc prints with --defender-move, not the damage.",
-        )
-        .option(
-            "--attacker-tailwind",
-            "Tailwind is in effect on the attacker side. Doubles the attacker's Speed.",
-        )
-        .option(
-            "--defender-tailwind",
-            "Tailwind is in effect on the defender side. Doubles the defender's Speed.",
-        )
-        .option("--battle-format <format>", "singles or doubles.")
-        .option("--lone-target", "The defender is the only Pokemon in range.")
-        .option("--reflect", "Reflect is up on the defender side.")
-        .option("--light-screen", "Light Screen is up on the defender side.")
-        .option("--aurora-veil", "Aurora Veil is up on the defender side.")
-        .option("--friend-guarded", "The defender has a Friend Guard ally.")
-        .option("--helping-hand", "The attacker received Helping Hand.")
-        .option("--plus-minus-ally", "The attacker has a Plus or Minus ally.")
-        .option(
-            "--steely-spirit-ally",
-            "The attacker has a Steely Spirit ally.",
-        )
-        .optionsGroup("Move options:")
-        .option("--critical", "The move lands a critical hit.")
-        .option("--critical-stage <n>", "Extra critical hit stage.")
-        .optionsGroup("Battle state options:")
-        .option(
-            "--attacker-status <statusId>",
-            `Attacker status ID (${STATUS_IDS_HELP}).`,
-        )
-        .option(
-            "--defender-status <statusId>",
-            `Defender status ID (${STATUS_IDS_HELP}).`,
-        )
-        .option(
-            "--attacker-ranks <a,b,c,d,s>",
-            "Attacker stat ranks. Leave out the change from a held seed; it activates on its terrain.",
-        )
-        .option(
-            "--defender-ranks <a,b,c,d,s>",
-            "Defender stat ranks. Leave out the change from a held seed; it activates on its terrain.",
-        )
-        .option("--attacker-current-hp <n>", "Attacker current HP.")
-        .option("--defender-current-hp <n>", "Defender current HP.")
-        .option(
-            "--attacker-gender <gender>",
-            `Attacker gender (${GENDER_IDS_HELP}).`,
-        )
-        .option(
-            "--defender-gender <gender>",
-            `Defender gender (${GENDER_IDS_HELP}).`,
-        )
-        .option(
-            "--attacker-consumed-item",
-            "The attacker lost the item it was holding.",
-        )
-        .option(
-            "--defender-consumed-item",
-            "The defender lost the item it was holding.",
-        )
-        .option("--attacker-ingrained", "The attacker is rooted with Ingrain.")
-        .option("--defender-ingrained", "The defender is rooted with Ingrain.")
-        .option(
-            "--attacker-magnet-risen",
-            "The attacker is levitating with Magnet Rise.",
-        )
-        .option(
-            "--defender-magnet-risen",
-            "The defender is levitating with Magnet Rise.",
-        )
-        .option(
-            "--attacker-slow-start-ended",
-            "The attacker's Slow Start has worn off, so its Attack and Speed are no longer halved.",
-        )
-        .option(
-            "--defender-slow-start-ended",
-            "The defender's Slow Start has worn off, so its Speed is no longer halved.",
-        )
-        .option("--defender-switched-in", "The defender switched in this turn.")
-        .option("--defender-minimized", "The defender has used Minimize.")
-        .option("--defender-protected", "The defender is protecting itself.")
-        .option("--defender-defenseless", "The defender just used Glaive Rush.")
-        .option(
-            "--defender-substitute",
-            "The defender is behind a substitute. Pass the HP left after making it with --defender-current-hp.",
-        )
-        .option(
-            "--defender-substitute-hp <n>",
-            "Remaining HP of the defender's substitute. Defaults to one the defender just made. For one passed by Shed Tail or Baton Pass, give the HP it had.",
-        )
-        .option("--defender-endured", "The defender used Endure this turn.")
-        .optionsGroup("Residual damage options:")
-        .option(
-            "--residual-damage",
-            "Count residual damage and healing in the knock out: hazards, weather, terrain, status, binding, items and abilities. Any residual option below turns this on.",
-        )
-        .option(
-            "--stealth-rock",
-            "The defender switches in onto Stealth Rock and takes it before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out.",
-        )
-        .option(
-            "--spikes <layers>",
-            "Layers of Spikes the defender switches in onto (0 to 3), taken before the first use. Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out.",
-        )
-        .option(
-            "--defender-toxic-turns <n>",
-            "Turn of the defender's bad poison at the end of the first use (1 to 15). Defaults to 1.",
-        )
-        .option("--defender-bound", "The attacker has bound the defender.")
-        .option(
-            "--defender-bound-turns <n>",
-            "Turns left for the binding damage (1 to 5). Defaults to 4, a bind that starts at the first use. Pass the turns left for an ongoing bind.",
-        )
-        .option(
-            "--defender-attacks",
-            "The defender hits the attacker with a move every turn. It moves first with --attacker-moving-after-defender. Not counted on any turn with --defender-protected, nor on the first turn with --defender-endured or --defender-switched-in.",
-        )
-        .option(
-            "--defender-contacts",
-            "The defender's move makes contact. Pass with --defender-attacks.",
-        )
-        .optionsGroup("Battle state options:")
+        .optionsGroup(groups.field)
+        .option("--weather <weatherId>", options.weather)
+        .option("--weather-negated", options.weatherNegated)
+        .option("--terrain <terrainId>", options.terrain)
+        .option("--gravity", options.gravity)
+        .option("--trick-room", options.trickRoom)
+        .option("--attacker-tailwind", options.attackerTailwind)
+        .option("--defender-tailwind", options.defenderTailwind)
+        .option("--battle-format <format>", options.battleFormat)
+        .option("--lone-target", options.loneTarget)
+        .option("--reflect", options.reflect)
+        .option("--light-screen", options.lightScreen)
+        .option("--aurora-veil", options.auroraVeil)
+        .option("--friend-guarded", options.friendGuarded)
+        .option("--helping-hand", options.helpingHand)
+        .option("--plus-minus-ally", options.plusMinusAlly)
+        .option("--steely-spirit-ally", options.steelySpiritAlly)
+        .optionsGroup(groups.move)
+        .option("--critical", options.critical)
+        .option("--critical-stage <n>", options.criticalStage)
+        .optionsGroup(groups.battleState)
+        .option("--attacker-status <statusId>", options.attackerStatus)
+        .option("--defender-status <statusId>", options.defenderStatus)
+        .option("--attacker-ranks <a,b,c,d,s>", options.attackerRanks)
+        .option("--defender-ranks <a,b,c,d,s>", options.defenderRanks)
+        .option("--attacker-current-hp <n>", options.attackerCurrentHp)
+        .option("--defender-current-hp <n>", options.defenderCurrentHp)
+        .option("--attacker-gender <gender>", options.attackerGender)
+        .option("--defender-gender <gender>", options.defenderGender)
+        .option("--attacker-consumed-item", options.attackerConsumedItem)
+        .option("--defender-consumed-item", options.defenderConsumedItem)
+        .option("--attacker-ingrained", options.attackerIngrained)
+        .option("--defender-ingrained", options.defenderIngrained)
+        .option("--attacker-magnet-risen", options.attackerMagnetRisen)
+        .option("--defender-magnet-risen", options.defenderMagnetRisen)
+        .option("--attacker-slow-start-ended", options.attackerSlowStartEnded)
+        .option("--defender-slow-start-ended", options.defenderSlowStartEnded)
+        .option("--defender-switched-in", options.defenderSwitchedIn)
+        .option("--defender-minimized", options.defenderMinimized)
+        .option("--defender-protected", options.defenderProtected)
+        .option("--defender-defenseless", options.defenderDefenseless)
+        .option("--defender-substitute", options.defenderSubstitute)
+        .option("--defender-substitute-hp <n>", options.defenderSubstituteHp)
+        .option("--defender-endured", options.defenderEndured)
+        .optionsGroup(groups.residualDamage)
+        .option("--residual-damage", options.residualDamage)
+        .option("--stealth-rock", options.stealthRock)
+        .option("--spikes <layers>", options.spikes)
+        .option("--defender-toxic-turns <n>", options.defenderToxicTurns)
+        .option("--defender-bound", options.defenderBound)
+        .option("--defender-bound-turns <n>", options.defenderBoundTurns)
+        .option("--defender-attacks", options.defenderAttacks)
+        .option("--defender-contacts", options.defenderContacts)
+        .optionsGroup(groups.battleState)
         .option(
             "--attacker-moving-after-defender",
-            "The attacker moves after the defender.",
+            options.attackerMovingAfterDefender,
         )
-        .option(
-            "--attacker-moving-last",
-            "The attacker moves last among the Pokemon on the field this turn.",
-        )
-        .option(
-            "--attacker-damaged-this-turn",
-            "The attacker took move damage this turn.",
-        )
-        .option(
-            "--defender-damaged-this-turn",
-            "The defender already took damage this turn.",
-        )
-        .option(
-            "--defender-disguise-broken",
-            "The defender's Disguise is already broken.",
-        )
+        .option("--attacker-moving-last", options.attackerMovingLast)
+        .option("--attacker-damaged-this-turn", options.attackerDamagedThisTurn)
+        .option("--defender-damaged-this-turn", options.defenderDamagedThisTurn)
+        .option("--defender-disguise-broken", options.defenderDisguiseBroken)
         .option(
             "--attacker-ranks-lowered-this-turn",
-            "The attacker had its stats lowered this turn.",
+            options.attackerRanksLoweredThisTurn,
         )
         .option(
             "--attacker-move-failed-last-turn",
-            "The attacker's move failed last turn.",
+            options.attackerMoveFailedLastTurn,
         )
         .option(
             "--move-already-used-this-turn",
-            "Another Pokemon already used this move this turn.",
+            options.moveAlreadyUsedThisTurn,
         )
-        .option(
-            "--attacker-charged",
-            "The attacker is Charged (Electromorphosis or the move Charge).",
-        )
-        .option(
-            "--attacker-fire-boosted",
-            "The attacker is fire boosted by Flash Fire. It stays after Mega Evolution.",
-        )
+        .option("--attacker-charged", options.attackerCharged)
+        .option("--attacker-fire-boosted", options.attackerFireBoosted)
         .option(
             "--attacker-libero-or-protean-used",
-            "The attacker already used Libero or Protean since it switched in. Types stay as built.",
+            options.attackerLiberoOrProteanUsed,
         )
-        .optionsGroup("Move options:")
-        .option("--hits <n>", "Hit count of a multi hit move.")
-        .option("--consecutive-uses <n>", "Times the move was used in a row.")
-        .option("--times-hit <n>", "Times the attacker was hit this battle.")
-        .option(
-            "--fainted-allies <n>",
-            "Fainted Pokemon on the attacker's side.",
-        )
-        .option(
-            "--damage-taken-this-turn <n>",
-            "Damage the attacker took this turn.",
-        )
-        .option(
-            "--party <pokemonId,...>",
-            "Party Pokemon IDs that join Beat Up.",
-        )
-        .option("--stockpile-count <n>", "Times the attacker used Stockpile.")
+        .optionsGroup(groups.move)
+        .option("--hits <n>", options.hits)
+        .option("--consecutive-uses <n>", options.consecutiveUses)
+        .option("--times-hit <n>", options.timesHit)
+        .option("--fainted-allies <n>", options.faintedAllies)
+        .option("--damage-taken-this-turn <n>", options.damageTakenThisTurn)
+        .option("--party <pokemonId,...>", options.party)
+        .option("--stockpile-count <n>", options.stockpileCount)
         .optionsGroup(callerGroup)
 }
 
@@ -723,42 +623,42 @@ export const addSituationOptions = (command: Command): Command => {
  * ja: 計算の入力になるオプション（toCalculateDamageInput が読むもの）を登録します。calc と sp で共有します。
  * en: Registers the options that toCalculateDamageInput reads. Shared by calc and sp.
  */
-export const addDamageInputOptions = (command: Command): Command => {
+export const addDamageInputOptions = (
+    command: Command,
+    language: Language,
+): Command => {
+    const { damageInput: options, optionGroups: groups } =
+        messagesOf(language).help
     const callerGroup = command.optionsGroup()
     return addSituationOptions(
         command
-            .optionsGroup("Build options:")
-            .requiredOption("--attacker <pokemonId>", "Attacker Pokemon ID.")
+            .optionsGroup(groups.build)
+            .requiredOption("--attacker <pokemonId>", options.attacker)
             .option(
                 "--attacker-nature <natureId>",
-                "Attacker nature ID.",
+                options.attackerNature,
                 DEFAULT_NATURE_ID,
             )
             .option(
                 "--attacker-sp <sp>",
-                statPointsDescription("Attacker stat points"),
+                statPointsDescription("attacker", language),
                 DEFAULT_STAT_POINTS,
             )
-            .option(
-                "--attacker-ability <abilityId>",
-                "Attacker ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
-            )
-            .option("--attacker-item <itemId>", "Attacker item ID.")
-            .requiredOption("--defender <pokemonId>", "Defender Pokemon ID.")
+            .option("--attacker-ability <abilityId>", options.attackerAbility)
+            .option("--attacker-item <itemId>", options.attackerItem)
+            .requiredOption("--defender <pokemonId>", options.defender)
             .option(
                 "--defender-nature <natureId>",
-                "Defender nature ID.",
+                options.defenderNature,
                 DEFAULT_NATURE_ID,
             )
             .option(
                 "--defender-sp <sp>",
-                statPointsDescription("Defender stat points"),
+                statPointsDescription("defender", language),
                 DEFAULT_STAT_POINTS,
             )
-            .option(
-                "--defender-ability <abilityId>",
-                "Defender ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
-            )
-            .option("--defender-item <itemId>", "Defender item ID."),
+            .option("--defender-ability <abilityId>", options.defenderAbility)
+            .option("--defender-item <itemId>", options.defenderItem),
+        language,
     ).optionsGroup(callerGroup)
 }

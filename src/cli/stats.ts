@@ -6,8 +6,10 @@ import {
     statPointsDescription,
 } from "@/cli/build"
 import { formatRealStats } from "@/cli/format"
+import { withHelp } from "@/cli/help"
 import { unknownIdError } from "@/cli/id"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -57,28 +59,34 @@ export const runStats = (
     }
 }
 
-export const createStatsCommand = (language: Language): Command =>
-    withUsageErrors(
-        new Command("stats")
-            .description("Print the real stats of a build.")
-            .argument("<pokemonId>", "Pokemon ID.")
-            .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
-            .option(
-                "--sp <sp>",
-                statPointsDescription("Stat points"),
-                DEFAULT_STAT_POINTS,
-            )
-            .option(
-                "--ability <abilityId>",
-                "Ability ID. Leaving it out uses the Pokemon's first ability, and none calculates without an ability.",
-            )
-            .option("--json", "Print the result and the errors as JSON.")
-            .action((pokemonId: string, options: StatsOptions) => {
-                const result = runStats(pokemonId, options, language)
-                if (result.stdout !== "") console.log(result.stdout)
-                if (result.stderr !== "") console.error(result.stderr)
-                // process.exit は書き込みの途中でも終了するため、コードだけ立てる
-                process.exitCode = result.exitCode
-            }),
+export const createStatsCommand = (language: Language): Command => {
+    const { help } = messagesOf(language)
+    return withHelp(
+        withUsageErrors(
+            new Command("stats")
+                .description(help.commands.stats)
+                .argument("<pokemonId>", help.arguments.pokemonId)
+                .option(
+                    "--nature <natureId>",
+                    help.pokemon.nature,
+                    DEFAULT_NATURE_ID,
+                )
+                .option(
+                    "--sp <sp>",
+                    statPointsDescription("pokemon", language),
+                    DEFAULT_STAT_POINTS,
+                )
+                .option("--ability <abilityId>", help.pokemon.ability)
+                .option("--json", help.json)
+                .action((pokemonId: string, options: StatsOptions) => {
+                    const result = runStats(pokemonId, options, language)
+                    if (result.stdout !== "") console.log(result.stdout)
+                    if (result.stderr !== "") console.error(result.stderr)
+                    // process.exit は書き込みの途中でも終了するため、コードだけ立てる
+                    process.exitCode = result.exitCode
+                }),
+            language,
+        ),
         language,
     )
+}

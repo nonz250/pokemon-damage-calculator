@@ -237,11 +237,14 @@ describe("createStatsCommand", () => {
 })
 
 describe("stats --help", () => {
-    it("--abilityに特性を省いたときの既定と none を出すこと", () => {
-        const option = createStatsCommand("ja").options.find(
+    it.each([
+        ["ja", "持てる特性の 1 つ目"],
+        ["en", "first ability"],
+    ] as const)("--abilityに特性を省いたときの既定と none を%sで出すこと", (language, firstAbility) => {
+        const option = createStatsCommand(language).options.find(
             (candidate) => candidate.long === "--ability",
         )
-        expect(option?.description).toContain("first ability")
+        expect(option?.description).toContain(firstAbility)
         expect(option?.description).toContain("none")
     })
 
