@@ -404,12 +404,14 @@ describe("parseStatPoints", () => {
             })
         })
 
-        it("プリセットと部分指定を混ぜると例外になること", () => {
-            expect(() => parseStatPoints("AS,h2")).toThrow(
-                "Invalid sp: write the preset AS alone",
-            )
-            expect(() => parseStatPoints("d2 hb")).toThrow(
-                "Invalid sp: write the preset hb alone",
+        it.each([
+            ["AS,h2", "AS"],
+            ["d2 hb", "hb"],
+            ["h2,AS+B2", "AS"],
+            ["AS + B2", "AS"],
+        ])("%s はプリセットと部分指定を混ぜたので、単独で書くか残りの振り先を添えるよう案内すること", (raw, preset) => {
+            expect(() => parseStatPoints(raw)).toThrow(
+                `Invalid sp: write the preset ${preset} alone, or add where its rest goes as ${preset}+<stat letter><value>`,
             )
         })
     })

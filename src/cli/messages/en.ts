@@ -330,7 +330,8 @@ export const en: Messages = {
             noLearnset: (pokemon) => `${pokemon} has no learnset`,
             noDamagingMoves: (pokemon) => `${pokemon} learns no damaging moves`,
             unreadableStdin: (message) => `standard input: ${message}`,
-            presetNotAlone: (preset) => `write the preset ${preset} alone`,
+            presetNotAlone: (preset) =>
+                `write the preset ${preset} alone, or add where its rest goes as ${preset}+<stat letter><value>`,
             noStatLetter: (word, letters) =>
                 `${word} (write a stat letter ${alternatives.format(letters)} with its value, such as a32)`,
             remainderForm: (preset, written) =>
