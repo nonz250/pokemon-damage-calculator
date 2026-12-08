@@ -27,8 +27,17 @@ export interface BuildOptions {
 export const DEFAULT_NATURE_ID = "Hardy"
 export const DEFAULT_STAT_POINTS = "0,0,0,0,0,0"
 // Build はとくせいを必須にしているが、abilities.json に無い ID はどの補正も
-// 掛からない。未指定のとくせいはこの ID で表す。登録済みの ID ではないので型は偽る
+// 掛からない。特性なしはこの ID で表す。登録済みの ID ではないので型は偽る
 export const NO_ABILITY_ID = "" as AbilityId
+/** 特性なしで計算するときに特性の指定に渡す値 */
+export const NO_ABILITY_ARGUMENT = "none"
+
+/**
+ * ja: 特性の指定が none（特性なし）かを返します。前後の空白と大文字小文字は無視します。
+ * en: Tells whether the ability is given as none. Ignores surrounding spaces and case.
+ */
+export const choosesNoAbility = (options: BuildOptions): boolean =>
+    options.abilityId?.trim().toLowerCase() === NO_ABILITY_ARGUMENT
 
 /**
  * ja: とくせいを指定しなかったポケモンの警告を返します。メガシンカでとくせいが決まったポケモンには出しません。
@@ -36,10 +45,13 @@ export const NO_ABILITY_ID = "" as AbilityId
  */
 export const abilityWarningsOf = (
     who: Who,
+    options: BuildOptions,
     real: PokemonReal,
 ): readonly CliWarning[] =>
     // 未指定のとくせいはどの補正も掛からないまま計算できてしまい、出力からは気づけない
-    real.abilityId === NO_ABILITY_ID ? [{ kind: "noAbility", who }] : []
+    options.abilityId === undefined && real.abilityId === NO_ABILITY_ID
+        ? [{ kind: "noAbility", who }]
+        : []
 
 const STAT_POINT_COUNT = 6
 const INTEGER_PATTERN = /^-?\d+$/
@@ -202,8 +214,10 @@ export const parseStatPoints = (raw: string): StatPoints => {
 export const parseBuild = (options: BuildOptions): Build => {
     const pokemonId = resolveId("pokemon", options.pokemonId)
     const natureId = resolveId("nature", options.natureId)
+    // resolveId に渡すと未登録の ID として扱われ、表記揺れの候補探しに回ってしまう
+    const noAbility = choosesNoAbility(options)
     const abilityId =
-        options.abilityId === undefined
+        options.abilityId === undefined || noAbility
             ? undefined
             : resolveId("ability", options.abilityId)
     const itemId =
@@ -221,7 +235,7 @@ export const parseBuild = (options: BuildOptions): Build => {
         pokemonId,
         sp,
         natureId,
-        abilityId: abilityId ?? NO_ABILITY_ID,
+        abilityId: noAbility ? NO_ABILITY_ID : (abilityId ?? NO_ABILITY_ID),
         ...(itemId !== undefined && { itemId }),
     })
 }

@@ -936,6 +936,41 @@ describe("runCalc", () => {
         })
     })
 
+    it("jsonでとくせいに none を渡した側はとくせいをnullにして警告を出さないこと", () => {
+        const result = runCalc(
+            "Lumina-Crash",
+            { ...baseOptions, defenderAbility: "none", json: true },
+            "ja",
+        )
+
+        expect(JSON.parse(result.stdout).defender.abilityId).toBeNull()
+        expect(result.stderr).toBe("")
+    })
+
+    it("jsonでメガストーンを持たせてとくせいに none を渡すとメガシンカ後を特性なしで出すこと", () => {
+        const parsed = JSON.parse(
+            runCalc(
+                "Night-Slash",
+                {
+                    ...baseOptions,
+                    attacker: "Absol",
+                    attackerNature: "Adamant",
+                    attackerSp: "2,32,0,0,0,32",
+                    attackerAbility: "none",
+                    attackerItem: "Absolite-Z",
+                    json: true,
+                },
+                "ja",
+            ).stdout,
+        )
+
+        expect(parsed.attacker).toMatchObject({
+            pokemonId: "Mega-Absol-Z",
+            abilityId: null,
+            itemId: "Absolite-Z",
+        })
+    })
+
     it("jsonの乱数と割合が丸められていないこと", () => {
         const parsed = JSON.parse(
             runCalc("Lumina-Crash", { ...baseOptions, json: true }, "ja")

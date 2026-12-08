@@ -271,6 +271,34 @@ describe("runBatch", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("要素のとくせいに none を書くと特性なしで計算して警告を出さないこと", () => {
+        const result = batchOf(
+            [lumina],
+            [
+                { ...hippowdon, abilityId: "none" },
+                { ...pikachu, abilityId: "None" },
+            ],
+            { json: true },
+        )
+
+        expect(
+            rowsOf(result).map((row) => row.summary.maxDamage),
+        ).toStrictEqual([
+            calcOf("Lumina-Crash", {
+                ...espathraOnHippowdon,
+                defenderAbility: "none",
+            }).summary.maxDamage,
+            calcOf("Lumina-Crash", {
+                ...espathraOnHippowdon,
+                defender: "Pikachu",
+                defenderNature: "Hardy",
+                defenderSp: "0,0,0,0,0,0",
+                defenderAbility: "none",
+            }).summary.maxDamage,
+        ])
+        expect(result.stderr).toBe("")
+    })
+
     it("書いた技のうち攻撃側が覚えない技ごとに位置を付けた警告を出すこと", () => {
         expect(
             batchOf(

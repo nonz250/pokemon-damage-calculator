@@ -293,7 +293,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
-        warnings: abilityWarningsOf({ position }, real),
+        warnings: abilityWarningsOf({ position }, build, real),
     }
 }
 
