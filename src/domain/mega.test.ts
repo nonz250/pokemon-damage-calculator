@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import itemsJson from "@/data/items.json"
 import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
 import { getAbility } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
-import { getMega, megaPokemon } from "@/domain/mega"
+import { getMega, type Mega, type Megas, megaPokemon } from "@/domain/mega"
 import { type Build, pokemon, type StatPoints } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 
@@ -34,6 +34,14 @@ const femaleMeowsticWithMeowsticite: Build = {
     abilityId: "Prankster",
     itemId: "Meowsticite",
 }
+
+describe("Megas", () => {
+    it("もちもの ID を鍵にし、メガストーンでないもちものの鍵を省けること", () => {
+        expectTypeOf<Megas>().toEqualTypeOf<
+            Readonly<Partial<Record<ItemId, readonly Mega[]>>>
+        >()
+    })
+})
 
 describe("getMega", () => {
     it("ガルーラナイトのメガシンカ情報が取得できること", () => {

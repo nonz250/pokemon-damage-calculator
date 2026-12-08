@@ -69,6 +69,7 @@ describe("公開 API", () => {
             "isNatureId",
             "isPokemonId",
             "isTerrainId",
+            "isTypeId",
             "isWeatherId",
             "megaPokemon",
             "pokemon",
@@ -80,6 +81,12 @@ describe("公開 API", () => {
         expect(api.MAXIMUM_STAT_POINT).toBe(32)
         expect(api.MAXIMUM_TOTAL_STAT_POINTS).toBe(66)
         expect(api.STAT_KEYS).toStrictEqual(["h", "a", "b", "c", "d", "s"])
+    })
+
+    it("公開 API だけで外から受け取った文字列がタイプ ID か判定できること", () => {
+        expect(api.isTypeId("Psychic")).toBe(true)
+        expect(api.isTypeId("Unknown-Type")).toBe(false)
+        expect(api.isTypeId("constructor")).toBe(false)
     })
 
     it("公開 API だけでルミナコリジョンの乱数 16 個が求まること", () => {
