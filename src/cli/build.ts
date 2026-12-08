@@ -3,11 +3,12 @@ import { InputError, invalidValueError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import type { StatPointsSubject } from "@/cli/messages/messages"
-import type { CliWarning, Who } from "@/cli/result"
+import type { CliInfo, CliWarning, Who } from "@/cli/result"
 import {
     type AbilityId,
     type Build,
     createBuild,
+    getPokemonAbilities,
     isAbilityId,
     isItemId,
     isNatureId,
@@ -30,19 +31,65 @@ export interface BuildOptions {
 export const DEFAULT_NATURE_ID = "Hardy"
 export const DEFAULT_STAT_POINTS = "0,0,0,0,0,0"
 // Build はとくせいを必須にしているが、abilities.json に無い ID はどの補正も
-// 掛からない。未指定のとくせいはこの ID で表す。登録済みの ID ではないので型は偽る
+// 掛からない。特性なしはこの ID で表す。登録済みの ID ではないので型は偽る
 export const NO_ABILITY_ID = "" as AbilityId
+/** 特性なしで計算するときに特性の指定に渡す値 */
+export const NO_ABILITY_ARGUMENT = "none"
 
 /**
- * ja: とくせいを指定しなかったポケモンの警告を返します。メガシンカでとくせいが決まったポケモンには出しません。
- * en: Warns when the Pokemon got no ability, unless mega evolution gave it one.
+ * ja: 特性の指定が none（特性なし）かを返します。前後の空白と大文字小文字は無視します。
+ * en: Tells whether the ability is given as none. Ignores surrounding spaces and case.
  */
-export const abilityWarningsOf = (
+export const choosesNoAbility = (options: BuildOptions): boolean =>
+    options.abilityId?.trim().toLowerCase() === NO_ABILITY_ARGUMENT
+
+/** 1 つ目の特性で計算したことを知らせる、持てる特性の最小の数 */
+const MIN_ABILITY_COUNT_TO_NOTE = 2
+
+/**
+ * ja: 特性を省略して 1 つ目の特性で計算したことの情報を返します。持てる特性が 1 つのポケモンとメガシンカしたポケモンには出しません。
+ * en: Tells that the first ability was used for an omitted ability, unless the Pokemon has only one or mega evolved.
+ */
+export const defaultAbilityInfosOf = (
     who: Who,
+    options: BuildOptions,
     real: PokemonReal,
-): readonly CliWarning[] =>
-    // 未指定のとくせいはどの補正も掛からないまま計算できてしまい、出力からは気づけない
-    real.abilityId === NO_ABILITY_ID ? [{ kind: "noAbility", who }] : []
+): readonly CliInfo[] => {
+    if (options.abilityId !== undefined) return []
+    // メガシンカ後の姿は特性を 1 つしか持たないので、メガシンカしたポケモンはここで外れる
+    const abilities = getPokemonAbilities(real.pokemonId) ?? []
+    if (abilities.length < MIN_ABILITY_COUNT_TO_NOTE) return []
+    return [
+        {
+            kind: "defaultAbility",
+            who,
+            pokemonId: real.pokemonId,
+            abilityId: real.abilityId,
+            abilities,
+        },
+    ]
+}
+
+/**
+ * ja: 明示した特性がそのポケモンの持てる特性でないときの警告を返します。メガシンカするときはメガシンカ後の姿の特性も持てる特性とみなします。省略と none には出しません。
+ * en: Warns when the given ability is not one the Pokemon can have, counting the mega form's ability when it mega evolves. Not for an omitted ability or none.
+ */
+export const unownedAbilityWarningsOf = (
+    who: Who,
+    options: BuildOptions,
+    build: Build,
+    real: PokemonReal,
+): readonly CliWarning[] => {
+    if (options.abilityId === undefined || choosesNoAbility(options)) return []
+    // トレースやスキルスワップで対戦中に持てない特性になる場面があるので、計算は止めない。
+    const { pokemonId, abilityId } = build
+    const abilities = getPokemonAbilities(pokemonId)
+    if (abilities === undefined || abilities.includes(abilityId)) return []
+    // メガシンカ後の姿の特性は、計算に実際に使う特性なので書いても誤りではない
+    const realAbilities = getPokemonAbilities(real.pokemonId) ?? []
+    if (realAbilities.includes(abilityId)) return []
+    return [{ kind: "unownedAbility", who, pokemonId, abilityId }]
+}
 
 const STAT_POINT_COUNT = 6
 const INTEGER_PATTERN = /^-?\d+$/
@@ -206,8 +253,10 @@ export const parseStatPoints = (raw: string): StatPoints => {
 export const parseBuild = (options: BuildOptions): Build => {
     const pokemonId = resolveId("pokemon", options.pokemonId)
     const natureId = resolveId("nature", options.natureId)
+    // resolveId に渡すと未登録の ID として扱われ、表記揺れの候補探しに回ってしまう
+    const noAbility = choosesNoAbility(options)
     const abilityId =
-        options.abilityId === undefined
+        options.abilityId === undefined || noAbility
             ? undefined
             : resolveId("ability", options.abilityId)
     const itemId =
@@ -225,7 +274,8 @@ export const parseBuild = (options: BuildOptions): Build => {
         pokemonId,
         sp,
         natureId,
-        abilityId: abilityId ?? NO_ABILITY_ID,
+        ...(noAbility && { abilityId: NO_ABILITY_ID }),
+        ...(abilityId !== undefined && { abilityId }),
         ...(itemId !== undefined && { itemId }),
     })
 }

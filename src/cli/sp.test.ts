@@ -42,33 +42,53 @@ describe("runSp", () => {
         })
     })
 
-    it("とくせいを省いた側があれば標準エラーに警告を出すこと", () => {
-        const { attackerAbility: _, ...withoutAttackerAbility } = baseOptions
-        const result = runSp("Lumina-Crash", withoutAttackerAbility, "ja")
+    it("防御側のとくせいを省くと 1 つ目の特性で耐久を逆算し、使った特性の情報を出すこと", () => {
+        // マリルリの 1 つ目の特性はあついしぼうで、ほのお技の攻撃が半分になる
+        const azumarill: SpOptions = {
+            ...baseOptions,
+            attacker: "Charizard",
+            attackerNature: "Modest",
+            attackerSp: "0,0,0,32,2,32",
+            attackerAbility: "Blaze",
+            defender: "Azumarill",
+            defenderNature: "Calm",
+            defenderSp: "32,0,2,0,32,0",
+            turns: "4",
+        }
+        const { defenderAbility: _, ...withoutDefenderAbility } = azumarill
+        const result = runSp("Flamethrower", withoutDefenderAbility, "ja")
 
+        expect(result.stdout).toBe(
+            runSp(
+                "Flamethrower",
+                { ...azumarill, defenderAbility: "Thick-Fat" },
+                "ja",
+            ).stdout,
+        )
+        expect(result.stdout).not.toBe(
+            runSp(
+                "Flamethrower",
+                { ...azumarill, defenderAbility: "none" },
+                "ja",
+            ).stdout,
+        )
         expect(result.stderr).toBe(
-            "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
+            "情報: 防御側のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
         )
         expect(result.exitCode).toBe(0)
     })
 
-    it("防御側のとくせいを省いてもjsonなら標準エラーにJSONの警告を出すこと", () => {
-        const { defenderAbility: _, ...withoutDefenderAbility } = baseOptions
+    it("防御側に持てない特性を明示すると逆算したうえで警告を出すこと", () => {
         const result = runSp(
             "Lumina-Crash",
-            {
-                ...withoutDefenderAbility,
-                json: true,
-            },
+            { ...baseOptions, defenderAbility: "Multiscale" },
             "ja",
         )
 
-        expect(JSON.parse(result.stderr)).toStrictEqual({
-            warning: {
-                message:
-                    "防御側の特性が指定されていないので、特性なしで計算した。",
-            },
-        })
+        expect(result.stdout).not.toBe("")
+        expect(result.stderr).toBe(
+            "警告: 防御側のカバルドンは マルチスケイルを特性に持てない。",
+        )
         expect(result.exitCode).toBe(0)
     })
 

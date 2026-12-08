@@ -9,7 +9,8 @@ const LIST_SEPARATOR = "、"
 const ID_SEPARATOR = "・"
 const STATUS_IDS = STATUS_CONDITIONS.join(ID_SEPARATOR)
 const GENDER_IDS = GENDERS.join(ID_SEPARATOR)
-const ABILITY_LEFT_OUT = "省くと特性なしで計算し、警告を出す。"
+const ABILITY_LEFT_OUT =
+    "省くと持てる特性の 1 つ目で計算し、none を渡すと特性なしで計算する。"
 const HELD_SEED =
     "持っているシードによる変化は含めずに書く。シードは対応するフィールドで発動する。"
 const HAZARD_SWITCH_IN =
@@ -173,13 +174,13 @@ export const ja: Messages = {
         },
         batch: {
             attackers:
-                "攻撃側の JSON ファイル。- を渡すと標準入力から読む。中身は育成したポケモンの配列で、要素は pokemonId と、省ける natureId・sp・abilityId・itemId・moves を持つ。値は pdc calc と同じ。sp は AS や a32,s32 のような短い書き方のほか、6 つの数の配列や、h・a・b・c・d・s をキーにしたオブジェクトでも書け、オブジェクトで省いた能力は 0 にする。moves は技の ID の配列で、省くと攻撃側が覚えるダメージを与える技をすべて、防御側ごとに強い順に計算する。abilityId を省くと特性なしで計算し、警告を出す。",
+                '攻撃側の JSON ファイル。- を渡すと標準入力から読む。中身は育成したポケモンの配列で、要素は pokemonId と、省ける natureId・sp・abilityId・itemId・moves を持つ。値は pdc calc と同じ。sp は AS や a32,s32 のような短い書き方のほか、6 つの数の配列や、h・a・b・c・d・s をキーにしたオブジェクトでも書け、オブジェクトで省いた能力は 0 にする。moves は技の ID の配列で、省くと攻撃側が覚えるダメージを与える技をすべて、防御側ごとに強い順に計算する。abilityId を省くと持てる特性の 1 つ目で計算し、"none" を書くと特性なしで計算する。',
             defenders:
                 "防御側の JSON ファイル。形は --attackers と同じ。moves は確かめるが使わないので、同じファイルを両方に渡せる。- を渡すと標準入力から読み、両方に - を渡すと 1 回だけ読んで両方に使う。",
         },
         pokemon: {
             nature: "性格の ID。",
-            ability: "特性の ID。",
+            ability: `特性の ID。${ABILITY_LEFT_OUT}`,
             item: "持ち物の ID。ダメージが変わるのはメガストーンだけ。",
             ranks: "能力ランク。",
             currentHp: "現在の HP。",
@@ -249,12 +250,17 @@ export const ja: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (データ: ゲーム ${gameVersion}、レギュレーション ${regulation})`,
     },
+    infos: {
+        prefix: "情報: ",
+        defaultAbility: (who, pokemon, ability, abilities) =>
+            `${whoOf(who)}${pokemon}は特性が指定されていないので、1 つ目の特性の ${ability}で計算した（持てる特性: ${abilities.join(LIST_SEPARATOR)}）。`,
+    },
     warnings: {
         prefix: "警告: ",
-        noAbility: (who) =>
-            `${whoOf(who)}特性が指定されていないので、特性なしで計算した。`,
         notLearned: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}は ${move}を覚えない。`,
+        unownedAbility: (who, pokemon, ability) =>
+            `${whoOf(who)}${pokemon}は ${ability}を特性に持てない。`,
     },
     errors: {
         invalidLanguageOption: (raw) =>

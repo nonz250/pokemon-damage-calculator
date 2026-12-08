@@ -10,7 +10,7 @@ import {
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import type { Messages } from "@/cli/messages/messages"
-import type { MoveId, PokemonId } from "@/index"
+import type { AbilityId, MoveId, PokemonId } from "@/index"
 
 export const EXIT_SUCCESS = 0
 // commander は引数の誤りをアクションの手前で自分で process.exit(1) する。
@@ -139,24 +139,33 @@ export type Who = "attacker" | "defender" | { readonly position: string }
 
 /** 計算は続けた警告。文にするのは表示の直前 */
 export type CliWarning =
-    | { readonly kind: "noAbility"; readonly who: Who }
     | {
           readonly kind: "notLearned"
           readonly who: Who
           readonly pokemonId: PokemonId
           readonly moveId: MoveId
       }
+    | {
+          readonly kind: "unownedAbility"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly abilityId: AbilityId
+      }
 
 const warningMessage = (warning: CliWarning, language: Language): string => {
     const { warnings } = messagesOf(language)
     switch (warning.kind) {
-        case "noAbility":
-            return warnings.noAbility(warning.who)
         case "notLearned":
             return warnings.notLearned(
                 warning.who,
                 displayNameOf("pokemon", warning.pokemonId, language),
                 displayNameOf("move", warning.moveId, language),
+            )
+        case "unownedAbility":
+            return warnings.unownedAbility(
+                warning.who,
+                displayNameOf("pokemon", warning.pokemonId, language),
+                displayNameOf("ability", warning.abilityId, language),
             )
     }
 }
@@ -179,6 +188,50 @@ export const formatWarnings = (
                 : `${prefix}${message}`,
         )
         .join("\n")
+}
+
+/** 警告ではない、何で計算したかの情報。文にするのは表示の直前 */
+export interface CliInfo {
+    readonly kind: "defaultAbility"
+    readonly who: Who
+    readonly pokemonId: PokemonId
+    readonly abilityId: AbilityId
+    readonly abilities: readonly AbilityId[]
+}
+
+const infoMessage = (info: CliInfo, language: Language): string =>
+    messagesOf(language).infos.defaultAbility(
+        info.who,
+        displayNameOf("pokemon", info.pokemonId, language),
+        displayNameOf("ability", info.abilityId, language),
+        info.abilities.map((abilityId) =>
+            displayNameOf("ability", abilityId, language),
+        ),
+    )
+
+/**
+ * ja: 情報と警告を表示の言語で標準エラーの形にします。情報を先、警告を後に並べ、json のときはそれぞれ JSON 1 行にします。
+ * en: Formats the infos then the warnings for stderr in the language, one line each. JSON lines when asked.
+ */
+export const formatNotices = (
+    infos: readonly CliInfo[],
+    warnings: readonly CliWarning[],
+    json: boolean,
+    language: Language,
+): string => {
+    const { prefix } = messagesOf(language).infos
+    return [
+        ...infos
+            .map((info) => infoMessage(info, language))
+            .map((message) =>
+                json
+                    ? JSON.stringify({ info: { message } })
+                    : `${prefix}${message}`,
+            ),
+        ...(warnings.length === 0
+            ? []
+            : [formatWarnings(warnings, json, language)]),
+    ].join("\n")
 }
 
 const COMMANDER_ERROR_PREFIX = /^error: /

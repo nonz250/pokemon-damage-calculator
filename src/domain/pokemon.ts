@@ -1,3 +1,4 @@
+import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
 import type { AbilityId } from "@/domain/ability"
 import { deepFreeze } from "@/domain/deep-freeze"
@@ -66,9 +67,21 @@ interface PokemonBase extends Pokemon {
     /** 体重(kg)。0.1kg 刻みで、計算には weightHg に変換して使う */
     weight: number
     baseStats: BaseStats
+    /** 持てる特性。メガシンカ後の姿は持たず、megas.json の特性を使う */
+    abilities?: readonly AbilityId[]
 }
 type BasePokemons = Record<string, PokemonBase>
 const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
+
+// mega.ts は pokemon.ts を読み込んでいるので、getMega を使うと循環する
+const megaAbilities: ReadonlyMap<string, readonly AbilityId[]> = new Map(
+    Object.values(megasJson)
+        .flat()
+        .map(({ megaPokemonId, abilityId }) => [
+            megaPokemonId,
+            Object.freeze([abilityId as AbilityId]),
+        ]),
+)
 
 /**
  * ja: 種族値を取得します。
@@ -77,6 +90,19 @@ const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
 export const getBaseStats = (pokemonId: PokemonId): StatsValues | undefined =>
     // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
     isPokemonId(pokemonId) ? pokemons[pokemonId]?.baseStats : undefined
+
+/**
+ * ja: ポケモンが持てる特性を、データの並びのまま返します。隠れ特性があれば最後に並びます。
+ * en: Returns the abilities the Pokémon can have, in the order of the data, with the hidden ability last.
+ */
+export const getPokemonAbilities = (
+    pokemonId: PokemonId,
+): readonly AbilityId[] | undefined => {
+    // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
+    if (!isPokemonId(pokemonId)) return undefined
+    // メガシンカ後の特性を pokemons.json にも書くと megas.json と二重になり、食い違っても気づけない
+    return pokemons[pokemonId]?.abilities ?? megaAbilities.get(pokemonId)
+}
 
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId
@@ -113,18 +139,29 @@ export const validateStatPoints = (sp: StatPoints): void => {
         throw new Error(`Invalid sp total: ${total}`)
 }
 
+/** createBuild の入力。特性を省略すると、そのポケモンの 1 つ目の特性になる。 */
+export interface BuildInput extends Omit<Build, "abilityId"> {
+    abilityId?: AbilityId
+}
+
+const firstAbilityOf = (pokemonId: PokemonId): AbilityId => {
+    const [first] = getPokemonAbilities(pokemonId) ?? []
+    if (first === undefined) throw new Error(`Invalid pokemonId: ${pokemonId}`)
+    return first
+}
+
 /**
- * ja: 検証済みの育成内容を作ります。
- * en: Creates a validated build.
+ * ja: 検証済みの育成内容を作ります。特性を省略すると、そのポケモンの 1 つ目の特性を使います。
+ * en: Creates a validated build. Without an ability, uses the Pokémon's first ability.
  */
-export const createBuild = (input: Build): Build => {
+export const createBuild = (input: BuildInput): Build => {
     validateStatPoints(input.sp)
     // 入力の sp を共有すると、呼び出し側の書き換えで検証済みの値が崩れる
     return {
         pokemonId: input.pokemonId,
         sp: { ...input.sp },
         natureId: input.natureId,
-        abilityId: input.abilityId,
+        abilityId: input.abilityId ?? firstAbilityOf(input.pokemonId),
         ...(input.itemId !== undefined && { itemId: input.itemId }),
     }
 }

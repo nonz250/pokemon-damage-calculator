@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest"
+import megasJson from "@/data/megas.json"
 import pokemonsJson from "@/data/pokemons.json"
+import { type AbilityId, isAbilityId } from "@/domain/ability"
 import {
     calculateRealABCDS,
     calculateRealHP,
     createBuild,
     getBaseStats,
+    getPokemonAbilities,
     pokemon,
     type StatPoints,
     toWeightHg,
@@ -103,6 +106,83 @@ describe("getBaseStats", () => {
     })
 })
 
+describe("getPokemonAbilities", () => {
+    it("特性が 1 つのポケモンはその 1 件を返すこと", () => {
+        expect(getPokemonAbilities("Wash-Rotom")).toStrictEqual(["Levitate"])
+    })
+
+    it("特性が 2 つのポケモンは通常の特性・隠れ特性の順で返すこと", () => {
+        expect(getPokemonAbilities("Garchomp")).toStrictEqual([
+            "Sand-Veil",
+            "Rough-Skin",
+        ])
+    })
+
+    it("特性が 3 つのポケモンは特性 1・特性 2・隠れ特性の順で返すこと", () => {
+        expect(getPokemonAbilities("Azumarill")).toStrictEqual([
+            "Thick-Fat",
+            "Huge-Power",
+            "Sap-Sipper",
+        ])
+    })
+
+    it("フォルム違いはその姿の特性を返すこと", () => {
+        expect(getPokemonAbilities("Dusk-Lycanroc")).toStrictEqual([
+            "Tough-Claws",
+        ])
+        expect(getPokemonAbilities("Meowstic")).toStrictEqual([
+            "Keen-Eye",
+            "Infiltrator",
+            "Prankster",
+        ])
+        expect(getPokemonAbilities("Female-Meowstic")).toStrictEqual([
+            "Keen-Eye",
+            "Infiltrator",
+            "Competitive",
+        ])
+    })
+
+    it("対戦中に変わる姿はその姿の特性を返すこと", () => {
+        expect(getPokemonAbilities("Morpeko-Hangry-Mode")).toStrictEqual([
+            "Hunger-Switch",
+        ])
+        expect(getPokemonAbilities("Blade-Aegislash")).toStrictEqual([
+            "Stance-Change",
+        ])
+    })
+
+    it("メガシンカ後の姿は megas.json の特性 1 件を返すこと", () => {
+        expect(getPokemonAbilities("Mega-Venusaur")).toStrictEqual([
+            "Thick-Fat",
+        ])
+    })
+
+    it("雌雄で同じメガシンカ後の姿も特性を 1 件だけ返すこと", () => {
+        expect(getPokemonAbilities("Mega-Pyroar")).toStrictEqual(["Fire-Mane"])
+    })
+
+    it("存在しないポケモンはundefinedを返すこと", () => {
+        expect(getPokemonAbilities(uncheckedId("Unknown"))).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のポケモンはundefinedを返すこと", () => {
+        expect(getPokemonAbilities(uncheckedId("constructor"))).toBe(undefined)
+    })
+
+    it("返した一覧を書き換えられないこと", () => {
+        const abilities = getPokemonAbilities("Garchomp") as AbilityId[]
+        const megaAbilities = getPokemonAbilities(
+            "Mega-Venusaur",
+        ) as AbilityId[]
+        expect(() => abilities.push("Intimidate")).toThrow(TypeError)
+        expect(() => megaAbilities.push("Intimidate")).toThrow(TypeError)
+        expect(getPokemonAbilities("Garchomp")).toStrictEqual([
+            "Sand-Veil",
+            "Rough-Skin",
+        ])
+    })
+})
+
 describe("toWeightHg", () => {
     it("kg の体重を 0.1kg 単位の整数にすること", () => {
         expect(toWeightHg(0.1)).toBe(1)
@@ -120,6 +200,7 @@ const USABLE_LIST_POKEMON_COUNT = 296
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
+const MIN_ABILITY_COUNT = 1
 const OFF_LIST_POKEMON_IDS = ["Xatu", "Morpeko-Hangry-Mode"]
 const FORM_POKEMON_IDS = [
     "Alolan-Raichu",
@@ -189,6 +270,7 @@ describe("pokemons.json のデータ整合性", () => {
             types: ["Electric", "Dark"],
             weight: 3,
             baseStats: { h: 58, a: 95, b: 58, c: 70, d: 58, s: 97 },
+            abilities: ["Hunger-Switch"],
         })
     })
 
@@ -256,6 +338,60 @@ describe("pokemons.json のデータ整合性", () => {
             (name, index) => names.indexOf(name) !== index,
         )
         expect(duplicated).toStrictEqual([])
+    })
+})
+
+const megaPokemonIds = new Set(
+    Object.values(megasJson).flatMap((megas) =>
+        megas.map(({ megaPokemonId }) => megaPokemonId),
+    ),
+)
+const abilitiesOf = (entry: object): unknown =>
+    "abilities" in entry ? entry.abilities : undefined
+const abilityListsOfNonMega = Object.entries(pokemonsJson)
+    .filter(([id]) => !megaPokemonIds.has(id))
+    .map(([id, entry]) => [id, abilitiesOf(entry)] as const)
+
+describe("pokemons.json の特性の一覧", () => {
+    it("メガシンカ後でない全件が特性を 1 件以上持つこと", () => {
+        const invalid = abilityListsOfNonMega
+            .filter(
+                ([, abilities]) =>
+                    !Array.isArray(abilities) ||
+                    abilities.length < MIN_ABILITY_COUNT,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("メガシンカ後の姿は特性の一覧を持たないこと", () => {
+        const invalid = Object.entries(pokemonsJson)
+            .filter(
+                ([id, entry]) =>
+                    megaPokemonIds.has(id) && abilitiesOf(entry) !== undefined,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("一覧の特性がすべて abilities.json に登録されていること", () => {
+        const unknown = abilityListsOfNonMega.flatMap(([id, abilities]) =>
+            (Array.isArray(abilities) ? abilities : [])
+                .filter((abilityId) => !isAbilityId(abilityId))
+                .map((abilityId) => `${id}: ${abilityId}`),
+        )
+        expect(unknown).toStrictEqual([])
+    })
+
+    it("同じ特性を 2 回持たないこと", () => {
+        const invalid = abilityListsOfNonMega
+            .filter(
+                ([, abilities]) =>
+                    Array.isArray(abilities) &&
+                    new Set(abilities).size !== abilities.length,
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 })
 
@@ -386,6 +522,94 @@ describe("createBuild", () => {
                 abilityId: "Speed-Boost",
             }),
         ).toThrow("Invalid sp total: 67")
+    })
+
+    it("特性を省略すると 1 つ目の特性が入ること", () => {
+        expect(
+            createBuild({
+                pokemonId: "Garchomp",
+                sp: zeroSp,
+                natureId: "Jolly",
+            }),
+        ).toStrictEqual({
+            pokemonId: "Garchomp",
+            sp: zeroSp,
+            natureId: "Jolly",
+            abilityId: "Sand-Veil",
+        })
+    })
+
+    it("メガシンカ後の姿で特性を省略すると megas.json の特性が入ること", () => {
+        expect(
+            createBuild({
+                pokemonId: "Mega-Venusaur",
+                sp: zeroSp,
+                natureId: "Modest",
+            }).abilityId,
+        ).toBe("Thick-Fat")
+    })
+
+    it("持てない特性を渡してもそのまま返すこと", () => {
+        expect(
+            createBuild({
+                pokemonId: "Garchomp",
+                sp: zeroSp,
+                natureId: "Jolly",
+                abilityId: "Intimidate",
+            }).abilityId,
+        ).toBe("Intimidate")
+    })
+
+    it("空文字の特性は省略として扱わずそのまま返すこと", () => {
+        expect(
+            createBuild({
+                pokemonId: "Garchomp",
+                sp: zeroSp,
+                natureId: "Jolly",
+                abilityId: uncheckedId(""),
+            }).abilityId,
+        ).toBe("")
+    })
+
+    it("特性を渡せば未登録のポケモンでも例外にしないこと", () => {
+        expect(
+            createBuild({
+                pokemonId: uncheckedId("Unknown"),
+                sp: zeroSp,
+                natureId: "Jolly",
+                abilityId: "Intimidate",
+            }).pokemonId,
+        ).toBe("Unknown")
+    })
+
+    it("特性を省略して未登録のポケモンを渡すと例外になること", () => {
+        expect(() =>
+            createBuild({
+                pokemonId: uncheckedId("Unknown"),
+                sp: zeroSp,
+                natureId: "Jolly",
+            }),
+        ).toThrow("Invalid pokemonId: Unknown")
+    })
+
+    it("特性を省略してプロトタイプ由来のポケモンを渡すと例外になること", () => {
+        expect(() =>
+            createBuild({
+                pokemonId: uncheckedId("constructor"),
+                sp: zeroSp,
+                natureId: "Jolly",
+            }),
+        ).toThrow("Invalid pokemonId: constructor")
+    })
+
+    it("能力ポイントの検証を特性の既定より先に行うこと", () => {
+        expect(() =>
+            createBuild({
+                pokemonId: uncheckedId("Unknown"),
+                sp: { ...zeroSp, a: 33 },
+                natureId: "Jolly",
+            }),
+        ).toThrow("Invalid sp.a: 33")
     })
 
     it("返したBuildから実数値が計算できること", () => {

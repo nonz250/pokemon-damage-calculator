@@ -1,5 +1,9 @@
 import { Command } from "commander"
-import { abilityWarningsOf, parseBuild } from "@/cli/build"
+import {
+    defaultAbilityInfosOf,
+    parseBuild,
+    unownedAbilityWarningsOf,
+} from "@/cli/build"
 import {
     addDamageInputOptions,
     attackerBuildOptions,
@@ -26,7 +30,7 @@ import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    formatWarnings,
+    formatNotices,
     withUsageErrors,
 } from "@/cli/result"
 import {
@@ -75,6 +79,8 @@ export const runCalc = (
 ): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
+        const attackerBuild = parseBuild(attackerBuildOptions(options))
+        const defenderBuild = parseBuild(defenderBuildOptions(options))
         const turns =
             options.turns === undefined ? undefined : parseTurns(options.turns)
         const defenderMoveId =
@@ -128,11 +134,11 @@ export const runCalc = (
                 options.json === true
                     ? JSON.stringify({
                           attacker: toPokemonJson(
-                              parseBuild(attackerBuildOptions(options)),
+                              attackerBuild,
                               input.attacker,
                           ),
                           defender: toPokemonJson(
-                              parseBuild(defenderBuildOptions(options)),
+                              defenderBuild,
                               input.defender,
                           ),
                           typeEffectiveness: typeEffectiveness ?? null,
@@ -204,10 +210,32 @@ export const runCalc = (
                               ? []
                               : [formatTurnOrder(turnOrder, language)]),
                       ].join("\n"),
-            stderr: formatWarnings(
+            stderr: formatNotices(
                 [
-                    ...abilityWarningsOf("attacker", input.attacker),
-                    ...abilityWarningsOf("defender", input.defender),
+                    ...defaultAbilityInfosOf(
+                        "attacker",
+                        attackerBuildOptions(options),
+                        input.attacker,
+                    ),
+                    ...defaultAbilityInfosOf(
+                        "defender",
+                        defenderBuildOptions(options),
+                        input.defender,
+                    ),
+                ],
+                [
+                    ...unownedAbilityWarningsOf(
+                        "attacker",
+                        attackerBuildOptions(options),
+                        attackerBuild,
+                        input.attacker,
+                    ),
+                    ...unownedAbilityWarningsOf(
+                        "defender",
+                        defenderBuildOptions(options),
+                        defenderBuild,
+                        input.defender,
+                    ),
                     ...learnsetWarningsOf(
                         "attacker",
                         input.attacker.pokemonId,
