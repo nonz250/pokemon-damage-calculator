@@ -89,7 +89,7 @@ const HEX_RADIX = 16
 const UNICODE_ESCAPE_DIGITS = 4
 
 /** 他人が書いたファイルの中身が端末の制御シーケンスとして働かないよう、制御文字を \u001b の形にする */
-export const escapeControlCharacters = (text: string): string =>
+const escapeControlCharacters = (text: string): string =>
     text.replace(
         CONTROL_CHARACTERS,
         (character) =>
