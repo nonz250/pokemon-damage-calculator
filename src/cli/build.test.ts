@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest"
 import {
     type BuildOptions,
+    defaultAbilityInfosOf,
     NO_ABILITY_ID,
     parseBuild,
     parseStatPoints,
 } from "@/cli/build"
+import { parsePokemonReal } from "@/cli/damage-input"
 import { validateStatPoints } from "@/index"
 
 describe("parseStatPoints", () => {
@@ -454,6 +456,52 @@ describe("parseBuild", () => {
     it("部分指定で合計が66を超える能力ポイントは例外になること", () => {
         expect(() => parseBuild({ ...espathra, sp: "a32,b32,c3" })).toThrow(
             "Invalid sp total: 67",
+        )
+    })
+})
+
+describe("defaultAbilityInfosOf", () => {
+    const garchomp: BuildOptions = {
+        pokemonId: "Garchomp",
+        natureId: "Jolly",
+        sp: "0,0,0,0,0,0",
+        abilityId: undefined,
+        itemId: undefined,
+    }
+    const infosOf = (options: BuildOptions) =>
+        defaultAbilityInfosOf("attacker", options, parsePokemonReal(options))
+
+    it("持てる特性が 2 つのポケモンで省くと 1 つ目の特性と持てる特性を返すこと", () => {
+        expect(infosOf(garchomp)).toStrictEqual([
+            {
+                kind: "defaultAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Sand-Veil",
+                abilities: ["Sand-Veil", "Rough-Skin"],
+            },
+        ])
+    })
+
+    it("持てる特性が 1 つのポケモンでは返さないこと", () => {
+        expect(infosOf({ ...garchomp, pokemonId: "Wash-Rotom" })).toStrictEqual(
+            [],
+        )
+    })
+
+    it("特性を明示したときは返さないこと", () => {
+        expect(infosOf({ ...garchomp, abilityId: "Rough-Skin" })).toStrictEqual(
+            [],
+        )
+    })
+
+    it("none を渡したときは返さないこと", () => {
+        expect(infosOf({ ...garchomp, abilityId: "none" })).toStrictEqual([])
+    })
+
+    it("メガストーンでメガシンカしたときは返さないこと", () => {
+        expect(infosOf({ ...garchomp, itemId: "Garchompite" })).toStrictEqual(
+            [],
         )
     })
 })

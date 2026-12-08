@@ -68,6 +68,11 @@ export const ja: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (データ: ゲーム ${gameVersion}、レギュレーション ${regulation})`,
     },
+    infos: {
+        prefix: "情報: ",
+        defaultAbility: (who, pokemon, ability, abilities) =>
+            `${whoOf(who)}${pokemon}は特性が指定されていないので、1 つ目の特性の ${ability}で計算した（持てる特性: ${abilities.join(LIST_SEPARATOR)}）。`,
+    },
     warnings: {
         prefix: "警告: ",
         notLearned: (who, pokemon, move) =>

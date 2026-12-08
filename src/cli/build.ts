@@ -1,15 +1,18 @@
 import { resolveId, unknownIdError } from "@/cli/id"
 import { InputError, invalidValueError } from "@/cli/input-error"
+import type { CliInfo, Who } from "@/cli/result"
 import {
     type AbilityId,
     type Build,
     createBuild,
+    getPokemonAbilities,
     isAbilityId,
     isItemId,
     isNatureId,
     isPokemonId,
     MAXIMUM_STAT_POINT,
     MAXIMUM_TOTAL_STAT_POINTS,
+    type PokemonReal,
     STAT_KEYS,
     type StatPoints,
 } from "@/index"
@@ -36,6 +39,33 @@ export const NO_ABILITY_ARGUMENT = "none"
  */
 export const choosesNoAbility = (options: BuildOptions): boolean =>
     options.abilityId?.trim().toLowerCase() === NO_ABILITY_ARGUMENT
+
+/** 1 つ目の特性で計算したことを知らせる、持てる特性の最小の数 */
+const MIN_ABILITY_COUNT_TO_NOTE = 2
+
+/**
+ * ja: 特性を省略して 1 つ目の特性で計算したことの情報を返します。持てる特性が 1 つのポケモンとメガシンカしたポケモンには出しません。
+ * en: Tells that the first ability was used for an omitted ability, unless the Pokemon has only one or mega evolved.
+ */
+export const defaultAbilityInfosOf = (
+    who: Who,
+    options: BuildOptions,
+    real: PokemonReal,
+): readonly CliInfo[] => {
+    if (options.abilityId !== undefined) return []
+    // メガシンカ後の姿は特性を 1 つしか持たないので、メガシンカしたポケモンはここで外れる
+    const abilities = getPokemonAbilities(real.pokemonId) ?? []
+    if (abilities.length < MIN_ABILITY_COUNT_TO_NOTE) return []
+    return [
+        {
+            kind: "defaultAbility",
+            who,
+            pokemonId: real.pokemonId,
+            abilityId: real.abilityId,
+            abilities,
+        },
+    ]
+}
 
 const STAT_POINT_COUNT = 6
 const INTEGER_PATTERN = /^-?\d+$/

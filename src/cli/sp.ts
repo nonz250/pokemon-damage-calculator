@@ -1,5 +1,5 @@
 import { Command } from "commander"
-import { parseBuild } from "@/cli/build"
+import { defaultAbilityInfosOf, parseBuild } from "@/cli/build"
 import {
     addDamageInputOptions,
     attackerBuildOptions,
@@ -19,7 +19,7 @@ import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
-    formatWarnings,
+    formatNotices,
     withUsageErrors,
 } from "@/cli/result"
 import {
@@ -61,7 +61,19 @@ export const runSp = (
     try {
         const input = toCalculateDamageInput(moveId, options)
         const goal = parseGoal(options.goal)
-        const stderr = formatWarnings(
+        const stderr = formatNotices(
+            [
+                ...defaultAbilityInfosOf(
+                    "attacker",
+                    attackerBuildOptions(options),
+                    input.attacker,
+                ),
+                ...defaultAbilityInfosOf(
+                    "defender",
+                    defenderBuildOptions(options),
+                    input.defender,
+                ),
+            ],
             [
                 ...learnsetWarningsOf(
                     "attacker",

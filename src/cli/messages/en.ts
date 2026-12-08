@@ -75,6 +75,11 @@ export const en: Messages = {
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (data: game ${gameVersion}, regulation ${regulation})`,
     },
+    infos: {
+        prefix: "Info: ",
+        defaultAbility: (who, pokemon, ability, abilities) =>
+            `${whoText(who)} (${pokemon}) has no ability given; calculated with ${ability}, the first of ${abilities.join(LIST_SEPARATOR)}.`,
+    },
     warnings: {
         prefix: "Warning: ",
         notLearned: (who, pokemon, move) =>
