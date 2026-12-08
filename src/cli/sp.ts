@@ -13,6 +13,7 @@ import {
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
+import { withHelp } from "@/cli/help"
 import { InputError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
@@ -118,21 +119,24 @@ export const runSp = (
 
 export const createSpCommand = (language: Language): Command => {
     const { help } = messagesOf(language)
-    return withUsageErrors(
-        addDamageInputOptions(
-            new Command("sp")
-                .description(help.commands.sp)
-                .argument("<moveId>", help.arguments.moveId)
-                .requiredOption("--goal <goal>", help.sp.goal)
-                .requiredOption("--turns <n>", help.sp.turns)
-                .option("--json", help.jsonWithWarnings),
+    return withHelp(
+        withUsageErrors(
+            addDamageInputOptions(
+                new Command("sp")
+                    .description(help.commands.sp)
+                    .argument("<moveId>", help.arguments.moveId)
+                    .requiredOption("--goal <goal>", help.sp.goal)
+                    .requiredOption("--turns <n>", help.sp.turns)
+                    .option("--json", help.jsonWithWarnings),
+                language,
+            ).action((moveId: string, options: SpOptions) => {
+                const result = runSp(moveId, options, language)
+                if (result.stdout !== "") console.log(result.stdout)
+                if (result.stderr !== "") console.error(result.stderr)
+                process.exitCode = result.exitCode
+            }),
             language,
-        ).action((moveId: string, options: SpOptions) => {
-            const result = runSp(moveId, options, language)
-            if (result.stdout !== "") console.log(result.stdout)
-            if (result.stderr !== "") console.error(result.stderr)
-            process.exitCode = result.exitCode
-        }),
+        ),
         language,
     )
 }

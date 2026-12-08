@@ -56,9 +56,7 @@ export const createProgram = (
         .addCommand(createSearchCommand(language))
         .addCommand(createSpCommand(language))
         .addCommand(createStatsCommand(language))
-    for (const command of [program, ...program.commands])
-        withHelp(command, language)
-    return program
+    return withHelp(program, language)
 }
 
 /**
