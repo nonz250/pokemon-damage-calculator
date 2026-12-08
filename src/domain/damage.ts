@@ -123,7 +123,7 @@ const CHARGED_POWER_MODIFIER = 8192 / 4096
 const FIRE_BOOST_ATTACK_MODIFIER = 6144 / 4096
 /** ちいさくなる状態の相手に掛けるダメージ補正。 */
 const MINIMIZE_DAMAGE_MODIFIER = 8192 / 4096
-/** まもるを貫通する技が受けるダメージ補正。 */
+/** まもるを貫通する技が受ける【7】ダメージ補正。 */
 const PROTECT_PIERCE_MODIFIER = 1024 / 4096
 /** きょけんとつげき後の無防備な対象へ掛けるダメージ補正。 */
 const DEFENSELESS_MODIFIER = 8192 / 4096
@@ -433,6 +433,7 @@ export interface FinalDamageModifiers {
     screen: number
     friendGuard: number
     minimize: number
+    protectPierce: number
 }
 
 export interface ResolvedDamageModifiers {
@@ -447,7 +448,6 @@ export interface ResolvedDamageModifiers {
     stab: number
     typeEffectiveness: number
     burn: number
-    protectPierce: number
     finalDamage: FinalDamageModifiers
 }
 
@@ -542,6 +542,8 @@ const combineFinalDamageModifiers = (
         finalDamage.attackerItem,
         finalDamage.defenderItem,
         finalDamage.minimize,
+        // 連鎖の中のほかの補正との前後は実機で確かめていないので、末尾に置く
+        finalDamage.protectPierce,
     ]
     const combined = orderedModifiers.reduce((modifier, value) => {
         const fixedPointValue = Math.round(value * MODIFIER_SCALE)
@@ -613,10 +615,6 @@ export const resolveDamageModifiers = (
         stab,
         typeEffectiveness,
         burn,
-        protectPierce:
-            defenderEffects.protection === "pierced"
-                ? PROTECT_PIERCE_MODIFIER
-                : 1.0,
         finalDamage: {
             attackerAbility: getAttackerDamageModifier(
                 attacker.abilityId,
@@ -649,6 +647,10 @@ export const resolveDamageModifiers = (
             minimize: defenderEffects.hitsMinimized
                 ? MINIMIZE_DAMAGE_MODIFIER
                 : 1.0,
+            protectPierce:
+                defenderEffects.protection === "pierced"
+                    ? PROTECT_PIERCE_MODIFIER
+                    : 1.0,
         },
     }
 
@@ -701,13 +703,10 @@ export const calculateSingleHitRolls = ({
         ) // 【12】
         const afterBurn = roundHalfDown(afterTypeEffectiveness * modifiers.burn) // 【13】
         const finalDamage = roundHalfDown(afterBurn * damageModifier) // 【14】
-        const afterProtect = roundHalfDown(
-            finalDamage * modifiers.protectPierce,
-        ) // 【15】
         // 【15】Z技・ダイマックス技にまもるはポケモンチャンピオンズで未実装
-        if (modifiers.typeEffectiveness === NO_EFFECT) return afterProtect
+        if (modifiers.typeEffectiveness === NO_EFFECT) return finalDamage
         // 【16】おやこあいは合算前に発ごとの下限を適用する
-        return Math.max(afterProtect, LOWER_LIMIT)
+        return Math.max(finalDamage, LOWER_LIMIT)
     })
 }
 
@@ -984,7 +983,8 @@ const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
  *    12. × タイプ相性 -> 切り捨て
  *    13. × やけど補正 2048/4096 -> 五捨五超入
  *    14. × ダメージ補正値(【7】) /4096 -> 五捨五超入
- *    15. × ふかしのこぶし・かんつうドリルの接触技にまもる 1024/4096 -> 五捨五超入
+ *        ふかしのこぶし・かんつうドリルの接触技がまもるを貫通したときの 1024/4096 は、壁などと同じく【7】に四捨五入で合算する
+ *    15. × Z技・ダイマックス技のまもる貫通 -> ポケモンチャンピオンズに無いので掛けない
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
@@ -1484,7 +1484,6 @@ const NO_MODIFIERS: ResolvedDamageModifiers = {
     stab: 1.0,
     typeEffectiveness: 1.0,
     burn: 1.0,
-    protectPierce: 1.0,
     finalDamage: {
         attackerAbility: 1.0,
         defenderAbility: 1.0,
@@ -1494,6 +1493,7 @@ const NO_MODIFIERS: ResolvedDamageModifiers = {
         screen: 1.0,
         friendGuard: 1.0,
         minimize: 1.0,
+        protectPierce: 1.0,
     },
 }
 

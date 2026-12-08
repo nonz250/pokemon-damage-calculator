@@ -35,6 +35,7 @@ import {
     calculateResidualDamage,
     calculateSingleHitRolls,
     calculateTypeEffectiveness,
+    type FinalDamageModifiers,
     getSameTypeAttackBonus,
     getStatusPowerModifier,
     isSpreadHit,
@@ -375,7 +376,6 @@ describe("calculateSingleHitRolls", () => {
             stab: 1.5,
             typeEffectiveness: 0.5,
             burn: 1,
-            protectPierce: 1,
             finalDamage: {
                 attackerAbility: 1,
                 defenderAbility: 1,
@@ -385,6 +385,7 @@ describe("calculateSingleHitRolls", () => {
                 screen: 1,
                 friendGuard: 1,
                 minimize: 1,
+                protectPierce: 1,
             },
         },
     }
@@ -445,6 +446,108 @@ describe("calculateSingleHitRolls", () => {
         ).toStrictEqual([
             55, 56, 57, 57, 58, 59, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65,
         ])
+    })
+
+    describe("まもる貫通補正", () => {
+        const PROTECT_PIERCE_MODIFIER = 1024 / 4096
+        const SINGLES_SCREEN_MODIFIER = 2048 / 4096
+        const DOUBLES_SCREEN_MODIFIER = 2732 / 4096
+        const RESIST_BERRY_MODIFIER = 2048 / 4096
+        const FILTER_MODIFIER = 3072 / 4096
+        const DRY_SKIN_POWER_MODIFIER = 5120 / 4096
+        const SUN_STRENGTHEN_MODIFIER = 6144 / 4096
+        const FUR_COAT_DEFENSE_MULTIPLIER = 2
+        const RANK_PLUS_TWO_MULTIPLIER = 2
+
+        // 実機での検証結果の条件。威力 65 のはたきおとす、こうげき 187 のランク +2、
+        // ぼうぎょ 104 のファーコート、相性 2 倍、やけど、シングル
+        const piercedKnockOffInput = {
+            ...baseInput,
+            power: 65,
+            attack: 187 * RANK_PLUS_TWO_MULTIPLIER,
+            defense: 104 * FUR_COAT_DEFENSE_MULTIPLIER,
+            modifiers: {
+                ...baseInput.modifiers,
+                stab: 1,
+                typeEffectiveness: 2,
+                burn: 0.5,
+            },
+        }
+        const piercedKnockOff = (finalDamage: Partial<FinalDamageModifiers>) =>
+            calculateSingleHitRolls({
+                ...piercedKnockOffInput,
+                modifiers: {
+                    ...piercedKnockOffInput.modifiers,
+                    finalDamage: {
+                        ...piercedKnockOffInput.modifiers.finalDamage,
+                        protectPierce: PROTECT_PIERCE_MODIFIER,
+                        ...finalDamage,
+                    },
+                },
+            })
+
+        it("シングルの壁と合算した512/4096を掛け、実機の7が最大乱数で出ること", () => {
+            expect(
+                piercedKnockOff({ screen: SINGLES_SCREEN_MODIFIER }),
+            ).toStrictEqual([6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7])
+        })
+
+        it("半減きのみと重なっても補正値の中で合算すること", () => {
+            expect(
+                piercedKnockOff({ defenderItem: RESIST_BERRY_MODIFIER }),
+            ).toStrictEqual([6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 7])
+        })
+
+        it("フィルターと重なると768/4096を掛けること", () => {
+            expect(
+                piercedKnockOff({ defenderAbility: FILTER_MODIFIER }),
+            ).toStrictEqual([
+                8, 8, 9, 9, 9, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 10,
+            ])
+        })
+
+        it("壁とフィルターの両方と重なると384/4096を掛けること", () => {
+            expect(
+                piercedKnockOff({
+                    screen: SINGLES_SCREEN_MODIFIER,
+                    defenderAbility: FILTER_MODIFIER,
+                }),
+            ).toStrictEqual([4, 4, 4, 4, 4, 4, 4, 4, 5, 5, 5, 5, 5, 5, 5, 5])
+        })
+
+        it("ダブルの壁と合算した683/4096を掛け、実機の103が最小乱数で出ること", () => {
+            // 実機での検証結果の条件。威力 75 のほのおのパンチにかんそうはだの威力 1.25 倍、
+            // こうげき 221、ぼうぎょ 76 のランク -6、にほんばれ、ダブルの壁
+            expect(
+                calculateSingleHitRolls({
+                    ...baseInput,
+                    power: 75,
+                    attack: 221,
+                    defense: 19,
+                    modifiers: {
+                        ...baseInput.modifiers,
+                        power: {
+                            ...baseInput.modifiers.power,
+                            defenderAbility: DRY_SKIN_POWER_MODIFIER,
+                        },
+                        weather: {
+                            weaken: 1,
+                            strengthen: SUN_STRENGTHEN_MODIFIER,
+                        },
+                        stab: 1,
+                        typeEffectiveness: 1,
+                        finalDamage: {
+                            ...baseInput.modifiers.finalDamage,
+                            screen: DOUBLES_SCREEN_MODIFIER,
+                            protectPierce: PROTECT_PIERCE_MODIFIER,
+                        },
+                    },
+                }),
+            ).toStrictEqual([
+                103, 104, 105, 106, 107, 109, 110, 111, 112, 113, 115, 116, 117,
+                118, 119, 121,
+            ])
+        })
     })
 
     it("乱数の積が整数になるロールで1小さくならないこと", () => {
@@ -736,6 +839,7 @@ describe("resolveDamageModifiers", () => {
             screen: 1,
             friendGuard: 1,
             minimize: 1,
+            protectPierce: 1,
         })
     })
 
@@ -760,8 +864,10 @@ describe("resolveDamageModifiers", () => {
             }).modifiers,
         ).toMatchObject({
             defenseless: 8192 / 4096,
-            protectPierce: 1024 / 4096,
-            finalDamage: { minimize: 8192 / 4096 },
+            finalDamage: {
+                minimize: 8192 / 4096,
+                protectPierce: 1024 / 4096,
+            },
         })
     })
 
@@ -5447,6 +5553,37 @@ describe("calculateDamage: まもり状態", () => {
             11, 11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    it("かんつうドリルはダブルの壁と合算して1/4を掛け、実機の27が最大乱数で出ること", () => {
+        // 実機での検証結果の条件。A238 のメガドリュウズのあなをほるを、B80 のシャワーズへ。ダブルでリフレクターあり
+        const attacker = megaPokemon({
+            pokemonId: "Excadrill",
+            sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Adamant",
+            abilityId: NO_ABILITY_ID,
+            itemId: "Excadrite",
+        }) as PokemonReal
+        const defender = pokemon({
+            pokemonId: "Vaporeon",
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId: NO_ABILITY_ID,
+        }) as PokemonReal
+        expect(attacker.realStats.a).toBe(238)
+        expect(defender.realStats.b).toBe(80)
+
+        const actual = calculateDamage({
+            moveId: "Dig",
+            attacker,
+            defender,
+            battleFormat: "doubles",
+            screens: { isReflect: true },
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual([
+            23, 23, 23, 23, 24, 24, 24, 24, 25, 25, 25, 25, 26, 26, 26, 27,
+        ])
     })
 
     it("まもり状態でも範囲外の回数は例外になること", () => {
