@@ -232,6 +232,15 @@ describe("getCriticalRate", () => {
         ).toBe(0)
     })
 
+    it("ひとでなしでもカブトアーマーの相手には急所が当たらないこと", () => {
+        expect(
+            rateOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                ...build("Espathra", "Battle-Armor"),
+                status: "poison",
+            }),
+        ).toBe(0)
+    })
+
     it("ひとでなしを持たない攻撃側では確定急所にならないこと", () => {
         expect(
             rateOf("Lumina-Crash", espathra, { ...espathra, status: "poison" }),
