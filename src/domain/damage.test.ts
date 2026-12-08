@@ -15620,6 +15620,16 @@ describe("calculateDamage: ひとでなし", () => {
         expect(actual).toStrictEqual(criticalRolls)
     })
 
+    it("isCriticalにfalseを指定しても急所になること", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: { ...hdHippowdon(), status: "poison" },
+            isCritical: false,
+        })
+        expect(actual).toStrictEqual(criticalRolls)
+    })
+
     it("もうどく状態の相手にも急所になること", () => {
         const actual = calculateDamage({
             moveId: "Zen-Headbutt",
@@ -15635,6 +15645,18 @@ describe("calculateDamage: ひとでなし", () => {
             attacker: asMetagross({ abilityId: "Merciless" }),
             defender: {
                 ...hdHippowdon({ abilityId: "Shell-Armor" }),
+                status: "poison",
+            },
+        })
+        expect(actual).toStrictEqual(nonCriticalRolls)
+    })
+
+    it("カブトアーマーの相手にも急所にならないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Zen-Headbutt",
+            attacker: asMetagross({ abilityId: "Merciless" }),
+            defender: {
+                ...hdHippowdon({ abilityId: "Battle-Armor" }),
                 status: "poison",
             },
         })
