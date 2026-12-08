@@ -331,6 +331,12 @@ export const ja: Messages = {
             presetNotAlone: (preset) => `プリセット ${preset} は単独で書く`,
             noStatLetter: (word, letters) =>
                 `${word}（能力の文字 ${letters.join(LIST_SEPARATOR)} のどれかに値を付けて a32 のように書く）`,
+            remainderForm: (preset, written) =>
+                `${preset}+${written}（${preset}+ のあとには能力の文字 1 つと値を書く）`,
+            maxedStat: (preset, stat, points) =>
+                `${preset} は ${stat} に ${points} 振っている`,
+            remainderExceeded: (preset, stat, points, remainder) =>
+                `${stat}${points} は ${preset} の残りの ${remainder} を超えている`,
         },
     },
 }
