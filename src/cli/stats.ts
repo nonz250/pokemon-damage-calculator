@@ -8,6 +8,7 @@ import {
 import { formatRealStats } from "@/cli/format"
 import { unknownIdError } from "@/cli/id"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_SUCCESS,
@@ -57,19 +58,24 @@ export const runStats = (
     }
 }
 
-export const createStatsCommand = (language: Language): Command =>
-    withUsageErrors(
+export const createStatsCommand = (language: Language): Command => {
+    const { help } = messagesOf(language)
+    return withUsageErrors(
         new Command("stats")
-            .description("Print the real stats of a build.")
-            .argument("<pokemonId>", "Pokemon ID.")
-            .option("--nature <natureId>", "Nature ID.", DEFAULT_NATURE_ID)
+            .description(help.commands.stats)
+            .argument("<pokemonId>", help.arguments.pokemonId)
+            .option(
+                "--nature <natureId>",
+                help.pokemon.nature,
+                DEFAULT_NATURE_ID,
+            )
             .option(
                 "--sp <sp>",
-                statPointsDescription("Stat points"),
+                statPointsDescription("pokemon", language),
                 DEFAULT_STAT_POINTS,
             )
-            .option("--ability <abilityId>", "Ability ID.")
-            .option("--json", "Print the result and the errors as JSON.")
+            .option("--ability <abilityId>", help.pokemon.ability)
+            .option("--json", help.json)
             .action((pokemonId: string, options: StatsOptions) => {
                 const result = runStats(pokemonId, options, language)
                 if (result.stdout !== "") console.log(result.stdout)
@@ -79,3 +85,4 @@ export const createStatsCommand = (language: Language): Command =>
             }),
         language,
     )
+}

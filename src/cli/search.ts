@@ -64,18 +64,14 @@ export const runSearch = (
     }
 }
 
-export const createSearchCommand = (language: Language): Command =>
-    withUsageErrors(
+export const createSearchCommand = (language: Language): Command => {
+    const { help } = messagesOf(language)
+    return withUsageErrors(
         new Command("search")
-            .description(
-                "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the name in the display language and the name in the other language, tab separated.",
-            )
-            .argument("<kind>", `One of ${CATALOG_KINDS.join(", ")}.`)
-            .argument(
-                "[query]",
-                "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
-            )
-            .option("--json", "Print the result and the errors as JSON.")
+            .description(help.commands.search)
+            .argument("<kind>", help.arguments.kind(CATALOG_KINDS))
+            .argument("[query]", help.arguments.query)
+            .option("--json", help.json)
             .action(
                 (
                     kind: string,
@@ -90,3 +86,4 @@ export const createSearchCommand = (language: Language): Command =>
             ),
         language,
     )
+}

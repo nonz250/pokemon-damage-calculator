@@ -1,4 +1,5 @@
 import { LANGUAGE_ENV, LANGUAGE_OPTION, LANGUAGES } from "@/cli/language"
+import { en } from "@/cli/messages/en"
 import type { Messages } from "@/cli/messages/messages"
 import type { Who } from "@/cli/result"
 
@@ -18,6 +19,7 @@ const whoOf = (who: Who): string => {
 }
 
 export const ja: Messages = {
+    help: en.help,
     output: {
         none: "なし",
         percentUnder: (percent) => `${percent}% 未満`,

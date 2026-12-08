@@ -29,6 +29,7 @@ import {
     withPosition,
 } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
+import { messagesOf } from "@/cli/messages"
 import {
     type CliWarning,
     type CommandResult,
@@ -522,25 +523,16 @@ export const runBatch = (
     }
 }
 
-export const createBatchCommand = (language: Language): Command =>
-    withUsageErrors(
+export const createBatchCommand = (language: Language): Command => {
+    const { help } = messagesOf(language)
+    return withUsageErrors(
         addSituationOptions(
             new Command("batch")
-                .description(
-                    "Calculate the damage of the attackers' moves on every defender.",
-                )
-                .requiredOption(
-                    "--attackers <file>",
-                    "JSON file of the attackers, or - for the standard input: an array of builds with pokemonId and optionally natureId, sp, abilityId and itemId (the same values as pdc calc, with sp also in its short forms such as AS or a32,s32, as an array of six numbers or an object of h, a, b, c, d and s with 0 for the ones left out) and moves (an array of move IDs). Leaving out moves calculates every damaging move the attacker learns, strongest first for each defender. Leaving out abilityId calculates without an ability and prints a warning.",
-                )
-                .requiredOption(
-                    "--defenders <file>",
-                    "JSON file of the defenders in the same form. Their moves are checked but not used, so the same file can be passed to both. - reads the standard input, and - for both reads it once for both.",
-                )
-                .option(
-                    "--json",
-                    "Print the result, the warnings and the errors as JSON.",
-                ),
+                .description(help.commands.batch)
+                .requiredOption("--attackers <file>", help.batch.attackers)
+                .requiredOption("--defenders <file>", help.batch.defenders)
+                .option("--json", help.jsonWithWarnings),
+            language,
         ).action(async (options: BatchOptions) => {
             // - を渡さないときに読みに行くと、端末では入力の終わりを待って止まる
             const result = runBatch(
@@ -556,3 +548,4 @@ export const createBatchCommand = (language: Language): Command =>
         }),
         language,
     )
+}
