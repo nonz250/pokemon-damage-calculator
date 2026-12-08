@@ -218,7 +218,7 @@ interface AbilityHooks {
     berryHpRecovery?: BerryHpRecoveryHook
 }
 
-// pokewiki【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
+// ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
 const DAMAGE_MODIFIER_THREE_QUARTERS = 3072 / 4096
 const DAMAGE_MODIFIER_HALF = 2048 / 4096
 const DAMAGE_MODIFIER_2X = 8192 / 4096
@@ -268,7 +268,7 @@ const ROUGH_SKIN_DENOMINATOR = 8
 /** ほおぶくろがきのみを食べたときに回復する最大 HP の割合の分母。 */
 const CHEEK_POUCH_HEAL_DENOMINATOR = 3
 
-// pokewiki【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
+// ダメージ計算式の【1】威力補正の表の値。4096 を掛けて整数になる倍率だけが小数とちょうど一致する
 const POWER_MODIFIER_1_5X = 6144 / 4096
 const POWER_MODIFIER_1_4X = 5734 / 4096
 const POWER_MODIFIER_1_3X = 5325 / 4096
@@ -293,7 +293,7 @@ const SUPREME_OVERLORD_POWER_MODIFIERS = [
 const SUPREME_OVERLORD_MAX_FAINTED_ALLIES =
     SUPREME_OVERLORD_POWER_MODIFIERS.length - 1
 
-// pokewiki【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
+// ダメージ計算式の【3】攻撃補正の表の値。同じ分数が【1】威力補正にもあるが、掛かるステップが違うので分けて持つ
 const ATTACK_MODIFIER_1_5X = 6144 / 4096
 const ATTACK_MODIFIER_1_3X = 5325 / 4096
 const ATTACK_MODIFIER_2X = 8192 / 4096
@@ -301,7 +301,7 @@ const ATTACK_MODIFIER_HALF = 2048 / 4096
 const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
 /** 【4】最終攻撃の表の値。【3】と同値でも、掛けるステップと丸めが異なる。 */
 const ATTACK_FLOOR_MODIFIER_1_5X = 6144 / 4096
-// pokewiki【5】防御補正の表の値。同値が【3】攻撃補正にもあるが、掛かるステップが違うので分けて持つ
+// ダメージ計算式の【5】防御補正の表の値。同値が【3】攻撃補正にもあるが、掛かるステップが違うので分けて持つ
 const DEFENSE_MODIFIER_1_5X = 6144 / 4096
 const DEFENSE_MODIFIER_2X = 8192 / 4096
 
