@@ -299,12 +299,119 @@ describe("parseStatPoints", () => {
             )
         })
 
-        it("プリセットと部分指定を混ぜると例外になること", () => {
-            expect(() => parseStatPoints("AS,h2")).toThrow(
-                "Invalid sp: write the preset AS alone",
-            )
-            expect(() => parseStatPoints("d2 hb")).toThrow(
-                "Invalid sp: write the preset hb alone",
+        describe("残りの振り先を添える書き方", () => {
+            it.each([
+                ["AS+B2", { h: 0, a: 32, b: 2, c: 0, d: 0, s: 32 }],
+                ["AS+D2", { h: 0, a: 32, b: 0, c: 0, d: 2, s: 32 }],
+                ["HA+D2", { h: 32, a: 32, b: 0, c: 0, d: 2, s: 0 }],
+            ])("%s は残りを既定の振り先ではなく添えた能力に振ること", (raw, sp) => {
+                expect(parseStatPoints(raw)).toStrictEqual(sp)
+            })
+
+            it("既定の振り先を添えるとプリセットだけと同じになること", () => {
+                expect(parseStatPoints("CS+H2")).toStrictEqual({
+                    h: 2,
+                    a: 0,
+                    b: 0,
+                    c: 32,
+                    d: 0,
+                    s: 32,
+                })
+            })
+
+            it.each([
+                ["HB+S2", { h: 32, a: 0, b: 32, c: 0, d: 0, s: 2 }],
+                ["AS+C2", { h: 0, a: 32, b: 0, c: 2, d: 0, s: 32 }],
+            ])("%s はH・B・D以外の能力にも振れること", (raw, sp) => {
+                expect(parseStatPoints(raw)).toStrictEqual(sp)
+            })
+
+            it.each([
+                ["AS+B0", { h: 0, a: 32, b: 0, c: 0, d: 0, s: 32 }],
+                ["AS+B1", { h: 0, a: 32, b: 1, c: 0, d: 0, s: 32 }],
+            ])("%s は残りより少ない値を受け、使わなかった分はどこにも振らないこと", (raw, sp) => {
+                expect(parseStatPoints(raw)).toStrictEqual(sp)
+            })
+
+            it.each([
+                ["AS", ["h", "b", "c", "d"]],
+                ["CS", ["h", "a", "b", "d"]],
+                ["HA", ["b", "c", "d", "s"]],
+                ["HC", ["a", "b", "d", "s"]],
+                ["HB", ["a", "c", "d", "s"]],
+                ["HD", ["a", "b", "c", "s"]],
+            ])("%s に32振っていない能力の残りを添えても上限の内側に収まること", (name, letters) => {
+                for (const letter of letters)
+                    expect(() =>
+                        validateStatPoints(
+                            parseStatPoints(`${name}+${letter}2`),
+                        ),
+                    ).not.toThrow()
+            })
+
+            it("プリセットの名前と能力の文字は大小を問わないこと", () => {
+                const expected = { h: 0, a: 32, b: 2, c: 0, d: 0, s: 32 }
+                expect(parseStatPoints("as+b2")).toStrictEqual(expected)
+                expect(parseStatPoints("As+B2")).toStrictEqual(expected)
+            })
+
+            it("前後の空白と区切りは無視すること", () => {
+                const expected = { h: 0, a: 32, b: 2, c: 0, d: 0, s: 32 }
+                expect(parseStatPoints("AS+B2,")).toStrictEqual(expected)
+                expect(parseStatPoints(" AS+B2 ")).toStrictEqual(expected)
+            })
+
+            it.each([
+                ["AS+A2", "Invalid sp: AS already puts 32 in a"],
+                ["AS+S1", "Invalid sp: AS already puts 32 in s"],
+                ["hb+h2", "Invalid sp: hb already puts 32 in h"],
+                ["AS+A3", "Invalid sp: AS already puts 32 in a"],
+            ])("%s は32振った能力に重ねるので例外になること", (raw, message) => {
+                expect(() => parseStatPoints(raw)).toThrow(message)
+            })
+
+            it.each([
+                ["AS+B3", "Invalid sp: b3 is more than the 2 that AS leaves"],
+                ["AS+B32", "Invalid sp: b32 is more than the 2 that AS leaves"],
+                [
+                    "AS+B99999999999999999999",
+                    "Invalid sp: b99999999999999999999 is more than the 2 that AS leaves",
+                ],
+            ])("%s は残りの2を超えるので例外になること", (raw, message) => {
+                expect(() => parseStatPoints(raw)).toThrow(message)
+            })
+
+            it.each([
+                ["AS+", ""],
+                ["AS+B", "B"],
+                ["AS+2", "2"],
+                ["AS+X2", "X2"],
+                ["AS+B-1", "B-1"],
+                ["AS+B1.5", "B1.5"],
+                ["AS+H1D1", "H1D1"],
+                ["AS+B2+D0", "B2+D0"],
+                ["AS+B2,c0", "B2,c0"],
+            ])("%s は+のあとが能力の文字1つと値の形ではないので例外になること", (raw, written) => {
+                expect(() => parseStatPoints(raw)).toThrow(
+                    `Invalid sp: AS+${written} (write one stat letter with its value after AS+)`,
+                )
+            })
+
+            it("一覧に無いプリセットに添えると一覧を添えて例外になること", () => {
+                expect(() => parseStatPoints("ASX+B2")).toThrow(
+                    `Unknown sp preset: ASX (one of ${presetNames})`,
+                )
+            })
+        })
+
+        it.each([
+            ["AS,h2", "AS"],
+            ["d2 hb", "hb"],
+            ["h2,AS+B2", "AS"],
+            ["AS + B2", "AS"],
+        ])("%s はプリセットと部分指定を混ぜたので、単独で書くか残りの振り先を添えるよう案内すること", (raw, preset) => {
+            expect(() => parseStatPoints(raw)).toThrow(
+                `Invalid sp: write the preset ${preset} alone, or add where its rest goes as ${preset}+<stat letter><value>`,
             )
         })
     })

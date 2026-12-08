@@ -146,7 +146,16 @@ describe("runStats", () => {
             { sp: "x32" },
             "Invalid sp: x32 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
         ],
-        [{ sp: "AS,b2" }, "Invalid sp: write the preset AS alone"],
+        [
+            { sp: "AS,b2" },
+            "Invalid sp: write the preset AS alone, or add where its rest goes as AS+<stat letter><value>",
+        ],
+        [
+            { sp: "AS+H1D1" },
+            "Invalid sp: AS+H1D1 (write one stat letter with its value after AS+)",
+        ],
+        [{ sp: "AS+A2" }, "Invalid sp: AS already puts 32 in a"],
+        [{ sp: "AS+B3" }, "Invalid sp: b3 is more than the 2 that AS leaves"],
     ])("英語では入力の誤り%jを英語の文で出すこと", (options, message) => {
         expect(
             runStats("Espathra", { ...espathraOptions, ...options }, "en"),
@@ -158,7 +167,19 @@ describe("runStats", () => {
             { sp: "x32" },
             "sp の値が正しくない: x32（能力の文字 h、a、b、c、d、s のどれかに値を付けて a32 のように書く）",
         ],
-        [{ sp: "AS,b2" }, "sp の値が正しくない: プリセット AS は単独で書く"],
+        [
+            { sp: "AS,b2" },
+            "sp の値が正しくない: プリセット AS は単独で書くか、残りの振り先を AS+<能力の文字><値> の形で添える",
+        ],
+        [
+            { sp: "AS+H1D1" },
+            "sp の値が正しくない: AS+H1D1（AS+ のあとには能力の文字 1 つと値を書く）",
+        ],
+        [{ sp: "AS+A2" }, "sp の値が正しくない: AS は a に 32 振っている"],
+        [
+            { sp: "AS+B3" },
+            "sp の値が正しくない: b3 は AS の残りの 2 を超えている",
+        ],
     ])("能力ポイントの書き方の誤り%jを日本語の文で出すこと", (options, message) => {
         expect(
             runStats("Espathra", { ...espathraOptions, ...options }, "ja")
@@ -258,6 +279,17 @@ describe("stats --help", () => {
         expect(option?.description).toContain("AS (a32,s32,h2)")
         expect(option?.description).toContain("HD (h32,d32,b2)")
     })
+
+    it.each([
+        "ja",
+        "en",
+    ] as const)("%sで--spに残りの振り先を添える書き方の例を出すこと", (language) => {
+        const description = createStatsCommand(language).options.find(
+            (candidate) => candidate.long === "--sp",
+        )?.description
+        expect(description).toContain("AS+B2")
+        expect(description).toContain("HB+S2")
+    })
 })
 
 describe("stats の能力ポイントの短い書き方", () => {
@@ -308,6 +340,8 @@ describe("stats の能力ポイントの短い書き方", () => {
         ["A32,a2", "sp の値が正しくない: a が重なっている"],
         ["a33", "sp.a の値が正しくない: 33"],
         ["a32,b32,c3", "sp total の値が正しくない: 67"],
+        ["AS+A2", "sp の値が正しくない: AS は a に 32 振っている"],
+        ["AS+B3", "sp の値が正しくない: b3 は AS の残りの 2 を超えている"],
     ])("%s はjsonならエラーのJSONを1行出し終了コード2になること", (sp, message) => {
         const result = runStats(
             "Garchomp",
@@ -325,6 +359,43 @@ describe("stats の能力ポイントの短い書き方", () => {
             error: { code: 2, message },
         })
         expect(result.exitCode).toBe(2)
+    })
+
+    it("残りの振り先を添えると、既定の振り先のHではなく添えたBに2を振ること", () => {
+        // H = 108 + 0 + 75、B = 95 + 2 + 20。ほかは AS と同じ
+        expect(
+            runStats("Garchomp", { ...jollyGarchomp, sp: "AS+B2" }, "ja")
+                .stdout,
+        ).toBe(
+            ["H 183", "A 182", "B 117", "C  90", "D 105", "S 169"].join("\n"),
+        )
+    })
+
+    it("残りの振り先を添えたプリセットは6つ並べた形と同じ実数値になること", () => {
+        expect(
+            runStats("Garchomp", { ...jollyGarchomp, sp: "HB+S2" }, "ja"),
+        ).toStrictEqual(
+            runStats(
+                "Garchomp",
+                { ...jollyGarchomp, sp: "32,0,32,0,0,2" },
+                "ja",
+            ),
+        )
+    })
+
+    it("コマンドラインの--spでも残りの振り先を添えたプリセットを読むこと", async () => {
+        const log = vi.spyOn(console, "log").mockImplementation(() => {})
+
+        await createStatsCommand("ja")
+            .exitOverride()
+            .parseAsync(["Garchomp", "--nature", "Jolly", "--sp", "AS+B2"], {
+                from: "user",
+            })
+
+        expect(log).toHaveBeenCalledWith(
+            ["H 183", "A 182", "B 117", "C  90", "D 105", "S 169"].join("\n"),
+        )
+        expect(process.exitCode).toBe(0)
     })
 
     it("コマンドラインの--spでもプリセットを読むこと", async () => {

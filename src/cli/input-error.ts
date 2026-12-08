@@ -30,6 +30,25 @@ export type InvalidReason =
     | { readonly kind: "unreadableStdin"; readonly message: string }
     | { readonly kind: "presetNotAlone"; readonly preset: string }
     | {
+          readonly kind: "remainderForm"
+          readonly preset: string
+          readonly written: string
+      }
+    | {
+          readonly kind: "maxedStat"
+          readonly preset: string
+          readonly stat: string
+          readonly points: number
+      }
+    | {
+          readonly kind: "remainderExceeded"
+          readonly preset: string
+          readonly stat: string
+          /** 数にすると桁の多い値が丸まるので、書かれたままの数字を持つ */
+          readonly points: string
+          readonly remainder: number
+      }
+    | {
           readonly kind: "noStatLetter"
           readonly word: string
           readonly letters: readonly string[]
@@ -85,6 +104,17 @@ const describeReason = (
             return reasons.presetNotAlone(reason.preset)
         case "noStatLetter":
             return reasons.noStatLetter(reason.word, reason.letters)
+        case "remainderForm":
+            return reasons.remainderForm(reason.preset, reason.written)
+        case "maxedStat":
+            return reasons.maxedStat(reason.preset, reason.stat, reason.points)
+        case "remainderExceeded":
+            return reasons.remainderExceeded(
+                reason.preset,
+                reason.stat,
+                reason.points,
+                reason.remainder,
+            )
         default:
             return reasons[reason.kind]
     }

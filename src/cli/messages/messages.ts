@@ -55,10 +55,11 @@ export interface Messages {
             readonly battleState: string
             readonly residualDamage: string
         }
-        /** presets はプリセットの名前と内訳 */
+        /** presets はプリセットの名前と内訳、remainder はプリセットが 32 ずつ振ったあとの残り */
         readonly statPoints: (
             subject: StatPointsSubject,
             presets: readonly string[],
+            remainder: number,
         ) => string
         readonly damageInput: Readonly<Record<DamageInputOptionKey, string>>
         readonly calc: {
@@ -242,6 +243,18 @@ export interface Messages {
             readonly noStatLetter: (
                 word: string,
                 letters: readonly string[],
+            ) => string
+            readonly remainderForm: (preset: string, written: string) => string
+            readonly maxedStat: (
+                preset: string,
+                stat: string,
+                points: number,
+            ) => string
+            readonly remainderExceeded: (
+                preset: string,
+                stat: string,
+                points: string,
+                remainder: number,
             ) => string
         }
     }

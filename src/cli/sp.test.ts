@@ -547,6 +547,30 @@ describe("sp の能力ポイントの短い書き方", () => {
         ).toStrictEqual(runSp("Meteor-Mash", metagrossOnHippowdon, "ja"))
     })
 
+    it("攻撃側と防御側の残りの振り先を添えたプリセットが6つ並べた形と同じ結果になること", () => {
+        expect(
+            runSp(
+                "Meteor-Mash",
+                {
+                    ...metagrossOnHippowdon,
+                    attackerSp: "AS+B2",
+                    defenderSp: "HD+S2",
+                },
+                "ja",
+            ),
+        ).toStrictEqual(
+            runSp(
+                "Meteor-Mash",
+                {
+                    ...metagrossOnHippowdon,
+                    attackerSp: "0,32,2,0,0,32",
+                    defenderSp: "32,0,0,0,32,2",
+                },
+                "ja",
+            ),
+        )
+    })
+
     it("コマンドラインの--attacker-spでもプリセットを読むこと", async () => {
         const log = vi.spyOn(console, "log").mockImplementation(() => {})
 
