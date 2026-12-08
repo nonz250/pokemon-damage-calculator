@@ -1,5 +1,9 @@
 import { Command } from "commander"
-import { defaultAbilityInfosOf, parseBuild } from "@/cli/build"
+import {
+    defaultAbilityInfosOf,
+    parseBuild,
+    unownedAbilityWarningsOf,
+} from "@/cli/build"
 import {
     addDamageInputOptions,
     attackerBuildOptions,
@@ -75,6 +79,14 @@ export const runSp = (
                 ),
             ],
             [
+                ...unownedAbilityWarningsOf(
+                    "attacker",
+                    attackerBuildOptions(options),
+                ),
+                ...unownedAbilityWarningsOf(
+                    "defender",
+                    defenderBuildOptions(options),
+                ),
                 ...learnsetWarningsOf(
                     "attacker",
                     input.attacker.pokemonId,
