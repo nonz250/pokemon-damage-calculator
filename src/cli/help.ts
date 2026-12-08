@@ -18,7 +18,7 @@ const WIDE_CHARACTER_WIDTH = 2
 const NARROW_CHARACTER_WIDTH = 1
 /** 折り返せる単位。空白で区切った語か全角の 1 文字に、前の開き括弧と後ろの行頭に置かない文字を付ける */
 const WRAP_CHUNK = new RegExp(
-    `\\s*[${NO_BREAK_AFTER}]*(?:[^\\s${WIDE_CHARACTER_RANGES}]+|\\S)[${NO_BREAK_BEFORE}]*`,
+    `\\s*[${NO_BREAK_AFTER}]*(?:[^\\s${WIDE_CHARACTER_RANGES}${NO_BREAK_AFTER}]+|\\S)[${NO_BREAK_BEFORE}]*`,
     "gu",
 )
 const LINE_BREAK = /\r\n|\n/
