@@ -568,6 +568,41 @@ describe("runCalc", () => {
             ).toBe("")
         })
 
+        it("持てない特性を明示すると計算したうえで警告を出し、終了コードは0のままにすること", () => {
+            const result = runCalc(
+                "じしん",
+                { ...garchompOnMetagross, attackerAbility: "いかく" },
+                "ja",
+            )
+
+            expect(result.stdout.split("\n")[1]).toBe(
+                "116 - 138 (74.8% - 89.0%)",
+            )
+            expect(result.stderr).toBe(
+                [
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "警告: 攻撃側のガブリアスは いかくを特性に持てない。",
+                ].join("\n"),
+            )
+            expect(result.exitCode).toBe(0)
+        })
+
+        it("英語では持てない特性の警告を英語名で出すこと", () => {
+            expect(
+                runCalc(
+                    "じしん",
+                    {
+                        ...garchompOnMetagross,
+                        attackerAbility: "いかく",
+                        defenderAbility: "none",
+                    },
+                    "en",
+                ).stderr,
+            ).toBe(
+                "Warning: attacker (Garchomp) does not have Intimidate as an ability.",
+            )
+        })
+
         it("情報を警告より先に出すこと", () => {
             expect(
                 runCalc(

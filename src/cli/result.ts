@@ -138,12 +138,19 @@ export const errorResult = (
 export type Who = "attacker" | "defender" | { readonly position: string }
 
 /** 計算は続けた警告。文にするのは表示の直前 */
-export type CliWarning = {
-    readonly kind: "notLearned"
-    readonly who: Who
-    readonly pokemonId: PokemonId
-    readonly moveId: MoveId
-}
+export type CliWarning =
+    | {
+          readonly kind: "notLearned"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly moveId: MoveId
+      }
+    | {
+          readonly kind: "unownedAbility"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly abilityId: AbilityId
+      }
 
 const warningMessage = (warning: CliWarning, language: Language): string => {
     const { warnings } = messagesOf(language)
@@ -153,6 +160,12 @@ const warningMessage = (warning: CliWarning, language: Language): string => {
                 warning.who,
                 displayNameOf("pokemon", warning.pokemonId, language),
                 displayNameOf("move", warning.moveId, language),
+            )
+        case "unownedAbility":
+            return warnings.unownedAbility(
+                warning.who,
+                displayNameOf("pokemon", warning.pokemonId, language),
+                displayNameOf("ability", warning.abilityId, language),
             )
     }
 }

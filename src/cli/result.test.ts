@@ -394,6 +394,24 @@ describe("formatWarnings", () => {
         )
     })
 
+    it("持てない特性の警告を表示の言語の名前で出すこと", () => {
+        const unowned: readonly CliWarning[] = [
+            {
+                kind: "unownedAbility",
+                who: { position: "attackers[0]" },
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ]
+
+        expect(formatWarnings(unowned, false, "ja")).toBe(
+            "警告: attackers[0] のガブリアスは いかくを特性に持てない。",
+        )
+        expect(formatWarnings(unowned, false, "en")).toBe(
+            "Warning: attackers[0] (Garchomp) does not have Intimidate as an ability.",
+        )
+    })
+
     it("警告が無ければ空文字にすること", () => {
         expect(formatWarnings([], false, "ja")).toBe("")
     })

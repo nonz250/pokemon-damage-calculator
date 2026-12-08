@@ -292,6 +292,25 @@ describe("runBatch", () => {
         )
     })
 
+    it("要素に持てない特性を書くと位置を付けた警告を出し、すべての組み合わせを計算すること", () => {
+        const result = batchOf(
+            [lumina],
+            [{ ...hippowdon, abilityId: "Intimidate" }, gengar],
+            { json: true },
+        )
+
+        expect(keysOf(rowsOf(result))).toStrictEqual([
+            [0, "Lumina-Crash", 0],
+            [0, "Lumina-Crash", 1],
+        ])
+        expect(JSON.parse(result.stderr)).toStrictEqual({
+            warning: {
+                message: "defenders[0] のカバルドンは いかくを特性に持てない。",
+            },
+        })
+        expect(result.exitCode).toBe(0)
+    })
+
     it("要素のとくせいに none を書くと特性なしで計算して警告を出さないこと", () => {
         const result = batchOf(
             [lumina],

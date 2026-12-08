@@ -5,6 +5,7 @@ import {
     NO_ABILITY_ID,
     parseBuild,
     parseStatPoints,
+    unownedAbilityWarningsOf,
 } from "@/cli/build"
 import { parsePokemonReal } from "@/cli/damage-input"
 import { validateStatPoints } from "@/index"
@@ -503,5 +504,93 @@ describe("defaultAbilityInfosOf", () => {
         expect(infosOf({ ...garchomp, itemId: "Garchompite" })).toStrictEqual(
             [],
         )
+    })
+})
+
+describe("unownedAbilityWarningsOf", () => {
+    const garchomp: BuildOptions = {
+        pokemonId: "Garchomp",
+        natureId: "Jolly",
+        sp: "0,0,0,0,0,0",
+        abilityId: "Intimidate",
+        itemId: undefined,
+    }
+
+    it("持てない特性を明示すると警告を返すこと", () => {
+        expect(unownedAbilityWarningsOf("attacker", garchomp)).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("表記揺れで書いた持てない特性も ID にして警告すること", () => {
+        expect(
+            unownedAbilityWarningsOf("attacker", {
+                ...garchomp,
+                pokemonId: "ガブリアス",
+                abilityId: "いかく",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("持てる特性を明示したときは返さないこと", () => {
+        expect(
+            unownedAbilityWarningsOf("attacker", {
+                ...garchomp,
+                abilityId: "Rough-Skin",
+            }),
+        ).toStrictEqual([])
+    })
+
+    it("特性を省いたときと none のときは返さないこと", () => {
+        expect(
+            unownedAbilityWarningsOf("attacker", {
+                ...garchomp,
+                abilityId: undefined,
+            }),
+        ).toStrictEqual([])
+        expect(
+            unownedAbilityWarningsOf("attacker", {
+                ...garchomp,
+                abilityId: "none",
+            }),
+        ).toStrictEqual([])
+    })
+
+    it("メガストーンを持たせてもメガシンカ前のポケモンが持てない特性なら警告すること", () => {
+        expect(
+            unownedAbilityWarningsOf("attacker", {
+                ...garchomp,
+                itemId: "Garchompite",
+            }),
+        ).toStrictEqual([
+            {
+                kind: "unownedAbility",
+                who: "attacker",
+                pokemonId: "Garchomp",
+                abilityId: "Intimidate",
+            },
+        ])
+    })
+
+    it("メガストーンを持たせてメガシンカ前のポケモンが持てる特性なら返さないこと", () => {
+        expect(
+            unownedAbilityWarningsOf("attacker", {
+                ...garchomp,
+                abilityId: "Sand-Veil",
+                itemId: "Garchompite",
+            }),
+        ).toStrictEqual([])
     })
 })

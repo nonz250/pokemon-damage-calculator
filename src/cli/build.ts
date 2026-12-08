@@ -1,6 +1,6 @@
 import { resolveId, unknownIdError } from "@/cli/id"
 import { InputError, invalidValueError } from "@/cli/input-error"
-import type { CliInfo, Who } from "@/cli/result"
+import type { CliInfo, CliWarning, Who } from "@/cli/result"
 import {
     type AbilityId,
     type Build,
@@ -65,6 +65,23 @@ export const defaultAbilityInfosOf = (
             abilities,
         },
     ]
+}
+
+/**
+ * ja: 明示した特性がそのポケモンの持てる特性でないときの警告を返します。省略と none には出しません。
+ * en: Warns when the given ability is not one the Pokemon can have. Not for an omitted ability or none.
+ */
+export const unownedAbilityWarningsOf = (
+    who: Who,
+    options: BuildOptions,
+): readonly CliWarning[] => {
+    if (options.abilityId === undefined || choosesNoAbility(options)) return []
+    // トレースやスキルスワップで対戦中に持てない特性になる場面があるので、計算は止めない。
+    // メガストーンを持たせても、指定の誤りに気づけるようメガシンカ前のポケモンで見る
+    const { pokemonId, abilityId } = parseBuild(options)
+    const abilities = getPokemonAbilities(pokemonId)
+    if (abilities === undefined || abilities.includes(abilityId)) return []
+    return [{ kind: "unownedAbility", who, pokemonId, abilityId }]
 }
 
 const STAT_POINT_COUNT = 6

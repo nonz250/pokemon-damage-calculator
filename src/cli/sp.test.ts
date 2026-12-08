@@ -78,6 +78,20 @@ describe("runSp", () => {
         expect(result.exitCode).toBe(0)
     })
 
+    it("防御側に持てない特性を明示すると逆算したうえで警告を出すこと", () => {
+        const result = runSp(
+            "Lumina-Crash",
+            { ...baseOptions, defenderAbility: "Multiscale" },
+            "ja",
+        )
+
+        expect(result.stdout).not.toBe("")
+        expect(result.stderr).toBe(
+            "警告: 防御側のカバルドンは マルチスケイルを特性に持てない。",
+        )
+        expect(result.exitCode).toBe(0)
+    })
+
     it("攻撃側が覚えない技は標準エラーに警告を出すこと", () => {
         expect(runSp("Night-Slash", baseOptions, "ja").stderr).toBe(
             "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",

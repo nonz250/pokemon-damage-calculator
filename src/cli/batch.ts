@@ -7,6 +7,7 @@ import {
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
     defaultAbilityInfosOf,
+    unownedAbilityWarningsOf,
 } from "@/cli/build"
 import {
     addSituationOptions,
@@ -296,7 +297,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
         infos: defaultAbilityInfosOf({ position }, build, real),
-        warnings: [],
+        warnings: unownedAbilityWarningsOf({ position }, build),
     }
 }
 

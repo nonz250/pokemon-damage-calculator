@@ -77,6 +77,8 @@ export const ja: Messages = {
         prefix: "警告: ",
         notLearned: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}は ${move}を覚えない。`,
+        unownedAbility: (who, pokemon, ability) =>
+            `${whoOf(who)}${pokemon}は ${ability}を特性に持てない。`,
     },
     errors: {
         invalidLanguageOption: (raw) =>

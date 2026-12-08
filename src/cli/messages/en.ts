@@ -84,6 +84,8 @@ export const en: Messages = {
         prefix: "Warning: ",
         notLearned: (who, pokemon, move) =>
             `${whoText(who)} (${pokemon}) does not learn ${move}.`,
+        unownedAbility: (who, pokemon, ability) =>
+            `${whoText(who)} (${pokemon}) does not have ${ability} as an ability.`,
     },
     errors: {
         invalidLanguageOption: (raw) =>
