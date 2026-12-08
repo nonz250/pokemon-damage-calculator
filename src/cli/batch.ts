@@ -7,6 +7,7 @@ import {
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
     defaultAbilityInfosOf,
+    parseBuild,
     unownedAbilityWarningsOf,
 } from "@/cli/build"
 import {
@@ -291,13 +292,14 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
         abilityId,
         itemId,
     }
+    const parsedBuild = withPosition(position, () => parseBuild(build))
     const real = withPosition(position, () => parsePokemonReal(build))
     return {
         build,
         pokemonId: real.pokemonId,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
         infos: defaultAbilityInfosOf({ position }, build, real),
-        warnings: unownedAbilityWarningsOf({ position }, build),
+        warnings: unownedAbilityWarningsOf({ position }, build, parsedBuild),
     }
 }
 

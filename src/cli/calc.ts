@@ -78,6 +78,8 @@ export const runCalc = (
 ): CommandResult => {
     try {
         const input = toCalculateDamageInput(moveId, options)
+        const attackerBuild = parseBuild(attackerBuildOptions(options))
+        const defenderBuild = parseBuild(defenderBuildOptions(options))
         const turns =
             options.turns === undefined ? undefined : parseTurns(options.turns)
         const defenderMoveId =
@@ -131,11 +133,11 @@ export const runCalc = (
                 options.json === true
                     ? JSON.stringify({
                           attacker: toPokemonJson(
-                              parseBuild(attackerBuildOptions(options)),
+                              attackerBuild,
                               input.attacker,
                           ),
                           defender: toPokemonJson(
-                              parseBuild(defenderBuildOptions(options)),
+                              defenderBuild,
                               input.defender,
                           ),
                           typeEffectiveness: typeEffectiveness ?? null,
@@ -224,10 +226,12 @@ export const runCalc = (
                     ...unownedAbilityWarningsOf(
                         "attacker",
                         attackerBuildOptions(options),
+                        attackerBuild,
                     ),
                     ...unownedAbilityWarningsOf(
                         "defender",
                         defenderBuildOptions(options),
+                        defenderBuild,
                     ),
                     ...learnsetWarningsOf(
                         "attacker",
