@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
+import type { Language } from "@/cli/language"
 import { createProgram, invalidLanguageResult, runProgram } from "@/cli/program"
 
 describe("invalidLanguageResult", () => {
@@ -128,10 +129,13 @@ describe("runProgram", () => {
 })
 
 describe("createProgram", () => {
-    const usageErrorOf = async (argv: readonly string[]): Promise<string> => {
+    const usageErrorOf = async (
+        argv: readonly string[],
+        language: Language = "ja",
+    ): Promise<string> => {
         let written = ""
         try {
-            await createProgram("ja", argv)
+            await createProgram(language, argv)
                 .exitOverride()
                 .configureOutput({
                     writeErr: (text) => {
@@ -147,13 +151,28 @@ describe("createProgram", () => {
 
     it("jsonを渡すと値の無い--langの誤りもJSON1行にすること", async () => {
         expect(await usageErrorOf(["calc", "じしん", "--json", "--lang"])).toBe(
-            `${JSON.stringify({ error: { code: 1, message: "option '--lang <lang>' argument missing" } })}\n`,
+            `${JSON.stringify({ error: { code: 1, message: "オプション '--lang <lang>' の値が指定されていない" } })}\n`,
         )
     })
 
-    it("jsonを渡さなければ値の無い--langの誤りはそのまま出すこと", async () => {
+    it("知らないコマンドを候補を添えて表示の言語で出すこと", async () => {
+        expect(await usageErrorOf(["calcc"])).toBe(
+            "エラー: コマンド 'calcc' が見つからない（候補: calc）\n",
+        )
+        expect(await usageErrorOf(["calcc"], "en")).toBe(
+            "error: unknown command 'calcc'\n(Did you mean calc?)\n",
+        )
+    })
+
+    it("jsonを渡すと知らないコマンドの誤りも日本語のJSON1行にすること", async () => {
+        expect(await usageErrorOf(["nosuch", "--json"])).toBe(
+            `${JSON.stringify({ error: { code: 1, message: "コマンド 'nosuch' が見つからない" } })}\n`,
+        )
+    })
+
+    it("jsonを渡さなければ値の無い--langの誤りを日本語で出すこと", async () => {
         expect(await usageErrorOf(["calc", "じしん", "--lang"])).toBe(
-            "error: option '--lang <lang>' argument missing\n",
+            "エラー: オプション '--lang <lang>' の値が指定されていない\n",
         )
     })
 })

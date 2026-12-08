@@ -47,7 +47,7 @@ describe("runSp", () => {
         const result = runSp("Lumina-Crash", withoutAttackerAbility, "ja")
 
         expect(result.stderr).toBe(
-            "Warning: attacker has no ability given; calculated without an ability.",
+            "警告: 攻撃側の特性が指定されていないので、特性なしで計算した。",
         )
         expect(result.exitCode).toBe(0)
     })
@@ -66,7 +66,7 @@ describe("runSp", () => {
         expect(JSON.parse(result.stderr)).toStrictEqual({
             warning: {
                 message:
-                    "defender has no ability given; calculated without an ability.",
+                    "防御側の特性が指定されていないので、特性なしで計算した。",
             },
         })
         expect(result.exitCode).toBe(0)
@@ -74,7 +74,7 @@ describe("runSp", () => {
 
     it("攻撃側が覚えない技は標準エラーに警告を出すこと", () => {
         expect(runSp("Night-Slash", baseOptions, "ja").stderr).toBe(
-            "Warning: attacker (Espathra) does not learn Night-Slash.",
+            "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
         )
     })
 
@@ -201,7 +201,7 @@ describe("runSp", () => {
             runSp("Lumina-Crash", { ...baseOptions, goal: "unknown" }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Unknown goal: unknown",
+            stderr: "目的が見つからない: unknown（使える値: survive、knock-out）",
             exitCode: 2,
         })
     })
@@ -215,7 +215,7 @@ describe("runSp", () => {
             runSp("Lumina-Crash", { ...baseOptions, turns }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: `Invalid turns: ${turns}`,
+            stderr: `turns の値が正しくない: ${turns}`,
             exitCode: 2,
         })
     })
@@ -229,7 +229,7 @@ describe("runSp", () => {
             ),
         ).toStrictEqual({
             stdout: "",
-            stderr: "Invalid defenderCurrentHp: 100",
+            stderr: "defenderCurrentHp の値が正しくない: 100",
             exitCode: 2,
         })
     })
@@ -315,6 +315,22 @@ describe("runSp", () => {
             runSp("Zen-Headbutt", { ...metagrossOnHippowdon, turns: "3" }, "en")
                 .stdout,
         ).toBe("Stat points of A to knock out within 3 uses for sure: none")
+    })
+
+    it("英語では覚えない技の警告を英語の文で出すこと", () => {
+        expect(runSp("Night-Slash", baseOptions, "en").stderr).toBe(
+            "Warning: attacker (Espathra) does not learn Night Slash.",
+        )
+    })
+
+    it("英語では未知の目的に使える値を添えること", () => {
+        expect(
+            runSp("Lumina-Crash", { ...baseOptions, goal: "unknown" }, "en"),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "Unknown goal: unknown (one of survive, knock-out)",
+            exitCode: 2,
+        })
     })
 
     it.each([

@@ -2,10 +2,14 @@ import { describe, expect, it } from "vitest"
 import {
     displayNameOf,
     editDistance,
+    inputNameOf,
     resolveId,
     suggestIds,
     unknownIdError,
 } from "@/cli/id"
+import { LANGUAGES } from "@/cli/language"
+import { errorResult, exitCodeOf } from "@/cli/result"
+import { CATALOG_KINDS, getCatalog } from "@/index"
 
 describe("resolveId", () => {
     it("登録済みの ID はそのまま返すこと", () => {
@@ -129,8 +133,27 @@ describe("unknownIdError", () => {
         )
     })
 
-    it("入力の誤りとして素のErrorを返すこと", () => {
-        expect(unknownIdError("move", "Zzzzzz").constructor).toBe(Error)
+    it("入力の誤りとして終了コード2になること", () => {
+        expect(exitCodeOf(unknownIdError("move", "Zzzzzz"))).toBe(2)
+    })
+
+    it("候補を表示の言語の名前で出すこと", () => {
+        const error = unknownIdError("move", "Lumina-Crashx")
+
+        expect(errorResult(error, false, "ja").stderr).toBe(
+            "技が見つからない: Lumina-Crashx（候補: ルミナコリジョン）",
+        )
+        expect(errorResult(error, false, "en").stderr).toBe(
+            "Unknown move: Lumina-Crashx (did you mean Lumina Crash?)",
+        )
+    })
+
+    it("入力に戻らない名前の候補はIDで出すこと", () => {
+        const error = unknownIdError("pokemon", "Pyroarr")
+
+        expect(errorResult(error, false, "en").stderr).toBe(
+            "Unknown pokemon: Pyroarr (did you mean Pyroar-Male, Pyroar-Female?)",
+        )
     })
 })
 
@@ -143,6 +166,34 @@ describe("editDistance", () => {
     it("サロゲートペアの文字を1文字として数えること", () => {
         expect(editDistance("\u{20BB7}野家", "吉野家")).toBe(1)
         expect(editDistance("a", "\u{20BB7}")).toBe(1)
+    })
+})
+
+describe("inputNameOf", () => {
+    it("名前が元のIDに戻るときは表示の言語の名前を返すこと", () => {
+        expect(inputNameOf("pokemon", "Mega-Charizard-Y", "en")).toBe(
+            "Mega Charizard Y",
+        )
+        expect(inputNameOf("pokemon", "Pyroar-Male", "ja")).toBe(
+            "カエンジシ(オスのすがた)",
+        )
+    })
+
+    it("記号だけが違う名前は元のIDに戻らないのでIDを返すこと", () => {
+        expect(inputNameOf("pokemon", "Pyroar-Male", "en")).toBe("Pyroar-Male")
+        expect(inputNameOf("pokemon", "Pyroar-Female", "en")).toBe(
+            "Pyroar-Female",
+        )
+    })
+
+    it("すべての項目で返す表記が元のIDに戻ること", () => {
+        for (const kind of CATALOG_KINDS)
+            for (const { id } of getCatalog(kind))
+                for (const language of LANGUAGES)
+                    expect(
+                        resolveId(kind, inputNameOf(kind, id, language)),
+                        `${kind} ${id} ${language}`,
+                    ).toBe(id)
     })
 })
 

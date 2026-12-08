@@ -14,7 +14,7 @@ import { messagesOf } from "@/cli/messages"
 import {
     type CommandResult,
     EXIT_USAGE_ERROR,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
@@ -38,7 +38,7 @@ export const createProgram = (
     argv: readonly string[],
 ): Command =>
     // --lang はプログラムのオプションなので、値が無い誤りはサブコマンドの --json を読めないプログラムの階層で出る
-    withJsonUsageErrors(new Command(), () => requestsJson(argv))
+    withUsageErrors(new Command(), language, () => requestsJson(argv))
         .name("pdc")
         .description(
             "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",

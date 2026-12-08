@@ -13,13 +13,14 @@ import {
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
+import { InputError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import {
     type CommandResult,
     EXIT_SUCCESS,
     errorResult,
     formatWarnings,
-    withJsonUsageErrors,
+    withUsageErrors,
 } from "@/cli/result"
 import {
     calculateKnockOutStatPoints,
@@ -38,7 +39,13 @@ type Goal = (typeof GOALS)[number]
 
 const parseGoal = (raw: string): Goal => {
     const goal = GOALS.find((id) => id === raw)
-    if (goal === undefined) throw new Error(`Unknown goal: ${raw}`)
+    if (goal === undefined)
+        throw new InputError({
+            kind: "unknownChoice",
+            field: "goal",
+            raw,
+            choices: GOALS,
+        })
     return goal
 }
 
@@ -65,6 +72,7 @@ export const runSp = (
                 ),
             ],
             options.json === true,
+            language,
         )
         const turns = parseTurns(options.turns)
         if (goal === "survive") {
@@ -103,12 +111,12 @@ export const runSp = (
             exitCode: EXIT_SUCCESS,
         }
     } catch (error) {
-        return errorResult(error, options.json === true)
+        return errorResult(error, options.json === true, language)
     }
 }
 
 export const createSpCommand = (language: Language): Command =>
-    withJsonUsageErrors(
+    withUsageErrors(
         addDamageInputOptions(
             new Command("sp")
                 .description(
@@ -133,4 +141,5 @@ export const createSpCommand = (language: Language): Command =>
             if (result.stderr !== "") console.error(result.stderr)
             process.exitCode = result.exitCode
         }),
+        language,
     )
