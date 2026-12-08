@@ -115,7 +115,7 @@ export const ja: Messages = {
             unknownOption: (flag, suggestions) =>
                 `オプション '${flag}' が見つからない${candidatesOf(suggestions)}`,
             tooManyArguments: (command, expected, received, args) =>
-                `${command === undefined ? "" : `'${command}' の`}引数が多すぎる: ${expected} 個のところ ${received} 個ある（${args}）`,
+                `${command === undefined ? "" : `'${command}' の`}引数が多すぎる: ${expected} 個のところ ${received} 個ある（${args.join(LIST_SEPARATOR)}）`,
             unknownCommand: (name, suggestions) =>
                 `コマンド '${name}' が見つからない${candidatesOf(suggestions)}`,
         },

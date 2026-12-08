@@ -105,12 +105,12 @@ export interface Messages {
                 flag: string,
                 suggestions: readonly string[],
             ) => string
-            /** command はサブコマンドの名前で、プログラムの誤りでは undefined */
+            /** command はサブコマンドの名前で、プログラムの誤りでは undefined。args は受け取った引数で、分けられないときは 1 つにまとめた文 */
             readonly tooManyArguments: (
                 command: string | undefined,
                 expected: number,
                 received: number,
-                args: string,
+                args: readonly string[],
             ) => string
             readonly unknownCommand: (
                 name: string,
