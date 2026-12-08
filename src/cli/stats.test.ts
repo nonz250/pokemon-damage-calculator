@@ -146,7 +146,10 @@ describe("runStats", () => {
             { sp: "x32" },
             "Invalid sp: x32 (write a stat letter h, a, b, c, d, or s with its value, such as a32)",
         ],
-        [{ sp: "AS,b2" }, "Invalid sp: write the preset AS alone"],
+        [
+            { sp: "AS,b2" },
+            "Invalid sp: write the preset AS alone, or add where its rest goes as AS+<stat letter><value>",
+        ],
         [
             { sp: "AS+H1D1" },
             "Invalid sp: AS+H1D1 (write one stat letter with its value after AS+)",
@@ -164,7 +167,10 @@ describe("runStats", () => {
             { sp: "x32" },
             "sp の値が正しくない: x32（能力の文字 h、a、b、c、d、s のどれかに値を付けて a32 のように書く）",
         ],
-        [{ sp: "AS,b2" }, "sp の値が正しくない: プリセット AS は単独で書く"],
+        [
+            { sp: "AS,b2" },
+            "sp の値が正しくない: プリセット AS は単独で書くか、残りの振り先を AS+<能力の文字><値> の形で添える",
+        ],
         [
             { sp: "AS+H1D1" },
             "sp の値が正しくない: AS+H1D1（AS+ のあとには能力の文字 1 つと値を書く）",

@@ -263,11 +263,12 @@ const parsePartialStatPoints = (text: string): StatPoints => {
     const sp = emptyStatPoints()
     const written = new Set<keyof StatPoints>()
     for (const word of text.split(PARTIAL_STAT_POINTS_SEPARATOR)) {
-        if (findPreset(word) !== undefined)
+        const presetName = PRESET_WITH_REMAINDER_PATTERN.exec(word)?.[1] ?? word
+        if (findPreset(presetName) !== undefined)
             throw new InputError({
                 kind: "invalid",
                 field: "sp",
-                reason: { kind: "presetNotAlone", preset: word },
+                reason: { kind: "presetNotAlone", preset: presetName },
             })
         const key = word.charAt(0).toLowerCase()
         if (!isStatKey(key))

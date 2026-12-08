@@ -328,7 +328,8 @@ export const ja: Messages = {
             noDamagingMoves: (pokemon) =>
                 `${pokemon} はダメージを与える技を覚えない`,
             unreadableStdin: (message) => `標準入力: ${message}`,
-            presetNotAlone: (preset) => `プリセット ${preset} は単独で書く`,
+            presetNotAlone: (preset) =>
+                `プリセット ${preset} は単独で書くか、残りの振り先を ${preset}+<能力の文字><値> の形で添える`,
             noStatLetter: (word, letters) =>
                 `${word}（能力の文字 ${letters.join(LIST_SEPARATOR)} のどれかに値を付けて a32 のように書く）`,
             remainderForm: (preset, written) =>
