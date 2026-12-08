@@ -54,8 +54,8 @@ const positionText = (position: ErrorPosition, language: Language): string =>
 
 /** ライブラリが入力の誤りに投げる例外の文の形 */
 const LIBRARY_INVALID_VALUE = /^Invalid ((?:(?!: ).)+): (.*)$/s
-const LIBRARY_MISSING = /^missing (\S+)$/
-const LIBRARY_HOLDING = /^holding (\S+)$/
+const LIBRARY_MISSING = /^missing (?<pokemon>\S+)$/
+const LIBRARY_HOLDING = /^holding (?<item>\S+)$/
 
 // 素のオブジェクトの表なので、constructor のような Object.prototype のキーを句として引かない
 const phraseOf = (
@@ -68,11 +68,13 @@ const rewordLibraryValue = (value: string, language: Language): string => {
     const missing = LIBRARY_MISSING.exec(value)
     if (missing !== null)
         return errors.missingFromList(
-            inputNameOf("pokemon", missing[1] ?? "", language),
+            inputNameOf("pokemon", missing.groups?.pokemon ?? "", language),
         )
     const holding = LIBRARY_HOLDING.exec(value)
     if (holding !== null)
-        return errors.heldItem(inputNameOf("item", holding[1] ?? "", language))
+        return errors.heldItem(
+            inputNameOf("item", holding.groups?.item ?? "", language),
+        )
     return phraseOf(errors.libraryPhrases, value)
 }
 
@@ -183,15 +185,15 @@ const COMMANDER_ERROR_PREFIX = /^error: /
 const SUGGESTION_SEPARATOR = ", "
 /** commander 15 の使い方の誤りの文の形。suggestion は 2 行目の (Did you mean …?) */
 const COMMANDER_USAGE_ERRORS = {
-    missingArgument: /^missing required argument '(.*)'$/s,
-    optionArgumentMissing: /^option '(.*)' argument missing$/s,
-    requiredOptionMissing: /^required option '(.*)' not specified$/s,
+    missingArgument: /^missing required argument '(?<name>.*)'$/s,
+    optionArgumentMissing: /^option '(?<flags>.*)' argument missing$/s,
+    requiredOptionMissing: /^required option '(?<flags>.*)' not specified$/s,
     unknownOption:
-        /^unknown option '(.*?)'(?:\n\(Did you mean (?:one of )?(.*)\?\))?$/s,
+        /^unknown option '(?<flag>.*?)'(?:\n\(Did you mean (?:one of )?(?<suggestions>.*)\?\))?$/s,
     tooManyArguments:
-        /^too many arguments(?: for '(.*?)')?\. Expected (\d+) arguments? but got (\d+): (.*)\.$/s,
+        /^too many arguments(?: for '(?<command>.*?)')?\. Expected (?<expected>\d+) arguments? but got (?<received>\d+): (?<args>.*)\.$/s,
     unknownCommand:
-        /^unknown command '(.*?)'(?:\n\(Did you mean (?:one of )?(.*)\?\))?$/s,
+        /^unknown command '(?<name>.*?)'(?:\n\(Did you mean (?:one of )?(?<suggestions>.*)\?\))?$/s,
 } as const
 
 const suggestionsOf = (text: string | undefined): readonly string[] =>
@@ -210,32 +212,36 @@ export const usageErrorMessageOf = (
     const patterns = COMMANDER_USAGE_ERRORS
     const missingArgument = patterns.missingArgument.exec(message)
     if (missingArgument !== null)
-        return usage.missingArgument(missingArgument[1] ?? "")
+        return usage.missingArgument(missingArgument.groups?.name ?? "")
     const optionArgumentMissing = patterns.optionArgumentMissing.exec(message)
     if (optionArgumentMissing !== null)
-        return usage.optionArgumentMissing(optionArgumentMissing[1] ?? "")
+        return usage.optionArgumentMissing(
+            optionArgumentMissing.groups?.flags ?? "",
+        )
     const requiredOptionMissing = patterns.requiredOptionMissing.exec(message)
     if (requiredOptionMissing !== null)
-        return usage.requiredOptionMissing(requiredOptionMissing[1] ?? "")
+        return usage.requiredOptionMissing(
+            requiredOptionMissing.groups?.flags ?? "",
+        )
     const unknownOption = patterns.unknownOption.exec(message)
     if (unknownOption !== null)
         return usage.unknownOption(
-            unknownOption[1] ?? "",
-            suggestionsOf(unknownOption[2]),
+            unknownOption.groups?.flag ?? "",
+            suggestionsOf(unknownOption.groups?.suggestions),
         )
     const tooManyArguments = patterns.tooManyArguments.exec(message)
     if (tooManyArguments !== null)
         return usage.tooManyArguments(
-            tooManyArguments[1],
-            Number(tooManyArguments[2]),
-            Number(tooManyArguments[3]),
-            tooManyArguments[4] ?? "",
+            tooManyArguments.groups?.command,
+            Number(tooManyArguments.groups?.expected),
+            Number(tooManyArguments.groups?.received),
+            tooManyArguments.groups?.args ?? "",
         )
     const unknownCommand = patterns.unknownCommand.exec(message)
     if (unknownCommand !== null)
         return usage.unknownCommand(
-            unknownCommand[1] ?? "",
-            suggestionsOf(unknownCommand[2]),
+            unknownCommand.groups?.name ?? "",
+            suggestionsOf(unknownCommand.groups?.suggestions),
         )
     return message
 }
