@@ -186,6 +186,18 @@ export const ja: Messages = {
         },
         jsonWithWarnings: "結果・警告・エラーを JSON で出す。",
         json: "結果とエラーを JSON で出す。",
+        titles: {
+            "Usage:": "使い方:",
+            "Arguments:": "引数:",
+            "Options:": "オプション:",
+            "Global Options:": "全体のオプション:",
+            "Commands:": "コマンド:",
+        },
+        helpOption: "ヘルプを出す。",
+        versionOption: "CLI とデータの版を出す。",
+        helpCommand: "コマンドのヘルプを出す。",
+        withDefaultValue: (description, value) =>
+            `${description}(既定: ${value})`,
     },
     output: {
         none: "なし",

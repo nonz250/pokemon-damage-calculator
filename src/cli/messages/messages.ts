@@ -17,6 +17,14 @@ export type DamageInputOptionKey = Exclude<
 /** 能力ポイントのオプションの持ち主。pokemon は stats・confusion の 1 匹 */
 export type StatPointsSubject = "pokemon" | "attacker" | "defender"
 
+/** commander がヘルプに出す固定の見出し */
+export type CommanderTitle =
+    | "Usage:"
+    | "Arguments:"
+    | "Options:"
+    | "Global Options:"
+    | "Commands:"
+
 /** CLI のコマンドの名前 */
 export type CommandName =
     | "batch"
@@ -79,6 +87,16 @@ export interface Messages {
         readonly jsonWithWarnings: string
         /** 警告を出さないコマンドの --json */
         readonly json: string
+        /** commander の固定の見出しを表示の言語にしたもの */
+        readonly titles: Readonly<Record<CommanderTitle, string>>
+        readonly helpOption: string
+        readonly versionOption: string
+        readonly helpCommand: string
+        /** オプションの説明に既定値の注記を付ける。value は JSON の形の値 */
+        readonly withDefaultValue: (
+            description: string,
+            value: string,
+        ) => string
     }
     readonly output: {
         /** 該当するものが無いことを表す語 */

@@ -195,6 +195,18 @@ export const en: Messages = {
         jsonWithWarnings:
             "Print the result, the warnings and the errors as JSON.",
         json: "Print the result and the errors as JSON.",
+        titles: {
+            "Usage:": "Usage:",
+            "Arguments:": "Arguments:",
+            "Options:": "Options:",
+            "Global Options:": "Global Options:",
+            "Commands:": "Commands:",
+        },
+        helpOption: "display help for command",
+        versionOption: "output the version number",
+        helpCommand: "display help for command",
+        withDefaultValue: (description, value) =>
+            `${description} (default: ${value})`,
     },
     output: {
         none: "none",

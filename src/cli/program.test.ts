@@ -235,4 +235,75 @@ describe("createProgram のヘルプ", () => {
             ),
         ).toStrictEqual([])
     })
+
+    const programHelpOf = (language: Language): string =>
+        createProgram(language, []).helpInformation()
+
+    it("日本語ではプログラムのヘルプの見出しと-h・-V・helpコマンドの説明を日本語で出すこと", () => {
+        const lines = programHelpOf("ja").split("\n")
+
+        expect(lines[0]).toBe("使い方: pdc [options] [command]")
+        expect(lines).toContain("オプション:")
+        expect(lines).toContain("コマンド:")
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}-V, --version +CLI とデータの版を出す。$/,
+            ),
+        )
+        expect(lines).toContainEqual(
+            expect.stringMatching(/^ {2}-h, --help +ヘルプを出す。$/),
+        )
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}help \[command\] +コマンドのヘルプを出す。$/,
+            ),
+        )
+    })
+
+    it("日本語ではサブコマンドのヘルプの見出しと既定値の注記を日本語で出すこと", () => {
+        const lines = helpOf("calc", "ja").split("\n")
+
+        expect(lines[0]).toBe("使い方: pdc calc [options] <moveId>")
+        expect(lines).toContain("引数:")
+        expect(lines).toContain("オプション:")
+        expect(lines).toContain("全体のオプション:")
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}--attacker-nature <natureId> +攻撃側の性格の ID。\(既定: "Hardy"\)$/,
+            ),
+        )
+    })
+
+    it.each([
+        "batch",
+        "calc",
+        "confusion",
+        "search",
+        "sp",
+        "stats",
+    ])("日本語の%sのヘルプにcommanderの英語の固定の文を残さないこと", (command) => {
+        expect(helpOf(command, "ja")).not.toMatch(
+            /Usage:|Arguments:|Options:|Commands:|display help|output the version|default:/,
+        )
+    })
+
+    it("英語ではcommanderの見出しと既定値の注記を英語のまま出すこと", () => {
+        const lines = helpOf("calc", "en").split("\n")
+
+        expect(lines[0]).toBe("Usage: pdc calc [options] <moveId>")
+        expect(lines).toContain("Arguments:")
+        expect(lines).toContain("Options:")
+        expect(lines).toContain("Global Options:")
+        expect(lines).toContainEqual(
+            expect.stringMatching(/^ {2}-h, --help +display help for command$/),
+        )
+        expect(lines).toContainEqual(
+            expect.stringMatching(
+                /^ {2}--attacker-nature <natureId> +Attacker nature ID\. \(default: "Hardy"\)$/,
+            ),
+        )
+        expect(programHelpOf("en")).toMatch(
+            /^ {2}-V, --version +output the version number$/m,
+        )
+    })
 })
