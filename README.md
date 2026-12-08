@@ -279,6 +279,8 @@ console.log(calculateKnockOut(rolls, defender.realStats.h))
 // { guaranteedHits: 2, possibleHits: 2, possibleHitsProbability: 1 }
 ```
 
+`createBuild` は特性を省略でき、そのときはポケモンの 1 つ目の特性を使います。持てる特性の一覧は `getPokemonAbilities` で引けます。特性を省略して登録されていないポケモンの ID を渡すと、`createBuild` は例外を投げます。
+
 `createBuild` と `pokemon` は、SP が範囲を超えると例外を投げます。`pokemon` は、ポケモンや性格の ID が登録されていないときに `undefined` を返します。そのほかに公開している関数と型は [src/index.ts](./src/index.ts) を見てください。
 
 ## 対応していないもの
