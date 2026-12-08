@@ -9,7 +9,7 @@ export interface Type {
     name: { ja: string; en: string }
     matchups: Partial<Record<TypeId, number>>
 }
-export type Types = Record<string, Type>
+export type Types = Record<TypeId, Type>
 
 /** タイプ相性によって技が無効になる倍率。 */
 export const NO_EFFECT = 0

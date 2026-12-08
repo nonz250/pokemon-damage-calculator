@@ -452,7 +452,7 @@ interface Item {
     /** なげつけるで投げたときの威力。持たない持ち物は投げられない */
     flingPower?: number
 }
-type Items = Record<string, Item>
+type Items = Record<ItemId, Item>
 
 /** もちもの ID に対応するもちものデータを取得する。 */
 export const getItem = (itemId: ItemId): Item | undefined => {
