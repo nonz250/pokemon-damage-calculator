@@ -92,8 +92,8 @@ export const getBaseStats = (pokemonId: PokemonId): StatsValues | undefined =>
     isPokemonId(pokemonId) ? pokemons[pokemonId]?.baseStats : undefined
 
 /**
- * ja: ポケモンが持てる特性を、データの並び（特性 1・特性 2・隠れ特性）で返します。
- * en: Returns the abilities the Pokémon can have, in the order of the data.
+ * ja: ポケモンが持てる特性を、データの並びのまま返します。隠れ特性があれば最後に並びます。
+ * en: Returns the abilities the Pokémon can have, in the order of the data, with the hidden ability last.
  */
 export const getPokemonAbilities = (
     pokemonId: PokemonId,

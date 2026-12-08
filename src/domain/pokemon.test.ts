@@ -111,14 +111,14 @@ describe("getPokemonAbilities", () => {
         expect(getPokemonAbilities("Wash-Rotom")).toStrictEqual(["Levitate"])
     })
 
-    it("特性が 2 つのポケモンは特性 1・特性 2 の順で返すこと", () => {
+    it("特性が 2 つのポケモンは通常の特性・隠れ特性の順で返すこと", () => {
         expect(getPokemonAbilities("Garchomp")).toStrictEqual([
             "Sand-Veil",
             "Rough-Skin",
         ])
     })
 
-    it("隠れ特性を持つポケモンは特性 1・特性 2・隠れ特性の順で返すこと", () => {
+    it("特性が 3 つのポケモンは特性 1・特性 2・隠れ特性の順で返すこと", () => {
         expect(getPokemonAbilities("Azumarill")).toStrictEqual([
             "Thick-Fat",
             "Huge-Power",
