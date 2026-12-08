@@ -136,24 +136,44 @@ const STAT_POINTS_PRESETS: readonly StatPointsPreset[] = [
 ]
 const REMAINDER_STAT_ORDER: readonly (keyof StatPoints)[] = ["h", "b", "d"]
 
+const presetRemainder = (preset: StatPointsPreset): number =>
+    MAXIMUM_TOTAL_STAT_POINTS - preset.maxed.length * MAXIMUM_STAT_POINT
+
+const defaultRemainderKey = (
+    preset: StatPointsPreset,
+): keyof StatPoints | undefined =>
+    REMAINDER_STAT_ORDER.find((key) => !preset.maxed.includes(key))
+
 const presetStatKeys = (
     preset: StatPointsPreset,
 ): readonly (keyof StatPoints)[] => {
-    const remainderKey = REMAINDER_STAT_ORDER.find(
-        (key) => !preset.maxed.includes(key),
-    )
+    const remainderKey = defaultRemainderKey(preset)
     return remainderKey === undefined
         ? preset.maxed
         : [...preset.maxed, remainderKey]
 }
 
-const presetStatPoints = (preset: StatPointsPreset): StatPoints => {
+interface PresetRemainder {
+    readonly key: keyof StatPoints
+    readonly points: number
+}
+
+const defaultRemainder = (
+    preset: StatPointsPreset,
+): PresetRemainder | undefined => {
+    const key = defaultRemainderKey(preset)
+    return key === undefined
+        ? undefined
+        : { key, points: presetRemainder(preset) }
+}
+
+const presetStatPoints = (
+    preset: StatPointsPreset,
+    remainder: PresetRemainder | undefined = defaultRemainder(preset),
+): StatPoints => {
     const sp = emptyStatPoints()
     for (const key of preset.maxed) sp[key] = MAXIMUM_STAT_POINT
-    const [remainderKey] = presetStatKeys(preset).slice(preset.maxed.length)
-    if (remainderKey !== undefined)
-        sp[remainderKey] =
-            MAXIMUM_TOTAL_STAT_POINTS - preset.maxed.length * MAXIMUM_STAT_POINT
+    if (remainder !== undefined) sp[remainder.key] = remainder.points
     return sp
 }
 
