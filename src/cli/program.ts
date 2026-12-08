@@ -2,6 +2,7 @@ import { Command } from "commander"
 import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand } from "@/cli/calc"
 import { createConfusionCommand } from "@/cli/confusion"
+import { withHelp } from "@/cli/help"
 import {
     type InvalidLanguage,
     LANGUAGE_OPTION,
@@ -39,7 +40,9 @@ export const createProgram = (
 ): Command => {
     const { help } = messagesOf(language)
     // --lang はプログラムのオプションなので、値が無い誤りはサブコマンドの --json を読めないプログラムの階層で出る
-    return withUsageErrors(new Command(), language, () => requestsJson(argv))
+    const program = withUsageErrors(new Command(), language, () =>
+        requestsJson(argv),
+    )
         .name("pdc")
         .description(help.program)
         .version(versionText(language))
@@ -50,6 +53,8 @@ export const createProgram = (
         .addCommand(createSearchCommand(language))
         .addCommand(createSpCommand(language))
         .addCommand(createStatsCommand(language))
+    for (const command of program.commands) withHelp(command)
+    return program
 }
 
 /**
