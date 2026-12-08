@@ -459,9 +459,11 @@ describe("calculateSingleHitRolls", () => {
         const FUR_COAT_DEFENSE_MULTIPLIER = 2
         const RANK_PLUS_TWO_MULTIPLIER = 2
         const RANK_PLUS_ONE_MULTIPLIER = 1.5
+        const RANK_MINUS_SIX_MULTIPLIER = 2 / 8
         const MARVEL_SCALE_DEFENSE_MULTIPLIER = 1.5
-        // ぼうぎょ 76 のランク -6 は 2/8 倍
-        const DEFENSE_76_AT_RANK_MINUS_SIX = Math.floor((76 * 2) / 8)
+        const DEFENSE_76_AT_RANK_MINUS_SIX = Math.floor(
+            76 * RANK_MINUS_SIX_MULTIPLIER,
+        )
         const SAME_TYPE_ATTACK_BONUS = 1.5
 
         // 実機での検証結果の条件。威力 65 のはたきおとす、こうげき 187 のランク +2、
