@@ -5,7 +5,10 @@ import { runCrossCheck } from "./run"
 const SEED = 20261213
 const COUNT = 5
 
-const NOT_FOUND: ToolResult = { isError: true, text: '{"error":"not found"}' }
+const NOT_FOUND: ToolResult = {
+    isError: true,
+    text: '{"error":"ポケモン「x」が見つかりません。"}',
+}
 
 const ok = (value: unknown): ToolResult => ({
     isError: false,
