@@ -4,7 +4,7 @@ import type {
 } from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
 import { getItem } from "@/domain/item"
-import { getMega } from "@/domain/mega"
+import { isOwnMegaStone } from "@/domain/mega"
 import type {
     HitPowerFormulaId,
     Power,
@@ -218,6 +218,10 @@ type PowerConditionRule = (ctx: ResolvedCombatContext) => boolean
 const powerConditionRules = {
     "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
     "defender-has-item": ({ defender }) => defender.itemId !== undefined,
+    // ポルターガイストは外せないメガストーンを持つ相手にも成功するので、defender-has-item とは分ける
+    "defender-has-removable-item": ({ defender }) =>
+        defender.itemId !== undefined &&
+        !isOwnMegaStone(defender.itemId, defender.pokemonId),
     "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
         attackerMovingAfterDefender === true,
     "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
@@ -311,13 +315,7 @@ const partyHitPower = (pokemonId: PokemonId): Power => {
 const flingPower = ({ attacker }: ResolvedCombatContext): Power | undefined => {
     const itemId = attacker.effectiveItemId
     if (itemId === undefined) return undefined
-    // メガシンカ後もメガストーンは持ったままなので、メガシンカ後の種でも投げられない
-    const isOwnMegaStone = getMega(itemId)?.some(
-        ({ pokemonId, megaPokemonId }) =>
-            pokemonId === attacker.pokemonId ||
-            megaPokemonId === attacker.pokemonId,
-    )
-    if (isOwnMegaStone === true) return undefined
+    if (isOwnMegaStone(itemId, attacker.pokemonId)) return undefined
     return getItem(itemId)?.flingPower
 }
 

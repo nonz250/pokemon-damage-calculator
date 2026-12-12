@@ -8,6 +8,7 @@ import {
     createBuild,
     getBaseStats,
     getPokemonAbilities,
+    type PokemonId,
     pokemon,
     type StatPoints,
     toWeightHg,
@@ -189,6 +190,29 @@ describe("toWeightHg", () => {
         expect(toWeightHg(94.3)).toBe(943)
         expect(toWeightHg(282.9)).toBe(2829)
         expect(toWeightHg(999.9)).toBe(9999)
+    })
+})
+
+describe("pokemons.json の体重", () => {
+    const weightHgOf = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({ pokemonId, sp: zeroSp, natureId: "Serious", abilityId })
+            ?.weightHg
+
+    it("ドクロッグの体重はチャンピオンズの仕様の 44.4kg であること", () => {
+        expect(weightHgOf("Toxicroak", "Dry-Skin")).toBe(444)
+    })
+
+    it("メガボーマンダの体重はチャンピオンズの仕様の 112.6kg であること", () => {
+        expect(weightHgOf("Mega-Salamence", "Aerilate")).toBe(1126)
+    })
+
+    it("メガケケンカニの体重はチャンピオンズの仕様の 252.8kg であること", () => {
+        expect(weightHgOf("Mega-Crabominable", "Iron-Fist")).toBe(2528)
+    })
+
+    // メガジジーロンの体重はチャンピオンズと Z-A で違う。Z-A の 240.5kg ではなく、チャンピオンズの値を採った
+    it("メガジジーロンの体重はチャンピオンズの仕様の 185kg であること", () => {
+        expect(weightHgOf("Mega-Drampa", "Berserk")).toBe(1850)
     })
 })
 

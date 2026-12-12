@@ -16,6 +16,7 @@ import {
     type PowerFormulaId,
 } from "@/domain/move"
 import {
+    type PokemonId,
     type PokemonReal,
     pokemon,
     type StatsValues,
@@ -169,6 +170,19 @@ const csPikachu = (options?: buildOptions) =>
         natureId: "Timid",
         abilityId: options?.abilityId ?? "Speed-Boost",
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const salamenceOf = (
+    pokemonId: PokemonId,
+    abilityId: AbilityId,
+    itemId?: ItemId,
+) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+        natureId: "Bold",
+        abilityId,
+        ...(itemId !== undefined && { itemId }),
     }) as PokemonReal
 
 const hdSirfetchd = (options?: buildOptions) =>
@@ -3774,6 +3788,190 @@ describe("calculateDamage: 連続技", () => {
     })
 })
 
+describe("くだけるよろい", () => {
+    const garbodor = (abilityId: AbilityId, b: number): BattlePokemon => ({
+        ...(pokemon({
+            pokemonId: "Garbodor",
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+            natureId: "Impish",
+            abilityId,
+        }) as PokemonReal),
+        ranks: { b },
+    })
+    const weakArmor = (b = 0) => garbodor("Weak-Armor", b)
+    // ダメージに関わる効果を持たないとくせい。ランクを明示した計算の比較相手にする
+    const stench = (b = 0) => garbodor("Stench", b)
+
+    type AttackInput = Omit<CalculateDamageInput, "defender">
+
+    /** 威力の同じ発が hitCount 回の連続技を、ランク b のあくしゅうのダストダスに当てた 1 発ぶんの乱数。 */
+    const singleHitRolls = (input: AttackInput, hitCount: number, b: number) =>
+        calculateDamage({ ...input, defender: stench(b) }).map(
+            (damage) => damage / hitCount,
+        )
+
+    /** 発ごとに、受けるぼうぎょのランクを ranks のとおりにした乱数の合計。 */
+    const expectedTotal = (input: AttackInput, ranks: readonly number[]) => {
+        const perHit = ranks.map((b) => singleHitRolls(input, ranks.length, b))
+        return perHit.reduce((total, rolls) =>
+            total.map((damage, index) => damage + (rolls[index] ?? 0)),
+        )
+    }
+
+    /** 撃破判定に渡す発ごとの分布のうち、k 発目を ranks[k] のランクのあくしゅうのダストダスで計算したもの。 */
+    const expectedKnockOutHits = (
+        input: AttackInput,
+        ranks: readonly number[],
+    ) =>
+        ranks.map(
+            (b, hitIndex) =>
+                calculateKnockOutDamage({ ...input, defender: stench(b) }).hits[
+                    hitIndex
+                ],
+        )
+
+    it("ダブルウイングの2発目は1段階下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(expectedTotal(input, [0, -1]))
+    })
+
+    it("ダブルウイングの乱数は1発目をぼうぎょ147、2発目を1段階下がった98で計算した値の和になること", () => {
+        // こうげき 205（メタグロス A32 いじっぱり）、ぼうぎょ 147（ダストダス B32 わんぱく）。
+        // 1 段階下がると floor(147 × 2/3) = 98。威力 40・タイプ一致なし・等倍で、
+        // 1 発目の基礎ダメージは 26、2 発目は 38 になり、乱数ごとに足す
+        const actual = calculateDamage({
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross(),
+            defender: weakArmor(),
+        })
+        const expected = [
+            54, 54, 55, 55, 56, 57, 57, 57, 59, 59, 60, 60, 61, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("つららばりの5発は前の発の回数ぶん下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 5,
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(expectedTotal(input, [0, -1, -2, -3, -4]))
+    })
+
+    it("ぼうぎょが-5からのつららばりは-6に達したあと下がらないこと", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 3,
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor(-5) }),
+        ).toStrictEqual(expectedTotal(input, [-5, -6, -6]))
+    })
+
+    it("ぼうぎょが-6のときのダブルウイングはくだけるよろいでないときと同じであること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor(-6) }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench(-6) }))
+    })
+
+    it.each<[MoveId, number]>([
+        ["Twin-Beam", 2],
+        ["Water-Shuriken", 5],
+    ])("特殊技の連続技 %s（%i 発）ではくだけるよろいでも乱数が変わらないこと", (moveId, hits) => {
+        const input = { moveId, attacker: myEspathra(), hits }
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("単発の物理技ではくだけるよろいでも乱数が変わらないこと", () => {
+        const input = {
+            moveId: "Double-Edge",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("おやこあいの2発目は1発目で下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Double-Edge",
+            attacker: asMegaKangaskhan(),
+        } as const
+        expect(
+            calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
+        ).toStrictEqual(expectedKnockOutHits(input, [0, -1]))
+    })
+
+    it("急所の発ではぼうぎょの上昇を無視し、くだけるよろいで下がったランクは残すこと", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 3,
+            isCritical: true,
+        } as const
+        // +1 から 1 段階ずつ下がって +1・0・-1 になり、急所では +1 が 0 として扱われる
+        expect(
+            calculateDamage({ ...input, defender: weakArmor(1) }),
+        ).toStrictEqual(expectedTotal(input, [0, 0, -1]))
+    })
+
+    it("攻撃側がてんねんならくだけるよろいで下がってもぼうぎょは変わらないこと", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross({ abilityId: "Unaware" }),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("攻撃側がかたやぶりでもくだけるよろいでぼうぎょが下がること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(expectedTotal(input, [0, -1]))
+    })
+
+    it("トリプルアクセルは威力の上がる各発が前の発の回数ぶん下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Triple-Axel",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
+        ).toStrictEqual(expectedKnockOutHits(input, [0, -1, -2]))
+    })
+
+    it("撃破判定に渡す連続技の発ごとの分布も下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 3,
+        } as const
+        expect(
+            calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
+        ).toStrictEqual(expectedKnockOutHits(input, [0, -1, -2]))
+    })
+})
+
 describe("calculateDamage: ふくろだたき", () => {
     const soloHippowdon = [
         12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16,
@@ -6049,6 +6247,20 @@ describe("calculateDamage: 持ち物で威力が変わる技", () => {
             72, 73, 73, 75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 82, 84, 85,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分のメガストーンを持つメガシンカ後の相手へのはたきおとすは持ち物が無いときと同じダメージであること", () => {
+        const holdingOwnMegaStone = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: salamenceOf("Mega-Salamence", "Aerilate", "Salamencite"),
+        })
+        const holdingNothing = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: salamenceOf("Mega-Salamence", "Aerilate"),
+        })
+        expect(holdingOwnMegaStone).toStrictEqual(holdingNothing)
     })
 
     it("はたきおとすの1.5倍とてだすけは1回の丸めで積になること", () => {
@@ -8375,6 +8587,42 @@ describe("getConditionalPowerModifier", () => {
         expect(getConditionalPowerModifier(ctx)).toBe(1.0)
     })
 
+    it("自分のメガストーンを持つメガシンカ後の相手へのはたきおとすは1.0であること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Mega-Salamence", "Aerilate", "Salamencite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("自分のメガストーンを持つメガシンカ前の相手へのはたきおとすは1.0であること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Salamence", "Intimidate", "Salamencite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("対応しないメガストーンを持つ相手へのはたきおとすは1.5になること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Salamence", "Intimidate", "Garchompite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
+    it("ほかの種のメガストーンを持つメガシンカ後の相手へのはたきおとすは1.5になること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Mega-Salamence", "Aerilate", "Garchompite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
     it("ポルターガイストは相手が持ち物を持っていても1.0であること", () => {
         const ctx = contextOf(
             "Poltergeist",
@@ -8539,6 +8787,81 @@ describe("resolvePower: 体重依存", () => {
             withWeight(attackerWeight),
             withWeight(defenderWeight),
         )
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+})
+
+describe("resolvePower: pokemons.json の体重で決まる威力の段", () => {
+    const realOf = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Serious",
+            abilityId,
+        }) as PokemonReal
+    const toxicroak = () => realOf("Toxicroak", "Dry-Skin")
+    const megaSalamence = () => realOf("Mega-Salamence", "Aerilate")
+    const megaCrabominable = () => realOf("Mega-Crabominable", "Iron-Fist")
+    const megaDrampa = () => realOf("Mega-Drampa", "Berserk")
+    const snorlax = () => realOf("Snorlax", "Thick-Fat")
+    const aurorus = () => realOf("Aurorus", "Refrigerate")
+
+    it.each<[string, number, MoveId, () => PokemonReal]>([
+        ["ドクロッグ（44.4kg）へのくさむすび", 60, "Grass-Knot", toxicroak],
+        [
+            "メガボーマンダ（112.6kg）へのくさむすび",
+            100,
+            "Grass-Knot",
+            megaSalamence,
+        ],
+        [
+            "メガケケンカニ（252.8kg）へのくさむすび",
+            120,
+            "Grass-Knot",
+            megaCrabominable,
+        ],
+        [
+            "メガケケンカニ（252.8kg）へのけたぐり",
+            120,
+            "Low-Kick",
+            megaCrabominable,
+        ],
+        [
+            "メガジジーロン（185kg）へのくさむすび",
+            100,
+            "Grass-Knot",
+            megaDrampa,
+        ],
+        ["メガジジーロン（185kg）へのけたぐり", 100, "Low-Kick", megaDrampa],
+    ])("%s は威力 %i の段になること", (_case, expected, moveId, defender) => {
+        const ctx = contextOf(moveId, myTyranitar(), defender())
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+
+    it.each<[string, number, () => PokemonReal, () => PokemonReal]>([
+        // 460kg は 252.8kg の 2 倍に届かない
+        [
+            "カビゴン（460kg）からメガケケンカニ（252.8kg）",
+            40,
+            snorlax,
+            megaCrabominable,
+        ],
+        // 460kg は 185kg の 2 倍以上で 3 倍に届かない
+        [
+            "カビゴン（460kg）からメガジジーロン（185kg）",
+            60,
+            snorlax,
+            megaDrampa,
+        ],
+        // 225kg は 112.6kg の 2 倍の 225.2kg にわずかに届かない
+        [
+            "アマルルガ（225kg）からメガボーマンダ（112.6kg）",
+            40,
+            aurorus,
+            megaSalamence,
+        ],
+    ])("ヘビーボンバー: %s は威力 %i になること", (_case, expected, attacker, defender) => {
+        const ctx = contextOf("Heavy-Slam", attacker(), defender())
         expect(resolvePower(ctx)).toBe(expected)
     })
 })
@@ -10239,6 +10562,15 @@ describe("calculateDamage: ポルターガイスト", () => {
             74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分のメガストーンを持つメガシンカ後の相手にもポルターガイストは成功すること", () => {
+        const actual = calculateDamage({
+            moveId: "Poltergeist",
+            attacker: hdHippowdon(),
+            defender: salamenceOf("Mega-Salamence", "Aerilate", "Salamencite"),
+        })
+        expect(actual.every((damage) => damage > 0)).toBe(true)
     })
 
     it("相手が持ち物を持っていなければポルターガイストは失敗すること", () => {

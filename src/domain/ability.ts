@@ -204,6 +204,11 @@ interface AbilityHooks {
      * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
      */
     invertsRankChanges?: boolean
+    /**
+     * 物理技を受けた発ごとに下がる、持ち主のぼうぎょの段階数。
+     * かたやぶりで消えない扱いなので、DefenderHooks に置かず、防御側でも素のとくせいを読む
+     */
+    defenseRankDropOnPhysicalHit?: number
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -237,6 +242,10 @@ const GALE_WINGS_PRIORITY_BONUS = 1
 const QUICK_DRAW_CHANCE: FirstInPriorityChance = { activations: 3, outOf: 10 }
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
+/** くだけるよろいが物理技を受けた発ごとに下げるぼうぎょの段階数。 */
+const WEAK_ARMOR_DEFENSE_RANK_DROP = 1
+/** 技を受けてもぼうぎょが下がらないときの段階数。 */
+export const NO_DEFENSE_RANK_DROP = 0
 /** ヘビーメタルがおもさに掛ける倍率。 */
 const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
 /** ライトメタルがおもさを割る数。 */
@@ -871,6 +880,9 @@ const abilityHooks = {
     Contrary: {
         invertsRankChanges: true,
     },
+    "Weak-Armor": {
+        defenseRankDropOnPhysicalHit: WEAK_ARMOR_DEFENSE_RANK_DROP,
+    },
     "Magic-Guard": {
         blocksIndirectDamage: true,
     },
@@ -1339,6 +1351,17 @@ export const invertsRankChangesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.invertsRankChanges === true
+}
+
+/** 物理技を受けた発ごとに、とくせいで下がるぼうぎょの段階数を取得する。下がらなければ 0。 */
+export const getDefenseRankDropOnPhysicalHitByAbility = (
+    abilityId: AbilityId | undefined,
+): number => {
+    if (abilityId === undefined) return NO_DEFENSE_RANK_DROP
+    return (
+        getAbilityHooks(abilityId)?.defenseRankDropOnPhysicalHit ??
+        NO_DEFENSE_RANK_DROP
+    )
 }
 
 /** とくせいが技以外のダメージを受けないか判定する。 */
