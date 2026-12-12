@@ -2,6 +2,7 @@ import type {
     ResolvedCombatContext,
     ResolvedRanks,
 } from "@/domain/combat-context"
+import { roundHalfDown } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import { getItem } from "@/domain/item"
 import { isOwnMegaStone } from "@/domain/mega"
@@ -36,6 +37,10 @@ const HARD_PRESS_MAX_POWER = 100
  * ハードプレスと同じく出典の威力の欄が「-」なので、データの威力ではなく式の側に置く。
  */
 const CRUSH_GRIP_MAX_POWER = 120
+/** ハードプレス・にぎりつぶすで、相手の残り HP の割合を切り捨てる分母。 */
+const REMAINING_HP_RATIO_SCALE = 4096
+/** ハードプレス・にぎりつぶすで、割合を掛ける前に威力を何倍にして丸めるか。 */
+const TARGET_HP_POWER_SCALE = 100
 /** ジャイロボールなど、自分より相手が速いほど威力が上がる技で速度比に掛ける係数。 */
 const INVERSE_SPEED_POWER_FACTOR = 25
 /** ジャイロボールなど、自分より相手が速いほど威力が上がる技の威力の上限。 */
@@ -131,14 +136,26 @@ const defenderSpeedOf = (ctx: ResolvedCombatContext): number =>
         tailwind: ctx.defenderTailwind === true,
     })
 
+/**
+ * 相手の残り HP の割合で威力が下がる技の威力。
+ * 本家は割合をそのまま掛けず、4096 分率に切り捨てた割合を 100 倍の威力に掛けて五捨五超入し、100 で割って切り捨てる。
+ * 割合をそのまま掛けて切り捨てると、この丸めと威力が 1 ずれる残り HP がある
+ */
 const targetRemainingHpPower = (
     maxPower: Power,
     defender: ResolvedCombatContext["defender"],
-): Power =>
-    Math.max(
-        Math.floor((maxPower * defender.currentHp) / defender.realStats.h),
+): Power => {
+    const hpRatio = Math.floor(
+        (defender.currentHp * REMAINING_HP_RATIO_SCALE) / defender.realStats.h,
+    )
+    const scaledPower = roundHalfDown(
+        (maxPower * TARGET_HP_POWER_SCALE * hpRatio) / REMAINING_HP_RATIO_SCALE,
+    )
+    return Math.max(
+        Math.floor(scaledPower / TARGET_HP_POWER_SCALE),
         MINIMUM_POWER,
     )
+}
 
 /** 技の基礎威力を戦闘状態から計算する規則。 */
 type PowerFormulaRule = (power: Power, ctx: ResolvedCombatContext) => Power
