@@ -16,6 +16,7 @@ import {
     type PowerFormulaId,
 } from "@/domain/move"
 import {
+    type PokemonId,
     type PokemonReal,
     pokemon,
     type StatsValues,
@@ -8539,6 +8540,81 @@ describe("resolvePower: 体重依存", () => {
             withWeight(attackerWeight),
             withWeight(defenderWeight),
         )
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+})
+
+describe("resolvePower: pokemons.json の体重で決まる威力の段", () => {
+    const realOf = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Serious",
+            abilityId,
+        }) as PokemonReal
+    const toxicroak = () => realOf("Toxicroak", "Dry-Skin")
+    const megaSalamence = () => realOf("Mega-Salamence", "Aerilate")
+    const megaCrabominable = () => realOf("Mega-Crabominable", "Iron-Fist")
+    const megaDrampa = () => realOf("Mega-Drampa", "Berserk")
+    const snorlax = () => realOf("Snorlax", "Thick-Fat")
+    const aurorus = () => realOf("Aurorus", "Refrigerate")
+
+    it.each<[string, number, MoveId, () => PokemonReal]>([
+        ["ドクロッグ（44.4kg）へのくさむすび", 60, "Grass-Knot", toxicroak],
+        [
+            "メガボーマンダ（112.6kg）へのくさむすび",
+            100,
+            "Grass-Knot",
+            megaSalamence,
+        ],
+        [
+            "メガケケンカニ（252.8kg）へのくさむすび",
+            120,
+            "Grass-Knot",
+            megaCrabominable,
+        ],
+        [
+            "メガケケンカニ（252.8kg）へのけたぐり",
+            120,
+            "Low-Kick",
+            megaCrabominable,
+        ],
+        [
+            "メガジジーロン（185kg）へのくさむすび",
+            100,
+            "Grass-Knot",
+            megaDrampa,
+        ],
+        ["メガジジーロン（185kg）へのけたぐり", 100, "Low-Kick", megaDrampa],
+    ])("%s は威力 %i の段になること", (_case, expected, moveId, defender) => {
+        const ctx = contextOf(moveId, myTyranitar(), defender())
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+
+    it.each<[string, number, () => PokemonReal, () => PokemonReal]>([
+        // 460kg は 252.8kg の 2 倍に届かない
+        [
+            "カビゴン（460kg）からメガケケンカニ（252.8kg）",
+            40,
+            snorlax,
+            megaCrabominable,
+        ],
+        // 460kg は 185kg の 2 倍以上で 3 倍に届かない
+        [
+            "カビゴン（460kg）からメガジジーロン（185kg）",
+            60,
+            snorlax,
+            megaDrampa,
+        ],
+        // 225kg は 112.6kg の 2 倍の 225.2kg にわずかに届かない
+        [
+            "アマルルガ（225kg）からメガボーマンダ（112.6kg）",
+            40,
+            aurorus,
+            megaSalamence,
+        ],
+    ])("ヘビーボンバー: %s は威力 %i になること", (_case, expected, attacker, defender) => {
+        const ctx = contextOf("Heavy-Slam", attacker(), defender())
         expect(resolvePower(ctx)).toBe(expected)
     })
 })
