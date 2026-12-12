@@ -5,6 +5,7 @@ import { resolveCombatContext } from "@/domain/combat-context"
 import {
     criticalRate,
     getCriticalChance,
+    getCriticalHit,
     getCriticalRate,
     resolveCriticalHit,
 } from "@/domain/critical"
@@ -47,6 +48,21 @@ const chanceOf = (
     criticalStage?: number,
 ) =>
     getCriticalChance(
+        resolveCombatContext({
+            moveId,
+            attacker,
+            defender,
+        }),
+        criticalStage,
+    )
+
+const hitOf = (
+    moveId: MoveId,
+    attacker: BattlePokemon,
+    defender: BattlePokemon,
+    criticalStage?: number,
+) =>
+    getCriticalHit(
         resolveCombatContext({
             moveId,
             attacker,
@@ -342,6 +358,236 @@ describe("getCriticalChance", () => {
                 status: "poison",
             }),
         ).toStrictEqual({ criticals: 0, outOf: 1 })
+    })
+})
+
+describe("getCriticalHit", () => {
+    describe("急所ランクの合計", () => {
+        it("加算要素が無いときはランク0の1/24であること", () => {
+            expect(hitOf("Lumina-Crash", espathra, espathra)).toStrictEqual({
+                kind: "chance",
+                stage: 0,
+                chance: { criticals: 1, outOf: 24 },
+            })
+        })
+
+        it("技の急所ランク+1はランク1の1/8であること", () => {
+            expect(hitOf("Psycho-Cut", espathra, espathra)).toStrictEqual({
+                kind: "chance",
+                stage: 1,
+                chance: { criticals: 1, outOf: 8 },
+            })
+        })
+
+        it("技の+1ときょううんを重ねるとランク2の1/2であること", () => {
+            expect(
+                hitOf("Psycho-Cut", build("Espathra", "Super-Luck"), espathra),
+            ).toStrictEqual({
+                kind: "chance",
+                stage: 2,
+                chance: { criticals: 1, outOf: 2 },
+            })
+        })
+
+        it("技の+1ときょううんとピントレンズを重ねるとランク3で必ず急所になること", () => {
+            expect(
+                hitOf(
+                    "Psycho-Cut",
+                    build("Espathra", "Super-Luck", "Scope-Lens"),
+                    espathra,
+                ),
+            ).toStrictEqual({ kind: "always", cause: "stage", stage: 3 })
+        })
+
+        it("入力の急所ランクが技の急所ランクに加算されること", () => {
+            expect(hitOf("Psycho-Cut", espathra, espathra, 1)).toStrictEqual({
+                kind: "chance",
+                stage: 2,
+                chance: { criticals: 1, outOf: 2 },
+            })
+        })
+
+        it("ランク3を超えた合計もその値のまま返ること", () => {
+            expect(hitOf("Storm-Throw", espathra, espathra, 1)).toStrictEqual({
+                kind: "always",
+                cause: "stage",
+                stage: 4,
+            })
+        })
+
+        it("必ず急所に当たる技はランク3の確定急所であること", () => {
+            expect(hitOf("Storm-Throw", espathra, espathra)).toStrictEqual({
+                kind: "always",
+                cause: "stage",
+                stage: 3,
+            })
+        })
+
+        it("負の急所ランクはランク0の1/24として扱われること", () => {
+            expect(hitOf("Lumina-Crash", espathra, espathra, -1)).toStrictEqual(
+                {
+                    kind: "chance",
+                    stage: 0,
+                    chance: { criticals: 1, outOf: 24 },
+                },
+            )
+        })
+    })
+
+    describe("急所の確定と無効の優先順", () => {
+        it("シェルアーマーには急所が当たらず要因がそのとくせいであること", () => {
+            expect(
+                hitOf(
+                    "Lumina-Crash",
+                    espathra,
+                    build("Espathra", "Shell-Armor"),
+                ),
+            ).toStrictEqual({
+                kind: "never",
+                cause: "ability",
+                abilityId: "Shell-Armor",
+            })
+        })
+
+        it("カブトアーマーには急所が当たらず要因がそのとくせいであること", () => {
+            expect(
+                hitOf(
+                    "Lumina-Crash",
+                    espathra,
+                    build("Espathra", "Battle-Armor"),
+                ),
+            ).toStrictEqual({
+                kind: "never",
+                cause: "ability",
+                abilityId: "Battle-Armor",
+            })
+        })
+
+        it("シェルアーマーには必ず急所に当たる技も当たらないこと", () => {
+            expect(
+                hitOf(
+                    "Storm-Throw",
+                    espathra,
+                    build("Espathra", "Shell-Armor"),
+                ),
+            ).toStrictEqual({
+                kind: "never",
+                cause: "ability",
+                abilityId: "Shell-Armor",
+            })
+        })
+
+        it("シェルアーマーにはひとでなしでも急所が当たらないこと", () => {
+            expect(
+                hitOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                    ...build("Espathra", "Shell-Armor"),
+                    status: "poison",
+                }),
+            ).toStrictEqual({
+                kind: "never",
+                cause: "ability",
+                abilityId: "Shell-Armor",
+            })
+        })
+
+        it("かたやぶりの攻撃はシェルアーマーを無視して急所ランクで決まること", () => {
+            expect(
+                hitOf(
+                    "Lumina-Crash",
+                    build("Espathra", "Mold-Breaker"),
+                    build("Espathra", "Shell-Armor"),
+                ),
+            ).toStrictEqual({
+                kind: "chance",
+                stage: 0,
+                chance: { criticals: 1, outOf: 24 },
+            })
+        })
+
+        it("ひとでなしはどく状態の相手に必ず急所になり要因がそのとくせいであること", () => {
+            expect(
+                hitOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                    ...espathra,
+                    status: "poison",
+                }),
+            ).toStrictEqual({
+                kind: "always",
+                cause: "ability",
+                abilityId: "Merciless",
+            })
+        })
+
+        it("ひとでなしはもうどく状態の相手にも必ず急所になること", () => {
+            expect(
+                hitOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                    ...espathra,
+                    status: "badly-poisoned",
+                }),
+            ).toStrictEqual({
+                kind: "always",
+                cause: "ability",
+                abilityId: "Merciless",
+            })
+        })
+
+        it("ひとでなしでも相手がどくでなければ急所ランクで決まること", () => {
+            expect(
+                hitOf("Lumina-Crash", build("Espathra", "Merciless"), {
+                    ...espathra,
+                    status: "burn",
+                }),
+            ).toStrictEqual({
+                kind: "chance",
+                stage: 0,
+                chance: { criticals: 1, outOf: 24 },
+            })
+        })
+
+        it("ひとでなしの確定急所は急所ランクより優先されること", () => {
+            expect(
+                hitOf("Storm-Throw", build("Espathra", "Merciless"), {
+                    ...espathra,
+                    status: "poison",
+                }),
+            ).toStrictEqual({
+                kind: "always",
+                cause: "ability",
+                abilityId: "Merciless",
+            })
+        })
+
+        it("固定ダメージの技は急所に当たらず要因が固定ダメージであること", () => {
+            expect(hitOf("Seismic-Toss", espathra, espathra)).toStrictEqual({
+                kind: "never",
+                cause: "fixed-damage",
+            })
+        })
+
+        it("固定ダメージの技はひとでなしでも急所に当たらないこと", () => {
+            expect(
+                hitOf("Seismic-Toss", build("Espathra", "Merciless"), {
+                    ...espathra,
+                    status: "poison",
+                }),
+            ).toStrictEqual({ kind: "never", cause: "fixed-damage" })
+        })
+
+        it("固定ダメージの技はシェルアーマーの相手でも要因が固定ダメージであること", () => {
+            expect(
+                hitOf(
+                    "Seismic-Toss",
+                    espathra,
+                    build("Espathra", "Shell-Armor"),
+                ),
+            ).toStrictEqual({ kind: "never", cause: "fixed-damage" })
+        })
+
+        it("一撃必殺の技は急所に当たらず要因が固定ダメージであること", () => {
+            expect(hitOf("Sheer-Cold", espathra, espathra)).toStrictEqual({
+                kind: "never",
+                cause: "fixed-damage",
+            })
+        })
     })
 })
 
