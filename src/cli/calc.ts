@@ -15,6 +15,7 @@ import {
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
+    formatCriticalHit,
     formatDamage,
     formatKnockOut,
     formatPercent,
@@ -34,6 +35,7 @@ import {
     withUsageErrors,
 } from "@/cli/result"
 import {
+    calculateCriticalHit,
     calculateDamage,
     calculateDamageSummary,
     calculateKnockOut,
@@ -124,6 +126,8 @@ export const runCalc = (
                       }),
                   )
                 : undefined
+        // 表示するのは構成から導いた急所率で、--critical での扱いではない
+        const criticalHit = calculateCriticalHit(input)
         const residualDamage = calculateResidualDamage(input)
         const turnOrder =
             defenderMoveId === undefined
@@ -148,6 +152,7 @@ export const runCalc = (
                           ...(knockOutWithinTurns !== undefined && {
                               knockOutWithinTurns,
                           }),
+                          critical: criticalHit ?? null,
                           ...(criticalByChance !== undefined && {
                               criticalByChance: {
                                   ...criticalByChance,
@@ -177,6 +182,10 @@ export const runCalc = (
                                         language,
                                     ),
                                 ]),
+                          // 急所を含めた結果の根拠として、その直前に置く
+                          ...(criticalHit === undefined
+                              ? []
+                              : [formatCriticalHit(criticalHit, language)]),
                           ...(criticalByChance === undefined
                               ? []
                               : [
