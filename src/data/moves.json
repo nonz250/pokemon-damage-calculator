@@ -1768,7 +1768,7 @@
   },
   "Growth": {
     "name": { "ja": "せいちょう", "en": "Growth" },
-    "type": "Normal",
+    "type": "Grass",
     "category": "status",
     "power": 0
   },
@@ -2898,7 +2898,7 @@
     "accuracy": 100,
     "flags": ["contact"],
     "conditionalPowerModifier": {
-      "condition": "defender-has-item",
+      "condition": "defender-has-removable-item",
       "modifier": 1.5
     }
   },

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
+    lowerDefenderRank,
     rankMultiplier,
     resolveCombatContext,
     resolveConsecutiveUses,
@@ -864,6 +865,43 @@ describe("combat context primitives", () => {
         expect(() => resolveConsecutiveUses(Number.NaN)).toThrow(
             "Invalid consecutiveUses: NaN",
         )
+    })
+})
+
+describe("lowerDefenderRank", () => {
+    const contextWithDefenderRanks = (b: number) =>
+        resolveCombatContext({
+            moveId: "Icicle-Spear",
+            attacker: { ...espathra(), ranks: { b: 1 } },
+            defender: { ...espathra(), ranks: { a: 2, b } },
+        })
+
+    it("防御側の指定した能力ランクだけを指定した段階下げること", () => {
+        const lowered = lowerDefenderRank(contextWithDefenderRanks(1), "b", 2)
+        expect(lowered.defender.ranks).toStrictEqual({
+            a: 2,
+            b: -1,
+            c: 0,
+            d: 0,
+            s: 0,
+        })
+        expect(lowered.attacker.ranks.b).toBe(1)
+    })
+
+    it("下げた結果がちょうど -6 ならそのまま -6 になること", () => {
+        const lowered = lowerDefenderRank(contextWithDefenderRanks(-4), "b", 2)
+        expect(lowered.defender.ranks.b).toBe(-6)
+    })
+
+    it("-6 より下には下がらないこと", () => {
+        const lowered = lowerDefenderRank(contextWithDefenderRanks(-5), "b", 3)
+        expect(lowered.defender.ranks.b).toBe(-6)
+    })
+
+    it("元の戦闘状態の能力ランクは書き換えないこと", () => {
+        const ctx = contextWithDefenderRanks(0)
+        lowerDefenderRank(ctx, "b", 1)
+        expect(ctx.defender.ranks.b).toBe(0)
     })
 })
 

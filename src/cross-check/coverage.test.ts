@@ -28,7 +28,7 @@ const toxicroak = {
     types: ["Poison", "Fighting"],
     baseStats: { hp: 83, atk: 106, def: 65, spa: 86, spd: 65, spe: 85 },
     abilitiesJa: ["きけんよち", "かんそうはだ", "どくしゅ"],
-    weightkg: 52.2,
+    weightkg: 44.4,
 }
 
 describe("resolveCoverage", () => {
@@ -69,7 +69,7 @@ describe("resolveCoverage", () => {
         const coverage = await resolveCoverage(
             fakeClient({
                 get_pokemon_info: {
-                    ドクロッグ: ok({ ...toxicroak, weightkg: 44.4 }),
+                    ドクロッグ: ok({ ...toxicroak, weightkg: 52.2 }),
                 },
                 get_move_info: {
                     いわなだれ: ok({
@@ -92,7 +92,7 @@ describe("resolveCoverage", () => {
             id: "Toxicroak",
             nameJa: "ドクロッグ",
             differences: [
-                { field: "weight", pdc: "52.2kg", aiRotom: "44.4kg" },
+                { field: "weight", pdc: "44.4kg", aiRotom: "52.2kg" },
             ],
         })
         expect(

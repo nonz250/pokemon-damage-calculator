@@ -28,6 +28,14 @@ export const getMega = (itemId: ItemId): readonly Mega[] | undefined =>
     // Object.prototype 由来のキー("constructor" など)をメガシンカとして拾わないため
     Object.hasOwn(megas, itemId) ? megas[itemId] : undefined
 
+/** 持ち物が、持っているポケモンのメガシンカに使うメガストーンかを判定する。 */
+export const isOwnMegaStone = (itemId: ItemId, pokemonId: PokemonId): boolean =>
+    // メガシンカ後もメガストーンは持ったままなので、メガシンカ後の種でも自分のメガストーンとみなす
+    getMega(itemId)?.some(
+        (mega) =>
+            mega.pokemonId === pokemonId || mega.megaPokemonId === pokemonId,
+    ) === true
+
 /**
  * ja: メガストーンを持たせた育成内容から、メガシンカ後のポケモンを返します。
  * en: Returns the Pokémon after Mega Evolution from a build holding its Mega Stone.

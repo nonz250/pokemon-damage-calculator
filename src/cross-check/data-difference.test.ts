@@ -15,7 +15,7 @@ const toxicroak: AiRotomPokemonInfo = {
     types: ["Poison", "Fighting"],
     baseStats: { hp: 83, atk: 106, def: 65, spa: 86, spd: 65, spe: 85 },
     abilitiesJa: ["きけんよち", "かんそうはだ", "どくしゅ"],
-    weightkg: 52.2,
+    weightkg: 44.4,
 }
 
 const moveOf = (id: Parameters<typeof getMoves>[0]): Move => {
@@ -57,8 +57,8 @@ describe("comparePokemon", () => {
 
     it("体重が違えば体重の食い違いを返すこと", () => {
         expect(
-            comparePokemon("Toxicroak", { ...toxicroak, weightkg: 44.4 }),
-        ).toStrictEqual([{ field: "weight", pdc: "52.2kg", aiRotom: "44.4kg" }])
+            comparePokemon("Toxicroak", { ...toxicroak, weightkg: 52.2 }),
+        ).toStrictEqual([{ field: "weight", pdc: "44.4kg", aiRotom: "52.2kg" }])
     })
 
     it("種族値とタイプが違えばそれぞれの食い違いを返すこと", () => {
