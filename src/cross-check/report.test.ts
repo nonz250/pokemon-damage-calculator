@@ -240,4 +240,24 @@ describe("renderReport", () => {
             "| 確定数（ai-rotom はターン終わりの効果込み） | 9 発で倒せない | 確定 5 発 |",
         )
     })
+
+    it("表のセルの縦棒と改行を逃がすこと", () => {
+        const report = renderReport(
+            {
+                ...emptyResult,
+                records: [
+                    {
+                        combination: outrage,
+                        outcome: {
+                            kind: "error",
+                            side: "pdc",
+                            message: "a|b\nc",
+                        },
+                    },
+                ],
+            },
+            conditions,
+        )
+        expect(report).toContain("| pdc | 例外 | a\\|b c |")
+    })
 })

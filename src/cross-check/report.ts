@@ -124,13 +124,17 @@ export const countOutcomes = (
     return counts
 }
 
+/** 表のセルに入る値は ai-rotom の応答や例外の文面を含むので、表を崩す文字を逃がす */
+const escapeCell = (value: string): string =>
+    value.replaceAll("|", "\\|").replace(/\r?\n/g, " ")
+
 const table = (
     header: readonly string[],
     rows: readonly (readonly string[])[],
 ): string[] => [
     `| ${header.join(" | ")} |`,
     `|${header.map(() => "---").join("|")}|`,
-    ...rows.map((row) => `| ${row.join(" | ")} |`),
+    ...rows.map((row) => `| ${row.map(escapeCell).join(" | ")} |`),
 ]
 
 const NONE = "なし"
