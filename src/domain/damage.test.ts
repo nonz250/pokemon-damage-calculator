@@ -1504,6 +1504,32 @@ describe("calculateCriticalHit", () => {
             }),
         ).toBeUndefined()
     })
+
+    it.each([
+        [0.5, "Invalid criticalStage: 0.5"],
+        [Number.NaN, "Invalid criticalStage: NaN"],
+        [Number.POSITIVE_INFINITY, "Invalid criticalStage: Infinity"],
+    ])("整数でない急所ランク%sは確定急所にせず例外になること", (criticalStage, message) => {
+        expect(() =>
+            calculateCriticalHit({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage,
+            }),
+        ).toThrow(message)
+    })
+
+    it("変化技でも急所ランクが検証されること", () => {
+        expect(() =>
+            calculateCriticalHit({
+                moveId: "Swords-Dance",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
 })
 
 describe("calculateTypeEffectiveness", () => {
@@ -3310,6 +3336,39 @@ describe("calculateDamage: かんそうはだ", () => {
 })
 
 describe("calculateDamage: 急所", () => {
+    it("整数でない急所ランクは確定急所にせず例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
+
+    it("変化技でも急所ランクが検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Protect",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
+
+    it("固定ダメージの技でも急所ランクが検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Seismic-Toss",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
+
     it("やまあらしはisCriticalの指定が無くても急所になること", () => {
         const actual = calculateDamage({
             moveId: "Storm-Throw",
