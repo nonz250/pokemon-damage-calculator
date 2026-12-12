@@ -7,23 +7,24 @@ on:
 
 permissions:
   contents: read
-  id-token: write
 
 concurrency:
   group: publish
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish to npm
+  # 依存のコードが動く確認は id-token を持たない job で行い、公開の job には pack 済みの tarball だけを渡す
+  verify:
+    name: Verify the package
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # workflow_dispatch は main ブランチからだけ許す。ほかのブランチから誤って公開しないため
     if: >
       github.event_name == 'release' ||
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    environment:
-      name: production
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+      tarball: ${{ steps.pack.outputs.tarball }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -33,7 +34,6 @@ jobs:
         with:
           node-version: 26
           cache: npm
-          registry-url: 'https://registry.npmjs.org'
 
       - name: Install dependencies
         run: npm ci
@@ -78,10 +78,52 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
+      - name: Pack
+        id: pack
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          TARBALL=$(npm pack --pack-destination "$RUNNER_TEMP/package" --silent)
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the packed tarball
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    if: needs.verify.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    # repo の中身は読まず、受け取った tarball だけを公開する。OIDC のトークンはこの job でだけ取れる
+    permissions:
+      id-token: write
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Download the packed tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
+
       # Trusted Publisher の OIDC で認証するので NODE_AUTH_TOKEN は指定しない。
       # npm 側で、GitHub Actions・この repo・publish.yml・environment の production を
       # Trusted Publisher に設定しておく必要がある。
       # provenance は Trusted Publisher なら自動で付くが、意図を明確にするため明示する。
       - name: Publish to npm (Trusted Publisher / OIDC)
-        if: steps.check.outputs.skip != 'true'
-        run: npm publish --provenance --access public
+        env:
+          TARBALL: ${{ runner.temp }}/package/${{ needs.verify.outputs.tarball }}
+        run: npm publish "$TARBALL" --provenance --access public
