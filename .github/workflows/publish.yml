@@ -25,6 +25,7 @@ jobs:
     outputs:
       skip: ${{ steps.check.outputs.skip }}
       tarball: ${{ steps.pack.outputs.tarball }}
+      dist-tag: ${{ steps.dist-tag.outputs.dist-tag }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -78,6 +79,19 @@ jobs:
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
 
+      # npm はプレリリースの版を既定の latest で出すのを拒むので、プレリリースは next に出す
+      - name: Decide the dist-tag
+        id: dist-tag
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          # 1.0.0+build-1 のようなビルドメタデータの - はプレリリースではないので、+ より後ろを除いて見る
+          if [[ "${VERSION%%+*}" == *-* ]]; then
+            echo "dist-tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "dist-tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Pack
         id: pack
         if: steps.check.outputs.skip != 'true'
@@ -126,4 +140,5 @@ jobs:
       - name: Publish to npm (Trusted Publisher / OIDC)
         env:
           TARBALL: ${{ runner.temp }}/package/${{ needs.verify.outputs.tarball }}
-        run: npm publish "$TARBALL" --provenance --access public
+          DIST_TAG: ${{ needs.verify.outputs.dist-tag }}
+        run: npm publish "$TARBALL" --provenance --access public --tag "$DIST_TAG"
