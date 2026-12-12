@@ -29,6 +29,9 @@ export const ROLL_COUNT = 16
 
 const NO_DAMAGE = 0
 
+/** ai-rotom が固定ダメージで返す乱数の数。 */
+const FIXED_DAMAGE_ROLL_COUNT = 1
+
 const japaneseNames = (kind: Parameters<typeof getCatalog>[0]) =>
     new Map(getCatalog(kind).map(({ id, name }) => [id, name.ja]))
 const pokemonNames = japaneseNames("pokemon")
@@ -113,7 +116,7 @@ export const toAiRotomPokemon = (build: Build, real: PokemonReal) => ({
  * en: Normalizes ai-rotom's damage to 16 rolls of one use.
  */
 export const normalizeRolls = (damage: readonly number[]): number[] => {
-    if (damage.length === 1)
+    if (damage.length === FIXED_DAMAGE_ROLL_COUNT)
         return Array.from({ length: ROLL_COUNT }, () => damage[0] as number)
     if (damage.length === 0 || damage.length % ROLL_COUNT !== 0)
         throw new Error(`Invalid damage length: ${damage.length}`)

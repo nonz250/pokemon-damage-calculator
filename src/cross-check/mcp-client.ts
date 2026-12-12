@@ -4,6 +4,7 @@ import { type ChildProcess, spawn } from "node:child_process"
 const PROTOCOL_VERSION = "2025-06-18"
 
 const JSON_RPC_VERSION = "2.0"
+const FIRST_REQUEST_ID = 1
 
 /** MCP のツールが返した本文。content の先頭の text だけを使う */
 export interface ToolResult {
@@ -66,7 +67,7 @@ export const startMcpServer = async (
     if (stdin === null || stdout === null)
         throw new Error("MCP server has no stdio")
     const pending = new Map<number, PendingRequest>()
-    let nextId = 1
+    let nextId = FIRST_REQUEST_ID
     let exitError: Error | undefined
 
     const rejectAll = (error: Error) => {
