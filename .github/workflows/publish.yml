@@ -1,0 +1,179 @@
+name: Publish to npm
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # 依存のコードが動く確認は id-token を持たない job で行い、公開の job には pack 済みの tarball だけを渡す
+  verify:
+    name: Verify the package
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # workflow_dispatch は main ブランチからだけ許す。ほかのブランチから誤って公開しないため
+    if: >
+      github.event_name == 'release' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+    outputs:
+      skip: ${{ steps.check.outputs.skip }}
+      version: ${{ steps.check.outputs.version }}
+      tarball: ${{ steps.pack.outputs.tarball }}
+      dist-tag: ${{ steps.dist-tag.outputs.dist-tag }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # release のコミットが main に含まれるかを確かめるため、main の履歴も取る
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Verify version matches release tag
+        if: github.event_name == 'release'
+        run: |
+          TAG="${GITHUB_REF_NAME#v}"
+          PKG=$(node -p "require('./package.json').version")
+          if [ "$TAG" != "$PKG" ]; then
+            echo "::error::Release tag ($TAG) does not match package.json version ($PKG)"
+            exit 1
+          fi
+          echo "Version check passed: $PKG"
+
+      # release はどのブランチのコミットのタグからも作れるので、main に入ったコミットだけを公開する
+      - name: Verify release commit is on main
+        if: github.event_name == 'release'
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Release commit ${GITHUB_SHA} is not on main. Create the release from main"
+            exit 1
+          fi
+          echo "Main check passed: ${GITHUB_SHA}"
+
+      # 手動実行は公開のやり直しに使う。release を作っていない版を出さないよう、v<version> のタグが HEAD を指すときだけ進める
+      - name: Verify version tag points at HEAD
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAG="v${PKG}"
+          # checkout の fetch-depth: 0 でタグも取ってある
+          if ! TAG_SHA=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}"); then
+            echo "::error::Tag ${TAG} does not exist. Create the release instead of running this workflow by hand"
+            exit 1
+          fi
+          if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag ${TAG} points at ${TAG_SHA}, not at the main HEAD ${GITHUB_SHA}"
+            exit 1
+          fi
+          echo "Tag check passed: ${TAG}"
+
+      # CI と同じチェックを、公開する commit でもう一度通す
+      - name: Lint
+        run: npm run lint:ci
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Run tests
+        run: npm test -- --run
+
+      - name: Build
+        run: npm run build
+
+      - name: Pack and install smoke test (pre-publish pre-flight)
+        run: bash scripts/pack-and-install-smoke.sh
+
+      - name: Check if version already published
+        id: check
+        run: |
+          NAME=$(node -p "require('./package.json').name")
+          VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
+            echo "Version $VERSION is already published. Skipping."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Version $VERSION is not yet published. Proceeding."
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      # npm はプレリリースの版を既定の latest で出すのを拒むので、プレリリースは next に出す
+      - name: Decide the dist-tag
+        id: dist-tag
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          # 1.0.0+build-1 のようなビルドメタデータの - はプレリリースではないので、+ より後ろを除いて見る
+          if [[ "${VERSION%%+*}" == *-* ]]; then
+            echo "dist-tag=next" >> "$GITHUB_OUTPUT"
+          else
+            echo "dist-tag=latest" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Pack
+        id: pack
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/package"
+          TARBALL=$(npm pack --pack-destination "$RUNNER_TEMP/package" --silent)
+          echo "tarball=$TARBALL" >> "$GITHUB_OUTPUT"
+
+      - name: Upload the packed tarball
+        if: steps.check.outputs.skip != 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package/${{ steps.pack.outputs.tarball }}
+          if-no-files-found: error
+          # Re-run failed jobs で publish だけをやり直すときは、最初の試行のこの artifact を使う。
+          # Trusted Publisher の設定を直して翌日以降にやり直せるよう 1 週間残す。過ぎたら Re-run all jobs で verify から作り直す
+          retention-days: 7
+
+  publish:
+    name: Publish to npm
+    needs: verify
+    if: needs.verify.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+    # 同じ版の公開だけを 1 本ずつ流す。workflow 全体の固定の group では、待っている release の run が
+    # 次の run に取り消されるので、group は版で分け、別の版の公開は並べない
+    concurrency:
+      group: publish-${{ needs.verify.outputs.version }}
+      cancel-in-progress: false
+    # repo の中身は読まず、受け取った tarball だけを公開する。OIDC のトークンはこの job でだけ取れる
+    permissions:
+      id-token: write
+    steps:
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          registry-url: 'https://registry.npmjs.org'
+
+      - name: Download the packed tarball
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: package
+          path: ${{ runner.temp }}/package
+
+      # Trusted Publisher の OIDC で認証するので NODE_AUTH_TOKEN は指定しない。
+      # npm 側で、GitHub Actions・この repo・publish.yml・environment の production を
+      # Trusted Publisher に設定しておく必要がある。
+      # provenance は Trusted Publisher なら自動で付くが、意図を明確にするため明示する。
+      - name: Publish to npm (Trusted Publisher / OIDC)
+        env:
+          TARBALL: ${{ runner.temp }}/package/${{ needs.verify.outputs.tarball }}
+          DIST_TAG: ${{ needs.verify.outputs.dist-tag }}
+        run: npm publish "$TARBALL" --provenance --access public --tag "$DIST_TAG"

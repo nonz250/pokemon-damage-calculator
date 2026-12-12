@@ -70,6 +70,16 @@ export type CriticalHit =
       }
 
 /**
+ * 入力の急所ランクが整数であることを検証する。
+ * 負の値は段階の合計を 0 に丸めるので受け付け、上限も持たない。整数でない値は急所率の表を引けず確定急所に化けるので拒否する
+ * @throws 整数でない場合。
+ */
+export const validateCriticalStage = (criticalStage?: number): void => {
+    if (criticalStage !== undefined && !Number.isInteger(criticalStage))
+        throw new Error(`Invalid criticalStage: ${criticalStage}`)
+}
+
+/**
  * 技・攻撃側の特性ともちもの・防御側の特性・指定ランクから、急所に当たるかを判定する。
  * 負の急所ランクの合計は 0 として扱う
  */

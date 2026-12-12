@@ -1504,6 +1504,32 @@ describe("calculateCriticalHit", () => {
             }),
         ).toBeUndefined()
     })
+
+    it.each([
+        [0.5, "Invalid criticalStage: 0.5"],
+        [Number.NaN, "Invalid criticalStage: NaN"],
+        [Number.POSITIVE_INFINITY, "Invalid criticalStage: Infinity"],
+    ])("整数でない急所ランク%sは確定急所にせず例外になること", (criticalStage, message) => {
+        expect(() =>
+            calculateCriticalHit({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage,
+            }),
+        ).toThrow(message)
+    })
+
+    it("変化技でも急所ランクが検証されること", () => {
+        expect(() =>
+            calculateCriticalHit({
+                moveId: "Swords-Dance",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
 })
 
 describe("calculateTypeEffectiveness", () => {
@@ -3310,6 +3336,39 @@ describe("calculateDamage: かんそうはだ", () => {
 })
 
 describe("calculateDamage: 急所", () => {
+    it("整数でない急所ランクは確定急所にせず例外になること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
+
+    it("変化技でも急所ランクが検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Protect",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
+
+    it("固定ダメージの技でも急所ランクが検証されること", () => {
+        expect(() =>
+            calculateDamage({
+                moveId: "Seismic-Toss",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 0.5,
+            }),
+        ).toThrow("Invalid criticalStage: 0.5")
+    })
+
     it("やまあらしはisCriticalの指定が無くても急所になること", () => {
         const actual = calculateDamage({
             moveId: "Storm-Throw",
@@ -8513,6 +8572,15 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(100)
     })
 
+    it("最大 HP 191 で残り HP が128の相手へのハードプレスは、割合を 4096 分率に切り捨ててから掛けるので威力66になること", () => {
+        // 割合をそのまま掛けると 100 * 128 / 191 = 67.01… で威力67になる
+        const ctx = contextOf("Hard-Press", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 128,
+        })
+        expect(resolvePower(ctx)).toBe(66)
+    })
+
     it("相手の残り HP が1でもハードプレスの威力は1になること", () => {
         const ctx = contextOf("Hard-Press", myTyranitar(), {
             ...adRhyperior(),
@@ -8532,6 +8600,15 @@ describe("resolvePower", () => {
             currentHp: 100,
         })
         expect(resolvePower(ctx)).toBe(62)
+    })
+
+    it("最大 HP 191 で残り HP が78の相手へのにぎりつぶすは、割合を 4096 分率に切り捨ててから掛けるので威力48になること", () => {
+        // 割合をそのまま掛けると 120 * 78 / 191 = 49.00… で威力49になる
+        const ctx = contextOf("Crush-Grip", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 78,
+        })
+        expect(resolvePower(ctx)).toBe(48)
     })
 
     it("相手の残り HP が1でもにぎりつぶすの威力は1になること", () => {

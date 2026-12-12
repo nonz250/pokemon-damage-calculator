@@ -45,6 +45,7 @@ import {
     getCriticalHit,
     getCriticalRate,
     resolveCriticalHit,
+    validateCriticalStage,
 } from "@/domain/critical"
 import {
     type BattleFormat,
@@ -204,6 +205,7 @@ export interface CalculateDamageInput {
     /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。 */
     hasSteelySpiritAlly?: boolean
     isCritical?: boolean
+    /** 技・とくせい・もちものに上乗せする急所ランク。整数で、負の値は段階の合計を 0 に丸める */
     criticalStage?: number
     /**
      * 撃破判定（calculateKnockOutDamage）で、1 回の使用の発ごとに急所率で急所に当たる場合を混ぜる。急所率は技・攻撃側のとくせいともちもの・criticalStage で決まる。
@@ -824,6 +826,8 @@ const resolveHitPlan = (
 ): HitPlan => {
     const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
+    // 変化技・固定ダメージの技・まもるでも入力の誤りで throw させるため、早期 return より前に見る
+    validateCriticalStage(criticalStage)
     const hitsTwiceByParentalBond =
         isParentalBond(attacker.abilityId) && move.ignoresParentalBond !== true
 
@@ -1033,6 +1037,7 @@ export const calculateCriticalHit = (
     input: CalculateDamageInput,
 ): CriticalHit | undefined => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
+    validateCriticalStage(input.criticalStage)
     if (combatCtx.move.category === "status") return undefined
     return getCriticalHit(combatCtx, input.criticalStage)
 }
