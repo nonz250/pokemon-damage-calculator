@@ -408,7 +408,8 @@ export const lowerDefenderRank = (
     stages: number,
 ): ResolvedCombatContext => ({
     ...ctx,
-    defender: {
+    // 戦闘状態のほかの値は防御側のランクから導かないので、防御側だけを解決し直す
+    defender: resolveBattlePokemon("defender", {
         ...ctx.defender,
         ranks: {
             ...ctx.defender.ranks,
@@ -417,7 +418,7 @@ export const lowerDefenderRank = (
                 MINIMUM_RANK,
             ),
         },
-    },
+    }),
 })
 
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
