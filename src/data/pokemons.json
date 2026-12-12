@@ -1551,7 +1551,7 @@
   "Toxicroak": {
     "name": { "ja": "ドクロッグ", "en": "Toxicroak" },
     "types": ["Poison", "Fighting"],
-    "weight": 52.2,
+    "weight": 44.4,
     "baseStats": {
       "h": 83,
       "a": 106,
@@ -4790,7 +4790,7 @@
   "Mega-Salamence": {
     "name": { "ja": "メガボーマンダ", "en": "Mega Salamence" },
     "types": ["Dragon", "Flying"],
-    "weight": 112.5,
+    "weight": 112.6,
     "baseStats": {
       "h": 95,
       "a": 145,
@@ -5219,7 +5219,7 @@
   "Mega-Crabominable": {
     "name": { "ja": "メガケケンカニ", "en": "Mega Crabominable" },
     "types": ["Fighting", "Ice"],
-    "weight": 180.0,
+    "weight": 252.8,
     "baseStats": {
       "h": 97,
       "a": 157,
@@ -5245,7 +5245,7 @@
   "Mega-Drampa": {
     "name": { "ja": "メガジジーロン", "en": "Mega Drampa" },
     "types": ["Normal", "Dragon"],
-    "weight": 240.5,
+    "weight": 185.0,
     "baseStats": {
       "h": 78,
       "a": 85,
