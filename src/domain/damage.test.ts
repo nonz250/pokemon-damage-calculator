@@ -27,6 +27,7 @@ import {
     type CalculateDamageInput,
     calculateAD,
     calculateConfusionSelfDamage,
+    calculateCriticalHit,
     calculateDamage,
     calculateDamageDistribution,
     calculateDamageFactors,
@@ -1403,6 +1404,91 @@ describe("calculateDamage", () => {
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
         })
+    })
+})
+
+describe("calculateCriticalHit", () => {
+    it("構成から急所ランクと急所率を返すこと", () => {
+        expect(
+            calculateCriticalHit({
+                moveId: "Psycho-Cut",
+                attacker: myEspathra({ abilityId: "Super-Luck" }),
+                defender: hdHippowdon(),
+            }),
+        ).toStrictEqual({
+            kind: "chance",
+            stage: 2,
+            chance: { criticals: 1, outOf: 2 },
+        })
+    })
+
+    it("入力の急所ランクを加算すること", () => {
+        expect(
+            calculateCriticalHit({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: 1,
+            }),
+        ).toStrictEqual({
+            kind: "chance",
+            stage: 1,
+            chance: { criticals: 1, outOf: 8 },
+        })
+    })
+
+    it("負の急所ランクを渡しても確定急所にならずランク0の1/24になること", () => {
+        expect(
+            calculateCriticalHit({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                criticalStage: -1,
+            }),
+        ).toStrictEqual({
+            kind: "chance",
+            stage: 0,
+            chance: { criticals: 1, outOf: 24 },
+        })
+    })
+
+    it("急所に当てる指定をしても構成から導いた急所率を返すこと", () => {
+        expect(
+            calculateCriticalHit({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+                isCritical: true,
+            }),
+        ).toStrictEqual({
+            kind: "chance",
+            stage: 0,
+            chance: { criticals: 1, outOf: 24 },
+        })
+    })
+
+    it("防御側のどく状態でひとでなしの確定急所になること", () => {
+        expect(
+            calculateCriticalHit({
+                moveId: "Lumina-Crash",
+                attacker: myEspathra({ abilityId: "Merciless" }),
+                defender: { ...hdHippowdon(), status: "poison" },
+            }),
+        ).toStrictEqual({
+            kind: "always",
+            cause: "ability",
+            abilityId: "Merciless",
+        })
+    })
+
+    it("変化技は急所が無いのでundefinedを返すこと", () => {
+        expect(
+            calculateCriticalHit({
+                moveId: "Swords-Dance",
+                attacker: myEspathra(),
+                defender: hdHippowdon(),
+            }),
+        ).toBeUndefined()
     })
 })
 

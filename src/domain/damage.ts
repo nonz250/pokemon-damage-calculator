@@ -37,7 +37,9 @@ import {
 } from "@/domain/combat-context"
 import {
     type CriticalChance,
+    type CriticalHit,
     getCriticalChance,
+    getCriticalHit,
     getCriticalRate,
     resolveCriticalHit,
 } from "@/domain/critical"
@@ -1001,6 +1003,19 @@ export const calculateTypeEffectiveness = (
     const combatCtx = resolveCombatContext(toCombatContext(input))
     if (combatCtx.move.category === "status") return undefined
     return getFinalTypeEffectiveness(combatCtx)
+}
+
+/**
+ * 技・攻撃側のとくせいともちもの・防御側のとくせいと状態・criticalStage から、急所に当たるかを返す。
+ * 構成から導いた値で、isCritical と isCriticalByChance には左右されない。
+ * 変化技はダメージが無く急所も無いので undefined
+ */
+export const calculateCriticalHit = (
+    input: CalculateDamageInput,
+): CriticalHit | undefined => {
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    if (combatCtx.move.category === "status") return undefined
+    return getCriticalHit(combatCtx, input.criticalStage)
 }
 
 /** ダメージ式に入れた 1 発分の値。 */
