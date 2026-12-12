@@ -28,7 +28,8 @@ describe("createLineReader", () => {
 /**
  * 受け取った要求に応じて返すだけの MCP サーバー。
  * tools/call の name が "echo" なら引数を JSON にして返し、"fail" なら JSON-RPC のエラーを返し、
- * "exit" なら応答せずに終わる。
+ * "exit" なら応答せずに終わる。"banner" なら JSON でない行を出し、"server-request" なら同じ id で
+ * サーバーからの要求を送ってから応答する。起動の引数が "init-error" なら初期化をエラーにする。
  */
 const FAKE_SERVER = `
 const readline = require("node:readline")
@@ -37,13 +38,21 @@ const reply = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0",
 rl.on("line", (line) => {
     const message = JSON.parse(line)
     if (message.id === undefined) return
-    if (message.method === "initialize") return reply({ id: message.id, result: {} })
+    if (message.method === "initialize")
+        return process.argv[1] === "init-error"
+            ? reply({ id: message.id, error: { code: -32600, message: "unsupported" } })
+            : reply({ id: message.id, result: {} })
     const { name, arguments: args } = message.params
     if (name === "echo") return reply({ id: message.id, result: { content: [{ type: "text", text: JSON.stringify(args) }, { type: "text", text: "hint" }] } })
     if (name === "tool-error") return reply({ id: message.id, result: { isError: true, content: [{ type: "text", text: "bad input" }] } })
     if (name === "no-content") return reply({ id: message.id, result: {} })
     if (name === "fail") return reply({ id: message.id, error: { code: -32602, message: "unknown tool" } })
     if (name === "exit") process.exit(1)
+    if (name === "banner") return process.stdout.write("starting...\\n")
+    if (name === "server-request") {
+        reply({ id: message.id, method: "ping" })
+        return reply({ id: message.id, result: { content: [{ type: "text", text: "after ping" }] } })
+    }
 })
 `
 
@@ -98,5 +107,29 @@ describe("startMcpServer", () => {
         await expect(server.callTool("echo", {})).rejects.toThrow(
             "MCP server exited",
         )
+    })
+
+    it("JSON でない行が出たら待っている要求を例外にし、以降の呼び出しも例外にすること", async () => {
+        const server = await start()
+        await expect(server.callTool("banner", {})).rejects.toThrow(
+            "Invalid MCP message: starting...",
+        )
+        await expect(server.callTool("echo", {})).rejects.toThrow(
+            "Invalid MCP message",
+        )
+    })
+
+    it("同じ id のサーバーからの要求を応答と取り違えないこと", async () => {
+        const server = await start()
+        expect(await server.callTool("server-request", {})).toStrictEqual({
+            isError: false,
+            text: "after ping",
+        })
+    })
+
+    it("初期化がエラーになったら例外にすること", async () => {
+        await expect(
+            startMcpServer(process.execPath, ["-e", FAKE_SERVER, "init-error"]),
+        ).rejects.toThrow("unsupported")
     })
 })
