@@ -274,9 +274,11 @@ describe("calculateAiRotomSide", () => {
         ).rejects.toThrow("ai-rotom calculate_damage_single")
     })
 
+    const { spe: _, ...garchompStatsWithoutSpeed } = garchompStats
+
     it.each([
-        ["文字列", { ...garchompStats, spe: "154" }],
-        ["欠け", { hp: 183, atk: 200, def: 115, spa: 90, spd: 105 }],
+        ["文字列", { ...garchompStats, spe: String(garchompStats.spe) }],
+        ["欠け", garchompStatsWithoutSpeed],
         ["null", { ...garchompStats, hp: null }],
     ])("実数値に数でない値（%s）がある応答は例外にすること", async (_, actualStats) => {
         const client = fakeClient((name) =>
