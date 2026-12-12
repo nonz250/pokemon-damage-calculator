@@ -157,10 +157,12 @@ const statsOf = async (
         evs: request.evs,
     })
     const stats = json.actualStats
-    if (!isRecord(stats))
+    const values = isRecord(stats)
+        ? [stats.hp, stats.atk, stats.def, stats.spa, stats.spd, stats.spe]
+        : undefined
+    if (!isNumberArray(values))
         throw new Error(`ai-rotom calculate_stats: ${JSON.stringify(json)}`)
-    const { hp, atk, def, spa, spd, spe } = stats
-    return [hp, atk, def, spa, spd, spe].join("-")
+    return values.join("-")
 }
 
 /**
