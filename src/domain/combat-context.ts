@@ -401,6 +401,25 @@ const resolveBattlePokemonWithTerrain = (
     })
 }
 
+/** 解決済みの戦闘状態から、防御側の能力ランクを stages 段階下げた状態を返す。下限で止まる。 */
+export const lowerDefenderRank = (
+    ctx: ResolvedCombatContext,
+    rankKey: keyof Ranks,
+    stages: number,
+): ResolvedCombatContext => ({
+    ...ctx,
+    defender: {
+        ...ctx.defender,
+        ranks: {
+            ...ctx.defender.ranks,
+            [rankKey]: Math.max(
+                ctx.defender.ranks[rankKey] - stages,
+                MINIMUM_RANK,
+            ),
+        },
+    },
+})
+
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 

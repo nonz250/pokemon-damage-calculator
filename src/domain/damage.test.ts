@@ -3788,6 +3788,175 @@ describe("calculateDamage: 連続技", () => {
     })
 })
 
+describe("くだけるよろい", () => {
+    const garbodor = (abilityId: AbilityId, b: number): BattlePokemon => ({
+        ...(pokemon({
+            pokemonId: "Garbodor",
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+            natureId: "Impish",
+            abilityId,
+        }) as PokemonReal),
+        ranks: { b },
+    })
+    const weakArmor = (b = 0) => garbodor("Weak-Armor", b)
+    // ダメージに関わる効果を持たないとくせい。ランクを明示した計算の比較相手にする
+    const stench = (b = 0) => garbodor("Stench", b)
+
+    type AttackInput = Omit<CalculateDamageInput, "defender">
+
+    /** 威力の同じ発が hitCount 回の連続技を、ランク b のあくしゅうのダストダスに当てた 1 発ぶんの乱数。 */
+    const singleHitRolls = (input: AttackInput, hitCount: number, b: number) =>
+        calculateDamage({ ...input, defender: stench(b) }).map(
+            (damage) => damage / hitCount,
+        )
+
+    /** 発ごとに、受けるぼうぎょのランクを ranks のとおりにした乱数の合計。 */
+    const expectedTotal = (input: AttackInput, ranks: readonly number[]) => {
+        const perHit = ranks.map((b) => singleHitRolls(input, ranks.length, b))
+        return perHit.reduce((total, rolls) =>
+            total.map((damage, index) => damage + (rolls[index] ?? 0)),
+        )
+    }
+
+    /** 撃破判定に渡す発ごとの分布のうち、k 発目を ranks[k] のランクのあくしゅうのダストダスで計算したもの。 */
+    const expectedKnockOutHits = (
+        input: AttackInput,
+        ranks: readonly number[],
+    ) =>
+        ranks.map(
+            (b, hitIndex) =>
+                calculateKnockOutDamage({ ...input, defender: stench(b) }).hits[
+                    hitIndex
+                ],
+        )
+
+    it("ダブルウイングの2発目は1段階下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(expectedTotal(input, [0, -1]))
+    })
+
+    it("つららばりの5発は前の発の回数ぶん下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 5,
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(expectedTotal(input, [0, -1, -2, -3, -4]))
+    })
+
+    it("ぼうぎょが-5からのつららばりは-6に達したあと下がらないこと", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 3,
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor(-5) }),
+        ).toStrictEqual(expectedTotal(input, [-5, -6, -6]))
+    })
+
+    it("ぼうぎょが-6のときのダブルウイングはくだけるよろいでないときと同じであること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor(-6) }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench(-6) }))
+    })
+
+    it.each<[MoveId, number]>([
+        ["Twin-Beam", 2],
+        ["Water-Shuriken", 5],
+    ])("特殊技の連続技 %s（%i 発）ではくだけるよろいでも乱数が変わらないこと", (moveId, hits) => {
+        const input = { moveId, attacker: myEspathra(), hits }
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("単発の物理技ではくだけるよろいでも乱数が変わらないこと", () => {
+        const input = {
+            moveId: "Double-Edge",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("おやこあいの2発目は1発目で下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Double-Edge",
+            attacker: asMegaKangaskhan(),
+        } as const
+        expect(
+            calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
+        ).toStrictEqual(expectedKnockOutHits(input, [0, -1]))
+    })
+
+    it("急所の発ではぼうぎょの上昇を無視し、くだけるよろいで下がったランクは残すこと", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 3,
+            isCritical: true,
+        } as const
+        // +1 から 1 段階ずつ下がって +1・0・-1 になり、急所では +1 が 0 として扱われる
+        expect(
+            calculateDamage({ ...input, defender: weakArmor(1) }),
+        ).toStrictEqual(expectedTotal(input, [0, 0, -1]))
+    })
+
+    it("攻撃側がてんねんならくだけるよろいで下がってもぼうぎょは変わらないこと", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross({ abilityId: "Unaware" }),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("攻撃側がかたやぶりでもくだけるよろいでぼうぎょが下がること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: weakArmor() }),
+        ).toStrictEqual(expectedTotal(input, [0, -1]))
+    })
+
+    it("トリプルアクセルは威力の上がる各発が前の発の回数ぶん下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Triple-Axel",
+            attacker: asMetagross(),
+        } as const
+        expect(
+            calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
+        ).toStrictEqual(expectedKnockOutHits(input, [0, -1, -2]))
+    })
+
+    it("撃破判定に渡す連続技の発ごとの分布も下がったぼうぎょで計算されること", () => {
+        const input = {
+            moveId: "Icicle-Spear",
+            attacker: asMetagross(),
+            hits: 3,
+        } as const
+        expect(
+            calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
+        ).toStrictEqual(expectedKnockOutHits(input, [0, -1, -2]))
+    })
+})
+
 describe("calculateDamage: ふくろだたき", () => {
     const soloHippowdon = [
         12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16,

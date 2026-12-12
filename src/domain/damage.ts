@@ -13,6 +13,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
+    getDefenseRankDropOnPhysicalHitByAbility,
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
@@ -21,6 +22,7 @@ import {
     ignoresScreensByAbility,
     ignoresSubstituteByAbility,
     isParentalBond,
+    NO_DEFENSE_RANK_DROP,
     piercesProtectByAbility,
     type Survival,
     survivesAtFullHpByAbility,
@@ -31,6 +33,7 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
+    lowerDefenderRank,
     rankMultiplier,
     resolveBattlePokemon,
     resolveCombatContext,
@@ -784,6 +787,7 @@ type ItemHeldOn = "first-hit" | "every-hit" | "no-hit"
 interface PlannedHit {
     readonly power: Power
     readonly powerModifiers: PowerModifiers
+    readonly defense: number
     readonly hitIndex: number
     readonly parentalBondModifier: number
 }
@@ -892,12 +896,27 @@ const resolveHitPlan = (
         typeEffectiveness,
         modifiers,
     } as const
+    const defenseRankDropPerHit =
+        move.category === "physical"
+            ? getDefenseRankDropOnPhysicalHitByAbility(
+                  combatCtx.defender.abilityId,
+              )
+            : NO_DEFENSE_RANK_DROP
+    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に本体に当たった発の数になる
+    const defenseOnHit = (hitIndex: number) => {
+        const stages = defenseRankDropPerHit * hitIndex
+        if (stages === NO_DEFENSE_RANK_DROP) return defense
+        return resolveCombatStats(lowerDefenderRank(combatCtx, "b", stages), {
+            isCriticalHit,
+        }).defense
+    }
     const plannedHit = (power: Power, hitIndex: number) => ({
         power,
         powerModifiers: resolvePowerModifiers(combatCtx, {
             ...modifierInput,
             power,
         }),
+        defense: defenseOnHit(hitIndex),
         hitIndex,
     })
     const plannedHits = hitPowers.map((power, hitIndex) => ({
@@ -930,9 +949,9 @@ const resolveHitRolls = (
     if (plan.kind === "no-damage") return [uniformRolls(0)]
     if (plan.kind === "fixed") return plan.damages.map(uniformRolls)
 
-    const { attack, defense, typeEffectiveness, modifiers } = plan
+    const { attack, typeEffectiveness, modifiers } = plan
     return plan.hits.map(
-        ({ power, powerModifiers, hitIndex, parentalBondModifier }) =>
+        ({ power, powerModifiers, defense, hitIndex, parentalBondModifier }) =>
             calculateSingleHitRolls({
                 power,
                 attack,
@@ -1030,7 +1049,7 @@ export interface DamageHitFactors {
 export interface DamageFormulaFactors {
     /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
     readonly attack: number
-    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。 */
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいで発ごとに下がるときも 1 発目の値 */
     readonly defense: number
     /** 1 回の使用の発ごとの値。おやこあいの 2 発目も 1 発目と同じ値で含み、その 1/4 は威力ではなくダメージに掛かる */
     readonly hits: readonly DamageHitFactors[]
