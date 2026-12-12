@@ -8,10 +8,6 @@ on:
 permissions:
   contents: read
 
-concurrency:
-  group: publish
-  cancel-in-progress: false
-
 jobs:
   # 依存のコードが動く確認は id-token を持たない job で行い、公開の job には pack 済みの tarball だけを渡す
   verify:
@@ -24,6 +20,7 @@ jobs:
       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
     outputs:
       skip: ${{ steps.check.outputs.skip }}
+      version: ${{ steps.check.outputs.version }}
       tarball: ${{ steps.pack.outputs.tarball }}
       dist-tag: ${{ steps.dist-tag.outputs.dist-tag }}
     steps:
@@ -101,6 +98,7 @@ jobs:
         run: |
           NAME=$(node -p "require('./package.json').name")
           VERSION=$(node -p "require('./package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           if npm view "$NAME@$VERSION" version >/dev/null 2>&1; then
             echo "Version $VERSION is already published. Skipping."
             echo "skip=true" >> "$GITHUB_OUTPUT"
@@ -147,6 +145,11 @@ jobs:
     timeout-minutes: 15
     environment:
       name: production
+    # 同じ版の公開だけを 1 本ずつ流す。workflow 全体の固定の group では、待っている release の run が
+    # 次の run に取り消されるので、group は版で分け、別の版の公開は並べない
+    concurrency:
+      group: publish-${{ needs.verify.outputs.version }}
+      cancel-in-progress: false
     # repo の中身は読まず、受け取った tarball だけを公開する。OIDC のトークンはこの job でだけ取れる
     permissions:
       id-token: write
