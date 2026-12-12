@@ -35,6 +35,9 @@ const INFO_TOOLS: Readonly<Record<CoverageKind, string>> = {
     nature: "get_nature_info",
 }
 
+/** ai-rotom が名前を引けなかったときの文面。ほかの誤りは ai-rotom の不具合なので無いものにしない */
+const NOT_FOUND_PATTERN = /見つかりません|使用できません/
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
     typeof value === "object" && value !== null && !Array.isArray(value)
 
@@ -89,7 +92,7 @@ const differencesOf = (
 }
 
 /**
- * ja: pdc の各マスターを日本語名で ai-rotom に引き、両方が知っている範囲とデータの食い違いを集めます。ai-rotom が誤りを返した名前は ai-rotom に無いものとします。
+ * ja: pdc の各マスターを日本語名で ai-rotom に引き、両方が知っている範囲とデータの食い違いを集めます。ai-rotom が見つからないと返した名前は ai-rotom に無いものとし、ほかの誤りは例外にします。
  * en: Looks up each pdc entry in ai-rotom by its Japanese name and collects the common entries and data differences.
  */
 export const resolveCoverage = async (client: McpClient): Promise<Coverage> => {
@@ -115,6 +118,8 @@ export const resolveCoverage = async (client: McpClient): Promise<Coverage> => {
                 name: name.ja,
             })
             if (isError) {
+                if (!NOT_FOUND_PATTERN.test(text))
+                    throw new Error(`ai-rotom ${tool}: ${text}`)
                 missing[kind].push(name.ja)
                 continue
             }

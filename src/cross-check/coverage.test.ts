@@ -4,7 +4,10 @@ import { resolveCoverage } from "./coverage"
 import type { McpClient, ToolResult } from "./mcp-client"
 import { entityKey } from "./outcome"
 
-const NOT_FOUND: ToolResult = { isError: true, text: '{"error":"not found"}' }
+const NOT_FOUND: ToolResult = {
+    isError: true,
+    text: '{"error":"ポケモン「x」が見つかりません。"}',
+}
 
 const ok = (info: Record<string, unknown>): ToolResult => ({
     isError: false,
@@ -106,6 +109,35 @@ describe("resolveCoverage", () => {
         expect(
             coverage.entityDifferences.has(entityKey("item", "Life-Orb")),
         ).toBe(false)
+    })
+
+    it("チャンピオンズで使えないと返した名前も無いものにすること", async () => {
+        const coverage = await resolveCoverage(
+            fakeClient({
+                get_ability_info: {
+                    メガソーラー: {
+                        isError: true,
+                        text: '{"error":"特性「メガソーラー」はチャンピオンズでは使用できません。"}',
+                    },
+                },
+            }),
+        )
+        expect(coverage.missing.ability).toContain("メガソーラー")
+    })
+
+    it("見つからない以外の誤りは無いものにせず例外にすること", async () => {
+        await expect(
+            resolveCoverage(
+                fakeClient({
+                    get_pokemon_info: {
+                        フシギバナ: {
+                            isError: true,
+                            text: '{"error":"ツールの実行中に予期しないエラーが発生しました。"}',
+                        },
+                    },
+                }),
+            ),
+        ).rejects.toThrow("ai-rotom get_pokemon_info")
     })
 
     it("JSON のオブジェクトでない応答は例外にすること", async () => {
