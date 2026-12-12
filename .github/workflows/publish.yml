@@ -29,6 +29,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # release のコミットが main に含まれるかを確かめるため、main の履歴も取る
+          fetch-depth: 0
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -50,17 +53,27 @@ jobs:
           fi
           echo "Version check passed: $PKG"
 
+      # release はどのブランチのコミットのタグからも作れるので、main に入ったコミットだけを公開する
+      - name: Verify release commit is on main
+        if: github.event_name == 'release'
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Release commit ${GITHUB_SHA} is not on main. Create the release from main"
+            exit 1
+          fi
+          echo "Main check passed: ${GITHUB_SHA}"
+
       # 手動実行は公開のやり直しに使う。release を作っていない版を出さないよう、v<version> のタグが HEAD を指すときだけ進める
       - name: Verify version tag points at HEAD
         if: github.event_name == 'workflow_dispatch'
         run: |
           PKG=$(node -p "require('./package.json').version")
           TAG="v${PKG}"
-          if ! git fetch --depth=1 --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"; then
+          # checkout の fetch-depth: 0 でタグも取ってある
+          if ! TAG_SHA=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}"); then
             echo "::error::Tag ${TAG} does not exist. Create the release instead of running this workflow by hand"
             exit 1
           fi
-          TAG_SHA=$(git rev-list -n 1 "refs/tags/${TAG}")
           if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
             echo "::error::Tag ${TAG} points at ${TAG_SHA}, not at the main HEAD ${GITHUB_SHA}"
             exit 1
