@@ -115,6 +115,13 @@ export interface Messages {
             turns: number,
             probability: string,
         ) => string
+        /** value は急所率の値、cause はその値になった要因 */
+        readonly criticalHit: (value: string, cause: string) => string
+        readonly criticalHitAlways: string
+        readonly criticalHitNever: string
+        /** stage は符号を付けた急所ランクの合計 */
+        readonly criticalStage: (stage: string) => string
+        readonly fixedDamage: string
         readonly criticalByChanceKnockOut: (knockOut: string) => string
         readonly criticalByChanceKnockOutWithinTurns: (
             turns: number,

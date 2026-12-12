@@ -6,9 +6,11 @@ export {
     getCatalog,
 } from "@/domain/catalog"
 export type { BattlePokemon, Ranks } from "@/domain/combat-context"
+export type { CriticalChance, CriticalHit } from "@/domain/critical"
 export {
     type CalculateDamageInput,
     calculateConfusionSelfDamage,
+    calculateCriticalHit,
     calculateDamage,
     calculateDamageDistribution,
     calculateDamageFactors,

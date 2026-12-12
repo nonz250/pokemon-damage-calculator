@@ -1,5 +1,6 @@
 // 攻撃側のとくせい・もちもの・技を集約するため、ability.ts に置くと item.ts 経由で循環参照になる
 import {
+    type AbilityId,
     blocksCriticalByAbility,
     getAttackerCriticalStage,
     guaranteesCriticalByAbility,
@@ -19,6 +20,8 @@ export interface CriticalChance {
     readonly outOf: number
 }
 
+/** 急所ランクを上げていないときの段階。段階の合計はこれより下げない */
+const BASE_CRITICAL_STAGE = 0
 /** 急所ランク 0〜2 に対応する急所率。 */
 const CRITICAL_CHANCES: readonly CriticalChance[] = [
     { criticals: 1, outOf: 24 },
@@ -34,41 +37,101 @@ const GUARANTEED_CRITICAL_RATE = 1
 /** 急所が発生しない急所率。 */
 const NO_CRITICAL_RATE = 0
 
-/** 急所ランクから急所率の比を取得する。ランク 3 以上は確定急所として扱う。 */
-const criticalChanceOf = (stage: number): CriticalChance =>
-    // 負の段階は配列外になり確定急所に化けるため 0 に丸める
-    CRITICAL_CHANCES[Math.max(stage, 0)] ?? GUARANTEED_CRITICAL_CHANCE
+/**
+ * 急所に当たるかの判定結果。
+ * 確定急所と急所無効は急所率の 1 と 0 に潰さず、何によってそうなったかを持つ
+ */
+export type CriticalHit =
+    /** 固定ダメージの技（一撃必殺を含む）は急所に当たらない */
+    | { readonly kind: "never"; readonly cause: "fixed-damage" }
+    /** 防御側のとくせい（シェルアーマー・カブトアーマー）で急所に当たらない */
+    | {
+          readonly kind: "never"
+          readonly cause: "ability"
+          readonly abilityId: AbilityId
+      }
+    /** 攻撃側のとくせい（ひとでなし）で必ず急所に当たる */
+    | {
+          readonly kind: "always"
+          readonly cause: "ability"
+          readonly abilityId: AbilityId
+      }
+    /** 急所ランクの合計が 3 以上で必ず急所に当たる。stage はその合計 */
+    | {
+          readonly kind: "always"
+          readonly cause: "stage"
+          readonly stage: number
+      }
+    /** 急所ランクの合計（0〜2）で決まる急所率で急所に当たる */
+    | {
+          readonly kind: "chance"
+          readonly stage: number
+          readonly chance: CriticalChance
+      }
 
-/** 急所ランクから急所率を取得する。ランク 3 以上は確定急所として扱う。 */
-export const criticalRate = (stage: number): number => {
-    const { criticals, outOf } = criticalChanceOf(stage)
-    return criticals / outOf
+/**
+ * 技・攻撃側の特性ともちもの・防御側の特性・指定ランクから、急所に当たるかを判定する。
+ * 負の急所ランクの合計は 0 として扱う
+ */
+export const getCriticalHit = (
+    ctx: CriticalContext,
+    criticalStage = BASE_CRITICAL_STAGE,
+): CriticalHit => {
+    // 固定ダメージの技は、急所ランクを上げてもひとでなしでも急所に当たらない
+    if (ctx.move.fixedDamage !== undefined)
+        return { kind: "never", cause: "fixed-damage" }
+    const defenderAbilityId = ctx.effectiveDefenderAbilityId
+    if (
+        defenderAbilityId !== undefined &&
+        blocksCriticalByAbility(defenderAbilityId, ctx)
+    )
+        return { kind: "never", cause: "ability", abilityId: defenderAbilityId }
+    // シェルアーマー・カブトアーマーは確定急所より優先するので、無効化の判定より後に置く
+    const attackerAbilityId = ctx.attacker.abilityId
+    if (
+        attackerAbilityId !== undefined &&
+        guaranteesCriticalByAbility(attackerAbilityId, ctx)
+    )
+        return {
+            kind: "always",
+            cause: "ability",
+            abilityId: attackerAbilityId,
+        }
+    // 負の段階は計算上 0 と同じなので、0 に丸めた値を返す
+    const stage = Math.max(
+        (ctx.move.criticalStage ?? BASE_CRITICAL_STAGE) +
+            getAttackerCriticalStage(attackerAbilityId, ctx) +
+            getAttackerItemCriticalStage(ctx.attacker.effectiveItemId, ctx) +
+            criticalStage,
+        BASE_CRITICAL_STAGE,
+    )
+    const chance = CRITICAL_CHANCES[stage]
+    if (chance === undefined) return { kind: "always", cause: "stage", stage }
+    return { kind: "chance", stage, chance }
+}
+
+/** 急所の判定結果を、急所に当たる確率の整数の比にする。 */
+const criticalChanceOfHit = (hit: CriticalHit): CriticalChance => {
+    switch (hit.kind) {
+        case "never":
+            return NO_CRITICAL_CHANCE
+        case "always":
+            return GUARANTEED_CRITICAL_CHANCE
+        case "chance":
+            return hit.chance
+    }
 }
 
 /** 技・攻撃側の特性ともちもの・指定ランクを反映した最終急所率を、整数の比で取得する。 */
 export const getCriticalChance = (
     ctx: CriticalContext,
-    criticalStage = 0,
-): CriticalChance => {
-    // 固定ダメージの技は、急所ランクを上げてもひとでなしでも急所に当たらない
-    if (ctx.move.fixedDamage !== undefined) return NO_CRITICAL_CHANCE
-    if (blocksCriticalByAbility(ctx.effectiveDefenderAbilityId, ctx))
-        return NO_CRITICAL_CHANCE
-    // シェルアーマー・カブトアーマーは確定急所より優先するので、無効化の判定より後に置く
-    if (guaranteesCriticalByAbility(ctx.attacker.abilityId, ctx))
-        return GUARANTEED_CRITICAL_CHANCE
-    return criticalChanceOf(
-        (ctx.move.criticalStage ?? 0) +
-            getAttackerCriticalStage(ctx.attacker.abilityId, ctx) +
-            getAttackerItemCriticalStage(ctx.attacker.effectiveItemId, ctx) +
-            criticalStage,
-    )
-}
+    criticalStage = BASE_CRITICAL_STAGE,
+): CriticalChance => criticalChanceOfHit(getCriticalHit(ctx, criticalStage))
 
 /** 技・攻撃側の特性ともちもの・指定ランクを反映した最終急所率を取得する。 */
 export const getCriticalRate = (
     ctx: CriticalContext,
-    criticalStage = 0,
+    criticalStage = BASE_CRITICAL_STAGE,
 ): number => {
     const { criticals, outOf } = getCriticalChance(ctx, criticalStage)
     return criticals / outOf
