@@ -19,12 +19,12 @@ export interface AiRotomPokemonInfo {
     readonly weightkg: number
 }
 
-/** ai-rotom の get_move_info の応答のうち、突き合わせに使う項目。命中判定をしない技の accuracy は true */
+/** ai-rotom の get_move_info の応答のうち、突き合わせに使う項目。命中判定をしない技の accuracy は true、変化技の basePower は null */
 export interface AiRotomMoveInfo {
     readonly name: string
     readonly type: string
     readonly category: string
-    readonly basePower: number
+    readonly basePower: number | null
     readonly accuracy: number | true
     readonly priority: number
 }
@@ -51,6 +51,7 @@ export interface FieldDifference {
 
 const NO_ACCURACY_CHECK = "必中"
 const DEFAULT_PRIORITY = 0
+const NO_POWER = 0
 
 const differenceOf = (
     field: DataField,
@@ -123,7 +124,11 @@ export const compareMove = (
 ): FieldDifference[] => [
     ...differenceOf("type", move.type, info.type),
     ...differenceOf("category", move.category, info.category.toLowerCase()),
-    ...differenceOf("power", String(move.power), String(info.basePower)),
+    ...differenceOf(
+        "power",
+        String(move.power),
+        String(info.basePower ?? NO_POWER),
+    ),
     ...differenceOf(
         "accuracy",
         move.accuracy === undefined ? NO_ACCURACY_CHECK : String(move.accuracy),
