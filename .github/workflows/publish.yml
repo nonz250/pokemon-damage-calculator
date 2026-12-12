@@ -50,6 +50,23 @@ jobs:
           fi
           echo "Version check passed: $PKG"
 
+      # 手動実行は公開のやり直しに使う。release を作っていない版を出さないよう、v<version> のタグが HEAD を指すときだけ進める
+      - name: Verify version tag points at HEAD
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          PKG=$(node -p "require('./package.json').version")
+          TAG="v${PKG}"
+          if ! git fetch --depth=1 --no-tags origin "refs/tags/${TAG}:refs/tags/${TAG}"; then
+            echo "::error::Tag ${TAG} does not exist. Create the release instead of running this workflow by hand"
+            exit 1
+          fi
+          TAG_SHA=$(git rev-list -n 1 "refs/tags/${TAG}")
+          if [ "$TAG_SHA" != "$GITHUB_SHA" ]; then
+            echo "::error::Tag ${TAG} points at ${TAG_SHA}, not at the main HEAD ${GITHUB_SHA}"
+            exit 1
+          fi
+          echo "Tag check passed: ${TAG}"
+
       # CI と同じチェックを、公開する commit でもう一度通す
       - name: Lint
         run: npm run lint:ci
