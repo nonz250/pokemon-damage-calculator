@@ -8572,6 +8572,15 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(100)
     })
 
+    it("最大 HP 191 で残り HP が128の相手へのハードプレスは、割合を 4096 分率に切り捨ててから掛けるので威力66になること", () => {
+        // 割合をそのまま掛けると 100 * 128 / 191 = 67.01… で威力67になる
+        const ctx = contextOf("Hard-Press", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 128,
+        })
+        expect(resolvePower(ctx)).toBe(66)
+    })
+
     it("相手の残り HP が1でもハードプレスの威力は1になること", () => {
         const ctx = contextOf("Hard-Press", myTyranitar(), {
             ...adRhyperior(),
@@ -8591,6 +8600,15 @@ describe("resolvePower", () => {
             currentHp: 100,
         })
         expect(resolvePower(ctx)).toBe(62)
+    })
+
+    it("最大 HP 191 で残り HP が78の相手へのにぎりつぶすは、割合を 4096 分率に切り捨ててから掛けるので威力48になること", () => {
+        // 割合をそのまま掛けると 120 * 78 / 191 = 49.00… で威力49になる
+        const ctx = contextOf("Crush-Grip", myTyranitar(), {
+            ...adRhyperior(),
+            currentHp: 78,
+        })
+        expect(resolvePower(ctx)).toBe(48)
     })
 
     it("相手の残り HP が1でもにぎりつぶすの威力は1になること", () => {
