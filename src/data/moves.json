@@ -2898,7 +2898,7 @@
     "accuracy": 100,
     "flags": ["contact"],
     "conditionalPowerModifier": {
-      "condition": "defender-has-item",
+      "condition": "defender-has-removable-item",
       "modifier": 1.5
     }
   },
