@@ -902,7 +902,7 @@ const resolveHitPlan = (
                   combatCtx.defender.abilityId,
               )
             : NO_DEFENSE_RANK_DROP
-    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に本体に当たった発の数になる
+    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる。みがわりが受けた発も数える（feature-coverage の 3-22）
     const defenseOnHit = (hitIndex: number) => {
         const stages = defenseRankDropPerHit * hitIndex
         if (stages === NO_DEFENSE_RANK_DROP) return defense
