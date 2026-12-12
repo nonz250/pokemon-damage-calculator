@@ -3,7 +3,6 @@ import type { AbilityId } from "@/domain/ability"
 import type { BattlePokemon } from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
-    criticalRate,
     getCriticalChance,
     getCriticalHit,
     getCriticalRate,
@@ -72,32 +71,6 @@ const hitOf = (
     )
 
 const espathra = build("Espathra", "Speed-Boost")
-
-describe("criticalRate", () => {
-    it("急所ランク0は1/24であること", () => {
-        expect(criticalRate(0)).toBe(1 / 24)
-    })
-
-    it("急所ランク1は1/8であること", () => {
-        expect(criticalRate(1)).toBe(1 / 8)
-    })
-
-    it("急所ランク2は1/2であること", () => {
-        expect(criticalRate(2)).toBe(1 / 2)
-    })
-
-    it("急所ランク3は必ず急所になること", () => {
-        expect(criticalRate(3)).toBe(1)
-    })
-
-    it("急所ランク4も必ず急所になること", () => {
-        expect(criticalRate(4)).toBe(1)
-    })
-
-    it("負の急所ランクは0として扱われること", () => {
-        expect(criticalRate(-1)).toBe(1 / 24)
-    })
-})
 
 describe("getCriticalRate", () => {
     it("加算要素が無いときは1/24であること", () => {

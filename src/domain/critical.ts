@@ -37,17 +37,6 @@ const GUARANTEED_CRITICAL_RATE = 1
 /** 急所が発生しない急所率。 */
 const NO_CRITICAL_RATE = 0
 
-/** 急所ランクから急所率の比を取得する。ランク 3 以上は確定急所として扱う。 */
-const criticalChanceOf = (stage: number): CriticalChance =>
-    // 負の段階は配列外になり確定急所に化けるため 0 に丸める
-    CRITICAL_CHANCES[Math.max(stage, 0)] ?? GUARANTEED_CRITICAL_CHANCE
-
-/** 急所ランクから急所率を取得する。ランク 3 以上は確定急所として扱う。 */
-export const criticalRate = (stage: number): number => {
-    const { criticals, outOf } = criticalChanceOf(stage)
-    return criticals / outOf
-}
-
 /**
  * 急所に当たるかの判定結果。
  * 確定急所と急所無効は急所率の 1 と 0 に潰さず、何によってそうなったかを持つ
