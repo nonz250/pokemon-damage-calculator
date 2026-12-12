@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     formatKnockOut,
+    includesResidual,
     parseKoChance,
     roundChancePercent,
     summarizeKnockOut,
@@ -57,6 +58,24 @@ describe("parseKoChance", () => {
         "something else",
     ])("知らない文面「%s」は undefined にすること", (text) => {
         expect(parseKoChance(text)).toBeUndefined()
+    })
+})
+
+describe("includesResidual", () => {
+    it.each([
+        "42.2% chance to 2HKO after Leftovers recovery",
+        "guaranteed 5HKO after Fire Spin damage",
+    ])("先頭の確定数に注記が付いた「%s」は true にすること", (text) => {
+        expect(includesResidual(text)).toBe(true)
+    })
+
+    it.each([
+        "guaranteed 2HKO",
+        "67.2% chance to 2HKO",
+        "",
+        "50% chance to OHKO (75% chance to OHKO after Leftovers recovery)",
+    ])("先頭の確定数に注記が無い「%s」は false にすること", (text) => {
+        expect(includesResidual(text)).toBe(false)
     })
 })
 

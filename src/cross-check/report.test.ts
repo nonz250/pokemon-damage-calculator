@@ -87,6 +87,19 @@ const records: CombinationRecord[] = [
     {
         combination: outrage,
         outcome: {
+            kind: "residual",
+            differences: [
+                {
+                    aspect: "residualKnockOut",
+                    pdc: "9 発で倒せない",
+                    aiRotom: "確定 5 発",
+                },
+            ],
+        },
+    },
+    {
+        combination: outrage,
+        outcome: {
             kind: "error",
             side: "aiRotom",
             message: "ai-rotom calculate_damage_single: x",
@@ -142,6 +155,7 @@ describe("countOutcomes", () => {
             match: 1,
             data: 1,
             calculation: 1,
+            residual: 1,
             aiRotomError: 2,
             pdcError: 1,
         })
@@ -152,6 +166,7 @@ describe("countOutcomes", () => {
             match: 0,
             data: 0,
             calculation: 0,
+            residual: 0,
             aiRotomError: 0,
             pdcError: 0,
         })
@@ -220,5 +235,9 @@ describe("renderReport", () => {
             "| ai-rotom | 10〜12 | ai-rotom calculate_damage_single: y |",
         )
         expect(report).toContain("| pdc | 例外 | Invalid build |")
+        expect(report).toContain("| 確定数を比べられなかった | 1 |")
+        expect(report).toContain(
+            "| 確定数（ai-rotom はターン終わりの効果込み） | 9 発で倒せない | 確定 5 発 |",
+        )
     })
 })

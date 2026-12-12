@@ -6,12 +6,19 @@ import { formatKnockOut, type KnockOutSummary } from "./knock-out"
 export interface SideResult {
     readonly rolls: readonly number[]
     readonly knockOut: KnockOutSummary
+    /** 確定数がターン終わりの効果を含む。pdc の確定数は含まないので、立っていれば確定数は比べられない */
+    readonly knockOutIncludesResidual?: boolean
     readonly attackerStats: string
     readonly defenderStats: string
 }
 
-/** 比べる結果の項目。 */
-export type Aspect = "rolls" | "knockOut" | "attackerStats" | "defenderStats"
+/** residualKnockOut は、ai-rotom がターン終わりの効果を含めたために比べられない確定数 */
+export type Aspect =
+    | "rolls"
+    | "knockOut"
+    | "residualKnockOut"
+    | "attackerStats"
+    | "defenderStats"
 
 export interface AspectDifference {
     readonly aspect: Aspect
@@ -49,6 +56,10 @@ export type CombinationOutcome =
           readonly kind: "calculation"
           readonly differences: readonly AspectDifference[]
       }
+    | {
+          readonly kind: "residual"
+          readonly differences: readonly AspectDifference[]
+      }
 
 /** 組み合わせに出てくるマスターの ID。ポケモンはメガシンカ後の姿 */
 export interface CombinationEntities {
@@ -80,7 +91,9 @@ export const compareResults = (
     const pairs: [Aspect, string, string][] = [
         ["rolls", pdc.rolls.join(","), aiRotom.rolls.join(",")],
         [
-            "knockOut",
+            aiRotom.knockOutIncludesResidual === true
+                ? "residualKnockOut"
+                : "knockOut",
             formatKnockOut(pdc.knockOut),
             formatKnockOut(aiRotom.knockOut),
         ],
@@ -199,7 +212,7 @@ export const findDataCauses = (
 }
 
 /**
- * ja: 結果の違いを、データの差と計算の差に分けます。結果を変えうるデータの食い違いがあればデータの差にします。
+ * ja: 結果の違いを、データの差と計算の差に分けます。結果を変えうるデータの食い違いがあればデータの差にします。違いが比べられない確定数だけなら、比べられないとします。
  * en: Classifies the result differences into data differences and calculation differences.
  */
 export const classifyOutcome = (
@@ -207,6 +220,8 @@ export const classifyOutcome = (
     causes: readonly DataCause[],
 ): CombinationOutcome => {
     if (differences.length === 0) return { kind: "match" }
+    if (differences.every(({ aspect }) => aspect === "residualKnockOut"))
+        return { kind: "residual", differences }
     if (causes.length > 0) return { kind: "data", causes, differences }
     return { kind: "calculation", differences }
 }

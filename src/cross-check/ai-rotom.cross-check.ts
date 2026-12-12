@@ -36,7 +36,7 @@ const resolveAiRotom = () => {
 }
 
 describe("ai-rotom との検算", () => {
-    it("共通の範囲の組み合わせで、乱数 16 個・確定数・実数値が ai-rotom と一致すること", async () => {
+    it("共通の範囲の組み合わせで、乱数 16 個・確定数・実数値が ai-rotom と一致すること。確定数だけが違い、ai-rotom の確定数がターン終わりの効果を含む組み合わせは比べない", async () => {
         const aiRotom = resolveAiRotom()
         const client = await startMcpServer(process.execPath, [aiRotom.entry])
         const result = await runCrossCheck(client, {
@@ -55,9 +55,10 @@ describe("ai-rotom との検算", () => {
             }),
         )
 
-        const { match } = countOutcomes(result.records)
-        expect(match, `一致しない組み合わせがある。一覧は ${reportPath}`).toBe(
-            result.records.length,
-        )
+        const { match, residual } = countOutcomes(result.records)
+        expect(
+            match + residual,
+            `一致しない組み合わせがある。一覧は ${reportPath}`,
+        ).toBe(result.records.length)
     })
 })
