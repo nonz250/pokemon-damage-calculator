@@ -184,6 +184,9 @@ describe("renderReport", () => {
         expect(report).toContain(
             "## 計算の差\n\n結果が違い、結果を変えうるデータの差が見つからなかった組み合わせ。\n\nなし",
         )
+        expect(report).toContain(
+            "## データの差による組み合わせ\n\n結果が違い、結果を変えうるデータの差が見つかった組み合わせ。\n\nなし",
+        )
     })
 
     it("結果の件数と、差・計算できなかった組み合わせの行を出すこと", () => {
@@ -226,6 +229,9 @@ describe("renderReport", () => {
         )
         expect(report).toContain(
             "| ドクロッグの体重（pdc 52.2kg、ai-rotom 44.4kg） | 1 |",
+        )
+        expect(report).toContain(
+            `| ${formatCombination(outrage)} | ドクロッグの体重（pdc 52.2kg、ai-rotom 44.4kg） | 乱数 | 1 | 2 |`,
         )
         expect(report).toContain("| 確定数 | 確定 2 発 | 確定 3 発 |")
         expect(report).toContain(

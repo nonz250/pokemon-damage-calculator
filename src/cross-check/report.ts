@@ -193,28 +193,41 @@ const entitySection = ({ coverage }: CrossCheckResult): string[] => {
 
 const dataSection = (records: readonly CombinationRecord[]): string[] => {
     const groups = new Map<string, CombinationRecord[]>()
-    for (const record of records) {
-        if (record.outcome.kind !== "data") continue
-        const key = record.outcome.causes.map(formatCause).join("、")
-        groups.set(key, [...(groups.get(key) ?? []), record])
+    const rows: string[][] = []
+    for (const { combination, outcome } of records) {
+        if (outcome.kind !== "data") continue
+        const key = outcome.causes.map(formatCause).join("、")
+        groups.set(key, [...(groups.get(key) ?? []), { combination, outcome }])
+        for (const { aspect, pdc, aiRotom } of outcome.differences)
+            rows.push([
+                formatCombination(combination),
+                key,
+                ASPECT_LABELS[aspect],
+                pdc,
+                aiRotom,
+            ])
     }
-    return [
+    const heading = [
         "## データの差による組み合わせ",
         "",
         "結果が違い、結果を変えうるデータの差が見つかった組み合わせ。",
+    ]
+    if (groups.size === 0) return [...heading, "", NONE]
+    return [
+        ...heading,
         "",
-        ...(groups.size === 0
-            ? [NONE]
-            : table(
-                  ["データの差", "件数", "代表例"],
-                  [...groups].map(([key, group]) => [
-                      key,
-                      String(group.length),
-                      formatCombination(
-                          (group[0] as CombinationRecord).combination,
-                      ),
-                  ]),
-              )),
+        ...table(
+            ["データの差", "件数", "代表例"],
+            [...groups].map(([key, group]) => [
+                key,
+                String(group.length),
+                formatCombination((group[0] as CombinationRecord).combination),
+            ]),
+        ),
+        "",
+        "データの差が結果を変えたとは限らないので、組み合わせごとの違いも出す。",
+        "",
+        ...table(["組み合わせ", "データの差", "項目", "pdc", "ai-rotom"], rows),
     ]
 }
 
