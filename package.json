@@ -33,6 +33,7 @@
   "scripts": {
     "build": "tsdown",
     "postbuild": "node -e \"import('./dist/index.js').then((api) => { if (typeof api.calculateDamage !== 'function') throw new Error('dist/index.js does not export calculateDamage') }).catch((error) => { console.error(error); process.exit(1) })\"",
+    "cross-check": "vitest run --config vitest.cross-check.config.ts",
     "lint": "biome check --write .",
     "lint:ci": "biome ci .",
     "test": "vitest",
@@ -40,6 +41,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "^2.5.0",
+    "@nonz250/ai-rotom": "2.1.1",
     "@types/node": "^26.6.11",
     "tsdown": "^0.23.0",
     "typescript": "^6.0.3",
