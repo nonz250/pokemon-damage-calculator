@@ -10,6 +10,7 @@ import {
 export type Random = () => number
 
 const UINT32_RANGE = 2 ** 32
+const MINIMUM_PICK_COUNT = 1
 const MULBERRY32_INCREMENT = 0x6d2b79f5
 const MULBERRY32_SHIFT_1 = 15
 const MULBERRY32_SHIFT_2 = 7
@@ -46,7 +47,7 @@ export const createRandom = (seed: number): Random => {
  * en: Picks an integer from 0 up to, but not including, count.
  */
 export const pickIndex = (random: Random, count: number): number => {
-    if (!Number.isInteger(count) || count < 1)
+    if (!Number.isInteger(count) || count < MINIMUM_PICK_COUNT)
         throw new Error(`Invalid count: ${count}`)
     return Math.floor(random() * count)
 }
