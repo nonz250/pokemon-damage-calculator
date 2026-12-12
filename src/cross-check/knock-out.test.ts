@@ -62,20 +62,46 @@ describe("parseKoChance", () => {
 })
 
 describe("includesResidual", () => {
+    const readResidual = (text: string, hasEndOfTurnEffect: boolean) => {
+        const summary = parseKoChance(text)
+        if (summary === undefined) throw new Error(`Invalid text: ${text}`)
+        return includesResidual(text, summary, hasEndOfTurnEffect)
+    }
+
     it.each([
         "42.2% chance to 2HKO after Leftovers recovery",
         "guaranteed 5HKO after Fire Spin damage",
-    ])("先頭の確定数に注記が付いた「%s」は true にすること", (text) => {
-        expect(includesResidual(text)).toBe(true)
+    ])("先頭の確定数に注記が付いた「%s」は入力にかかわらず true にすること", (text) => {
+        expect(readResidual(text, false)).toBe(true)
+        expect(readResidual(text, true)).toBe(true)
     })
 
     it.each([
         "guaranteed 2HKO",
         "67.2% chance to 2HKO",
-        "",
+        "guaranteed OHKO",
         "50% chance to OHKO (75% chance to OHKO after Leftovers recovery)",
-    ])("先頭の確定数に注記が無い「%s」は false にすること", (text) => {
-        expect(includesResidual(text)).toBe(false)
+    ])("確率を出す確定数で先頭に注記が無い「%s」は入力にかかわらず false にすること", (text) => {
+        expect(readResidual(text, false)).toBe(false)
+        expect(readResidual(text, true)).toBe(false)
+    })
+
+    it.each([
+        "possible 5HKO",
+        "possible 9HKO",
+        "",
+        "not a KO",
+    ])("注記の付かない「%s」はターン終わりの効果が起こる組み合わせなら true にすること", (text) => {
+        expect(readResidual(text, true)).toBe(true)
+    })
+
+    it.each([
+        "possible 5HKO",
+        "possible 9HKO",
+        "",
+        "not a KO",
+    ])("注記の付かない「%s」はターン終わりの効果が起こらない組み合わせなら false にすること", (text) => {
+        expect(readResidual(text, false)).toBe(false)
     })
 })
 

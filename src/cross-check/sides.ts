@@ -1,6 +1,7 @@
 import { getCatalog } from "@/domain/catalog"
 import { calculateDamage, calculateKnockOutDamage } from "@/domain/damage"
 import { megaPokemon } from "@/domain/mega"
+import { getMoves } from "@/domain/move"
 import {
     type Build,
     type PokemonReal,
@@ -9,6 +10,7 @@ import {
 } from "@/domain/pokemon"
 import { calculateKnockOut } from "@/domain/roll"
 import type { Combination } from "./combination"
+import { hasEndOfTurnEffect } from "./end-of-turn"
 import {
     includesResidual,
     type KnockOutSummary,
@@ -184,10 +186,24 @@ export const calculateAiRotomSide = async (
     const knockOut = parseKoChance(damage.koChance)
     if (knockOut === undefined)
         throw new Error(`Invalid koChance: ${damage.koChance}`)
+    const move = getMoves(combination.moveId)
+    if (move === undefined)
+        throw new Error(`Invalid moveId: ${combination.moveId}`)
+    const endOfTurn = hasEndOfTurnEffect({
+        attackerAbilityId: pdc.attacker.abilityId,
+        defenderAbilityId: pdc.defender.abilityId,
+        defenderItemId: combination.defender.itemId,
+        moveId: combination.moveId,
+        move,
+    })
     return {
         rolls: normalizeRolls(damage.damage),
         knockOut,
-        knockOutIncludesResidual: includesResidual(damage.koChance),
+        knockOutIncludesResidual: includesResidual(
+            damage.koChance,
+            knockOut,
+            endOfTurn,
+        ),
         attackerStats: await statsOf(client, attacker),
         defenderStats: await statsOf(client, defender),
     }
