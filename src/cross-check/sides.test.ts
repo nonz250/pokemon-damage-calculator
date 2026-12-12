@@ -184,8 +184,28 @@ describe("calculateAiRotomSide", () => {
         expect(await calculateAiRotomSide(client, outrage, pdc)).toStrictEqual({
             rolls: outrageRolls,
             knockOut: { kind: "chance", hits: 2, percent: 67.2 },
+            knockOutIncludesResidual: false,
             attackerStats: "183-200-115-90-105-154",
             defenderStats: "1-2-3-4-5-6",
+        })
+    })
+
+    it("確定数にターン終わりの効果の注記があれば、そのことを返すこと", async () => {
+        const client = fakeClient((name) =>
+            name === "calculate_damage_single"
+                ? {
+                      isError: false,
+                      text: JSON.stringify({
+                          damage: outrageRolls,
+                          koChance:
+                              "42.2% chance to 2HKO after Leftovers recovery",
+                      }),
+                  }
+                : stats(garchompStats),
+        )
+        expect(await calculateAiRotomSide(client, outrage, pdc)).toMatchObject({
+            knockOut: { kind: "chance", hits: 2, percent: 42.2 },
+            knockOutIncludesResidual: true,
         })
     })
 

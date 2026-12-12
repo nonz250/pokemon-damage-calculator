@@ -10,6 +10,7 @@ import {
 import { calculateKnockOut } from "@/domain/roll"
 import type { Combination } from "./combination"
 import {
+    includesResidual,
     type KnockOutSummary,
     parseKoChance,
     summarizeKnockOut,
@@ -188,6 +189,7 @@ export const calculateAiRotomSide = async (
     return {
         rolls: normalizeRolls(damage.damage),
         knockOut,
+        knockOutIncludesResidual: includesResidual(damage.koChance),
         attackerStats: await statsOf(client, attacker),
         defenderStats: await statsOf(client, defender),
     }

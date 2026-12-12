@@ -241,6 +241,33 @@ describe("findDataCauses", () => {
     })
 })
 
+describe("compareResults で ai-rotom の確定数がターン終わりの効果を含むとき", () => {
+    it("確定数の違いを比べられない確定数として返すこと", () => {
+        expect(
+            compareResults(result, {
+                ...result,
+                knockOut: { kind: "guaranteed", hits: 4 },
+                knockOutIncludesResidual: true,
+            }),
+        ).toStrictEqual([
+            {
+                aspect: "residualKnockOut",
+                pdc: "確定 5 発",
+                aiRotom: "確定 4 発",
+            },
+        ])
+    })
+
+    it("確定数が同じなら違いを返さないこと", () => {
+        expect(
+            compareResults(result, {
+                ...result,
+                knockOutIncludesResidual: true,
+            }),
+        ).toStrictEqual([])
+    })
+})
+
 describe("classifyOutcome", () => {
     const difference = { aspect: "rolls", pdc: "1", aiRotom: "2" } as const
     const cause = {
@@ -259,6 +286,26 @@ describe("classifyOutcome", () => {
             kind: "data",
             causes: [cause],
             differences: [difference],
+        })
+    })
+
+    const residual = {
+        aspect: "residualKnockOut",
+        pdc: "確定 5 発",
+        aiRotom: "確定 4 発",
+    } as const
+
+    it("違いが比べられない確定数だけなら、データの食い違いがあっても比べられないにすること", () => {
+        expect(classifyOutcome([residual], [cause])).toStrictEqual({
+            kind: "residual",
+            differences: [residual],
+        })
+    })
+
+    it("比べられない確定数のほかにも違いがあれば計算の差にすること", () => {
+        expect(classifyOutcome([difference, residual], [])).toStrictEqual({
+            kind: "calculation",
+            differences: [difference, residual],
         })
     })
 

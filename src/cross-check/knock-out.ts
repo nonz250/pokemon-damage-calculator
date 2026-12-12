@@ -75,6 +75,16 @@ export const parseKoChance = (text: string): KnockOutSummary | undefined => {
         : { kind: "chance", hits, percent: Number(chance[1]) }
 }
 
+const RESIDUAL_NOTE = " after "
+const ALTERNATIVE_NOTE_START = " ("
+
+/**
+ * ja: ai-rotom の koChance の先頭の確定数が、たべのこしやバインド技の継続ダメージなどターン終わりの効果を含むかを返します。括弧の中の別の見積もりは見ません。
+ * en: Returns whether the leading result of ai-rotom's koChance includes end-of-turn effects.
+ */
+export const includesResidual = (text: string): boolean =>
+    (text.split(ALTERNATIVE_NOTE_START)[0] ?? "").includes(RESIDUAL_NOTE)
+
 /**
  * ja: pdc の確定数を、ai-rotom の文面と同じ粒度にそろえます。
  * en: Summarizes pdc's knock-out result at the granularity of ai-rotom's text.

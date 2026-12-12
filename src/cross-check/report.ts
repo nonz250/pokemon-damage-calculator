@@ -20,6 +20,7 @@ export interface OutcomeCounts {
     readonly match: number
     readonly data: number
     readonly calculation: number
+    readonly residual: number
     readonly aiRotomError: number
     readonly pdcError: number
 }
@@ -48,6 +49,7 @@ const FIELD_LABELS: Readonly<Record<DataField, string>> = {
 const ASPECT_LABELS: Readonly<Record<Aspect, string>> = {
     rolls: "乱数",
     knockOut: "確定数",
+    residualKnockOut: "確定数（ai-rotom はターン終わりの効果込み）",
     attackerStats: "攻撃側の実数値",
     defenderStats: "防御側の実数値",
 }
@@ -110,6 +112,7 @@ export const countOutcomes = (
         match: 0,
         data: 0,
         calculation: 0,
+        residual: 0,
         aiRotomError: 0,
         pdcError: 0,
     }
@@ -213,11 +216,13 @@ const dataSection = (records: readonly CombinationRecord[]): string[] => {
     ]
 }
 
-const calculationSection = (
+const differenceSection = (
     records: readonly CombinationRecord[],
+    kind: "calculation" | "residual",
+    heading: readonly string[],
 ): string[] => {
     const rows = records.flatMap(({ combination, outcome }) =>
-        outcome.kind === "calculation"
+        outcome.kind === kind
             ? outcome.differences.map(({ aspect, pdc, aiRotom }) => [
                   formatCombination(combination),
                   ASPECT_LABELS[aspect],
@@ -227,9 +232,7 @@ const calculationSection = (
             : [],
     )
     return [
-        "## 計算の差",
-        "",
-        "結果が違い、結果を変えうるデータの差が見つからなかった組み合わせ。",
+        ...heading,
         "",
         ...(rows.length === 0
             ? [NONE]
@@ -292,6 +295,7 @@ export const renderReport = (
                 ["一致", String(counts.match)],
                 ["データの差", String(counts.data)],
                 ["計算の差", String(counts.calculation)],
+                ["確定数を比べられなかった", String(counts.residual)],
                 ["ai-rotom が計算できなかった", String(counts.aiRotomError)],
                 ["pdc が計算できなかった", String(counts.pdcError)],
             ],
@@ -303,7 +307,17 @@ export const renderReport = (
         "",
         ...dataSection(result.records),
         "",
-        ...calculationSection(result.records),
+        ...differenceSection(result.records, "calculation", [
+            "## 計算の差",
+            "",
+            "結果が違い、結果を変えうるデータの差が見つからなかった組み合わせ。",
+        ]),
+        "",
+        ...differenceSection(result.records, "residual", [
+            "## 確定数を比べられなかった組み合わせ",
+            "",
+            "違いが確定数だけで、ai-rotom の確定数がたべのこしやバインド技の継続ダメージなどターン終わりの効果を含む組み合わせ。pdc の確定数はターン終わりの効果を含まないので比べていない。",
+        ]),
         "",
         ...errorSection(result.records),
         "",
