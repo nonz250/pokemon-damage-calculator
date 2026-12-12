@@ -70,6 +70,7 @@ export type HitPowerFormulaId = (typeof HIT_POWER_FORMULA_IDS)[number]
 export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
     "defender-has-item",
+    "defender-has-removable-item",
     "attacker-moves-after-defender",
     "attacker-damaged-this-turn",
     "defender-damaged-this-turn",

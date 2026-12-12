@@ -218,6 +218,10 @@ type PowerConditionRule = (ctx: ResolvedCombatContext) => boolean
 const powerConditionRules = {
     "attacker-has-no-item": ({ attacker }) => attacker.itemId === undefined,
     "defender-has-item": ({ defender }) => defender.itemId !== undefined,
+    // ポルターガイストは外せないメガストーンを持つ相手にも成功するので、defender-has-item とは分ける
+    "defender-has-removable-item": ({ defender }) =>
+        defender.itemId !== undefined &&
+        !isOwnMegaStone(defender.itemId, defender.pokemonId),
     "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
         attackerMovingAfterDefender === true,
     "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>

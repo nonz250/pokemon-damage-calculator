@@ -282,9 +282,9 @@ describe("getMoves", () => {
         expect(getMoves("Avalanche")?.flags).toStrictEqual(["contact"])
     })
 
-    it("はたきおとすは相手の持ち物で威力補正が1.5倍になること", () => {
+    it("はたきおとすは相手の外せる持ち物で威力補正が1.5倍になること", () => {
         expect(getMoves("Knock-Off")?.conditionalPowerModifier).toStrictEqual({
-            condition: "defender-has-item",
+            condition: "defender-has-removable-item",
             modifier: 1.5,
         })
         expect(getMoves("Knock-Off")?.flags).toStrictEqual(["contact"])

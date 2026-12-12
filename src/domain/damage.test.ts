@@ -172,6 +172,19 @@ const csPikachu = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const salamenceOf = (
+    pokemonId: PokemonId,
+    abilityId: AbilityId,
+    itemId?: ItemId,
+) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+        natureId: "Bold",
+        abilityId,
+        ...(itemId !== undefined && { itemId }),
+    }) as PokemonReal
+
 const hdSirfetchd = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Sirfetchd",
@@ -6052,6 +6065,20 @@ describe("calculateDamage: 持ち物で威力が変わる技", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("自分のメガストーンを持つメガシンカ後の相手へのはたきおとすは持ち物が無いときと同じダメージであること", () => {
+        const holdingOwnMegaStone = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: salamenceOf("Mega-Salamence", "Aerilate", "Salamencite"),
+        })
+        const holdingNothing = calculateDamage({
+            moveId: "Knock-Off",
+            attacker: myTyranitar(),
+            defender: salamenceOf("Mega-Salamence", "Aerilate"),
+        })
+        expect(holdingOwnMegaStone).toStrictEqual(holdingNothing)
+    })
+
     it("はたきおとすの1.5倍とてだすけは1回の丸めで積になること", () => {
         const actual = calculateDamage({
             moveId: "Knock-Off",
@@ -8376,6 +8403,42 @@ describe("getConditionalPowerModifier", () => {
         expect(getConditionalPowerModifier(ctx)).toBe(1.0)
     })
 
+    it("自分のメガストーンを持つメガシンカ後の相手へのはたきおとすは1.0であること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Mega-Salamence", "Aerilate", "Salamencite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("自分のメガストーンを持つメガシンカ前の相手へのはたきおとすは1.0であること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Salamence", "Intimidate", "Salamencite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.0)
+    })
+
+    it("対応しないメガストーンを持つ相手へのはたきおとすは1.5になること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Salamence", "Intimidate", "Garchompite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
+    it("ほかの種のメガストーンを持つメガシンカ後の相手へのはたきおとすは1.5になること", () => {
+        const ctx = contextOf(
+            "Knock-Off",
+            myTyranitar(),
+            salamenceOf("Mega-Salamence", "Aerilate", "Garchompite"),
+        )
+        expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
     it("ポルターガイストは相手が持ち物を持っていても1.0であること", () => {
         const ctx = contextOf(
             "Poltergeist",
@@ -10315,6 +10378,15 @@ describe("calculateDamage: ポルターガイスト", () => {
             74, 74, 76, 76, 78, 78, 80, 80, 80, 82, 82, 84, 84, 86, 86, 88,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    it("自分のメガストーンを持つメガシンカ後の相手にもポルターガイストは成功すること", () => {
+        const actual = calculateDamage({
+            moveId: "Poltergeist",
+            attacker: hdHippowdon(),
+            defender: salamenceOf("Mega-Salamence", "Aerilate", "Salamencite"),
+        })
+        expect(actual.every((damage) => damage > 0)).toBe(true)
     })
 
     it("相手が持ち物を持っていなければポルターガイストは失敗すること", () => {
