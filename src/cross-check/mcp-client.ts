@@ -6,6 +6,9 @@ const PROTOCOL_VERSION = "2025-06-18"
 const JSON_RPC_VERSION = "2.0"
 const FIRST_REQUEST_ID = 1
 
+/** 起動したサーバーが初期化に応じるまで待つ上限。 */
+const INITIALIZE_TIMEOUT_MS = 30_000
+
 /** MCP のツールが返した本文。content の先頭の text だけを使う */
 export interface ToolResult {
     readonly isError: boolean
@@ -68,10 +71,10 @@ export const startMcpServer = async (
         throw new Error("MCP server has no stdio")
     const pending = new Map<number, PendingRequest>()
     let nextId = FIRST_REQUEST_ID
-    let exitError: Error | undefined
+    let brokenError: Error | undefined
 
     const rejectAll = (error: Error) => {
-        exitError = error
+        brokenError = error
         for (const request of pending.values()) request.reject(error)
         pending.clear()
     }
@@ -86,8 +89,21 @@ export const startMcpServer = async (
     stdout.on(
         "data",
         createLineReader((line) => {
-            const message: unknown = JSON.parse(line)
-            if (!isRecord(message) || typeof message.id !== "number") return
+            let message: unknown
+            try {
+                message = JSON.parse(line)
+            } catch {
+                // stdout は JSON-RPC だけを流す約束なので、ほかの出力が混ざったら以降の応答も信用しない
+                rejectAll(new Error(`Invalid MCP message: ${line}`))
+                return
+            }
+            // サーバーからの要求と通知は method を持ち、id がこちらの要求と重なることがある
+            if (
+                !isRecord(message) ||
+                typeof message.id !== "number" ||
+                "method" in message
+            )
+                return
             const request = pending.get(message.id)
             if (request === undefined) return
             pending.delete(message.id)
@@ -105,7 +121,7 @@ export const startMcpServer = async (
         )
     }
     const request = (method: string, params: unknown): Promise<unknown> => {
-        if (exitError !== undefined) return Promise.reject(exitError)
+        if (brokenError !== undefined) return Promise.reject(brokenError)
         const id = nextId++
         return new Promise((resolve, reject) => {
             pending.set(id, { resolve, reject })
@@ -113,11 +129,32 @@ export const startMcpServer = async (
         })
     }
 
-    await request("initialize", {
-        protocolVersion: PROTOCOL_VERSION,
-        capabilities: {},
-        clientInfo: { name: "cross-check", version: "0.0.0" },
-    })
+    const close = () => {
+        child.removeAllListeners("exit")
+        stdin.end()
+        child.kill()
+    }
+    let timer: NodeJS.Timeout | undefined
+    try {
+        await Promise.race([
+            request("initialize", {
+                protocolVersion: PROTOCOL_VERSION,
+                capabilities: {},
+                clientInfo: { name: "cross-check", version: "0.0.0" },
+            }),
+            new Promise((_, reject) => {
+                timer = setTimeout(
+                    () => reject(new Error("MCP server did not initialize")),
+                    INITIALIZE_TIMEOUT_MS,
+                )
+            }),
+        ])
+    } catch (error) {
+        close()
+        throw error
+    } finally {
+        clearTimeout(timer)
+    }
     send({ method: "notifications/initialized" })
 
     return {
@@ -125,10 +162,6 @@ export const startMcpServer = async (
             toToolResult(
                 await request("tools/call", { name, arguments: toolArgs }),
             ),
-        close: () => {
-            child.removeAllListeners("exit")
-            stdin.end()
-            child.kill()
-        },
+        close,
     }
 }
