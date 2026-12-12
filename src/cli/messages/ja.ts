@@ -215,6 +215,11 @@ export const ja: Messages = {
         noEffect: "効果なし",
         knockOutWithinTurns: (turns, probability) =>
             `${turns} 回の使用までに倒せる確率: ${probability}`,
+        criticalHit: (value, cause) => `急所率: ${value}（${cause}）`,
+        criticalHitAlways: "必ず急所",
+        criticalHitNever: "急所に当たらない",
+        criticalStage: (stage) => `ランク ${stage}`,
+        fixedDamage: "固定ダメージ",
         criticalByChanceKnockOut: (knockOut) =>
             `急所を含めた確定数: ${knockOut}`,
         criticalByChanceKnockOutWithinTurns: (turns, probability) =>
