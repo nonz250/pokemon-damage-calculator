@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { getMoves, type Move } from "@/domain/move"
 import type { Build } from "@/domain/pokemon"
 import type { Combination } from "./combination"
 import type { McpClient, ToolResult } from "./mcp-client"
@@ -166,6 +167,7 @@ const garchompStats = {
 
 describe("calculateAiRotomSide", () => {
     const pdc = calculatePdcSide(outrage)
+    const outrageMove = getMoves("Outrage") as Move
 
     it("ダメージ計算と実数値の応答を pdc と同じ形にそろえること", async () => {
         const client = fakeClient((name, args) => {
@@ -181,7 +183,9 @@ describe("calculateAiRotomSide", () => {
                 ? stats(garchompStats)
                 : stats({ hp: 1, atk: 2, def: 3, spa: 4, spd: 5, spe: 6 })
         })
-        expect(await calculateAiRotomSide(client, outrage, pdc)).toStrictEqual({
+        expect(
+            await calculateAiRotomSide(client, outrage, pdc, outrageMove),
+        ).toStrictEqual({
             rolls: outrageRolls,
             knockOut: { kind: "chance", hits: 2, percent: 67.2 },
             knockOutIncludesResidual: false,
@@ -203,7 +207,9 @@ describe("calculateAiRotomSide", () => {
                   }
                 : stats(garchompStats),
         )
-        expect(await calculateAiRotomSide(client, outrage, pdc)).toMatchObject({
+        expect(
+            await calculateAiRotomSide(client, outrage, pdc, outrageMove),
+        ).toMatchObject({
             knockOut: { kind: "chance", hits: 2, percent: 42.2 },
             knockOutIncludesResidual: true,
         })
@@ -230,6 +236,7 @@ describe("calculateAiRotomSide", () => {
                 client,
                 withLeftovers,
                 calculatePdcSide(withLeftovers),
+                outrageMove,
             ),
         ).toMatchObject({
             knockOut: { kind: "possible", hits: 5 },
@@ -243,7 +250,7 @@ describe("calculateAiRotomSide", () => {
             text: '{"error":"予期しないエラー"}',
         }))
         await expect(
-            calculateAiRotomSide(client, outrage, pdc),
+            calculateAiRotomSide(client, outrage, pdc, outrageMove),
         ).rejects.toThrow("ai-rotom calculate_damage_single")
     })
 
@@ -253,7 +260,7 @@ describe("calculateAiRotomSide", () => {
             text: JSON.stringify({ damage: outrageRolls, koChance: "unknown" }),
         }))
         await expect(
-            calculateAiRotomSide(client, outrage, pdc),
+            calculateAiRotomSide(client, outrage, pdc, outrageMove),
         ).rejects.toThrow("Invalid koChance: unknown")
     })
 
@@ -263,7 +270,7 @@ describe("calculateAiRotomSide", () => {
             text: JSON.stringify({ koChance: "guaranteed OHKO" }),
         }))
         await expect(
-            calculateAiRotomSide(client, outrage, pdc),
+            calculateAiRotomSide(client, outrage, pdc, outrageMove),
         ).rejects.toThrow("ai-rotom calculate_damage_single")
     })
 
@@ -284,7 +291,7 @@ describe("calculateAiRotomSide", () => {
                   },
         )
         await expect(
-            calculateAiRotomSide(client, outrage, pdc),
+            calculateAiRotomSide(client, outrage, pdc, outrageMove),
         ).rejects.toThrow("ai-rotom calculate_stats")
     })
 
@@ -301,7 +308,7 @@ describe("calculateAiRotomSide", () => {
                   },
         )
         await expect(
-            calculateAiRotomSide(client, outrage, pdc),
+            calculateAiRotomSide(client, outrage, pdc, outrageMove),
         ).rejects.toThrow("ai-rotom calculate_stats")
     })
 })

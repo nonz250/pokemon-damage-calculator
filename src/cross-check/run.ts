@@ -44,6 +44,9 @@ const checkCombination = async (
     combination: Combination,
     coverage: Coverage,
 ): Promise<CombinationOutcome | ErrorOutcome> => {
+    const move = getMoves(combination.moveId)
+    if (move === undefined)
+        throw new Error(`Invalid moveId: ${combination.moveId}`)
     let pdc: ReturnType<typeof calculatePdcSide>
     try {
         pdc = calculatePdcSide(combination)
@@ -52,7 +55,7 @@ const checkCombination = async (
     }
     let aiRotom: Awaited<ReturnType<typeof calculateAiRotomSide>>
     try {
-        aiRotom = await calculateAiRotomSide(client, combination, pdc)
+        aiRotom = await calculateAiRotomSide(client, combination, pdc, move)
     } catch (error) {
         return {
             kind: "error",
@@ -61,9 +64,6 @@ const checkCombination = async (
             pdcRolls: pdc.result.rolls,
         }
     }
-    const move = getMoves(combination.moveId)
-    if (move === undefined)
-        throw new Error(`Invalid moveId: ${combination.moveId}`)
     const causes = findDataCauses(
         {
             attackerFormId: pdc.attacker.pokemonId,
