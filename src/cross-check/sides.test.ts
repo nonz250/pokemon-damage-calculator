@@ -209,6 +209,34 @@ describe("calculateAiRotomSide", () => {
         })
     })
 
+    it("防御側がたべのこしを持てば、注記の無い確定数もターン終わりの効果を含むとして返すこと", async () => {
+        const withLeftovers: Combination = {
+            ...outrage,
+            defender: { ...dragonite, itemId: "Leftovers" },
+        }
+        const client = fakeClient((name) =>
+            name === "calculate_damage_single"
+                ? {
+                      isError: false,
+                      text: JSON.stringify({
+                          damage: outrageRolls,
+                          koChance: "possible 5HKO",
+                      }),
+                  }
+                : stats(garchompStats),
+        )
+        expect(
+            await calculateAiRotomSide(
+                client,
+                withLeftovers,
+                calculatePdcSide(withLeftovers),
+            ),
+        ).toMatchObject({
+            knockOut: { kind: "possible", hits: 5 },
+            knockOutIncludesResidual: true,
+        })
+    })
+
     it("ai-rotom が誤りを返したら例外にすること", async () => {
         const client = fakeClient(() => ({
             isError: true,

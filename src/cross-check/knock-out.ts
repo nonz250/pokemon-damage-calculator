@@ -79,11 +79,21 @@ const RESIDUAL_NOTE = " after "
 const ALTERNATIVE_NOTE_START = " ("
 
 /**
- * ja: ai-rotom の koChance の先頭の確定数が、たべのこしやバインド技の継続ダメージなどターン終わりの効果を含むかを返します。括弧の中の別の見積もりは見ません。
- * en: Returns whether the leading result of ai-rotom's koChance includes end-of-turn effects.
+ * ja: ai-rotom の確定数が、たべのこしやバインド技の継続ダメージなどターン終わりの効果を含むかを返します。ターン終わりの効果が起こる組み合わせかは入力から決めて渡します。確率を出さない乱数と倒せないときは ai-rotom が注記を付けないので入力だけで決め、それ以外は koChance の先頭の確定数に注記があるかで決めます。括弧の中の別の見積もりは見ません。
+ * en: Returns whether ai-rotom's knock-out includes end-of-turn effects, deciding by the input when the text carries no note and by the note otherwise.
  */
-export const includesResidual = (text: string): boolean =>
-    (text.split(ALTERNATIVE_NOTE_START)[0] ?? "").includes(RESIDUAL_NOTE)
+export const includesResidual = (
+    text: string,
+    summary: KnockOutSummary,
+    hasEndOfTurnEffect: boolean,
+): boolean => {
+    if ((text.split(ALTERNATIVE_NOTE_START)[0] ?? "").includes(RESIDUAL_NOTE))
+        return true
+    return (
+        hasEndOfTurnEffect &&
+        (summary.kind === "possible" || summary.kind === "none")
+    )
+}
 
 /**
  * ja: pdc の確定数を、ai-rotom の文面と同じ粒度にそろえます。
