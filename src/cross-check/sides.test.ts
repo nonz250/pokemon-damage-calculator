@@ -267,6 +267,27 @@ describe("calculateAiRotomSide", () => {
         ).rejects.toThrow("ai-rotom calculate_damage_single")
     })
 
+    it.each([
+        ["文字列", { ...garchompStats, spe: "154" }],
+        ["欠け", { hp: 183, atk: 200, def: 115, spa: 90, spd: 105 }],
+        ["null", { ...garchompStats, hp: null }],
+    ])("実数値に数でない値（%s）がある応答は例外にすること", async (_, actualStats) => {
+        const client = fakeClient((name) =>
+            name === "calculate_stats"
+                ? { isError: false, text: JSON.stringify({ actualStats }) }
+                : {
+                      isError: false,
+                      text: JSON.stringify({
+                          damage: outrageRolls,
+                          koChance: "guaranteed OHKO",
+                      }),
+                  },
+        )
+        await expect(
+            calculateAiRotomSide(client, outrage, pdc),
+        ).rejects.toThrow("ai-rotom calculate_stats")
+    })
+
     it("実数値の無い応答は例外にすること", async () => {
         const client = fakeClient((name) =>
             name === "calculate_stats"
