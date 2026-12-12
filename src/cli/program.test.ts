@@ -91,6 +91,7 @@ describe("runProgram", () => {
         "116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138",
         "116 - 138 (74.8% - 89.0%)",
         "guaranteed 2HKO",
+        "Critical hit chance: 1/24 (stage 0)",
     ].join("\n")
 
     it("--langも環境変数も無ければ日本語で出すこと", async () => {

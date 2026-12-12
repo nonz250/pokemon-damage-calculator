@@ -223,6 +223,12 @@ export const en: Messages = {
         noEffect: "no effect",
         knockOutWithinTurns: (turns, probability) =>
             `Chance to knock out within ${usesOf(turns)}: ${probability}`,
+        criticalHit: (value, cause) =>
+            `Critical hit chance: ${value} (${cause})`,
+        criticalHitAlways: "always",
+        criticalHitNever: "never",
+        criticalStage: (stage) => `stage ${stage}`,
+        fixedDamage: "fixed damage",
         criticalByChanceKnockOut: (knockOut) =>
             `With critical hits by chance: ${knockOut}`,
         criticalByChanceKnockOutWithinTurns: (turns, probability) =>

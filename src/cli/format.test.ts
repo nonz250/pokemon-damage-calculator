@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import {
     type BatchResult,
     formatBatch,
+    formatCriticalHit,
     formatDamage,
     formatDamageRange,
     formatKnockOut,
@@ -339,6 +340,80 @@ describe("formatResidualDamage", () => {
     })
 })
 
+describe("formatCriticalHit", () => {
+    it("ランク0は符号を付けずに急所率を分数で出すこと", () => {
+        expect(
+            formatCriticalHit(
+                {
+                    kind: "chance",
+                    stage: 0,
+                    chance: { criticals: 1, outOf: 24 },
+                },
+                "ja",
+            ),
+        ).toBe("急所率: 1/24（ランク 0）")
+    })
+
+    it("ランク1は+を付けて急所率を分数で出すこと", () => {
+        expect(
+            formatCriticalHit(
+                {
+                    kind: "chance",
+                    stage: 1,
+                    chance: { criticals: 1, outOf: 8 },
+                },
+                "ja",
+            ),
+        ).toBe("急所率: 1/8（ランク +1）")
+    })
+
+    it("ランク2は1/2と出すこと", () => {
+        expect(
+            formatCriticalHit(
+                {
+                    kind: "chance",
+                    stage: 2,
+                    chance: { criticals: 1, outOf: 2 },
+                },
+                "ja",
+            ),
+        ).toBe("急所率: 1/2（ランク +2）")
+    })
+
+    it("ランクによる確定急所は必ず急所とランクを出すこと", () => {
+        expect(
+            formatCriticalHit(
+                { kind: "always", cause: "stage", stage: 3 },
+                "ja",
+            ),
+        ).toBe("急所率: 必ず急所（ランク +3）")
+    })
+
+    it("とくせいによる確定急所は必ず急所ととくせいの名前を出すこと", () => {
+        expect(
+            formatCriticalHit(
+                { kind: "always", cause: "ability", abilityId: "Merciless" },
+                "ja",
+            ),
+        ).toBe("急所率: 必ず急所（ひとでなし）")
+    })
+
+    it("とくせいによる急所無効は急所に当たらないととくせいの名前を出すこと", () => {
+        expect(
+            formatCriticalHit(
+                { kind: "never", cause: "ability", abilityId: "Shell-Armor" },
+                "ja",
+            ),
+        ).toBe("急所率: 急所に当たらない（シェルアーマー）")
+    })
+
+    it("固定ダメージの技は急所に当たらないと固定ダメージを出すこと", () => {
+        expect(
+            formatCriticalHit({ kind: "never", cause: "fixed-damage" }, "ja"),
+        ).toBe("急所率: 急所に当たらない（固定ダメージ）")
+    })
+})
+
 describe("formatSurvivalStatPoints", () => {
     const spOf = (h: number, b: number) => ({
         h,
@@ -566,6 +641,52 @@ describe("formatBatch", () => {
 })
 
 describe("英語の結果の文", () => {
+    it("急所率をランクと分数で出すこと", () => {
+        expect(
+            formatCriticalHit(
+                {
+                    kind: "chance",
+                    stage: 1,
+                    chance: { criticals: 1, outOf: 8 },
+                },
+                "en",
+            ),
+        ).toBe("Critical hit chance: 1/8 (stage +1)")
+    })
+
+    it("ランクによる確定急所をalwaysとランクで出すこと", () => {
+        expect(
+            formatCriticalHit(
+                { kind: "always", cause: "stage", stage: 3 },
+                "en",
+            ),
+        ).toBe("Critical hit chance: always (stage +3)")
+    })
+
+    it("とくせいによる確定急所をalwaysと英語名で出すこと", () => {
+        expect(
+            formatCriticalHit(
+                { kind: "always", cause: "ability", abilityId: "Merciless" },
+                "en",
+            ),
+        ).toBe("Critical hit chance: always (Merciless)")
+    })
+
+    it("とくせいによる急所無効をneverと英語名で出すこと", () => {
+        expect(
+            formatCriticalHit(
+                { kind: "never", cause: "ability", abilityId: "Battle-Armor" },
+                "en",
+            ),
+        ).toBe("Critical hit chance: never (Battle Armor)")
+    })
+
+    it("固定ダメージの技をneverとfixed damageで出すこと", () => {
+        expect(
+            formatCriticalHit({ kind: "never", cause: "fixed-damage" }, "en"),
+        ).toBe("Critical hit chance: never (fixed damage)")
+    })
+
     it("0.0%と100.0%に丸まる割合をunderとoverで出すこと", () => {
         expect(formatPercent(1 / 65536, "en")).toBe("under 0.1%")
         expect(formatPercent(1 - 1 / 65536, "en")).toBe("over 99.9%")

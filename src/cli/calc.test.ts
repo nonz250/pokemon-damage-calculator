@@ -26,6 +26,8 @@ describe("runCalc", () => {
     }
     const luminaCrashRolls = "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54"
     const luminaCrashRange = "45 - 54 (20.9% - 25.1%)"
+    // ルミナコリジョンは急所ランクを上げず、両者のとくせいも急所に関わらない
+    const luminaCrashCriticalHit = "急所率: 1/24（ランク 0）"
 
     it("育成内容と技からダメージを標準出力に返すこと", () => {
         expect(runCalc("Lumina-Crash", baseOptions, "ja")).toStrictEqual({
@@ -33,6 +35,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -55,6 +58,8 @@ describe("runCalc", () => {
                 "51 52 53 54 54 54 55 56 57 57 57 58 59 60 60 61",
                 "51 - 61 (25.2% - 30.2%)",
                 "確定 4 発",
+                // --critical で急所に当てても、構成から導いた急所率は変わらない
+                luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -76,6 +81,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 3 発 / 乱数 2 発 (36.7%)",
+                luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -100,6 +106,7 @@ describe("runCalc", () => {
                 "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
                 "0 - 0 (0.0% - 0.0%)",
                 "効果なし",
+                luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -143,6 +150,7 @@ describe("runCalc", () => {
                 "40 40 40 42 42 42 42 44 44 44 44 46 46 46 46 48",
                 "40 - 48 (18.6% - 22.3%)",
                 "確定 2 発 / 乱数 1 発 (49.6%)",
+                "急所率: 1/24（ランク 0）",
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -242,6 +250,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (15.2%)",
+                luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
             ].join("\n"),
@@ -262,6 +271,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 4 発",
+                luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: なし",
                 "1〜4 回目の使用のあとの定数ダメージ: バインド -26",
                 "5 回目以降の使用のあとの定数ダメージ: なし",
@@ -291,6 +301,7 @@ describe("runCalc", () => {
             "rolls",
             "summary",
             "knockOut",
+            "critical",
             "residualDamage",
         ])
     })
@@ -511,6 +522,7 @@ describe("runCalc", () => {
                     "116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138",
                     "116 - 138 (74.8% - 89.0%)",
                     "確定 2 発",
+                    "急所率: 1/24（ランク 0）",
                 ].join("\n"),
                 stderr: [
                     "情報: 攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
@@ -1024,6 +1036,7 @@ describe("runCalc", () => {
             "rolls",
             "summary",
             "knockOut",
+            "critical",
         ])
         expect(result.stderr).toBe("")
         expect(result.exitCode).toBe(0)
@@ -1170,6 +1183,139 @@ describe("runCalc", () => {
         ).toBeNull()
     })
 
+    describe("急所率の行", () => {
+        /** 確定数の行の次にある急所率の行を取り出す */
+        const criticalLineOf = (moveId: string, options: CalcOptions) =>
+            runCalc(moveId, options, "ja").stdout.split("\n")[3]
+
+        it("技の急所ランク+1は1/8とランク+1を出すこと", () => {
+            expect(criticalLineOf("Psycho-Cut", baseOptions)).toBe(
+                "急所率: 1/8（ランク +1）",
+            )
+        })
+
+        it("入力の急所ランク2を足すと1/2とランク+2を出すこと", () => {
+            expect(
+                criticalLineOf("Lumina-Crash", {
+                    ...baseOptions,
+                    criticalStage: "2",
+                }),
+            ).toBe("急所率: 1/2（ランク +2）")
+        })
+
+        it("必ず急所に当たる技は必ず急所とランク+3を出すこと", () => {
+            expect(criticalLineOf("Storm-Throw", baseOptions)).toBe(
+                "急所率: 必ず急所（ランク +3）",
+            )
+        })
+
+        it("ひとでなしでどく状態の相手には必ず急所ととくせいの名前を出すこと", () => {
+            expect(
+                criticalLineOf("Lumina-Crash", {
+                    ...baseOptions,
+                    attackerAbility: "Merciless",
+                    defenderStatus: "poison",
+                }),
+            ).toBe("急所率: 必ず急所（ひとでなし）")
+        })
+
+        it("シェルアーマーの相手には急所に当たらないととくせいの名前を出すこと", () => {
+            expect(
+                criticalLineOf("Lumina-Crash", {
+                    ...baseOptions,
+                    defenderAbility: "Shell-Armor",
+                }),
+            ).toBe("急所率: 急所に当たらない（シェルアーマー）")
+        })
+
+        it("固定ダメージの技は急所に当たらないと固定ダメージを出すこと", () => {
+            expect(criticalLineOf("Seismic-Toss", baseOptions)).toBe(
+                "急所率: 急所に当たらない（固定ダメージ）",
+            )
+        })
+
+        it("変化技には急所率の行を出さないこと", () => {
+            expect(
+                runCalc("Protect", baseOptions, "ja").stdout.split("\n"),
+            ).toHaveLength(3)
+        })
+    })
+
+    describe("jsonのcritical", () => {
+        const criticalOf = (moveId: string, options: CalcOptions) =>
+            JSON.parse(runCalc(moveId, { ...options, json: true }, "ja").stdout)
+                .critical
+
+        it("急所率で当たるときは段階と整数の比を持つこと", () => {
+            expect(criticalOf("Psycho-Cut", baseOptions)).toStrictEqual({
+                kind: "chance",
+                stage: 1,
+                chance: { criticals: 1, outOf: 8 },
+            })
+        })
+
+        it("ランクで必ず急所になるときは要因と段階を持つこと", () => {
+            expect(criticalOf("Storm-Throw", baseOptions)).toStrictEqual({
+                kind: "always",
+                cause: "stage",
+                stage: 3,
+            })
+        })
+
+        it("とくせいで必ず急所になるときは要因ととくせいのIDを持つこと", () => {
+            expect(
+                criticalOf("Lumina-Crash", {
+                    ...baseOptions,
+                    attackerAbility: "Merciless",
+                    defenderStatus: "badly-poisoned",
+                }),
+            ).toStrictEqual({
+                kind: "always",
+                cause: "ability",
+                abilityId: "Merciless",
+            })
+        })
+
+        it("とくせいで急所に当たらないときは要因ととくせいのIDを持つこと", () => {
+            expect(
+                criticalOf("Lumina-Crash", {
+                    ...baseOptions,
+                    defenderAbility: "Battle-Armor",
+                }),
+            ).toStrictEqual({
+                kind: "never",
+                cause: "ability",
+                abilityId: "Battle-Armor",
+            })
+        })
+
+        it("固定ダメージの技は要因が固定ダメージであること", () => {
+            expect(criticalOf("Seismic-Toss", baseOptions)).toStrictEqual({
+                kind: "never",
+                cause: "fixed-damage",
+            })
+        })
+
+        it("急所を指定しても構成から導いた急所率のままであること", () => {
+            expect(
+                criticalOf("Lumina-Crash", { ...baseOptions, critical: true }),
+            ).toStrictEqual(criticalOf("Lumina-Crash", baseOptions))
+        })
+
+        it("急所を含めた撃破判定を指定しても構成から導いた急所率のままであること", () => {
+            expect(
+                criticalOf("Lumina-Crash", {
+                    ...baseOptions,
+                    criticalByChance: true,
+                }),
+            ).toStrictEqual(criticalOf("Lumina-Crash", baseOptions))
+        })
+
+        it("変化技はnullであること", () => {
+            expect(criticalOf("Protect", baseOptions)).toBeNull()
+        })
+    })
+
     it("jsonで倒せない技は確定数と乱数n発をnullにすること", () => {
         const parsed = JSON.parse(
             runCalc(
@@ -1240,6 +1386,7 @@ describe("runCalc", () => {
                 "34 - 40 (15.8% - 18.6%)",
                 "確定 4 発",
                 "4 回の使用までに倒せる確率: 100.0%",
+                "急所率: 1/24（ランク 0）",
             ].join("\n"),
         )
     })
@@ -1267,6 +1414,7 @@ describe("runCalc", () => {
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "1 回の使用までに倒せる確率: 0.0%",
+                luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -1290,6 +1438,7 @@ describe("runCalc", () => {
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (15.2%)",
                 "2 回の使用までに倒せる確率: 0.0%",
+                luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
             ].join("\n"),
@@ -1318,6 +1467,7 @@ describe("runCalc", () => {
             "summary",
             "knockOut",
             "knockOutWithinTurns",
+            "critical",
             "residualDamage",
         ])
         expect(parsed.knockOutWithinTurns).toStrictEqual({
@@ -1368,6 +1518,7 @@ describe("runCalc", () => {
                 "154 - 183 (137.5% - 163.4%)",
                 "確定 100 発 / 乱数 1 発 (90.0%)",
                 "2 回の使用までに倒せる確率: 99.0%",
+                "急所率: 1/24（ランク 0）",
             ].join("\n"),
         )
     })
@@ -1413,6 +1564,7 @@ describe("runCalc", () => {
                 "34 35 35 36 36 36 37 37 38 38 39 39 39 39 40 41",
                 "34 - 41 (16.8% - 20.3%)",
                 "確定 3 発",
+                luminaCrashCriticalHit,
                 "急所を含めた確定数: 確定 3 発 / 乱数 2 発 (0.5%)",
             ].join("\n"),
             stderr: "",
@@ -1440,6 +1592,7 @@ describe("runCalc", () => {
                 "34 - 41 (16.8% - 20.3%)",
                 "確定 3 発 / 乱数 2 発 (55.5%)",
                 "2 回の使用までに倒せる確率: 55.5%",
+                luminaCrashCriticalHit,
                 "急所を含めた確定数: 確定 3 発 / 乱数 2 発 (59.1%)",
                 "急所を含めた 2 回の使用までに倒せる確率: 59.1%",
                 "1 回目の使用の前の定数ダメージ: ステルスロック -25",
@@ -1472,6 +1625,7 @@ describe("runCalc", () => {
             "summary",
             "knockOut",
             "knockOutWithinTurns",
+            "critical",
             "criticalByChance",
             "residualDamage",
         ])
@@ -1542,6 +1696,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                luminaCrashCriticalHit,
                 "優先度: 攻撃側 0 / 防御側 0",
                 "素早さ: 攻撃側 144 / 防御側 67",
                 "攻撃側が防御側より先に動く確率: 100.0%",
@@ -1567,6 +1722,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (15.2%)",
+                luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
                 "優先度: 攻撃側 0 / 防御側 0",
@@ -1596,6 +1752,7 @@ describe("runCalc", () => {
             "rolls",
             "summary",
             "knockOut",
+            "critical",
             "residualDamage",
             "turnOrder",
         ])
@@ -1624,7 +1781,7 @@ describe("runCalc", () => {
                     defenderMove: "Trick-Room",
                 },
                 "ja",
-            ).stdout.split("\n")[3],
+            ).stdout.split("\n")[4],
         ).toBe("優先度: 攻撃側 +1 / 防御側 -7")
     })
 
@@ -1641,7 +1798,7 @@ describe("runCalc", () => {
                 "ja",
             )
                 .stdout.split("\n")
-                .slice(3),
+                .slice(4),
         ).toStrictEqual([
             "優先度: 攻撃側 0 / 防御側 0",
             "素早さ: 攻撃側 144 / 防御側 134",
@@ -1662,7 +1819,7 @@ describe("runCalc", () => {
                 "ja",
             )
                 .stdout.split("\n")
-                .slice(3),
+                .slice(4),
         ).toStrictEqual([
             "優先度: 攻撃側 0 / 防御側 0",
             "素早さ: 攻撃側 144 / 防御側 144",
@@ -1728,6 +1885,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "guaranteed 5HKO / under 0.1% chance to 4HKO",
+                "Critical hit chance: 1/24 (stage 0)",
             ].join("\n"),
         )
     })
@@ -1832,7 +1990,7 @@ describe("runCalc", () => {
                     criticalByChance: true,
                 },
                 "en",
-            ).stdout.split("\n")[3],
+            ).stdout.split("\n")[4],
         ).toBe(
             "With critical hits by chance: guaranteed 3HKO / 0.5% chance to 2HKO",
         )
@@ -1846,7 +2004,7 @@ describe("runCalc", () => {
                 "en",
             )
                 .stdout.split("\n")
-                .slice(3),
+                .slice(4),
         ).toStrictEqual([
             "Priority: attacker 0 / defender 0",
             "Speed: attacker 144 / defender 67",
@@ -1873,6 +2031,7 @@ describe("runCalc", () => {
         ).toStrictEqual([
             "guaranteed 3HKO / 55.5% chance to 2HKO",
             "Chance to knock out within 2 uses: 55.5%",
+            "Critical hit chance: 1/24 (stage 0)",
             "With critical hits by chance: guaranteed 3HKO / 59.1% chance to 2HKO",
             "Chance to knock out within 2 uses with critical hits by chance: 59.1%",
             "Residual damage before use 1: Stealth Rock -25",
@@ -2084,6 +2243,7 @@ describe("createCalcCommand", () => {
                 "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54",
                 "45 - 54 (20.9% - 25.1%)",
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "急所率: 1/24（ランク 0）",
             ].join("\n"),
         )
         expect(process.exitCode).toBe(0)
@@ -2448,6 +2608,7 @@ describe("createCalcCommand", () => {
             "rolls",
             "summary",
             "knockOut",
+            "critical",
         ])
         expect(parsed.rolls).toHaveLength(16)
         expect(process.exitCode).toBe(0)

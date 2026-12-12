@@ -4,6 +4,7 @@ import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import type {
     Build,
+    CriticalHit,
     DamageSummary,
     KnockOut,
     KnockOutStatPoints,
@@ -184,6 +185,46 @@ export const formatDamage = (
         formatDamageRange(summary, language),
         formatOutcome(knockOut, typeEffectiveness, language),
     ].join("\n")
+
+/** 急所ランクを上げていないときの合計。これより大きいランクに + を付ける */
+const BASE_CRITICAL_STAGE = 0
+
+const formatCriticalStage = (stage: number, language: Language): string =>
+    messagesOf(language).output.criticalStage(
+        `${stage > BASE_CRITICAL_STAGE ? "+" : ""}${stage}`,
+    )
+
+/**
+ * ja: 構成から導いた急所率を 1 行にします。確定急所と急所無効は、その要因を添えます。
+ * en: Formats the critical hit chance from the build, with the cause of an always or never critical hit.
+ */
+export const formatCriticalHit = (
+    hit: CriticalHit,
+    language: Language,
+): string => {
+    const { output } = messagesOf(language)
+    switch (hit.kind) {
+        case "chance":
+            return output.criticalHit(
+                `${hit.chance.criticals}/${hit.chance.outOf}`,
+                formatCriticalStage(hit.stage, language),
+            )
+        case "always":
+            return output.criticalHit(
+                output.criticalHitAlways,
+                hit.cause === "stage"
+                    ? formatCriticalStage(hit.stage, language)
+                    : displayNameOf("ability", hit.abilityId, language),
+            )
+        case "never":
+            return output.criticalHit(
+                output.criticalHitNever,
+                hit.cause === "fixed-damage"
+                    ? output.fixedDamage
+                    : displayNameOf("ability", hit.abilityId, language),
+            )
+    }
+}
 
 /** 使用の回数を数え始める値。 */
 const FIRST_USE = 1
