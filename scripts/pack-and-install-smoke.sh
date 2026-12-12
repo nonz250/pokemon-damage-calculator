@@ -2,9 +2,10 @@
 #
 # 配布物を npm pack で作り、一時ディレクトリに入れて動かす。
 #   1. 配布物の最上位が dist・README.md・LICENSE・package.json だけであること
-#   2. 一時ディレクトリの project に npm install できること
-#   3. 入れた bin の pdc が repo の外で動くこと
-#   4. 入れたライブラリを import して計算できること
+#   2. dist に型定義の source map（.d.ts.map）が無いこと
+#   3. 一時ディレクトリの project に npm install できること
+#   4. 入れた bin の pdc が repo の外で動くこと
+#   5. 入れたライブラリを import して計算できること
 #
 # repo の中では node_modules が揃っているので、依存の宣言漏れは repo の外に入れないと見つからない。
 # 先に npm run build で dist を作っておく。
@@ -41,6 +42,15 @@ EXPECTED_TOP_LEVEL="$(printf '%s\n' "${EXPECTED_TOP_LEVEL_ENTRIES[@]}" | LC_ALL=
 if [[ "${ACTUAL_TOP_LEVEL}" != "${EXPECTED_TOP_LEVEL}" ]]; then
   echo '::error::配布物の最上位が想定と違う。package.json の files を確かめる' >&2
   diff <(printf '%s\n' "${EXPECTED_TOP_LEVEL}") <(printf '%s\n' "${ACTUAL_TOP_LEVEL}") >&2 || true
+  exit 1
+fi
+
+# 型定義の source map は配布しない src を指すので、tsconfig の declarationMap で出さないようにしている
+echo '>>> 型定義の source map'
+DECLARATION_MAPS="$(find "${EXTRACT_DIR}/package/dist" -name '*.d.ts.map')"
+if [[ -n "${DECLARATION_MAPS}" ]]; then
+  echo '::error::配布物に型定義の source map がある。tsconfig の declarationMap と tsdown の dts の設定を確かめる' >&2
+  echo "${DECLARATION_MAPS}" >&2
   exit 1
 fi
 
