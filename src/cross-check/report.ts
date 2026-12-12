@@ -8,14 +8,12 @@ import type { Aspect, DataCause } from "./outcome"
 import type { CombinationRecord, CrossCheckResult } from "./run"
 import { formatStats } from "./sides"
 
-/** 報告の見出しに出す実行の条件。 */
 export interface ReportConditions {
     readonly seed: number
     readonly aiRotomVersion: string
     readonly dataVersion: string
 }
 
-/** 組み合わせの結果の分類ごとの件数。 */
 export interface OutcomeCounts {
     readonly match: number
     readonly data: number

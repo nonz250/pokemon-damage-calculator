@@ -6,7 +6,6 @@ const PROTOCOL_VERSION = "2025-06-18"
 const JSON_RPC_VERSION = "2.0"
 const FIRST_REQUEST_ID = 1
 
-/** 起動したサーバーが初期化に応じるまで待つ上限。 */
 const INITIALIZE_TIMEOUT_MS = 30_000
 
 /** MCP のツールが返した本文。content の先頭の text だけを使う */

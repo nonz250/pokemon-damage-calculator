@@ -29,7 +29,6 @@ export interface AiRotomMoveInfo {
     readonly priority: number
 }
 
-/** 突き合わせる項目。 */
 export type DataField =
     | "baseStats"
     | "types"
