@@ -45,6 +45,11 @@ describe("getMoves", () => {
         expect(luminaCrash?.power).toBe(expeteds[id].power)
     })
 
+    it("せいちょうはチャンピオンズの仕様のくさタイプの変化技であること", () => {
+        expect(getMoves("Growth")?.type).toBe("Grass")
+        expect(getMoves("Growth")?.category).toBe("status")
+    })
+
     it("ナイトヘッドは固定ダメージの種別が level であること", () => {
         expect(getMoves("Night-Shade")?.fixedDamage).toBe("level")
     })
