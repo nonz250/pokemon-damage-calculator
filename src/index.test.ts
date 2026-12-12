@@ -39,6 +39,7 @@ describe("公開 API", () => {
             "STATUS_CONDITIONS",
             "STAT_KEYS",
             "calculateConfusionSelfDamage",
+            "calculateCriticalHit",
             "calculateDamage",
             "calculateDamageDistribution",
             "calculateDamageFactors",
@@ -224,6 +225,16 @@ describe("公開 API", () => {
         ).toStrictEqual({
             attackStatKey: "c",
             statPoints: { h: 32, a: 0, b: 28, c: 0, d: 0, s: 6 },
+        })
+    })
+
+    it("公開 API だけで急所ランクと急所率が求まること", () => {
+        const critical: api.CriticalHit | undefined =
+            api.calculateCriticalHit(input)
+        expect(critical).toStrictEqual({
+            kind: "chance",
+            stage: 0,
+            chance: { criticals: 1, outOf: 24 },
         })
     })
 
