@@ -135,7 +135,9 @@ jobs:
           name: package
           path: ${{ runner.temp }}/package/${{ steps.pack.outputs.tarball }}
           if-no-files-found: error
-          retention-days: 1
+          # Re-run failed jobs で publish だけをやり直すときは、最初の試行のこの artifact を使う。
+          # Trusted Publisher の設定を直して翌日以降にやり直せるよう 1 週間残す。過ぎたら Re-run all jobs で verify から作り直す
+          retention-days: 7
 
   publish:
     name: Publish to npm
