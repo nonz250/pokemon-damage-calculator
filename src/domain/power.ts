@@ -4,7 +4,7 @@ import type {
 } from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
 import { getItem } from "@/domain/item"
-import { getMega } from "@/domain/mega"
+import { isOwnMegaStone } from "@/domain/mega"
 import type {
     HitPowerFormulaId,
     Power,
@@ -311,13 +311,7 @@ const partyHitPower = (pokemonId: PokemonId): Power => {
 const flingPower = ({ attacker }: ResolvedCombatContext): Power | undefined => {
     const itemId = attacker.effectiveItemId
     if (itemId === undefined) return undefined
-    // メガシンカ後もメガストーンは持ったままなので、メガシンカ後の種でも投げられない
-    const isOwnMegaStone = getMega(itemId)?.some(
-        ({ pokemonId, megaPokemonId }) =>
-            pokemonId === attacker.pokemonId ||
-            megaPokemonId === attacker.pokemonId,
-    )
-    if (isOwnMegaStone === true) return undefined
+    if (isOwnMegaStone(itemId, attacker.pokemonId)) return undefined
     return getItem(itemId)?.flingPower
 }
 
