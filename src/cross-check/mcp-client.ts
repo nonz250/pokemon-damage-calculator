@@ -78,6 +78,7 @@ export const startMcpServer = async (
         pending.clear()
     }
     child.on("error", rejectAll)
+    stdin.on("error", rejectAll)
     child.on("exit", (code, signal) =>
         rejectAll(
             new Error(`MCP server exited: code=${code} signal=${signal}`),

@@ -28,12 +28,13 @@ describe("createLineReader", () => {
 /**
  * 受け取った要求に応じて返すだけの MCP サーバー。
  * tools/call の name が "echo" なら引数を JSON にして返し、"fail" なら JSON-RPC のエラーを返し、
- * "exit" なら応答せずに終わる。"banner" なら JSON でない行を出し、"server-request" なら同じ id で
+ * "exit" なら応答せずに終わる。"close-stdin" なら標準入力を閉じてから応答し、終わらずに残る。"banner" なら JSON でない行を出し、"server-request" なら同じ id で
  * サーバーからの要求を送ってから応答する。起動の引数が "init-error" なら初期化をエラーにする。
  */
 const FAKE_SERVER = `
 const readline = require("node:readline")
 const rl = readline.createInterface({ input: process.stdin })
+const KEEP_ALIVE_INTERVAL_MS = 1000
 const reply = (message) => process.stdout.write(JSON.stringify({ jsonrpc: "2.0", ...message }) + "\\n")
 rl.on("line", (line) => {
     const message = JSON.parse(line)
@@ -48,6 +49,13 @@ rl.on("line", (line) => {
     if (name === "no-content") return reply({ id: message.id, result: {} })
     if (name === "fail") return reply({ id: message.id, error: { code: -32602, message: "unknown tool" } })
     if (name === "exit") process.exit(1)
+    if (name === "close-stdin") {
+        rl.close()
+        process.stdin.on("error", () => {})
+        require("node:fs").closeSync(0)
+        reply({ id: message.id, result: { content: [{ type: "text", text: "closed" }] } })
+        return setInterval(() => {}, KEEP_ALIVE_INTERVAL_MS)
+    }
     if (name === "banner") return process.stdout.write("starting...\\n")
     if (name === "server-request") {
         reply({ id: message.id, method: "ping" })
@@ -107,6 +115,13 @@ describe("startMcpServer", () => {
         await expect(server.callTool("echo", {})).rejects.toThrow(
             "MCP server exited",
         )
+    })
+
+    it("サーバーが標準入力を閉じたあとの書き込みの誤りを例外にし、以降の呼び出しも例外にすること", async () => {
+        const server = await start()
+        await server.callTool("close-stdin", {})
+        await expect(server.callTool("echo", {})).rejects.toThrow("EPIPE")
+        await expect(server.callTool("echo", {})).rejects.toThrow("EPIPE")
     })
 
     it("JSON でない行が出たら待っている要求を例外にし、以降の呼び出しも例外にすること", async () => {
