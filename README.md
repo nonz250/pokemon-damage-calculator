@@ -18,7 +18,38 @@
 
 ## インストール
 
-npm にはまだ公開していません。今は GitHub から clone してビルドします。Node.js 26 以上が必要です。
+npm で `@nonz250/pokemon-damage-calculator` として公開しています。Node.js 26 以上が必要です。
+
+### CLI として使う
+
+グローバルに入れると、`pdc` コマンドが使えるようになります。
+
+```sh
+npm install --global @nonz250/pokemon-damage-calculator
+```
+
+```console
+$ pdc --version
+0.0.1 (データ: ゲーム 1.3.0、レギュレーション M-D)
+```
+
+入れずに試すときは `npx` で動かせます。パッケージ名の後ろに、`pdc` の後ろに書くコマンドとオプションをそのまま続けます。
+
+```sh
+npx @nonz250/pokemon-damage-calculator calc じしん --attacker ガブリアス --defender メタグロス
+```
+
+### ライブラリとして入れる
+
+使う側のプロジェクトに入れます。使い方は[ライブラリとして使う](#ライブラリとして使う)を見てください。
+
+```sh
+npm install @nonz250/pokemon-damage-calculator
+```
+
+### ソースから動かす
+
+clone してビルドすると、公開前の変更も試せます。
 
 ```sh
 git clone https://github.com/nonz250/pokemon-damage-calculator.git
@@ -29,11 +60,6 @@ npm link
 ```
 
 `npm link` で `pdc` コマンドが使えるようになります。グローバルに入れたくないときは、`pdc` の代わりに `node dist/cli.js` で動かせます。
-
-```console
-$ pdc --version
-0.0.1 (データ: ゲーム 1.3.0、レギュレーション M-D)
-```
 
 ## CLI の使い方
 
@@ -280,11 +306,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ 
 
 ## ライブラリとして使う
 
-npm にはまだ公開していないので、[インストール](#インストール)の手順で clone してビルドしたディレクトリを、使う側のプロジェクトに入れます。
-
-```sh
-npm install ../pokemon-damage-calculator
-```
+[ライブラリとして入れる](#ライブラリとして入れる)の手順で、使う側のプロジェクトに入れます。
 
 ライブラリは名前の表記揺れを吸収しません。名前から ID を引くときは、`getCatalog` の一覧から名前が一致するものを探します。
 
