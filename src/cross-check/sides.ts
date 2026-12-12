@@ -18,14 +18,12 @@ import {
 import type { McpClient } from "./mcp-client"
 import type { SideResult } from "./outcome"
 
-/** pdc の計算に使った姿と結果。 */
 export interface PdcSide {
     readonly attacker: PokemonReal
     readonly defender: PokemonReal
     readonly result: SideResult
 }
 
-/** 1 発の乱数の数。 */
 export const ROLL_COUNT = 16
 
 const NO_DAMAGE = 0

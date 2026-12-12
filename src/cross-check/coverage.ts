@@ -16,7 +16,6 @@ import {
 import type { McpClient } from "./mcp-client"
 import { type EntityDifference, type EntityKind, entityKey } from "./outcome"
 
-/** 突き合わせるマスターの種類。 */
 export type CoverageKind = EntityKind | "nature"
 
 /** 両方の計算が知っている範囲と、ai-rotom に無いもの、データの食い違い */

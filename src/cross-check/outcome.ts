@@ -29,7 +29,6 @@ export interface AspectDifference {
 /** マスターの種類。ID と合わせて食い違いの鍵にする */
 export type EntityKind = "pokemon" | "move" | "ability" | "item"
 
-/** マスターの 1 件の食い違い。 */
 export interface EntityDifference {
     readonly kind: EntityKind
     readonly id: string
