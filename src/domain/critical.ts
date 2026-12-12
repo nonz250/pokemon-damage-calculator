@@ -20,6 +20,8 @@ export interface CriticalChance {
     readonly outOf: number
 }
 
+/** 急所ランクを上げていないときの段階。段階の合計はこれより下げない */
+const BASE_CRITICAL_STAGE = 0
 /** 急所ランク 0〜2 に対応する急所率。 */
 const CRITICAL_CHANCES: readonly CriticalChance[] = [
     { criticals: 1, outOf: 24 },
@@ -84,7 +86,7 @@ export type CriticalHit =
  */
 export const getCriticalHit = (
     ctx: CriticalContext,
-    criticalStage = 0,
+    criticalStage = BASE_CRITICAL_STAGE,
 ): CriticalHit => {
     // 固定ダメージの技は、急所ランクを上げてもひとでなしでも急所に当たらない
     if (ctx.move.fixedDamage !== undefined)
@@ -108,14 +110,13 @@ export const getCriticalHit = (
         }
     // 負の段階は計算上 0 と同じなので、0 に丸めた値を返す
     const stage = Math.max(
-        (ctx.move.criticalStage ?? 0) +
+        (ctx.move.criticalStage ?? BASE_CRITICAL_STAGE) +
             getAttackerCriticalStage(attackerAbilityId, ctx) +
             getAttackerItemCriticalStage(ctx.attacker.effectiveItemId, ctx) +
             criticalStage,
-        0,
+        BASE_CRITICAL_STAGE,
     )
     const chance = CRITICAL_CHANCES[stage]
-    // 急所率の表はランク 2 までで、表に無いランク 3 以上は確定急所になる
     if (chance === undefined) return { kind: "always", cause: "stage", stage }
     return { kind: "chance", stage, chance }
 }
@@ -135,7 +136,7 @@ const criticalChanceOfHit = (hit: CriticalHit): CriticalChance => {
 /** 技・攻撃側の特性ともちもの・指定ランクを反映した最終急所率を、整数の比で取得する。 */
 export const getCriticalChance = (
     ctx: CriticalContext,
-    criticalStage = 0,
+    criticalStage = BASE_CRITICAL_STAGE,
 ): CriticalChance => criticalChanceOfHit(getCriticalHit(ctx, criticalStage))
 
 /** 技・攻撃側の特性ともちもの・指定ランクを反映した最終急所率を取得する。 */
