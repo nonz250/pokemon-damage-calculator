@@ -1,7 +1,7 @@
 import { getCatalog } from "@/domain/catalog"
 import { calculateDamage, calculateKnockOutDamage } from "@/domain/damage"
 import { megaPokemon } from "@/domain/mega"
-import { getMoves } from "@/domain/move"
+import type { Move } from "@/domain/move"
 import {
     type Build,
     type PokemonReal,
@@ -173,6 +173,7 @@ export const calculateAiRotomSide = async (
     client: McpClient,
     combination: Combination,
     pdc: PdcSide,
+    move: Move,
 ): Promise<SideResult> => {
     const attacker = toAiRotomPokemon(combination.attacker, pdc.attacker)
     const defender = toAiRotomPokemon(combination.defender, pdc.defender)
@@ -188,9 +189,6 @@ export const calculateAiRotomSide = async (
     const knockOut = parseKoChance(damage.koChance)
     if (knockOut === undefined)
         throw new Error(`Invalid koChance: ${damage.koChance}`)
-    const move = getMoves(combination.moveId)
-    if (move === undefined)
-        throw new Error(`Invalid moveId: ${combination.moveId}`)
     const endOfTurn = hasEndOfTurnEffect({
         attackerAbilityId: pdc.attacker.abilityId,
         defenderAbilityId: pdc.defender.abilityId,
