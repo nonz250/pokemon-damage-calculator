@@ -131,7 +131,7 @@ export const getCriticalChance = (
 /** 技・攻撃側の特性ともちもの・指定ランクを反映した最終急所率を取得する。 */
 export const getCriticalRate = (
     ctx: CriticalContext,
-    criticalStage = 0,
+    criticalStage = BASE_CRITICAL_STAGE,
 ): number => {
     const { criticals, outOf } = getCriticalChance(ctx, criticalStage)
     return criticals / outOf
