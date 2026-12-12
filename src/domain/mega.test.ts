@@ -5,8 +5,19 @@ import pokemonsJson from "@/data/pokemons.json"
 import { getAbility } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
-import { getMega, type Mega, type Megas, megaPokemon } from "@/domain/mega"
-import { type Build, pokemon, type StatPoints } from "@/domain/pokemon"
+import {
+    getMega,
+    isOwnMegaStone,
+    type Mega,
+    type Megas,
+    megaPokemon,
+} from "@/domain/mega"
+import {
+    type Build,
+    type PokemonId,
+    pokemon,
+    type StatPoints,
+} from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 
 const sp: StatPoints = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
@@ -78,6 +89,43 @@ describe("getMega", () => {
         }).toThrow(TypeError)
         expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))?.pokemonId).toBe(
             "Mega-Kangaskhan",
+        )
+    })
+})
+
+describe("isOwnMegaStone", () => {
+    it("メガシンカの前の種が自分のメガストーンを持てば true であること", () => {
+        expect(isOwnMegaStone("Salamencite", "Salamence")).toBe(true)
+    })
+
+    it("メガシンカの後の種が自分のメガストーンを持てば true であること", () => {
+        expect(isOwnMegaStone("Salamencite", "Mega-Salamence")).toBe(true)
+    })
+
+    it.each<[PokemonId]>([
+        ["Meowstic"],
+        ["Mega-Meowstic"],
+        ["Female-Meowstic"],
+        ["Female-Mega-Meowstic"],
+    ])("複数の種に対応するニャオニクスナイトは %s が持てば true であること", (pokemonId) => {
+        expect(isOwnMegaStone("Meowsticite", pokemonId)).toBe(true)
+    })
+
+    it("対応しない種がメガストーンを持てば false であること", () => {
+        expect(isOwnMegaStone("Salamencite", "Garchomp")).toBe(false)
+    })
+
+    it("ほかの種のメガシンカ後の姿がメガストーンを持てば false であること", () => {
+        expect(isOwnMegaStone("Garchompite", "Mega-Salamence")).toBe(false)
+    })
+
+    it("メガストーンでない持ち物は false であること", () => {
+        expect(isOwnMegaStone("Leftovers", "Salamence")).toBe(false)
+    })
+
+    it("プロトタイプ由来の持ち物は false であること", () => {
+        expect(isOwnMegaStone(uncheckedId("constructor"), "Salamence")).toBe(
+            false,
         )
     })
 })
