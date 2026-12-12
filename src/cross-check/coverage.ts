@@ -51,7 +51,7 @@ const isMoveInfo = (
 ): info is Record<string, unknown> & AiRotomMoveInfo =>
     typeof info.type === "string" &&
     typeof info.category === "string" &&
-    typeof info.basePower === "number" &&
+    (typeof info.basePower === "number" || info.basePower === null) &&
     typeof info.priority === "number" &&
     (typeof info.accuracy === "number" || info.accuracy === true)
 

@@ -168,6 +168,19 @@ describe("compareMove", () => {
         ).toStrictEqual([])
     })
 
+    it("変化技の威力は pdc の 0 と ai-rotom の null を同じとみなすこと", () => {
+        expect(
+            compareMove(moveOf("Aqua-Ring"), {
+                name: "Aqua Ring",
+                type: "Water",
+                category: "Status",
+                basePower: null,
+                accuracy: true,
+                priority: 0,
+            }),
+        ).toStrictEqual([])
+    })
+
     it("片方だけが命中判定をしない技なら命中の食い違いを返すこと", () => {
         expect(
             compareMove(moveOf("Grass-Knot"), { ...grassKnot, accuracy: true }),
