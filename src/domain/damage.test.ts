@@ -3840,6 +3840,21 @@ describe("くだけるよろい", () => {
         ).toStrictEqual(expectedTotal(input, [0, -1]))
     })
 
+    it("ダブルウイングの乱数は1発目をぼうぎょ147、2発目を1段階下がった98で計算した値の和になること", () => {
+        // こうげき 205（メタグロス A32 いじっぱり）、ぼうぎょ 147（ダストダス B32 わんぱく）。
+        // 1 段階下がると floor(147 × 2/3) = 98。威力 40・タイプ一致なし・等倍で、
+        // 1 発目の基礎ダメージは 26、2 発目は 38 になり、乱数ごとに足す
+        const actual = calculateDamage({
+            moveId: "Dual-Wingbeat",
+            attacker: asMetagross(),
+            defender: weakArmor(),
+        })
+        const expected = [
+            54, 54, 55, 55, 56, 57, 57, 57, 59, 59, 60, 60, 61, 62, 62, 64,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("つららばりの5発は前の発の回数ぶん下がったぼうぎょで計算されること", () => {
         const input = {
             moveId: "Icicle-Spear",
