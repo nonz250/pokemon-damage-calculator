@@ -91,14 +91,17 @@ $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ 
 116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
 116 - 138 (74.8% - 89.0%)
 確定 2 発
+急所率: 1/24（ランク 0）
 $ pdc calc earthquake --attacker garchomp --attacker-ability "rough skin" --defender "META GROSS" --defender-ability clear-body
 116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
 116 - 138 (74.8% - 89.0%)
 確定 2 発
+急所率: 1/24（ランク 0）
 $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender めたぐろす --defender-ability くりあぼでぃ
 116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
 116 - 138 (74.8% - 89.0%)
 確定 2 発
+急所率: 1/24（ランク 0）
 ```
 
 登録されていない名前を指定すると、近い候補を出します。
@@ -115,6 +118,7 @@ $ pdc calc じしん --attacker ガブリアス --defender メタグロス
 116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
 116 - 138 (74.8% - 89.0%)
 確定 2 発
+急所率: 1/24（ランク 0）
 情報: 攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。
 情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。
 ```
@@ -131,6 +135,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-nature いじっぱ�
 198 - 234 (105.9% - 125.1%)
 確定 1 発
 2 回の使用までに倒せる確率: 100.0%
+急所率: 1/24（ランク 0）
 ```
 
 ### メガシンカと天候
@@ -142,6 +147,7 @@ $ pdc calc かえんほうしゃ --attacker リザードン --attacker-item リ�
 320 326 330 332 338 342 344 348 354 356 360 362 368 372 374 380
 320 - 380 (206.5% - 245.2%)
 確定 1 発
+急所率: 1/24（ランク 0）
 ```
 
 ### フィールド
@@ -151,6 +157,7 @@ $ pdc calc 10まんボルト --attacker ライチュウ --attacker-ability ひ�
 324 328 328 336 336 340 348 348 352 360 360 364 372 372 376 384
 324 - 384 (240.0% - 284.4%)
 確定 1 発
+急所率: 1/24（ランク 0）
 ```
 
 ### ランク
@@ -162,6 +169,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ 
 78 78 78 80 80 80 84 84 84 86 86 86 90 90 90 92
 78 - 92 (50.3% - 59.4%)
 確定 2 発
+急所率: 1/24（ランク 0）
 ```
 
 ### 行動順
@@ -173,6 +181,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-nature ようき --at
 138 140 140 144 144 146 150 150 152 152 156 156 158 158 162 164
 138 - 164 (89.0% - 105.8%)
 確定 2 発 / 乱数 1 発 (37.5%)
+急所率: 1/24（ランク 0）
 優先度: 攻撃側 0 / 防御側 +1
 素早さ: 攻撃側 169 / 防御側 90
 攻撃側が防御側より先に動く確率: 0.0%
@@ -257,6 +266,7 @@ $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ 
 116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138
 116 - 138 (74.8% - 89.0%)
 guaranteed 2HKO
+Critical hit chance: 1/24 (stage 0)
 ```
 
 ### JSON で出す
@@ -265,7 +275,7 @@ guaranteed 2HKO
 
 ```console
 $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ --json
-{"attacker":{"pokemonId":"Garchomp","types":["Dragon","Ground"],"natureId":"Hardy","sp":{"h":0,"a":0,"b":0,"c":0,"d":0,"s":0},"abilityId":"Rough-Skin","itemId":null,"realStats":{"h":183,"a":150,"b":115,"c":100,"d":105,"s":122}},"defender":{"pokemonId":"Metagross","types":["Steel","Psychic"],"natureId":"Hardy","sp":{"h":0,"a":0,"b":0,"c":0,"d":0,"s":0},"abilityId":"Clear-Body","itemId":null,"realStats":{"h":155,"a":155,"b":150,"c":115,"d":110,"s":90}},"typeEffectiveness":2,"rolls":[116,116,120,120,120,122,122,126,126,128,128,132,132,134,134,138],"summary":{"minDamage":116,"maxDamage":138,"minDamageRatio":0.7483870967741936,"maxDamageRatio":0.8903225806451613,"minRemainingHp":17,"maxRemainingHp":39},"knockOut":{"guaranteedHits":2,"possibleHits":2,"possibleHitsProbability":1}}
+{"attacker":{"pokemonId":"Garchomp","types":["Dragon","Ground"],"natureId":"Hardy","sp":{"h":0,"a":0,"b":0,"c":0,"d":0,"s":0},"abilityId":"Rough-Skin","itemId":null,"realStats":{"h":183,"a":150,"b":115,"c":100,"d":105,"s":122}},"defender":{"pokemonId":"Metagross","types":["Steel","Psychic"],"natureId":"Hardy","sp":{"h":0,"a":0,"b":0,"c":0,"d":0,"s":0},"abilityId":"Clear-Body","itemId":null,"realStats":{"h":155,"a":155,"b":150,"c":115,"d":110,"s":90}},"typeEffectiveness":2,"rolls":[116,116,120,120,120,122,122,126,126,128,128,132,132,134,134,138],"summary":{"minDamage":116,"maxDamage":138,"minDamageRatio":0.7483870967741936,"maxDamageRatio":0.8903225806451613,"minRemainingHp":17,"maxRemainingHp":39},"knockOut":{"guaranteedHits":2,"possibleHits":2,"possibleHitsProbability":1},"critical":{"kind":"chance","stage":0,"chance":{"criticals":1,"outOf":24}}}
 ```
 
 ## ライブラリとして使う
