@@ -31,7 +31,7 @@
 
 | # | 内容 | 参照 | 依存 | 優先 | 状態 |
 |---|---|---|---|---|---|
-| 6-2 | npm 公開。公開の設定と publish.yml、版上げと公開の手順（docs/release.md と bump-version のスキル）は入れた。残りはオーナーが行う repo の公開、手元からの 0.0.1 の公開、npm の Trusted Publisher の設定 | ― | なし | △ | △ |
+| 6-2 | npm 公開。公開の設定と publish.yml を入れ、版上げと公開の手順を docs/release.md と bump-version のスキルに書いた。残りはオーナーが行う repo の公開、手元からの 0.0.1 の公開、npm の Trusted Publisher の設定 | ― | なし | △ | △ |
 
 ## W10 リファクタ（issue 由来）
 
