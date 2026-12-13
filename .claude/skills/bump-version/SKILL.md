@@ -106,7 +106,13 @@ Trusted Publisher が設定済みで、その設定がまだ失効しておら�
 npm trust list @nonz250/pokemon-damage-calculator
 ```
 
-このコマンドは repo・workflow のファイル・environment しか出さず、失効した設定も一覧に残る。失効していないことと `npm publish` を許可していることは、npm の package の設定画面で見てもらう。設定した日から 2 日を過ぎていれば、設定し直してもらう。
+このコマンドは repo・workflow のファイル・environment しか出さず、失効した設定も一覧に残る。失効していないことと `npm publish` を許可していることは、npm の package の設定画面で見てもらう。設定した日から 2 日を過ぎていれば、設定し直してもらう。npm は 1 つの package に設定を 1 つしか持てず、失効した設定も一覧に残るので、古い設定を消してから作り直す。次のコマンドと docs/release.md の「4. Trusted Publisher を設定する」をユーザーに示す。
+
+```bash
+npm trust list @nonz250/pokemon-damage-calculator
+npm trust revoke --id <list で出た id> @nonz250/pokemon-damage-calculator
+npm trust github @nonz250/pokemon-damage-calculator --file publish.yml --repo nonz250/pokemon-damage-calculator --env production --allow-publish
+```
 
 下書きの URL と本文をユーザーに見せ、公開してよいか確認を取ってから公開する。
 

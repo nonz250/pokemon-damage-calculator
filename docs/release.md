@@ -66,6 +66,14 @@ npm trust list @nonz250/pokemon-damage-calculator
 
 npm のサイトで設定するときは、package の設定の Trusted Publisher の欄で GitHub Actions を選び、ユーザーに `nonz250`、repo に `pokemon-damage-calculator`、workflow のファイル名に `publish.yml`、environment に `production` を入れる。いまの npm は新しい設定で `npm stage publish` だけを既定で許すが、publish.yml は `npm publish` で直接出すので、`npm publish` も許可する。
 
+設定し直すときは、古い設定を消してから作る。npm は 1 つの package に設定を 1 つしか持てず、失効した設定も一覧に残るので、消さずに `npm trust github` を流すとエラーになる。`npm trust list` で古い設定の id を見て、`npm trust revoke` で消してから、上と同じ `npm trust github` で作り直す。npm のサイトでは、古い設定を消してから新しく足す。
+
+```sh
+npm trust list @nonz250/pokemon-damage-calculator
+npm trust revoke --id <list で出た id> @nonz250/pokemon-damage-calculator
+npm trust github @nonz250/pokemon-damage-calculator --file publish.yml --repo nonz250/pokemon-damage-calculator --env production --allow-publish
+```
+
 ### 5. 次の版の Release を公開する
 
 設定したら、2 日のうちに下書きの Release を公開する。publish.yml が Trusted Publisher で provenance を付けて npm に出す。これより後の版は「2 回目からの公開」の手順だけで出せる。
