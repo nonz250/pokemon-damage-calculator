@@ -53,7 +53,7 @@ npm version X.Y.Z --no-git-tag-version --ignore-scripts
 
 これで `package.json` と `package-lock.json` が変わる。続けて次の 2 か所を手で同じ版に書き換える。
 
-- `src/cli/version.ts` の `CLI_VERSION`。`pdc --version` に出す版で、ずれると `src/cli/version.test.ts` が落ちる
+- `src/cli/version.ts` の `CLI_VERSION`。`pdc --version` に出す版で、package.json の version とずれると `src/cli/version.test.ts` が落ちる。テストの期待値は package.json から組み立てるので、テストは書き換えない
 - `README.md` の「CLI として使う」にある `pdc --version` の出力の例
 
 `package-lock.json` の差分が、ルートの package の `version` の 2 行だけであることを確かめる。integrity などほかの行が変わっていたら、先に進まずユーザーに伝える。

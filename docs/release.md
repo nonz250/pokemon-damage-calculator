@@ -4,7 +4,7 @@ npm に出した版は取り消せない。公開はオーナーが行う。
 
 ## 版とタグ
 
-- 版は package.json の version で、package-lock.json、src/cli/version.ts の `CLI_VERSION`、README の `pdc --version` の例も同じ版にする。`CLI_VERSION` のずれは src/cli/version.test.ts が止める
+- 版は package.json の version で、package-lock.json、src/cli/version.ts の `CLI_VERSION`、README の `pdc --version` の例も同じ版にする。`CLI_VERSION` が package.json の version とずれると src/cli/version.test.ts が止める。テストは期待値を package.json から組み立てるので、版上げで書き換えなくてよい
 - タグと GitHub の release は `v` を付けた `vX.Y.Z` にする。publish.yml は release のタグから先頭の `v` を除いて package.json の version と照らし、手動実行では `v<version>` のタグが main の先頭を指すことを確かめる
 - `0.1.0-beta.1` のように `-` を含むプレリリースの版は、dist-tag の `next` に出る。それ以外は `latest` に出る
 
