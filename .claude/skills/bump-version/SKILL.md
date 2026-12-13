@@ -8,21 +8,29 @@ argument-hint: "[X.Y.Z]"
 
 版とタグの決まりは docs/release.md の「版とタグ」に従う。npm に出した版は取り消せないので、Release を公開する前に必ずユーザーの確認を取る。
 
-npm にまだ package が無いとき（`npm view @nonz250/pokemon-damage-calculator version` が 404 になるとき）は、publish.yml では出せない。このスキルの手順は使わず、docs/release.md の「最初の公開（0.0.1）」をユーザーに示して止める。npm への公開と Trusted Publisher の設定はユーザーが行う。
+始める前に、npm に package があり、GitHub に Release が 1 つ以上あることを確かめる。`npm view` が 404 になるなら npm にまだ package が無く、publish.yml では出せない。Release が無いなら最初の公開が終わっていない。どちらのときもこのスキルの手順は使わず、docs/release.md の「最初の公開」をユーザーに示して止める。npm への公開と Trusted Publisher の設定はユーザーが行う。
+
+```bash
+npm view @nonz250/pokemon-damage-calculator version
+gh release list --exclude-drafts --limit 1
+```
 
 ## 1. 上げる版を決める
 
 上げる版はユーザーが決める。引数で渡された版は `$ARGUMENTS` で、これを使う。空なら、今の版と前のタグからマージされた PR を見せて聞く。上げ幅を提案しない。
 
+前の Release は、下書きを除いた一番新しいものにする。プレリリースも含める。
+
 ```bash
 node -p "require('./package.json').version"
-gh release list --limit 1
-gh pr list --state merged --base main --limit 200 --search "merged:>$(gh release view --json publishedAt -q .publishedAt)" --json number,title -q '.[] | "#\(.number) \(.title)"'
+PREVIOUS=$(gh release list --exclude-drafts --limit 1 --json tagName,publishedAt -q '.[0]')
+echo "$PREVIOUS"
+gh pr list --state merged --base main --limit 200 --search "merged:>$(echo "$PREVIOUS" | jq -r .publishedAt)" --json number,title -q '.[] | "#\(.number) \(.title)"'
 ```
 
 一覧が 200 件ちょうどなら、それより前の PR が切れているので、そのことをユーザーに伝える。
 
-`X.Y.Z` の形（プレリリースなら `X.Y.Z-beta.1` のような形）で、今の版より大きいことを確かめる。引数に `v` が付いていたら外して版にし、タグと Release の名前には `v` を付けて `vX.Y.Z` にする。
+`X.Y.Z` の形で、今の版より大きいことを確かめる。プレリリースの版は `X.Y.Z-beta.1` のように `-` の後ろに識別子を付ける。引数に `v` が付いていたら外して版にし、タグと Release の名前には `v` を付けて `vX.Y.Z` にする。
 
 ## 2. 版を書き換える
 
@@ -32,7 +40,10 @@ main を最新にしてから topic ブランチを切る。ほかの topic ブ�
 git -C <repo> switch main
 git -C <repo> pull --ff-only
 git -C <repo> switch -c bump-version-X.Y.Z
+npm ci
 ```
+
+`npm ci` で、この後のチェックを main の依存で動かす。
 
 版を書き換える。
 
@@ -70,15 +81,28 @@ gh release create vX.Y.Z --draft --title vX.Y.Z --target "$(gh pr view <PR 番�
 
 プレリリースの版なら `--prerelease` も付ける。publish.yml は版に `-` を含むと dist-tag の `next` に出す。
 
-前の版から破壊的変更があるときは、自動で作られた一覧の上に `## Breaking Changes` を足し、該当する PR と利用者が何をすればよいかを書く。書き方は過去の Release にそろえる。
+前の版から破壊的変更があるときは、自動で作られた一覧の上に `## Breaking Changes` を足し、該当する PR と利用者が何をすればよいかを書く。書き方は過去の Release にそろえる。本文をファイルに書き出し、ファイルの先頭にその節を足してから、Release に戻す。
 
 ```bash
 mkdir -p "${CLAUDE_JOB_DIR:-/tmp}/tmp"
 gh release view vX.Y.Z --json body -q .body > "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md"
+# ここでファイルの先頭に ## Breaking Changes の節を足す
 gh release edit vX.Y.Z --notes-file "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md"
 ```
 
 ## 5. 公開する
+
+公開の前に、repo が public であることを確かめる。publish.yml は provenance を付けて出すので、private の repo からは出せない。
+
+```bash
+gh repo view nonz250/pokemon-damage-calculator --json visibility -q .visibility
+```
+
+Trusted Publisher が設定済みで、その設定がまだ失効していないこともユーザーに確かめる。新しく作った設定は 2 日以内に 1 回公開しないと失効する。ユーザーが npm にログインしていれば、次のコマンドで設定を見られる。
+
+```bash
+npm trust list @nonz250/pokemon-damage-calculator
+```
 
 下書きの URL と本文をユーザーに見せ、公開してよいか確認を取ってから公開する。
 
@@ -86,12 +110,12 @@ gh release edit vX.Y.Z --notes-file "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.m
 gh release edit vX.Y.Z --draft=false
 ```
 
-公開すると `publish.yml` が動き、確認の job（verify）の後に公開の job（publish）が npm に出す。
+公開すると `publish.yml` が動く。確認の job の verify が通ると、公開の job の publish が npm に出す。
 
 run を探し、`run_in_background` で完了を待つ。公開の直後はまだ run が作られていないことがあり、そのまま一覧の先頭を取ると前の版の run を見てしまう。release で動いた run は `headBranch` がタグ名になるので、vX.Y.Z の run が出てくるまで探し直す。
 
 ```bash
-gh run list --workflow publish.yml --event release --json databaseId,headBranch,status -q '.[] | select(.headBranch == "vX.Y.Z")'
+gh run list --workflow publish.yml --event release --branch vX.Y.Z --json databaseId,headBranch,status
 gh run watch <run-id> --exit-status
 ```
 
