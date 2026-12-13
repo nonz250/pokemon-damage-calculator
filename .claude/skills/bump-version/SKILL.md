@@ -101,13 +101,19 @@ gh release edit X.Y.Z --notes-file "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md
 gh repo view nonz250/pokemon-damage-calculator --json visibility -q .visibility
 ```
 
-Trusted Publisher が設定済みで、その設定がまだ失効しておらず、`npm publish` を許可していることもユーザーに確かめる。新しく作った設定は 2 日以内に 1 回公開しないと失効する。ユーザーが npm にログインしていれば、次のコマンドで設定があることは見られる。
+Trusted Publisher が設定済みで、その設定がまだ失効しておらず、`npm publish` を許可していることもユーザーに確かめる。新しく作った設定は 2 日以内に 1 回公開しないと失効し、一度公開に使えた設定は失効しない。ユーザーが npm にログインしていれば、次のコマンドで設定があるかは見られる。
 
 ```bash
 npm trust list @nonz250/pokemon-damage-calculator
 ```
 
-このコマンドは repo・workflow のファイル・environment しか出さず、失効した設定も一覧に残る。失効していないことと `npm publish` を許可していることは、npm の package の設定画面で見てもらう。設定した日から 2 日を過ぎていれば、設定し直してもらう。npm は 1 つの package に設定を 1 つしか持てず、失効した設定も一覧に残るので、古い設定を消してから作り直す。次のコマンドと docs/release.md の「4. Trusted Publisher を設定する」をユーザーに示す。
+このコマンドは repo・workflow のファイル・environment しか出さず、失効した設定も一覧に残る。失効していないことと `npm publish` を許可していることは、npm の package の設定画面で見てもらう。そのうえで、設定の状態ごとに次のように進める。
+
+- 設定が無いとき。最初の公開の途中なので、docs/release.md の「4. Trusted Publisher を設定する」で新しく作ってもらい、2 日のうちにこの手順の公開まで進める
+- 設定はあるが、まだ 1 回も公開に使っておらず、作ってから 2 日を過ぎたとき。失効しているので、docs/release.md の 4 にある設定し直す手順で、古い設定を消してから作り直してもらう。npm は 1 つの package に設定を 1 つしか持てないので、消さずに作るとエラーになる
+- 一度でも Trusted Publisher で公開できた設定。失効しないので触らない
+
+設定し直すときのコマンドは次のとおり。
 
 ```bash
 npm trust list @nonz250/pokemon-damage-calculator
