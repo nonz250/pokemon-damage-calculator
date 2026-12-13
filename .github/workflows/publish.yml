@@ -170,7 +170,8 @@ jobs:
 
       # Trusted Publisher の OIDC で認証するので NODE_AUTH_TOKEN は指定しない。
       # npm 側で、GitHub Actions・この repo・publish.yml・environment の production を
-      # Trusted Publisher に設定しておく必要がある。
+      # Trusted Publisher に設定しておく必要がある。npm stage publish ではなく npm publish で
+      # 直接出すので、設定では npm publish も許可する。設定の手順は docs/release.md に書いた。
       # provenance は Trusted Publisher なら自動で付くが、意図を明確にするため明示する。
       - name: Publish to npm (Trusted Publisher / OIDC)
         env:
