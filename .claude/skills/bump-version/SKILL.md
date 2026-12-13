@@ -19,13 +19,14 @@ gh release list --exclude-drafts --limit 1
 
 上げる版はユーザーが決める。引数で渡された版は `$ARGUMENTS` で、これを使う。空なら、今の版と前のタグからマージされた PR を見せて聞く。上げ幅を提案しない。
 
-前の Release は、下書きを除いた一番新しいものにする。プレリリースも含める。PR の一覧は、Release を公開した日時ではなく、そのタグが指すコミットの日時から後にマージされたものを出す。Release は版上げの PR のマージコミットを指すので、公開した日時を起点にすると、マージから公開までのあいだに入った PR が前の版にも次の版の一覧にも出てこない。
+前の Release は、下書きを除いた一番新しいものにする。プレリリースも含める。PR の一覧は、Release を公開した日時ではなく、そのタグが指すコミットを作った版上げの PR がマージされた日時から後にマージされたものを出す。Release は版上げの PR のマージコミットを指すので、公開した日時を起点にすると、マージから公開までのあいだに入った PR が前の版にも次の版の一覧にも出てこない。タグのコミットの日時を起点にすると、PR のマージの日時はそれより 1 秒ほど遅れるので、前の版の版上げの PR まで一覧に入る。履歴を書き換える前のマージコミットのように、タグのコミットに結び付く PR が無いときは、タグのコミットの日時を起点にする。
 
 ```bash
 node -p "require('./package.json').version"
 PREVIOUS_TAG=$(gh release list --exclude-drafts --limit 1 --json tagName -q '.[0].tagName')
 echo "$PREVIOUS_TAG"
-SINCE=$(gh api "repos/{owner}/{repo}/commits/$PREVIOUS_TAG" -q .commit.committer.date)
+SINCE=$(gh api "repos/{owner}/{repo}/commits/$PREVIOUS_TAG/pulls" -q '.[0].merged_at // empty')
+[ -n "$SINCE" ] || SINCE=$(gh api "repos/{owner}/{repo}/commits/$PREVIOUS_TAG" -q .commit.committer.date)
 gh pr list --state merged --base main --limit 200 --search "merged:>$SINCE" --json number,title -q '.[] | "#\(.number) \(.title)"'
 ```
 
