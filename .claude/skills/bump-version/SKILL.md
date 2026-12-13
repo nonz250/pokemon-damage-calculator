@@ -65,6 +65,7 @@ npm run lint:ci
 npm run typecheck
 npm test -- --run
 npm run build
+bash scripts/pack-and-install-smoke.sh
 ```
 
 ## 3. PR を作る
