@@ -114,7 +114,7 @@
 | # | 内容 | 参照 | 依存 | 優先 | 状態 |
 |---|---|---|---|---|---|
 | 6-1 | README（何のツールか・できること・インストール・CLI とライブラリの例・計算の前提・対応していないもの・著作権と商標・ライセンス。オプションはコマンド名の後ろに書く注意。データの出どころは書かない） | #138 | なし | ○ | ○ |
-| 6-2 | npm 公開。package.json の publishConfig で公開範囲を public にし、配布物は files の dist と、npm が必ず入れる README・LICENSE・package.json だけにする。型定義の source map は配布しない src を指すので出さず、JS の source map は元のコードを中に持つので残す。GitHub の release を作ると publish.yml が動き、release のタグから先頭の v を除いた値と package.json の version が合うかを確かめ、CI と同じチェックと、pack した tarball を一時ディレクトリに入れて pdc とライブラリを動かす scripts/pack-and-install-smoke.sh を通してから、Trusted Publisher で provenance を付けて公開する。公開済みの version は飛ばす。npm の Trusted Publisher の設定、repo の公開、release の作成はオーナーが行い、まだ公開していない | ― | なし | △ | △ |
+| 6-2 | npm 公開。package.json の publishConfig で公開範囲を public にし、配布物は files の dist と、npm が必ず入れる README・LICENSE・package.json だけにする。型定義の source map は配布しない src を指すので出さず、JS の source map は元のコードを中に持つので残す。GitHub の release を作ると publish.yml が動き、v を付けない release のタグが package.json の version と同じかを確かめ、CI と同じチェックと、pack した tarball を一時ディレクトリに入れて pdc とライブラリを動かす scripts/pack-and-install-smoke.sh を通してから、Trusted Publisher で provenance を付けて公開する。公開済みの version は飛ばす。版上げから公開までの手順は docs/release.md と .claude/skills/bump-version にまとめた。Trusted Publisher は npm にある package にしか設定できないので、最初の 0.0.1 は手元から出し、その後で Trusted Publisher を設定する。repo の公開、0.0.1 の公開、Trusted Publisher の設定はオーナーが行い、まだ公開していない | ― | なし | △ | △ |
 | 6-3 | ライブラリ公開 API（index.ts・exports・型公開） | ― | ― | ― | ○ |
 | 6-4 | CLI（pdc stats、pdc calc と場の状態オプション、pdc confusion、pdc sp、pdc batch、pdc search、JSON 出力、終了コード） | ― | ― | ― | ○ |
 | 6-5 | JSON の確定数で、倒せない結果の発数を null にする。条件はテキストの「倒せない」と同じで、上限の 100 発をそのまま出さない | ― | ― | ― | ○ |
