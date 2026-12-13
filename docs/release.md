@@ -5,7 +5,7 @@ npm に出した版は取り消せない。公開はオーナーが行う。
 ## 版とタグ
 
 - 版は package.json の version で、package-lock.json、src/cli/version.ts の `CLI_VERSION`、README の `pdc --version` の例も同じ版にする。`CLI_VERSION` が package.json の version とずれると src/cli/version.test.ts が止める。テストは期待値を package.json から組み立てるので、版上げで書き換えなくてよい
-- タグと GitHub の release は `v` を付けた `vX.Y.Z` にする。publish.yml は release のタグから先頭の `v` を除いて package.json の version と照らし、手動実行では `v<version>` のタグが main の先頭を指すことを確かめる
+- タグと GitHub の release は、ai-rotom と同じく `v` を付けない `X.Y.Z` にする。publish.yml は release のタグがそのまま package.json の version と同じかを確かめ、手動実行では version と同じ名前のタグが main の先頭を指すことを確かめる。`v1.2.3` のようなタグで release を作ると、公開の前に止まる
 - `0.1.0-beta.1` のように `-` を含むプレリリースの版は、dist-tag の `next` に出る。それ以外は `latest` に出る
 
 ## 2 回目からの公開
@@ -39,12 +39,12 @@ npm login
 npm publish --access public
 ```
 
-### 2. release の v0.0.1 を作る
+### 2. release の 0.0.1 を作る
 
 1 と同じ作業ディレクトリで、1 で出したコミットを指して release を作る。publish.yml が動くが、0.0.1 は公開済みなので公開の job は飛ばされる。
 
 ```sh
-gh release create v0.0.1 --title v0.0.1 --target "$(git rev-parse HEAD)" --notes "最初の公開"
+gh release create 0.0.1 --title 0.0.1 --target "$(git rev-parse HEAD)" --notes "最初の公開"
 ```
 
 ### 3. repo を public にし、次の版を下書きの Release まで進める

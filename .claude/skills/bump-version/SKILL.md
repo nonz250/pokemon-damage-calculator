@@ -32,7 +32,7 @@ gh pr list --state merged --base main --limit 200 --search "merged:>$SINCE" --js
 
 一覧が 200 件ちょうどなら、それより前の PR が切れているので、そのことをユーザーに伝える。
 
-`X.Y.Z` の形で、今の版より大きいことを確かめる。プレリリースの版は `X.Y.Z-beta.1` のように `-` の後ろに識別子を付ける。引数に `v` が付いていたら外して版にし、タグと Release の名前には `v` を付けて `vX.Y.Z` にする。
+`X.Y.Z` の形で、今の版より大きいことを確かめる。プレリリースの版は `X.Y.Z-beta.1` のように `-` の後ろに識別子を付ける。引数に `v` が付いていたら外す。タグと Release の名前も `v` を付けない `X.Y.Z` にする。
 
 ## 2. 版を書き換える
 
@@ -79,7 +79,7 @@ bash scripts/pack-and-install-smoke.sh
 PR がマージされたら、その PR のマージコミットを指して Release を下書きで作る。手元の main の先頭を指すと、まだ push していないコミットや、版上げの後にマージされた PR まで含めてしまう。publish.yml は、Release のコミットが main に含まれないと公開を止める。
 
 ```bash
-gh release create vX.Y.Z --draft --title vX.Y.Z --target "$(gh pr view <PR 番号> --json mergeCommit -q .mergeCommit.oid)" --generate-notes
+gh release create X.Y.Z --draft --title X.Y.Z --target "$(gh pr view <PR 番号> --json mergeCommit -q .mergeCommit.oid)" --generate-notes
 ```
 
 プレリリースの版なら `--prerelease` も付ける。publish.yml は版に `-` を含むと dist-tag の `next` に出す。
@@ -88,9 +88,9 @@ gh release create vX.Y.Z --draft --title vX.Y.Z --target "$(gh pr view <PR 番�
 
 ```bash
 mkdir -p "${CLAUDE_JOB_DIR:-/tmp}/tmp"
-gh release view vX.Y.Z --json body -q .body > "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md"
+gh release view X.Y.Z --json body -q .body > "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md"
 # ここでファイルの先頭に ## Breaking Changes の節を足す
-gh release edit vX.Y.Z --notes-file "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md"
+gh release edit X.Y.Z --notes-file "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.md"
 ```
 
 ## 5. 公開する
@@ -118,15 +118,15 @@ npm trust github @nonz250/pokemon-damage-calculator --file publish.yml --repo no
 下書きの URL と本文をユーザーに見せ、公開してよいか確認を取ってから公開する。
 
 ```bash
-gh release edit vX.Y.Z --draft=false
+gh release edit X.Y.Z --draft=false
 ```
 
 公開すると `publish.yml` が動く。確認の job の verify が通ると、公開の job の publish が npm に出す。
 
-run を探し、`run_in_background` で完了を待つ。公開の直後はまだ run が作られていないことがあり、そのまま一覧の先頭を取ると前の版の run を見てしまう。release で動いた run は `headBranch` がタグ名になるので、vX.Y.Z の run が出てくるまで探し直す。
+run を探し、`run_in_background` で完了を待つ。公開の直後はまだ run が作られていないことがあり、そのまま一覧の先頭を取ると前の版の run を見てしまう。release で動いた run は `headBranch` がタグ名になるので、X.Y.Z の run が出てくるまで探し直す。
 
 ```bash
-gh run list --workflow publish.yml --event release --branch vX.Y.Z --json databaseId,headBranch,status
+gh run list --workflow publish.yml --event release --branch X.Y.Z --json databaseId,headBranch,status
 gh run watch <run-id> --exit-status
 ```
 
