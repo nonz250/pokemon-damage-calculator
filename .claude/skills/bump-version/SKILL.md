@@ -98,11 +98,13 @@ gh release edit vX.Y.Z --notes-file "${CLAUDE_JOB_DIR:-/tmp}/tmp/release-X.Y.Z.m
 gh repo view nonz250/pokemon-damage-calculator --json visibility -q .visibility
 ```
 
-Trusted Publisher が設定済みで、その設定がまだ失効していないこともユーザーに確かめる。新しく作った設定は 2 日以内に 1 回公開しないと失効する。ユーザーが npm にログインしていれば、次のコマンドで設定を見られる。
+Trusted Publisher が設定済みで、その設定がまだ失効しておらず、`npm publish` を許可していることもユーザーに確かめる。新しく作った設定は 2 日以内に 1 回公開しないと失効する。ユーザーが npm にログインしていれば、次のコマンドで設定があることは見られる。
 
 ```bash
 npm trust list @nonz250/pokemon-damage-calculator
 ```
+
+このコマンドは repo・workflow のファイル・environment しか出さず、失効した設定も一覧に残る。失効していないことと `npm publish` を許可していることは、npm の package の設定画面で見てもらう。設定した日から 2 日を過ぎていれば、設定し直してもらう。
 
 下書きの URL と本文をユーザーに見せ、公開してよいか確認を取ってから公開する。
 
