@@ -66,6 +66,7 @@ export {
     type DamageDistribution,
     type DamageOutcome,
     type DamageSummary,
+    type FirstUseDamage,
     type HpChangeSchedule,
     type KnockOut,
     type KnockOutDamage,

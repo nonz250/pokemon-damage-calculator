@@ -1003,6 +1003,65 @@ describe("calculateKnockOut: 発ごとのダメージ", () => {
     })
 })
 
+describe("calculateKnockOut: 1 回目の使用だけ違う発", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+
+    it("1回目の使用だけfirstUseの分布を使い、2回目以降はhitsを使うこと", () => {
+        // 4 → 14 → 24 で 3 回目に倒れる。どの使用も 10 なら 2 回、どの使用も 4 なら 5 回
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10)], firstUse: { hits: [hitOf(4)] } },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("持ち物が残っている1回目の使用にはfirstUseの持ち物の分布を使うこと", () => {
+        // 1 回目は持ち物が残っていて 2、2 回目と 3 回目は 10 で、2 → 12 → 22 で 3 回目に倒れる。
+        // 持ち物の分布を item.hits の 5 にすると 2 回、firstUse.hits の 4 にすると 2 回で倒れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                    firstUse: { hits: [hitOf(4)], itemHits: [hitOf(2)] },
+                },
+                13,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("持ち物が半減きのみなのにfirstUseの持ち物の分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                    firstUse: { hits: [hitOf(4)] },
+                },
+                13,
+            ),
+        ).toThrow("Invalid firstUse itemHits: undefined")
+    })
+
+    it("1回目の使用の発の数が範囲外なら例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], firstUse: { hits: [] } },
+                13,
+            ),
+        ).toThrow("Invalid hits length: 0")
+    })
+})
+
 describe("calculateKnockOut: みがわり", () => {
     const hitOf = (damage: number) => toDamageDistribution([[damage]])
 

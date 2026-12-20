@@ -11455,6 +11455,70 @@ describe("calculateDamage: アナライズ", () => {
     })
 })
 
+describe("calculateKnockOutDamage: 交代で出てきた相手", () => {
+    // 能力ポイント 0・がんばりやのバンギラス（A154）のしっぺがえしを、アーマーガア（H173 B125）に後から撃つ。
+    // 威力 50 は (22 × 50 × 154 / 125 / 50 + 2) = 29 で、乱数とタイプ一致 1.5 倍で 36〜43。
+    // 威力 100 は (22 × 100 × 154 / 125 / 50 + 2) = 56 で、乱数とタイプ一致 1.5 倍で 70〜84
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const input = {
+        moveId: "Payback",
+        attacker: pokemon({
+            pokemonId: "Tyranitar",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId: "Sand-Stream",
+        }) as PokemonReal,
+        defender: pokemon({
+            pokemonId: "Corviknight",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId: "Pressure",
+        }) as PokemonReal,
+        isAttackerMovingAfterDefender: true,
+    } as const
+    const CORVIKNIGHT_MAX_HP = 173
+
+    it("交代で出てきた相手へのしっぺがえしは、2回目以降の使用を2倍の威力で数えて確定3発になること", () => {
+        // 2 回の最大は 43 + 84 = 127 で倒せず、3 回の最小は 36 + 70 + 70 = 176 で倒せる
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage({
+                    ...input,
+                    isDefenderSwitchedIn: true,
+                }),
+                CORVIKNIGHT_MAX_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("交代で出てきた相手へのしっぺがえしは、1回目の使用だけを素の威力で数えること", () => {
+        // 残り HP 130 なら、1 回目が 36〜43 で 2 回の最大 127 では倒せず、3 回で倒せる。
+        // どの使用も 70〜84 なら 2 回の最小 140 で倒せ、どの使用も 36〜43 なら 3 回の最大 129 で倒せない
+        const REMAINING_HP = 130
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage({
+                    ...input,
+                    isDefenderSwitchedIn: true,
+                }),
+                REMAINING_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("交代で出てきていない相手では1回目の使用だけ違う分布を持たないこと", () => {
+        expect(calculateKnockOutDamage(input).firstUse).toBeUndefined()
+    })
+})
+
 describe("calculateKnockOutDamage: がんじょう", () => {
     const pikachuMaxHp = 112
     const sturdyPikachu = csPikachu({ abilityId: "Sturdy" })

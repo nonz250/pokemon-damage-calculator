@@ -94,7 +94,7 @@ export const runCalc = (
         const maxHp = input.defender.realStats.h
         // 割合は最大 HP に対して、確定数は残っている HP に対して出す
         const remainingHp = input.defender.currentHp ?? maxHp
-        // 確定数は、定数ダメージを指定しなければこの状態のまま撃ち続けたときの発数（5-2）。
+        // 確定数は、定数ダメージを指定しなければこの状態のまま撃ち続けたときの発数（5-2）。交代直後だけは 1 回目の使用に限る（4-9）。
         // ダメージ計算は攻撃 1 回分で、ターン終わりの定数ダメージのほかにターンを進めるのは
         // 呼び出し側の責務。2 ターン目は残り HP などを指定して計算し直す
         const summary = calculateDamageSummary(rolls, maxHp)
