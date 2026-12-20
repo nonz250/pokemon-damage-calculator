@@ -48,7 +48,9 @@ import {
     validateCriticalStage,
 } from "@/domain/critical"
 import {
+    BASE_DAMAGE_DIVISOR,
     type BattleFormat,
+    LEVEL_FACTOR,
     POKEMON_CHAMPIONS_LEVEL,
     roundHalfDown,
 } from "@/domain/foundation"
@@ -135,6 +137,8 @@ const PROTECT_PIERCE_MODIFIER = 1024 / 4096
 const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
+/** ダメージ式で、割ったあとに足す基礎ダメージ。 */
+const BASE_DAMAGE_ADDEND = 2
 /** ダメージ乱数の下限を表す百分率。 */
 const DAMAGE_ROLL_MINIMUM_PERCENT = 85
 /** 乱数を百分率で表すときの基準値。 */
@@ -674,15 +678,16 @@ export const calculateSingleHitRolls = ({
 }: SingleHitDamageInput): number[] => {
     const powerModifier = combinePowerModifiers(modifiers.power)
     const damageModifier = combineFinalDamageModifiers(modifiers.finalDamage)
-    const levelFactor = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2) // 【1】
     const finalPower = Math.max(
         roundHalfDown(power * powerModifier),
         LOWER_LIMIT,
     )
     const scaledByPowerAttackDefense = Math.floor(
-        (levelFactor * finalPower * attack) / defense,
-    ) // 【2】
-    const baseDamage = Math.floor(scaledByPowerAttackDefense / 50 + 2) // 【3】
+        (LEVEL_FACTOR * finalPower * attack) / defense,
+    ) // 【1】【2】
+    const baseDamage = Math.floor(
+        scaledByPowerAttackDefense / BASE_DAMAGE_DIVISOR + BASE_DAMAGE_ADDEND,
+    ) // 【3】
     const afterSpread = roundHalfDown(baseDamage * modifiers.spread) // 【4】
     const afterParentalBond = roundHalfDown(afterSpread * parentalBondModifier) // 【5】
     const afterWeatherWeaken = roundHalfDown(
