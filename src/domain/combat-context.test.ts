@@ -62,16 +62,16 @@ describe("combat context resolution", () => {
         ).toThrow("Invalid moveId: Unknown")
     })
 
-    it("天候、次に特性の順で技タイプを解決する", () => {
+    it("ウェザーボールは天候でタイプを変え、天候が無くても特性ではタイプを変えない", () => {
         const skinContext = resolveCombatContext({
             moveId: "Weather-Ball",
             attacker: { ...espathra(), abilityId: "Aerilate" },
             defender: espathra(),
         })
         expect(skinContext.baseMove.type).toBe("Normal")
-        expect(skinContext.move.type).toBe("Flying")
+        expect(skinContext.move.type).toBe("Normal")
         expect(skinContext.moveTypeChangedByWeather).toBe(false)
-        expect(skinContext.moveTypeChangedByAbility).toBe(true)
+        expect(skinContext.moveTypeChangedByAbility).toBe(false)
 
         const rainContext = resolveCombatContext({
             moveId: "Weather-Ball",

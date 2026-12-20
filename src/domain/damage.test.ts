@@ -1841,17 +1841,17 @@ describe("calculateDamageFactors", () => {
             ])
         })
 
-        it("天候の無いウェザーボールはスカイスキンでひこうタイプになり、スキン系の補正が掛かること", () => {
+        it("天候の無いウェザーボールはスカイスキンでもノーマルタイプのままで、スキン系の補正が掛からないこと", () => {
             const input: CalculateDamageInput = {
                 moveId: "Weather-Ball",
                 attacker: myEspathra({ abilityId: "Aerilate" }),
                 defender: hdHippowdon(),
             }
-            expect(calculateDamageFactors(input)?.moveType).toBe("Flying")
+            expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
             expect(formulaOf(input).hits).toStrictEqual([
                 {
                     power: WEATHER_BALL_POWER,
-                    powerModifier: SKIN_POWER_MODIFIER,
+                    powerModifier: NO_POWER_MODIFIER,
                 },
             ])
         })
@@ -9302,9 +9302,11 @@ describe("calculateDamage: 技タイプ変換", () => {
         ])
     })
 
-    it("無天候のウェザーボールにはスキン系特性が乗ること", () => {
+    it("無天候のウェザーボールにはスキン系特性が乗らずノーマルタイプのままであること", () => {
+        // とくこう 121 → とくぼう 120 の威力 50 で (22 × 50 × 121 / 120 / 50 + 2) = 24。
+        // 乱数で 20〜24 になり、ノーマル → いわ・あく の 0.5 倍で 10〜12
         expect(damageWith("Weather-Ball", "Aerilate")).toStrictEqual([
-            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+            10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12,
         ])
     })
 })
