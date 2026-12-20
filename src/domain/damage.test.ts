@@ -8501,6 +8501,46 @@ describe("resolveHitCount", () => {
         )
         expect(() => resolveHitCount(ctx, 6)).toThrow("Invalid hits: 6")
     })
+
+    it.each<[MoveId, number]>([
+        ["Scale-Shot", 2],
+        ["Scale-Shot", 5],
+        ["Population-Bomb", 1],
+        ["Population-Bomb", 10],
+    ])("%s は %i 回を指定できること", (moveId, hits) => {
+        expect(resolveHitCount(contextOf(moveId, asMetagross()), hits)).toBe(
+            hits,
+        )
+    })
+
+    it.each<[MoveId, number]>([
+        ["Scale-Shot", 1],
+        ["Scale-Shot", 6],
+        ["Population-Bomb", 0],
+        ["Population-Bomb", 11],
+    ])("%s に %i 回を指定すると例外になること", (moveId, hits) => {
+        expect(() =>
+            resolveHitCount(contextOf(moveId, asMetagross()), hits),
+        ).toThrow(`Invalid hits: ${hits}`)
+    })
+
+    it("スケイルショットはhits省略時に最小回数の2回になること", () => {
+        expect(resolveHitCount(contextOf("Scale-Shot", asMetagross()))).toBe(2)
+    })
+
+    it("スケイルショットはスキルリンクで5回になること", () => {
+        const ctx = contextOf(
+            "Scale-Shot",
+            asMetagross({ abilityId: "Skill-Link" }),
+        )
+        expect(resolveHitCount(ctx)).toBe(5)
+    })
+
+    it("スケイルショットは5回とも威力25のままであること", () => {
+        // ぼうぎょ・すばやさのランクは最後の発のあとに変わるので、発ごとの威力は変わらない
+        const ctx = contextOf("Scale-Shot", asMetagross())
+        expect(resolveHitPowers(ctx, 5)).toStrictEqual([25, 25, 25, 25, 25])
+    })
 })
 
 describe("resolvePower", () => {
