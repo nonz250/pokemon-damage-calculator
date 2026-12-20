@@ -60,7 +60,7 @@ export interface BattlePokemon extends PokemonReal {
     /** 省略時は最大 HP。 */
     readonly currentHp?: number | undefined
     readonly status?: StatusCondition | undefined
-    /** 省略した能力は 0。フィールドを受け取る計算は、対応するフィールドにいる持ち主のシードを計算の中で発動させるので、シードで変わる分を含めない。こんらんの自傷はフィールドを受け取らないので発動させない */
+    /** 省略した能力は 0。フィールドを受け取る計算は、対応するフィールドにいる持ち主のシードを計算の中で発動させるので、シードで変わる分を含めない。こんらんの自傷はフィールドを受け取らないので発動させない。メテオビームのように力をためるときに能力が上がる技は、計算の中で上げるので、ためる前のランクを渡す */
     readonly ranks?: Ranks | undefined
     /** 持っていた道具が無くなった状態。持ち物なしで登場した場合は該当しない */
     readonly consumedItem?: boolean | undefined
@@ -207,6 +207,8 @@ const MAXIMUM_RANK = 6
 const DEFAULT_RANK = 0
 /** フィールドで発動したもちものが能力ランクを上げる段階。 */
 const TERRAIN_RANK_BOOST_STAGES = 1
+/** 力をためる技で、ためるときに上がる段階。 */
+const CHARGE_RANK_BOOST_STAGES = 1
 
 /**
  * 能力ランクから補正値を取得する。
@@ -408,6 +410,26 @@ const resolveBattlePokemonWithTerrain = (
     })
 }
 
+/** 技が力をためるときに自分の能力を上げていれば、上がったあとの状態に解決し直す。上限と下限で止まる。 */
+const applyChargeRankBoost = (
+    attacker: ResolvedBattlePokemon,
+    move: Move,
+): ResolvedBattlePokemon => {
+    const rankKey = move.chargeRaisedStat
+    if (rankKey === undefined) return attacker
+    const stages = invertsRankChangesByAbility(attacker.abilityId)
+        ? -CHARGE_RANK_BOOST_STAGES
+        : CHARGE_RANK_BOOST_STAGES
+    const changedRank = Math.min(
+        Math.max(attacker.ranks[rankKey] + stages, MINIMUM_RANK),
+        MAXIMUM_RANK,
+    )
+    return resolveBattlePokemon("attacker", {
+        ...attacker,
+        ranks: { ...attacker.ranks, [rankKey]: changedRank },
+    })
+}
+
 /** 解決済みの戦闘状態から、防御側の能力ランクを stages 段階下げた状態を返す。下限で止まる。 */
 export const lowerDefenderRank = (
     ctx: ResolvedCombatContext,
@@ -563,10 +585,13 @@ export const resolveCombatContext = (
         : (getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId)
     const weatherContext = { ...ctx, weatherId }
 
-    const attacker = resolveBattlePokemonWithTerrain(
-        "attacker",
-        ctx.attacker,
-        ctx.terrainId,
+    const attacker = applyChargeRankBoost(
+        resolveBattlePokemonWithTerrain(
+            "attacker",
+            ctx.attacker,
+            ctx.terrainId,
+        ),
+        baseMove,
     )
     const defender = resolveBattlePokemonWithTerrain(
         "defender",

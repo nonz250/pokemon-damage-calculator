@@ -30,6 +30,7 @@ import {
 import type {
     BattlePokemon,
     CombatContext,
+    Ranks,
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
@@ -1294,6 +1295,68 @@ const firstBodyHitsOf = (
               },
     )
 
+/** 攻撃側の能力ランクを 1 つ差し替えた入力。 */
+const withAttackerRank = (
+    input: CalculateDamageInput,
+    rankKey: keyof Ranks,
+    rank: number,
+): CalculateDamageInput => ({
+    ...input,
+    attacker: {
+        ...input.attacker,
+        ranks: { ...input.attacker.ranks, [rankKey]: rank },
+    },
+})
+
+/** 撃破判定の使用ごとの乱数。 */
+interface KnockOutUsesRolls {
+    readonly first: KnockOutUseRolls
+    /** 2 回目からの使用に順に使う乱数。列より後の使用は rest を使う */
+    readonly later: readonly KnockOutUseRolls[]
+    readonly rest: KnockOutUseRolls
+}
+
+/**
+ * 撃破判定の使用ごとの乱数を返す。
+ * 力をためるときに能力が上がる技は、前の使用で上がったランクから次の使用を始め、ランクが上限か下限で止まった使用を rest にする
+ */
+const knockOutUsesRollsOf = (
+    input: CalculateDamageInput,
+): KnockOutUsesRolls => {
+    const first = knockOutUseRollsOf(input)
+    // 入力のまま撃ち続けると、交代で出てきた扱いが 2 回目以降の使用にも掛かる
+    const laterInput: CalculateDamageInput =
+        input.isDefenderSwitchedIn === true
+            ? { ...input, isDefenderSwitchedIn: false }
+            : input
+    const rankKey = first.combatCtx.baseMove.chargeRaisedStat
+    if (rankKey === undefined)
+        return {
+            first,
+            later: [],
+            rest: laterInput === input ? first : knockOutUseRollsOf(laterInput),
+        }
+    const later: KnockOutUseRolls[] = []
+    let rank = first.combatCtx.attacker.ranks[rankKey]
+    for (;;) {
+        const next = knockOutUseRollsOf(
+            withAttackerRank(laterInput, rankKey, rank),
+        )
+        const raisedRank = next.combatCtx.attacker.ranks[rankKey]
+        if (raisedRank === rank)
+            return { first, later: dropTrailingSame(later, next), rest: next }
+        later.push(next)
+        rank = raisedRank
+    }
+}
+
+/** 末尾から rest と同じ乱数の使用を除く。除いた使用は rest で数えられる */
+const dropTrailingSame = (
+    uses: readonly KnockOutUseRolls[],
+    rest: KnockOutUseRolls,
+): KnockOutUseRolls[] =>
+    uses.slice(0, uses.findLastIndex((use) => !isSameUseRolls(use, rest)) + 1)
+
 /** 2 つの使用の、撃破判定に使う発ごとの乱数がすべて同じか。 */
 const isSameUseRolls = (a: KnockOutUseRolls, b: KnockOutUseRolls): boolean =>
     a === b ||
@@ -1322,7 +1385,8 @@ const isSameRolls = (
 
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
- * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージ・急所率で混ぜる急所は、何回の使用で倒れるかの側の情報になる
+ * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージ・急所率で混ぜる急所は、何回の使用で倒れるかの側の情報になる。
+ * メテオビームのように力をためるときに能力が上がる技は、使うたびにランクを重ねて数える。n 回目の使用は、入力のランクから n 段階上がったランクで計算し、上限か下限で止まる
  * @throws isCritical と isCriticalByChance を一緒に指定した場合。
  */
 export const calculateKnockOutDamage = (
@@ -1331,12 +1395,7 @@ export const calculateKnockOutDamage = (
     // 急所に当たらない相手や固定ダメージの技でも指定の誤りなので、ダメージを計算する前に見る
     if (input.isCriticalByChance === true && input.isCritical === true)
         throw new Error("Invalid isCriticalByChance: always critical")
-    const first = knockOutUseRollsOf(input)
-    // 入力のまま撃ち続けると、交代で出てきた扱いが 2 回目以降の使用にも掛かる
-    const rest =
-        input.isDefenderSwitchedIn === true
-            ? knockOutUseRollsOf({ ...input, isDefenderSwitchedIn: false })
-            : first
+    const { first, later, rest } = knockOutUsesRollsOf(input)
     const { combatCtx } = first
     const survival = getDefenderSurvival(
         combatCtx.effectiveDefenderAbilityId,
@@ -1344,9 +1403,8 @@ export const calculateKnockOutDamage = (
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
-    // 持ち物は 1 つなので、どちらかの使用で変われば、その持ち物は半減きのみで撃破判定のフックは持たない
-    const reducesHit =
-        differsByHeldItem(first) || (rest !== first && differsByHeldItem(rest))
+    // 持ち物は 1 つなので、どれかの使用で変われば、その持ち物は半減きのみで撃破判定のフックは持たない
+    const reducesHit = [first, ...later, rest].some(differsByHeldItem)
     const item: KnockOutItem | undefined = reducesHit
         ? { kind: "reduce-hit", hits: heldItemHitsOf(rest) }
         : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
@@ -1356,14 +1414,14 @@ export const calculateKnockOutDamage = (
             firstBodyHits: firstBodyHitsOf(rolls, survival),
         }),
     })
+    const singleUseOf = (rolls: KnockOutUseRolls) => ({
+        ...useHitsOf(rolls),
+        ...(reducesHit && { itemHits: heldItemHitsOf(rolls) }),
+    })
     return {
         ...useHitsOf(rest),
-        ...(!isSameUseRolls(first, rest) && {
-            firstUse: {
-                ...useHitsOf(first),
-                ...(reducesHit && { itemHits: heldItemHitsOf(first) }),
-            },
-        }),
+        ...(!isSameUseRolls(first, rest) && { firstUse: singleUseOf(first) }),
+        ...(later.length > 0 && { laterUses: later.map(singleUseOf) }),
         ...(substituteHp !== undefined && { substituteHp }),
         ...(input.defenderState?.endured === true && { endured: true }),
         maxHp: combatCtx.defender.realStats.h,

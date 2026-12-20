@@ -1618,6 +1618,16 @@ describe("moves.json のデータ整合性", () => {
         expect(actual).toStrictEqual(["Foul-Play", "Body-Press"])
     })
 
+    it("力をためるときに自分の能力が上がる技がメテオビームとエレクトロビームだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.chargeRaisedStat !== undefined)
+            .map(([id, move]) => [id, move.chargeRaisedStat])
+        expect(actual).toStrictEqual([
+            ["Electro-Shot", "c"],
+            ["Meteor-Beam", "c"],
+        ])
+    })
+
     it("ぼうぎょに使う能力値を宣言する技が出典どおりであること", () => {
         const actual = Object.entries(moves)
             .filter(([, move]) => move.defenseStat !== undefined)

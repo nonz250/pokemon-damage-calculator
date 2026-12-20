@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest"
+import { describe, expect, expectTypeOf, it } from "vitest"
 import * as api from "@/index"
 
 describe("公開 API", () => {
@@ -96,6 +96,16 @@ describe("公開 API", () => {
         expect(api.isTypeId("Psychic")).toBe(true)
         expect(api.isTypeId("Unknown-Type")).toBe(false)
         expect(api.isTypeId("constructor")).toBe(false)
+    })
+
+    it("1 回の使用だけの分布の型を SingleUseDamage で公開し、FirstUseDamage も同じ型として残していること", () => {
+        expectTypeOf<api.FirstUseDamage>().toEqualTypeOf<api.SingleUseDamage>()
+        expectTypeOf<
+            NonNullable<api.KnockOutDamage["firstUse"]>
+        >().toEqualTypeOf<api.SingleUseDamage>()
+        expectTypeOf<
+            NonNullable<api.KnockOutDamage["laterUses"]>
+        >().toEqualTypeOf<readonly api.SingleUseDamage[]>()
     })
 
     it("公開 API だけでルミナコリジョンの乱数 16 個が求まること", () => {

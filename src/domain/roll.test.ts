@@ -1086,6 +1086,21 @@ describe("calculateKnockOut: 1 回目の使用だけ違う発", () => {
         ).toThrow("Invalid firstUse firstBodyHits: undefined")
     })
 
+    it("firstUseに発の分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(10)], firstUse: {} as never }, 13),
+        ).toThrow("Invalid firstUse hits: undefined")
+    })
+
+    it("firstUseの発の分布が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], firstUse: { hits: hitOf(4) as never } },
+                13,
+            ),
+        ).toThrow("Invalid firstUse hits: [object Object]")
+    })
+
     it("1回目の使用だけ本体が最初に受ける発にfirstUseのその分布を使うこと", () => {
         // 1 回目は本体が最初に受ける発で 1、2 回目と 3 回目は 10 で、1 → 11 → 21 で 3 回目に倒れる。
         // 外側の firstBodyHits の 4 を使うと 2 回で倒れる
@@ -1112,6 +1127,202 @@ describe("calculateKnockOut: 1 回目の使用だけ違う発", () => {
                 13,
             ),
         ).toThrow("Invalid hits length: 0")
+    })
+})
+
+describe("calculateKnockOut: 2 回目からの使用ごとに違う発", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    /** 99 回目の使用まで並べられる laterUses の長さの上限。 */
+    const MAXIMUM_LATER_USES = 99
+
+    it("2回目からの使用にlaterUsesを順に使い、列より後の使用はhitsを使うこと", () => {
+        // 2 → 5 → 9 → 19 → 29 で 5 回目に倒れる。laterUses を使わなければ 2 → 12 → 22 で 3 回目に倒れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    firstUse: { hits: [hitOf(2)] },
+                    laterUses: [{ hits: [hitOf(3)] }, { hits: [hitOf(4)] }],
+                },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 5,
+            possibleHits: 5,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("firstUseが無ければ1回目の使用にhitsを使い、2回目からlaterUsesを使うこと", () => {
+        // 10 → 11 → 21 で 3 回目に倒れる。laterUses を使わなければ 2 回目に倒れる
+        expect(
+            calculateKnockOut(
+                { hits: [hitOf(10)], laterUses: [{ hits: [hitOf(1)] }] },
+                20,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("倒せる確率もlaterUsesを使って数えること", () => {
+        // 2 回目までの合計は 10 + 1 = 11 で、HP 20 は倒せない。laterUses を使わなければ 20 で倒せる
+        expect(
+            calculateKnockOutProbability(
+                { hits: [hitOf(10)], laterUses: [{ hits: [hitOf(1)] }] },
+                20,
+                2,
+            ),
+        ).toBe(0)
+    })
+
+    it("持ち物が残っている使用にはlaterUsesの持ち物の分布を使うこと", () => {
+        // 1 回目はみがわりが受けて壊れ、持ち物は 2 回目まで残る。2 回目は laterUses の itemHits の 1 で 3 → 2、3 回目の 10 で倒れる。
+        // 2 回目に item.hits の 5 か laterUses の hits の 7 を使うと 2 回目に倒れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    substituteHp: 5,
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                    laterUses: [{ hits: [hitOf(7)], itemHits: [hitOf(1)] }],
+                },
+                3,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("持ち物が半減きのみなのにlaterUsesの持ち物の分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                    laterUses: [{ hits: [hitOf(4)] }],
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0] itemHits: undefined")
+    })
+
+    it("本体が最初に受ける発の分布があるのにlaterUsesのその分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    firstBodyHits: [hitOf(4)],
+                    laterUses: [
+                        { hits: [hitOf(4)], firstBodyHits: [hitOf(4)] },
+                        { hits: [hitOf(4)] },
+                    ],
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[1] firstBodyHits: undefined")
+    })
+
+    it("laterUsesの使用の発の数が範囲外なら例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], laterUses: [{ hits: [] }] },
+                13,
+            ),
+        ).toThrow("Invalid hits length: 0")
+    })
+
+    it("laterUsesの要素が分布のオブジェクトでなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], laterUses: [null as never] },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0]: null")
+    })
+
+    it("laterUsesの要素に発の分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], laterUses: [{} as never] },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0] hits: undefined")
+    })
+
+    it("laterUsesの要素の発の分布が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    laterUses: [
+                        { hits: [hitOf(4)] },
+                        { hits: hitOf(4) as never },
+                    ],
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[1] hits: [object Object]")
+    })
+
+    it("laterUsesに穴があれば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    // biome-ignore lint/suspicious/noSparseArray: 穴を検証に通すことを確かめる
+                    laterUses: [, { hits: [hitOf(4)] }] as never,
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0]: undefined")
+    })
+
+    it("laterUsesが配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    laterUses: { hits: [hitOf(4)] } as never,
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses: [object Object]")
+    })
+
+    it("laterUsesは99回目の使用の分まで並べられること", () => {
+        // 1 回目の 1 と laterUses の 1 が 99 個で、100 回目までに 100 減って倒れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(1)],
+                    laterUses: Array.from(
+                        { length: MAXIMUM_LATER_USES },
+                        () => ({ hits: [hitOf(1)] }),
+                    ),
+                },
+                100,
+            ).guaranteedHits,
+        ).toBe(100)
+    })
+
+    it("laterUsesが100回目の使用の分まであれば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(1)],
+                    laterUses: Array.from(
+                        { length: MAXIMUM_LATER_USES + 1 },
+                        () => ({ hits: [hitOf(1)] }),
+                    ),
+                },
+                100,
+            ),
+        ).toThrow("Invalid laterUses length: 100")
     })
 })
 
