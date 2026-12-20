@@ -533,7 +533,7 @@ const resolveSingleUseHits = (
 
 /**
  * 使用ごとに違う発を、1 回目の使用から順に並べて検証する。
- * @throws laterUses が配列でないか 99 個を超える場合と、各使用の発がほかの使用と同じ決まりに合わない場合。
+ * @throws laterUses が配列でないか、99 個を超えるか、オブジェクトでない要素を含む場合と、各使用の発がほかの使用と同じ決まりに合わない場合。
  */
 const resolveEachUseHits = (
     damage: KnockOutDamage,
@@ -551,9 +551,13 @@ const resolveEachUseHits = (
         throw new Error(`Invalid laterUses length: ${laterUses.length}`)
     return [
         firstUseHits,
-        ...Array.from(laterUses, (use, index) =>
-            resolveSingleUseHits(use, damage, `laterUses[${index}]`),
-        ),
+        // map は配列の穴を飛ばすので、穴も undefined として検証に通す
+        ...Array.from(laterUses, (use: FirstUseDamage | undefined, index) => {
+            const name = `laterUses[${index}]`
+            if (typeof use !== "object" || use === null)
+                throw new Error(`Invalid ${name}: ${use}`)
+            return resolveSingleUseHits(use, damage, name)
+        }),
     ]
 }
 

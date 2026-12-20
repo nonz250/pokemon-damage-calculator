@@ -1221,6 +1221,28 @@ describe("calculateKnockOut: 2 回目からの使用ごとに違う発", () => {
         ).toThrow("Invalid hits length: 0")
     })
 
+    it("laterUsesの要素が分布のオブジェクトでなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], laterUses: [null as never] },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0]: null")
+    })
+
+    it("laterUsesに穴があれば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    // biome-ignore lint/suspicious/noSparseArray: 穴を検証に通すことを確かめる
+                    laterUses: [, { hits: [hitOf(4)] }] as never,
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0]: undefined")
+    })
+
     it("laterUsesが配列でなければ例外になること", () => {
         expect(() =>
             calculateKnockOut(
