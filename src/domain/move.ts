@@ -138,6 +138,8 @@ export interface Move {
     readonly attackStat?: CombatStatRef
     /** ぼうぎょに使う能力値。省略時は技分類どおり（物理はぼうぎょ・特殊はとくぼう） */
     readonly defenseStat?: CombatStatKey
+    /** 力をためるときに 1 段階上がる自分の能力。上がったランクでダメージを計算する */
+    readonly chargeRaisedStat?: CombatStatKey
     readonly flags?: readonly MoveFlag[]
     /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
     readonly range?: MoveRange

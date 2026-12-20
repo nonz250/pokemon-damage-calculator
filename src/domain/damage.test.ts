@@ -10634,6 +10634,195 @@ describe("calculateDamage: ソーラービーム・ソーラーブレード", ()
     })
 })
 
+describe("calculateDamage: 力をためるときにとくこうが上がる技", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（C100）のメテオビーム（威力 120）とエレクトロビーム（威力 130）を、
+    // 能力ポイント 0・がんばりやのカビゴン（D130）に撃つ。どちらもタイプ一致でも抜群でもない。
+    // メテオビームの基礎ダメージは floor(floor(22 × 120 × とくこう / 130) / 50) + 2 で、
+    // とくこうはランク 0 で 100、+1 で 150、+6 で 400、-1 で 66、-6 で 25 になる
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const garchomp = (abilityId: AbilityId, ranks?: Ranks) => ({
+        ...(pokemon({
+            pokemonId: "Garchomp",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal),
+        ...(ranks !== undefined && { ranks }),
+    })
+    const snorlax = (abilityId: AbilityId) =>
+        pokemon({
+            pokemonId: "Snorlax",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    /** 基礎ダメージ 42。とくこうランク 0 */
+    const meteorBeamAtRank0 = [
+        35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 40, 40, 41, 41, 42,
+    ]
+    /** 基礎ダメージ 62。とくこうランク +1 */
+    const meteorBeamAtRank1 = [
+        52, 53, 53, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60, 60, 61, 62,
+    ]
+    /** 基礎ダメージ 164。とくこうランク +6 */
+    const meteorBeamAtRank6 = [
+        139, 141, 142, 144, 145, 147, 149, 150, 152, 154, 155, 157, 159, 160,
+        162, 164,
+    ]
+    /** 基礎ダメージ 28。とくこうランク -1 */
+    const meteorBeamAtRankMinus1 = [
+        23, 24, 24, 24, 24, 25, 25, 25, 26, 26, 26, 26, 27, 27, 27, 28,
+    ]
+    /** 基礎ダメージ 12。とくこうランク -6 */
+    const meteorBeamAtRankMinus6 = [
+        10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12,
+    ]
+    /** 基礎ダメージ 68。とくこうランク +1 */
+    const electroShotAtRank1 = [
+        57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65, 65, 66, 67, 68,
+    ]
+    /** 基礎ダメージ 42 の急所 1.5 倍で 63。とくこうランク 0 */
+    const criticalMeteorBeamAtRank0 = [
+        53, 54, 54, 55, 56, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63,
+    ]
+    /** 基礎ダメージ 62 の急所 1.5 倍で 93。とくこうランク +1 */
+    const criticalMeteorBeamAtRank1 = [
+        79, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93,
+    ]
+
+    it("とくこうランク0のメテオビームは、とくこうが1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank1)
+    })
+
+    it("とくこうランク0のエレクトロビームは、とくこうが1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Shot",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(electroShotAtRank1)
+    })
+
+    it("あめで力をためずに撃つエレクトロビームも、とくこうが1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Shot",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Immunity"),
+            weatherId: "Rain",
+        })
+        expect(actual).toStrictEqual(electroShotAtRank1)
+    })
+
+    it("とくこうランク+5のメテオビームは+6で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin", { c: 5 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank6)
+    })
+
+    it("とくこうランク+6のメテオビームは上限の+6のまま計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin", { c: 6 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank6)
+    })
+
+    it("とくこうランク-1のメテオビームは0で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin", { c: -1 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank0)
+    })
+
+    it("急所のメテオビームは、上がったあとのとくこうランク+1を使うこと", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Immunity"),
+            isCritical: true,
+        })
+        expect(actual).toStrictEqual(criticalMeteorBeamAtRank1)
+    })
+
+    it("急所のメテオビームは、上がったあとも下がっているとくこうランクを無視すること", () => {
+        // -2 から 1 段階上がって -1 になり、急所で下がったランクを無視して 0 で計算する
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin", { c: -2 }),
+            defender: snorlax("Immunity"),
+            isCritical: true,
+        })
+        expect(actual).toStrictEqual(criticalMeteorBeamAtRank0)
+    })
+
+    it("相手がてんねんなら、上がったとくこうランクごと無視して0で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin", { c: 2 }),
+            defender: snorlax("Unaware"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank0)
+    })
+
+    it("かたやぶりなら、相手のてんねんを無視して上がったとくこうランク+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Mold-Breaker"),
+            defender: snorlax("Unaware"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank1)
+    })
+
+    it("あまのじゃくなら、とくこうが1段階下がった-1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Contrary"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRankMinus1)
+    })
+
+    it("あまのじゃくでとくこうランク-6なら、下限の-6のまま計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Contrary", { c: -6 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRankMinus6)
+    })
+
+    it("あまのじゃくの急所のメテオビームは、下がったとくこうランクを無視して0で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Contrary"),
+            defender: snorlax("Immunity"),
+            isCritical: true,
+        })
+        expect(actual).toStrictEqual(criticalMeteorBeamAtRank0)
+    })
+
+    it("力をためるソーラービームでは、とくこうが上がらないこと", () => {
+        // ソーラービームも威力 120 で、くさタイプはカビゴンに等倍なので、とくこうランク 0 のメテオビームと同じ乱数になる
+        const actual = calculateDamage({
+            moveId: "Solar-Beam",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank0)
+    })
+})
+
 describe("calculateDamage: ワイドフォース", () => {
     const expandingForceBase = [
         45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,

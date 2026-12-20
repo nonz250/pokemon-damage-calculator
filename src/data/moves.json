@@ -566,7 +566,8 @@
     "power": 130,
     "accuracy": 100,
     "ignoresParentalBond": true,
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "chargeRaisedStat": "c"
   },
   "Tailwind": {
     "name": { "ja": "おいかぜ", "en": "Tailwind" },
@@ -3856,7 +3857,8 @@
     "power": 120,
     "accuracy": 90,
     "ignoresParentalBond": true,
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "chargeRaisedStat": "c"
   },
   "Attract": {
     "name": { "ja": "メロメロ", "en": "Attract" },
