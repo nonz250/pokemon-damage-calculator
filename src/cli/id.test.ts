@@ -64,6 +64,23 @@ describe("resolveId", () => {
         expect(resolveId("pokemon", "Pyroar")).toBe("Pyroar")
     })
 
+    it("イッカネズミの名前とIDはいままでどおり3びきかぞくに当たること", () => {
+        expect(resolveId("pokemon", "イッカネズミ")).toBe("Maushold")
+        expect(resolveId("pokemon", "Maushold")).toBe("Maushold")
+    })
+
+    it("イッカネズミの4ひきかぞくを日本語名と英語名で引けること", () => {
+        expect(resolveId("pokemon", "イッカネズミ(4ひきかぞく)")).toBe(
+            "Maushold-Family-of-Four",
+        )
+        expect(resolveId("pokemon", "いっかねずみ（４ひきかぞく）")).toBe(
+            "Maushold-Family-of-Four",
+        )
+        expect(resolveId("pokemon", "Maushold (Family of Four)")).toBe(
+            "Maushold-Family-of-Four",
+        )
+    })
+
     it("どれにも当たらなければ入力をそのまま返すこと", () => {
         expect(resolveId("pokemon", "Garchomb")).toBe("Garchomb")
     })
@@ -80,6 +97,13 @@ describe("suggestIds", () => {
 
     it("日本語名の1文字違いも候補にすること", () => {
         expect(suggestIds("pokemon", "ガブリアズ")).toStrictEqual(["Garchomp"])
+    })
+
+    it("フォルム名を略したイッカネズミの4ひきかぞくを解決せず候補に出すこと", () => {
+        expect(resolveId("pokemon", "Maushold Four")).toBe("Maushold Four")
+        expect(suggestIds("pokemon", "Maushold Four")).toStrictEqual([
+            "Maushold-Family-of-Four",
+        ])
     })
 
     it("フォルムの語順が違っても語をすべて含む ID を候補にすること", () => {
@@ -198,6 +222,19 @@ describe("inputNameOf", () => {
 })
 
 describe("displayNameOf", () => {
+    it("イッカネズミの2つのすがたを表示の名前で見分けられること", () => {
+        expect(
+            ["Maushold", "Maushold-Family-of-Four"].map((id) =>
+                displayNameOf("pokemon", id, "ja"),
+            ),
+        ).toStrictEqual(["イッカネズミ", "イッカネズミ(4ひきかぞく)"])
+        expect(
+            ["Maushold", "Maushold-Family-of-Four"].map((id) =>
+                displayNameOf("pokemon", id, "en"),
+            ),
+        ).toStrictEqual(["Maushold", "Maushold (Family of Four)"])
+    })
+
     it("登録済みのIDを表示の言語の名前にすること", () => {
         expect(displayNameOf("pokemon", "Mega-Charizard-Y", "ja")).toBe(
             "メガリザードンY",

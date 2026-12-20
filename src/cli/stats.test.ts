@@ -187,6 +187,36 @@ describe("runStats", () => {
         ).toBe(message)
     })
 
+    describe("イッカネズミの2つのすがた", () => {
+        const mausholdOptions: StatsOptions = {
+            nature: "Jolly",
+            sp: "2,32,0,0,0,32",
+            ability: "Technician",
+        }
+        // 種族値 74-75-70-65-75-111 にようきと能力ポイントを当てた値
+        const mausholdStats = [
+            "H 151",
+            "A 127",
+            "B  90",
+            "C  76",
+            "D  95",
+            "S 179",
+        ].join("\n")
+
+        it.each([
+            ["イッカネズミ", "ja"],
+            ["Maushold", "en"],
+            ["イッカネズミ(4ひきかぞく)", "ja"],
+            ["Maushold (Family of Four)", "en"],
+        ] as const)("%sを指定すると同じ実数値を出すこと", (name, language) => {
+            expect(runStats(name, mausholdOptions, language)).toStrictEqual({
+                stdout: mausholdStats,
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+    })
+
     it("jsonの標準出力は言語に関わらず同じであること", () => {
         const options = { ...espathraOptions, json: true }
 
