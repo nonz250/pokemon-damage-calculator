@@ -90,6 +90,7 @@ export {
     getType,
     isTypeId,
     type MoveTypeId,
+    TYPELESS,
     type TypeId,
 } from "@/domain/type"
 export { getWeather, isWeatherId, type WeatherId } from "@/domain/weather"
