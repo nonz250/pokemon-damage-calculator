@@ -11430,6 +11430,21 @@ describe("calculateDamage: アナライズ", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("相手より後に動くアナライズのしっぺがえしは、技威力の2倍と威力補正の1.3倍が両方掛かること", () => {
+        const PAYBACK_POWER = 50
+        const PAYBACK_MULTIPLIER = 2
+        const ANALYTIC_POWER_MODIFIER = 5325 / 4096
+        const hit = calculateDamageFactors({
+            moveId: "Payback",
+            attacker: asMetagross({ abilityId: "Analytic" }),
+            defender: hdHippowdon(),
+            isAttackerMovingAfterDefender: true,
+            isAttackerMovingLast: true,
+        })?.formula?.hits[0]
+        expect(hit?.power).toBe(PAYBACK_POWER * PAYBACK_MULTIPLIER)
+        expect(hit?.powerModifier).toBe(ANALYTIC_POWER_MODIFIER)
+    })
 })
 
 describe("calculateKnockOutDamage: がんじょう", () => {
