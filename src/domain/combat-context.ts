@@ -415,7 +415,7 @@ export const lowerDefenderRank = (
     stages: number,
 ): ResolvedCombatContext => ({
     ...ctx,
-    // 戦闘状態のほかの値は防御側のランクから導かないので、防御側だけを解決し直す
+    // 技の分類は防御側のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランク低下では決め直さない。防御側だけを解決し直す
     defender: resolveBattlePokemon("defender", {
         ...ctx.defender,
         ranks: {
