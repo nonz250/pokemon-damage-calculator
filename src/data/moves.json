@@ -4157,7 +4157,8 @@
     "type": "Typeless",
     "category": "physical",
     "power": 50,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "usableWithoutLearning": true
   },
   "Nasty-Plot": {
     "name": { "ja": "わるだくみ", "en": "Nasty Plot" },

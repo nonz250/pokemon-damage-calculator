@@ -1247,6 +1247,13 @@ describe("moves.json のデータ整合性", () => {
         expect(duplicated).toStrictEqual([])
     })
 
+    it("習得せずに使える技がわるあがきだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.usableWithoutLearning !== undefined)
+            .map(([id, move]) => [id, move.usableWithoutLearning])
+        expect(actual).toStrictEqual([["Struggle", true]])
+    })
+
     it("タイプを持たない技がわるあがきだけであること", () => {
         const actual = Object.entries(moves)
             .filter(([, move]) => move.type === TYPELESS)

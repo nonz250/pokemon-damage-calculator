@@ -182,6 +182,8 @@ export interface Move {
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     readonly extraMatchupTypes?: readonly TypeId[]
     readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>
+    /** どのポケモンも習得せずに使える。習得技には載らない */
+    readonly usableWithoutLearning?: boolean
 }
 
 export type Moves = Readonly<Record<MoveId, Move>>
