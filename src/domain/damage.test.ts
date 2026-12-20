@@ -9887,6 +9887,249 @@ describe("calculateDamage: イカサマ", () => {
     })
 })
 
+describe("calculateDamage: シェルアームズ", () => {
+    // 期待値は docs/research/tricky-moves.md のシェルアームズの事実から手で計算した。
+    // 物理と特殊の比べる値は (22 × 90 × 攻撃側の能力 ÷ 防御側の能力) ÷ 50 を段ごとに切り捨てた値
+    const zeroSp = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const build = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+        itemId?: ItemId,
+    ): PokemonReal =>
+        pokemon({
+            pokemonId,
+            sp: zeroSp,
+            natureId: "Hardy",
+            abilityId,
+            ...(itemId !== undefined && { itemId }),
+        }) as PokemonReal
+    /** A120 C120。カビゴンには物理 55・特殊 36 で物理技になる */
+    const galarianSlowbro = (abilityId: AbilityId = "Own-Tempo") =>
+        build("Galarian-Slowbro", abilityId)
+    /** H235 B85 D130 */
+    const snorlax = (abilityId: AbilityId = "Immunity") =>
+        build("Snorlax", abilityId)
+    /** A150 C100。カビゴンには物理 69・特殊 30 で物理技になる */
+    const garchomp = () => build("Garchomp", "Sand-Veil")
+    /** A85 C150。カビゴンには物理 39・特殊 45 で特殊技になる */
+    const gengar = (itemId?: ItemId) => build("Gengar", "Cursed-Body", itemId)
+
+    const slowbroPhysical = [
+        72, 73, 73, 75, 75, 76, 76, 78, 79, 79, 81, 81, 82, 82, 84, 85,
+    ]
+    /** 物理技のダメージを半分にした値。やけど・リフレクター・もふもふで同じになる */
+    const slowbroPhysicalHalved = [
+        36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 40, 40, 41, 41, 42, 42,
+    ]
+    const gengarSpecial = [
+        58, 60, 60, 61, 61, 63, 63, 64, 64, 66, 66, 67, 67, 69, 69, 70,
+    ]
+
+    it("こうげきのほうが有利なポケモンが使うと、こうげきとぼうぎょで計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: garchomp(),
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual([
+            60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+        ])
+    })
+
+    it("とくこうのほうが有利なポケモンが使うと、とくこうととくぼうで計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: gengar(),
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual(gengarSpecial)
+    })
+
+    it("ぼうぎょが 1 段階上がっても物理の値が 1 大きければ物理技のままであること", () => {
+        // 物理は 22 × 90 × 120 ÷ 127 で 37、特殊は 36
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: { ...snorlax(), ranks: { b: 1 } },
+        })
+        expect(actual).toStrictEqual([
+            49, 49, 49, 51, 51, 52, 52, 52, 54, 54, 55, 55, 55, 57, 57, 58,
+        ])
+    })
+
+    it("ぼうぎょが 2 段階上がって物理の値が特殊より小さくなると特殊技になること", () => {
+        // 物理は 22 × 90 × 120 ÷ 170 で 27、特殊は 36
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: { ...snorlax(), ranks: { b: 2 } },
+        })
+        expect(actual).toStrictEqual([
+            48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54, 54, 54, 55, 55, 57,
+        ])
+    })
+
+    it("切り捨てたあとの値が等しいと特殊技として計算すること", () => {
+        // こうげき -4 で 40、とくこう -2 で 60。物理は 931 ÷ 50、特殊は 913 ÷ 50 で、どちらも 18 になる。
+        // 等しいときの分類は実機ではランダムなので、データの分類の特殊技にする。やけどの半減が掛からないことで分類を確かめる
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: {
+                ...galarianSlowbro(),
+                ranks: { a: -4, c: -2 },
+                status: "burn",
+            },
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual([
+            25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28, 28, 28, 28, 28, 30,
+        ])
+    })
+
+    it("こだわりハチマキのこうげきの補正では物理技にならないこと", () => {
+        // ハチマキを比べる値に入れると、物理は 22 × 90 × 127 ÷ 85 で 59 になり、特殊の 45 より大きくなる
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: gengar("Choice-Band"),
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual(gengarSpecial)
+    })
+
+    it("ファーコートのぼうぎょの補正では特殊技にならず、2 倍のぼうぎょで物理技として受けること", () => {
+        // ファーコートを比べる値に入れると、物理は 22 × 90 × 120 ÷ 170 で 27 になり、特殊の 36 より小さくなる
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: snorlax("Fur-Coat"),
+        })
+        expect(actual).toStrictEqual([
+            36, 36, 37, 37, 37, 39, 39, 39, 39, 40, 40, 40, 42, 42, 42, 43,
+        ])
+    })
+
+    it("物理技になるとやけどで半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: { ...galarianSlowbro(), status: "burn" },
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual(slowbroPhysicalHalved)
+    })
+
+    it("特殊技のときはやけどで半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: { ...gengar(), status: "burn" },
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual(gengarSpecial)
+    })
+
+    it("物理技になるとリフレクターで半減し、ひかりのかべでは半減しないこと", () => {
+        const reflect = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: snorlax(),
+            screens: { isReflect: true },
+        })
+        const lightScreen = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: snorlax(),
+            screens: { isLightScreen: true },
+        })
+        expect(reflect).toStrictEqual(slowbroPhysicalHalved)
+        expect(lightScreen).toStrictEqual(slowbroPhysical)
+    })
+
+    it("特殊技のときはひかりのかべで半減し、リフレクターでは半減しないこと", () => {
+        const reflect = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: gengar(),
+            defender: snorlax(),
+            screens: { isReflect: true },
+        })
+        const lightScreen = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: gengar(),
+            defender: snorlax(),
+            screens: { isLightScreen: true },
+        })
+        expect(reflect).toStrictEqual(gengarSpecial)
+        expect(lightScreen).toStrictEqual([
+            29, 30, 30, 30, 30, 31, 31, 32, 32, 33, 33, 33, 33, 34, 34, 35,
+        ])
+    })
+
+    it("物理技になると接触するので、かたいツメの補正が掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro("Tough-Claws"),
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual([
+            93, 94, 96, 97, 97, 99, 100, 102, 102, 103, 105, 106, 106, 108, 109,
+            111,
+        ])
+    })
+
+    it("特殊技のときは接触しないので、かたいツメの補正が掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: build("Gengar", "Tough-Claws"),
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual(gengarSpecial)
+    })
+
+    it("物理技になると接触するので、もふもふで半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: snorlax("Fluffy"),
+        })
+        expect(actual).toStrictEqual(slowbroPhysicalHalved)
+    })
+
+    it("えんかくなら物理技になっても接触しないので、もふもふで半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro("Long-Reach"),
+            defender: snorlax("Fluffy"),
+        })
+        expect(actual).toStrictEqual(slowbroPhysical)
+    })
+
+    it("特殊技のときは接触しないので、もふもふで半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: gengar(),
+            defender: snorlax("Fluffy"),
+        })
+        expect(actual).toStrictEqual(gengarSpecial)
+    })
+
+    it("はがねタイプには物理技でも特殊技でも 0 になること", () => {
+        const metagross = build("Metagross", "Clear-Body")
+        const zero = Array.from({ length: 16 }, () => 0)
+        expect(
+            calculateDamage({
+                moveId: "Shell-Side-Arm",
+                attacker: garchomp(),
+                defender: metagross,
+            }),
+        ).toStrictEqual(zero)
+        expect(
+            calculateDamage({
+                moveId: "Shell-Side-Arm",
+                attacker: gengar(),
+                defender: metagross,
+            }),
+        ).toStrictEqual(zero)
+    })
+})
+
 describe("calculateDamage: サイコショック", () => {
     const psyshockBase = [
         36, 36, 37, 37, 37, 39, 39, 39, 39, 40, 40, 40, 42, 42, 42, 43,

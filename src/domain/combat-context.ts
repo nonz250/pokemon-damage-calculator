@@ -10,6 +10,7 @@ import {
     negatesWeatherByAbility,
     removesContactByAbility,
 } from "@/domain/ability"
+import { BASE_DAMAGE_DIVISOR, LEVEL_FACTOR } from "@/domain/foundation"
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
 import {
@@ -17,7 +18,13 @@ import {
     type ItemId,
     resolveEffectiveItemId,
 } from "@/domain/item"
-import { getMoves, type Move, type MoveId, type MoveRange } from "@/domain/move"
+import {
+    type CombatStatKey,
+    getMoves,
+    type Move,
+    type MoveId,
+    type MoveRange,
+} from "@/domain/move"
 import {
     isPokemonId,
     type PokemonId,
@@ -141,7 +148,7 @@ export interface CombatContext {
 export interface ResolvedCombatContext extends CombatContext {
     /** マスターデータ上の、タイプ変換前の技。 */
     readonly baseMove: Move
-    /** 使用者のすがた・天候・フィールド・特性によるタイプ変換と、フィールドによる範囲の変化を反映した技。 */
+    /** 物理と特殊の強いほうを使う技の分類、使用者のすがた・天候・フィールド・特性によるタイプ変換と、フィールドによる範囲の変化を反映した技。 */
     readonly move: Move
     readonly moveTypeChangedByWeather: boolean
     readonly moveTypeChangedByTerrain: boolean
@@ -424,8 +431,53 @@ export const lowerDefenderRank = (
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 
-/** 使用者のすがた、天候・フィールド、次に攻撃側特性の順で技の実効タイプ・旗・範囲を解決する。 */
-const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
+/** ランクだけを反映した能力値。とくせい・もちものの補正は入れない */
+const rankedStatOf = (
+    pokemon: ResolvedBattlePokemon,
+    key: CombatStatKey,
+): number =>
+    Math.floor(pokemon.realStats[key] * rankMultiplier(pokemon.ranks[key]))
+
+/** 物理と特殊のどちらが強いかを比べる値。ダメージ式の基礎ダメージを足す前の段まで計算する */
+const categoryStrengthOf = (power: number, attack: number, defense: number) =>
+    Math.floor(
+        Math.floor((LEVEL_FACTOR * power * attack) / defense) /
+            BASE_DAMAGE_DIVISOR,
+    )
+
+/** 物理と特殊の強いほうを使う技なら、物理のほうが強いときに接触する物理技にする。 */
+const resolveStrongerCategory = (
+    baseMove: Move,
+    attacker: ResolvedBattlePokemon,
+    defender: ResolvedBattlePokemon,
+): Move => {
+    if (baseMove.usesStrongerCategory !== true) return baseMove
+    const physical = categoryStrengthOf(
+        baseMove.power,
+        rankedStatOf(attacker, "a"),
+        rankedStatOf(defender, "b"),
+    )
+    const special = categoryStrengthOf(
+        baseMove.power,
+        rankedStatOf(attacker, "c"),
+        rankedStatOf(defender, "d"),
+    )
+    if (physical <= special) return baseMove
+    return {
+        ...baseMove,
+        category: "physical",
+        flags: [...(baseMove.flags ?? []), "contact"],
+    }
+}
+
+/** 分類、使用者のすがた、天候・フィールド、次に攻撃側特性の順で技の実効分類・タイプ・旗・範囲を解決する。 */
+const resolveEffectiveMove = (
+    ctx: CombatContext,
+    baseMove: Move,
+    attacker: ResolvedBattlePokemon,
+    defender: ResolvedBattlePokemon,
+) => {
+    const categoryMove = resolveStrongerCategory(baseMove, attacker, defender)
     // Object.prototype 由来のキー("constructor" など)を使用者として拾わないため
     const formTypeId =
         baseMove.typeByPokemon !== undefined &&
@@ -433,7 +485,9 @@ const resolveEffectiveMove = (ctx: CombatContext, baseMove: Move) => {
             ? baseMove.typeByPokemon[ctx.attacker.pokemonId]
             : undefined
     const formMove =
-        formTypeId === undefined ? baseMove : { ...baseMove, type: formTypeId }
+        formTypeId === undefined
+            ? categoryMove
+            : { ...categoryMove, type: formTypeId }
     const weatherTypeId =
         baseMove.changesTypeByWeather === true && ctx.weatherId !== undefined
             ? getWeatherTypeId(ctx.weatherId)
@@ -510,26 +564,26 @@ export const resolveCombatContext = (
         : (getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId)
     const weatherContext = { ...ctx, weatherId }
 
-    const {
-        move,
-        moveTypeChangedByWeather,
-        moveTypeChangedByTerrain,
-        moveTypeChangedByAbility,
-    } = resolveEffectiveMove(weatherContext, baseMove)
     const attacker = resolveBattlePokemonWithTerrain(
         "attacker",
         ctx.attacker,
         ctx.terrainId,
     )
-    const attackerTypes = getAttackerTypes(attacker.abilityId, {
-        move,
-        liberoOrProteanUsed: ctx.attackerLiberoOrProteanUsed === true,
-    })
     const defender = resolveBattlePokemonWithTerrain(
         "defender",
         ctx.defender,
         ctx.terrainId,
     )
+    const {
+        move,
+        moveTypeChangedByWeather,
+        moveTypeChangedByTerrain,
+        moveTypeChangedByAbility,
+    } = resolveEffectiveMove(weatherContext, baseMove, attacker, defender)
+    const attackerTypes = getAttackerTypes(attacker.abilityId, {
+        move,
+        liberoOrProteanUsed: ctx.attackerLiberoOrProteanUsed === true,
+    })
     const effectiveDefenderAbilityId = ignoresAbilitiesByAbility(
         attacker.abilityId,
     )
