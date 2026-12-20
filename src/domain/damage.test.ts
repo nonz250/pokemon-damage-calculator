@@ -7110,6 +7110,40 @@ describe("calculateDamage: 体重で威力が変わる技", () => {
     })
 })
 
+describe("calculateDamage: イッカネズミの 2 つのすがた", () => {
+    const asMaushold = (pokemonId: PokemonId) =>
+        pokemon({
+            pokemonId,
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+            abilityId: "Technician",
+        }) as PokemonReal
+
+    it("体重に関係しない技を撃つとき 4 ひきかぞくのダメージが 3 びきかぞくと同じであること", () => {
+        const damageFrom = (pokemonId: PokemonId) =>
+            calculateDamage({
+                moveId: "Double-Edge",
+                attacker: asMaushold(pokemonId),
+                defender: hdHippowdon(),
+            })
+        expect(damageFrom("Maushold-Family-of-Four")).toStrictEqual(
+            damageFrom("Maushold"),
+        )
+    })
+
+    it("体重に関係しない技を受けるとき 4 ひきかぞくのダメージが 3 びきかぞくと同じであること", () => {
+        const damageTo = (pokemonId: PokemonId) =>
+            calculateDamage({
+                moveId: "Earthquake",
+                attacker: myTyranitar(),
+                defender: asMaushold(pokemonId),
+            })
+        expect(damageTo("Maushold-Family-of-Four")).toStrictEqual(
+            damageTo("Maushold"),
+        )
+    })
+})
+
 describe("calculateDamage: 能力ランクで威力が変わる技", () => {
     it("能力ランクが上がっていないアシストパワーは威力20であること", () => {
         const actual = calculateDamage({
@@ -8940,6 +8974,24 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
     ])("ヘビーボンバー: %s は威力 %i になること", (_case, expected, attacker, defender) => {
         const ctx = contextOf("Heavy-Slam", attacker(), defender())
         expect(resolvePower(ctx)).toBe(expected)
+    })
+
+    const mausholdOfThree = () => realOf("Maushold", "Technician")
+    const mausholdOfFour = () => realOf("Maushold-Family-of-Four", "Technician")
+
+    it.each<[number, number, number]>([
+        // 11.4kg は 2.3kg の 5 倍の 11.5kg に届かない
+        [11.4, 100, 100],
+        [11.5, 120, 100],
+        [13.9, 120, 100],
+        // 14kg は 2.8kg のちょうど 5 倍
+        [14, 120, 120],
+    ])("ヘビーボンバー: %f kg からイッカネズミへは 3 びきかぞくで威力 %i、4 ひきかぞくで威力 %i になること", (attackerWeight, againstThree, againstFour) => {
+        const attacker = withWeight(attackerWeight)
+        expect([
+            resolvePower(contextOf("Heavy-Slam", attacker, mausholdOfThree())),
+            resolvePower(contextOf("Heavy-Slam", attacker, mausholdOfFour())),
+        ]).toStrictEqual([againstThree, againstFour])
     })
 })
 
