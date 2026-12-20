@@ -750,6 +750,73 @@ describe("runCalc", () => {
         ).toBe("")
     })
 
+    describe("イッカネズミの2つのすがた", () => {
+        const zeroSp = "0,0,0,0,0,0"
+        const heavySlamRollsOf = (defender: string, language: Language) =>
+            runCalc(
+                "Heavy-Slam",
+                {
+                    attacker: "Appletun",
+                    attackerNature: "Serious",
+                    attackerSp: zeroSp,
+                    attackerAbility: "Ripen",
+                    defender,
+                    defenderNature: "Serious",
+                    defenderSp: zeroSp,
+                    defenderAbility: "Technician",
+                },
+                language,
+            ).stdout.split("\n")[0]
+        // タルップルは 13kg なので、2.3kg の 3 びきかぞくには 5 倍以上で威力 120、2.8kg の 4 ひきかぞくには 4 倍以上 5 倍未満で威力 100 になる
+        const heavySlamRollsAgainstThree =
+            "53 54 54 55 56 56 57 57 58 59 59 60 61 61 62 63"
+        const heavySlamRollsAgainstFour =
+            "45 45 46 46 47 47 48 48 49 49 50 50 51 51 52 53"
+
+        it.each([
+            ["イッカネズミ", "ja", heavySlamRollsAgainstThree],
+            ["Maushold", "en", heavySlamRollsAgainstThree],
+            ["イッカネズミ(4ひきかぞく)", "ja", heavySlamRollsAgainstFour],
+            ["Maushold (Family of Four)", "en", heavySlamRollsAgainstFour],
+        ] as const)("13kgのヘビーボンバーを%sに撃つと体重の比で決まる威力のダメージになること", (defender, language, expected) => {
+            expect(heavySlamRollsOf(defender, language)).toBe(expected)
+        })
+
+        it.each([
+            "イッカネズミ(4ひきかぞく)",
+            "Maushold (Family of Four)",
+        ])("体重に関係しない技では%sを指定しても3びきかぞくと同じ結果になること", (name) => {
+            const asAttacker = (attacker: string) =>
+                runCalc(
+                    "Double-Edge",
+                    {
+                        ...baseOptions,
+                        attacker,
+                        attackerNature: "Jolly",
+                        attackerSp: "2,32,0,0,0,32",
+                        attackerAbility: "Technician",
+                    },
+                    "ja",
+                )
+            const asDefender = (defender: string) =>
+                runCalc(
+                    "Lumina-Crash",
+                    {
+                        ...baseOptions,
+                        defender,
+                        defenderNature: "Jolly",
+                        defenderSp: "2,32,0,0,0,32",
+                        defenderAbility: "Technician",
+                    },
+                    "ja",
+                )
+            expect(asAttacker(name)).toStrictEqual(asAttacker("イッカネズミ"))
+            expect(asDefender(name)).toStrictEqual(asDefender("イッカネズミ"))
+            expect(asAttacker(name).exitCode).toBe(0)
+            expect(asDefender(name).exitCode).toBe(0)
+        })
+    })
+
     it("表記揺れのあるIDを登録済みのIDとして計算すること", () => {
         expect(
             runCalc(

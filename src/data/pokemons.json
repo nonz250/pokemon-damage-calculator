@@ -3733,6 +3733,23 @@
     },
     "abilities": ["Friend-Guard", "Cheek-Pouch", "Technician"]
   },
+  "Maushold-Family-of-Four": {
+    "name": {
+      "ja": "イッカネズミ(4ひきかぞく)",
+      "en": "Maushold (Family of Four)"
+    },
+    "types": ["Normal"],
+    "weight": 2.8,
+    "baseStats": {
+      "h": 74,
+      "a": 75,
+      "b": 70,
+      "c": 65,
+      "d": 75,
+      "s": 111
+    },
+    "abilities": ["Friend-Guard", "Cheek-Pouch", "Technician"]
+  },
   "Arboliva": {
     "name": { "ja": "オリーヴァ", "en": "Arboliva" },
     "types": ["Grass", "Normal"],
