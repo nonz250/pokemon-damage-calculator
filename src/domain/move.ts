@@ -179,6 +179,11 @@ export interface Move {
     readonly hitsAllFoesOnPsychicTerrain?: boolean
     /** 条件を満たさないと失敗する。成否だけを決め、威力には効かない */
     readonly failsUnless?: PowerConditionId
+    /**
+     * 物理技として計算した値が特殊技として計算した値より大きければ、物理技として相手に接触する。
+     * 実機では 2 つの値が等しいと分類がランダムに決まるが、計算を 1 通りに決めるため category のままにする
+     */
+    readonly usesStrongerCategory?: boolean
     /** 相性判定でのみ追加参照するタイプ。タイプ一致・天候補正には効かない */
     readonly extraMatchupTypes?: readonly TypeId[]
     readonly matchupOverrides?: Readonly<Partial<Record<TypeId, number>>>

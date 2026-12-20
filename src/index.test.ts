@@ -117,6 +117,7 @@ describe("公開 API", () => {
         }
         const expected: api.DamageFactors = {
             moveType: "Psychic",
+            moveCategory: "special",
             isStab: true,
             stab: sameTypeAttackBonus,
             weatherId: undefined,

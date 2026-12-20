@@ -651,6 +651,13 @@ describe("getMoves", () => {
         })
     })
 
+    it("シェルアームズはデータでは接触しない特殊技で、物理技と特殊技の強いほうで計算すること", () => {
+        const move = getMoves("Shell-Side-Arm")
+        expect(move?.category).toBe("special")
+        expect(move?.flags).toBeUndefined()
+        expect(move?.usesStrongerCategory).toBe(true)
+    })
+
     it("ボディプレスは攻撃側のぼうぎょをこうげきに使うこと", () => {
         expect(getMoves("Body-Press")?.attackStat).toStrictEqual({
             side: "attacker",
@@ -1449,6 +1456,13 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.ignoresParentalBond === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(PARENTAL_BOND_IGNORING_MOVE_IDS)
+    })
+
+    it("物理技と特殊技の強いほうで計算する技はシェルアームズだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.usesStrongerCategory === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Shell-Side-Arm"])
     })
 
     it("壁を無視する技が出典どおりであること", () => {

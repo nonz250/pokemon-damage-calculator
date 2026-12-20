@@ -37,6 +37,7 @@ import {
 import {
     calculateCriticalHit,
     calculateDamage,
+    calculateDamageFactors,
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutDamage,
@@ -44,6 +45,7 @@ import {
     calculateResidualDamage,
     calculateTurnOrder,
     calculateTypeEffectiveness,
+    getMoves,
     type KnockOutDamage,
 } from "@/index"
 
@@ -126,6 +128,11 @@ export const runCalc = (
                       }),
                   )
                 : undefined
+        // 分類がデータで決まっている技は、技を知っていれば分類がわかるので出さない
+        const moveCategory =
+            getMoves(input.moveId)?.usesStrongerCategory === true
+                ? calculateDamageFactors(input)?.moveCategory
+                : undefined
         // 表示するのは構成から導いた急所率で、--critical での扱いではない
         const criticalHit = calculateCriticalHit(input)
         const residualDamage = calculateResidualDamage(input)
@@ -152,6 +159,7 @@ export const runCalc = (
                           ...(knockOutWithinTurns !== undefined && {
                               knockOutWithinTurns,
                           }),
+                          ...(moveCategory !== undefined && { moveCategory }),
                           critical: criticalHit ?? null,
                           ...(criticalByChance !== undefined && {
                               criticalByChance: {
@@ -180,6 +188,14 @@ export const runCalc = (
                                     formatKnockOutWithinTurns(
                                         knockOutWithinTurns,
                                         language,
+                                    ),
+                                ]),
+                          ...(moveCategory === undefined
+                              ? []
+                              : [
+                                    messagesOf(language).output.moveCategory(
+                                        messagesOf(language).output
+                                            .moveCategories[moveCategory],
                                     ),
                                 ]),
                           // 急所を含めた結果の根拠として、その直前に置く

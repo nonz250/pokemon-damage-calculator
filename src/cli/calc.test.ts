@@ -1329,6 +1329,87 @@ describe("runCalc", () => {
         })
     })
 
+    describe("シェルアームズの分類", () => {
+        // 期待値は docs/research/tricky-moves.md のシェルアームズの事実から手で計算した。
+        // SP 0・がんばりやのガラルヤドランは A120 C120、カビゴンは B85 D130 で、物理 55・特殊 36 になる
+        const shellSideArmOptions: CalcOptions = {
+            attacker: "Galarian-Slowbro",
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            attackerAbility: "Own-Tempo",
+            defender: "Snorlax",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "Immunity",
+        }
+        /** とくこうが 2 段階上がると C240 になり、特殊が 73 で物理の 55 より大きくなる */
+        const specialRanks = "0,0,2,0,0"
+        const linesOf = (options: CalcOptions, language: Language = "ja") =>
+            runCalc("Shell-Side-Arm", options, language).stdout.split("\n")
+
+        it("物理技になると確定数の次に物理の分類を出すこと", () => {
+            const lines = linesOf(shellSideArmOptions)
+            expect(lines[0]).toBe(
+                "72 73 73 75 75 76 76 78 79 79 81 81 82 82 84 85",
+            )
+            expect(lines[3]).toBe("分類: 物理")
+        })
+
+        it("特殊技になると確定数の次に特殊の分類を出すこと", () => {
+            const lines = linesOf({
+                ...shellSideArmOptions,
+                attackerRanks: specialRanks,
+            })
+            expect(lines[0]).toBe(
+                "94 96 97 99 99 100 102 103 103 105 106 108 108 109 111 112",
+            )
+            expect(lines[3]).toBe("分類: 特殊")
+        })
+
+        it("英語では分類を英語で出すこと", () => {
+            expect(linesOf(shellSideArmOptions, "en")[3]).toBe(
+                "Category: physical",
+            )
+        })
+
+        it("分類の行は急所率の行の前に置くこと", () => {
+            expect(linesOf(shellSideArmOptions)[4]).toBe(
+                "急所率: 1/24（ランク 0）",
+            )
+        })
+
+        it("分類の決まっている技には分類の行を出さないこと", () => {
+            expect(
+                runCalc("Lumina-Crash", baseOptions, "ja").stdout,
+            ).not.toContain("分類")
+        })
+
+        it("jsonでは計算に使った分類をmoveCategoryに入れること", () => {
+            const json = (options: CalcOptions) =>
+                JSON.parse(
+                    runCalc("Shell-Side-Arm", { ...options, json: true }, "ja")
+                        .stdout,
+                )
+            expect(json(shellSideArmOptions).moveCategory).toBe("physical")
+            expect(
+                json({ ...shellSideArmOptions, attackerRanks: specialRanks })
+                    .moveCategory,
+            ).toBe("special")
+        })
+
+        it("jsonでは分類の決まっている技にmoveCategoryを入れないこと", () => {
+            expect(
+                JSON.parse(
+                    runCalc(
+                        "Lumina-Crash",
+                        { ...baseOptions, json: true },
+                        "ja",
+                    ).stdout,
+                ),
+            ).not.toHaveProperty("moveCategory")
+        })
+    })
+
     describe("jsonのcritical", () => {
         const criticalOf = (moveId: string, options: CalcOptions) =>
             JSON.parse(runCalc(moveId, { ...options, json: true }, "ja").stdout)

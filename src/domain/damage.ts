@@ -48,7 +48,9 @@ import {
     validateCriticalStage,
 } from "@/domain/critical"
 import {
+    BASE_DAMAGE_DIVISOR,
     type BattleFormat,
+    LEVEL_FACTOR,
     POKEMON_CHAMPIONS_LEVEL,
     roundHalfDown,
 } from "@/domain/foundation"
@@ -67,6 +69,7 @@ import {
     getAttackStatRef,
     getDefenseStatKey,
     type Move,
+    type MoveCategory,
     type MoveId,
     type Power,
     SPREAD_RANGES,
@@ -135,6 +138,7 @@ const PROTECT_PIERCE_MODIFIER = 1024 / 4096
 const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
+const BASE_DAMAGE_ADDEND = 2
 /** ダメージ乱数の下限を表す百分率。 */
 const DAMAGE_ROLL_MINIMUM_PERCENT = 85
 /** 乱数を百分率で表すときの基準値。 */
@@ -674,15 +678,16 @@ export const calculateSingleHitRolls = ({
 }: SingleHitDamageInput): number[] => {
     const powerModifier = combinePowerModifiers(modifiers.power)
     const damageModifier = combineFinalDamageModifiers(modifiers.finalDamage)
-    const levelFactor = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2) // 【1】
     const finalPower = Math.max(
         roundHalfDown(power * powerModifier),
         LOWER_LIMIT,
     )
     const scaledByPowerAttackDefense = Math.floor(
-        (levelFactor * finalPower * attack) / defense,
-    ) // 【2】
-    const baseDamage = Math.floor(scaledByPowerAttackDefense / 50 + 2) // 【3】
+        (LEVEL_FACTOR * finalPower * attack) / defense,
+    ) // 【1】【2】
+    const baseDamage = Math.floor(
+        scaledByPowerAttackDefense / BASE_DAMAGE_DIVISOR + BASE_DAMAGE_ADDEND,
+    ) // 【3】
     const afterSpread = roundHalfDown(baseDamage * modifiers.spread) // 【4】
     const afterParentalBond = roundHalfDown(afterSpread * parentalBondModifier) // 【5】
     const afterWeatherWeaken = roundHalfDown(
@@ -1064,6 +1069,8 @@ export interface DamageFormulaFactors {
 export interface DamageFactors {
     /** すがた・天候・フィールド・とくせいで変わったあとの技のタイプ。タイプを持たない技は TYPELESS */
     readonly moveType: MoveTypeId
+    /** 計算に使った分類。シェルアームズは物理と特殊の強いほうで、等しければ特殊になる */
+    readonly moveCategory: Exclude<MoveCategory, "status">
     /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
     /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
@@ -1086,10 +1093,12 @@ export const calculateDamageFactors = (
     const combatCtx = resolveCombatContext(toCombatContext(input))
     // 変化技でも calculateDamage と同じ入力の誤りで throw させるため、計画を先に解決する
     const plan = resolveHitPlan(combatCtx, input)
-    if (combatCtx.move.category === "status") return undefined
+    const moveCategory = combatCtx.move.category
+    if (moveCategory === "status") return undefined
 
     return {
         moveType: combatCtx.move.type,
+        moveCategory,
         isStab: isSameTypeAttack(combatCtx),
         stab: getSameTypeAttackBonus(combatCtx, combatCtx.attacker.abilityId),
         weatherId: combatCtx.weatherId,

@@ -50,6 +50,23 @@ const hbCorviknight: Build = {
     abilityId: "Pressure",
 }
 
+/** シェルアームズの分類を比べるための、SP 0・がんばりやの育成。 */
+const plainBuild = (
+    pokemonId: Build["pokemonId"],
+    abilityId: Build["abilityId"],
+): Build => ({
+    pokemonId,
+    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+    natureId: "Hardy",
+    abilityId,
+})
+/** A150 C100。カビゴンには物理 69・特殊 30 で、シェルアームズが物理技になる */
+const plainGarchomp = plainBuild("Garchomp", "Sand-Veil")
+/** A85 C150。カビゴンには物理 39・特殊 45 で、シェルアームズが特殊技になる */
+const plainGengar = plainBuild("Gengar", "Cursed-Body")
+/** B85 D130 */
+const plainSnorlax = plainBuild("Snorlax", "Immunity")
+
 describe("calculateSurvivalStatPoints", () => {
     const survivalOf = (
         moveId: MoveId,
@@ -94,6 +111,20 @@ describe("calculateSurvivalStatPoints", () => {
                 { h: 28, a: 0, b: 5, c: 0, d: 32, s: 0 },
             ],
         })
+    })
+
+    it("シェルアームズが入力の状態で物理技になるとHPとぼうぎょの組を探すこと", () => {
+        expect(
+            survivalOf("Shell-Side-Arm", plainGarchomp, plainSnorlax, 1)
+                .defenseStatKey,
+        ).toBe("b")
+    })
+
+    it("シェルアームズが入力の状態で特殊技になるとHPととくぼうの組を探すこと", () => {
+        expect(
+            survivalOf("Shell-Side-Arm", plainGengar, plainSnorlax, 1)
+                .defenseStatKey,
+        ).toBe("d")
     })
 
     it("合計66を超える配分は候補にしないこと", () => {
@@ -659,6 +690,20 @@ describe("calculateKnockOutStatPoints", () => {
             attackStatKey: "c",
             statPoints: { h: 2, a: 0, b: 0, c: 15, d: 0, s: 32 },
         })
+    })
+
+    it("シェルアームズが入力の状態で物理技になると攻撃側のこうげきを探すこと", () => {
+        expect(
+            knockOutOf("Shell-Side-Arm", plainGarchomp, plainSnorlax, 1)
+                .attackStatKey,
+        ).toBe("a")
+    })
+
+    it("シェルアームズが入力の状態で特殊技になると攻撃側のとくこうを探すこと", () => {
+        expect(
+            knockOutOf("Shell-Side-Arm", plainGengar, plainSnorlax, 1)
+                .attackStatKey,
+        ).toBe("c")
     })
 
     it("変化技は火力調整を満たさないこと", () => {

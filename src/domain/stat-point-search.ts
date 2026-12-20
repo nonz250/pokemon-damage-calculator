@@ -1,15 +1,13 @@
-import type { BattlePokemon } from "@/domain/combat-context"
+import {
+    type BattlePokemon,
+    resolveCombatContext,
+} from "@/domain/combat-context"
 import {
     type CalculateDamageInput,
     calculateKnockOutDamage,
+    toCombatContext,
 } from "@/domain/damage"
-import {
-    getAttackStatRef,
-    getDefenseStatKey,
-    getMoves,
-    type Move,
-    type MoveId,
-} from "@/domain/move"
+import { getAttackStatRef, getDefenseStatKey, type Move } from "@/domain/move"
 import { isNatureId } from "@/domain/nature"
 import {
     type Build,
@@ -96,11 +94,9 @@ const statPointsReplacerOf = (
     return (candidate) => ({ ...side, realStats: realStatsOf(candidate) })
 }
 
-const moveOf = (moveId: MoveId): Move => {
-    const move = getMoves(moveId)
-    if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
-    return move
-}
+/** 入力の状態で決まる分類を反映した技。探す能力ポイントで分類が変わっても、探す能力は変えない */
+const effectiveMoveOf = (input: CalculateDamageInput): Move =>
+    resolveCombatContext(toCombatContext(input)).move
 
 /** 探す能力に使える能力ポイントの合計。探さない能力の能力ポイントは入力のまま */
 const budgetOf = (sp: StatPoints, searched: readonly StatKey[]): number =>
@@ -111,7 +107,7 @@ const budgetOf = (sp: StatPoints, searched: readonly StatKey[]): number =>
 
 /**
  * 防御側が技を uses 回の使用まで確定で耐える（倒される組み合わせが 1 つも無い）、HP と防御の能力ポイントの組を探す。
- * 防御は技を受ける能力で、探さない能力ポイントと性格・とくせい・もちもの・状態は build と入力のまま。防御側は満タンから始める。
+ * 防御は技を受ける能力で、シェルアームズは入力の状態で決まる分類で選ぶ。探さない能力ポイントと性格・とくせい・もちもの・状態は build と入力のまま。防御側は満タンから始める。
  * 返す組は、条件を満たし HP と防御のどちらも減らせないもの。多く振ると耐えなくなる入力があるので、その値ちょうどで耐えることを表す。
  * 小さいダメージの連続技・大きなみがわり・回復・きあいのハチマキが重なり、使用の回数が 100 に近いと、耐久調整は 1 分ほどかかる
  * @throws 使用の回数が 1 以上 100 以下の整数でない、急所率で混ぜる指定がある、防御側の現在の HP がある、build から作り直した実数値が防御側と合わない、技が未登録の場合。
@@ -129,7 +125,7 @@ export const calculateSurvivalStatPoints = (
             `Invalid defenderCurrentHp: ${input.defender.currentHp}`,
         )
     const replace = statPointsReplacerOf(input.defender, build)
-    const defenseStatKey = getDefenseStatKey(moveOf(input.moveId))
+    const defenseStatKey = getDefenseStatKey(effectiveMoveOf(input))
     const budget = budgetOf(build.sp, ["h", defenseStatKey])
     const statPoints: StatPoints[] = []
     // より小さい HP で満たした組と防御が同じか多い組は、その組まで減らせるので調べない
@@ -173,6 +169,7 @@ export const calculateSurvivalStatPoints = (
  * 攻撃側が技を uses 回の使用までに確定で倒す（すべての組み合わせで倒せる）、技で攻撃する能力の能力ポイントの最小値を探す。
  * 探さない能力ポイントと性格・とくせい・もちもの・状態は build と入力のまま。防御側は入力の現在の HP から倒す。
  * 攻撃側の能力で変わらない技（イカサマ・固定ダメージ）は 0 で満たすか無いかになる。
+ * シェルアームズは入力の状態で決まる分類で探す能力を選ぶ。
  * 小さいダメージの連続技・大きなみがわり・回復・きあいのハチマキが重なり、使用の回数が 100 に近いと、10 秒近くかかる
  * @throws 使用の回数が 1 以上 100 以下の整数でない、急所率で混ぜる指定がある、build から作り直した実数値が攻撃側と合わない、技が未登録の場合。
  */
@@ -185,7 +182,7 @@ export const calculateKnockOutStatPoints = (
     validateCriticalByChance(input)
     const replace = statPointsReplacerOf(input.attacker, build)
     // 防御側の能力で攻撃する技（イカサマ）も、同じキーの攻撃側の能力を探す。攻撃側のとくせいが実数値の高い能力を読むとダメージに効きうるので、調べずに 0 とは決めない
-    const { key: attackStatKey } = getAttackStatRef(moveOf(input.moveId))
+    const { key: attackStatKey } = getAttackStatRef(effectiveMoveOf(input))
     const budget = budgetOf(build.sp, [attackStatKey])
     const hp = input.defender.currentHp ?? input.defender.realStats.h
     for (

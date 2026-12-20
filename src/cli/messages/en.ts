@@ -229,6 +229,8 @@ export const en: Messages = {
         criticalHitNever: "never",
         criticalStage: (stage) => `stage ${stage}`,
         fixedDamage: "fixed damage",
+        moveCategory: (category) => `Category: ${category}`,
+        moveCategories: { physical: "physical", special: "special" },
         criticalByChanceKnockOut: (knockOut) =>
             `With critical hits by chance: ${knockOut}`,
         criticalByChanceKnockOutWithinTurns: (turns, probability) =>

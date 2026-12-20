@@ -220,6 +220,8 @@ export const ja: Messages = {
         criticalHitNever: "急所に当たらない",
         criticalStage: (stage) => `ランク ${stage}`,
         fixedDamage: "固定ダメージ",
+        moveCategory: (category) => `分類: ${category}`,
+        moveCategories: { physical: "物理", special: "特殊" },
         criticalByChanceKnockOut: (knockOut) =>
             `急所を含めた確定数: ${knockOut}`,
         criticalByChanceKnockOutWithinTurns: (turns, probability) =>

@@ -122,6 +122,11 @@ export interface Messages {
         /** stage は符号を付けた急所ランクの合計 */
         readonly criticalStage: (stage: string) => string
         readonly fixedDamage: string
+        /** 物理と特殊の強いほうを使う技で、計算に使った分類の行 */
+        readonly moveCategory: (category: string) => string
+        readonly moveCategories: Readonly<
+            Record<"physical" | "special", string>
+        >
         readonly criticalByChanceKnockOut: (knockOut: string) => string
         readonly criticalByChanceKnockOutWithinTurns: (
             turns: number,
