@@ -1086,6 +1086,21 @@ describe("calculateKnockOut: 1 回目の使用だけ違う発", () => {
         ).toThrow("Invalid firstUse firstBodyHits: undefined")
     })
 
+    it("firstUseに発の分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut({ hits: [hitOf(10)], firstUse: {} as never }, 13),
+        ).toThrow("Invalid firstUse hits: undefined")
+    })
+
+    it("firstUseの発の分布が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], firstUse: { hits: hitOf(4) as never } },
+                13,
+            ),
+        ).toThrow("Invalid firstUse hits: [object Object]")
+    })
+
     it("1回目の使用だけ本体が最初に受ける発にfirstUseのその分布を使うこと", () => {
         // 1 回目は本体が最初に受ける発で 1、2 回目と 3 回目は 10 で、1 → 11 → 21 で 3 回目に倒れる。
         // 外側の firstBodyHits の 4 を使うと 2 回で倒れる
@@ -1228,6 +1243,30 @@ describe("calculateKnockOut: 2 回目からの使用ごとに違う発", () => {
                 13,
             ),
         ).toThrow("Invalid laterUses[0]: null")
+    })
+
+    it("laterUsesの要素に発の分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                { hits: [hitOf(10)], laterUses: [{} as never] },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[0] hits: undefined")
+    })
+
+    it("laterUsesの要素の発の分布が配列でなければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    laterUses: [
+                        { hits: [hitOf(4)] },
+                        { hits: hitOf(4) as never },
+                    ],
+                },
+                13,
+            ),
+        ).toThrow("Invalid laterUses[1] hits: [object Object]")
     })
 
     it("laterUsesに穴があれば例外になること", () => {

@@ -515,6 +515,7 @@ const resolveSingleUseHits = (
     name: string,
 ): KnockOutHit[] => {
     const { substituteHp, item } = damage
+    if (!Array.isArray(hits)) throw new Error(`Invalid ${name} hits: ${hits}`)
     // 省くと、その使用でばけのかわ・半減きのみが黙って効かなくなる
     if (damage.firstBodyHits !== undefined && !Array.isArray(firstBodyHits))
         throw new Error(`Invalid ${name} firstBodyHits: ${firstBodyHits}`)
