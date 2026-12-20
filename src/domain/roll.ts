@@ -134,11 +134,11 @@ export interface KnockOutDamage {
 }
 
 /**
- * 1 回目の使用にだけ使う発ごとの分布。どれも KnockOutDamage の同じ名前の分布の代わりに使い、並べ方の決まりも同じ。
- * 省略した分布は、1 回目の使用でも KnockOutDamage のものを使わずに無いものとして扱う
+ * 1 回目の使用にだけ使う発ごとの分布。どれも KnockOutDamage の同じ名前の分布の代わりに使い、並べ方の決まりも同じ
  */
 export interface FirstUseDamage {
     readonly hits: readonly DamageDistribution[]
+    /** KnockOutDamage に firstBodyHits があれば必須 */
     readonly firstBodyHits?: readonly DamageDistribution[]
     /** item が reduce-hit のときに、持ち物が残っている本体が受ける発の分布。item が reduce-hit なら必須 */
     readonly itemHits?: readonly DamageDistribution[]
@@ -503,15 +503,18 @@ const resolveKnockOutHits = ({
 /** 1 回目の使用の発ごとの入力を、2 回目以降と同じみがわり・持ち物の決まりで検証して組にする。 */
 const resolveFirstUseHits = (
     { hits, firstBodyHits, itemHits }: FirstUseDamage,
-    { substituteHp, item }: KnockOutDamage,
+    damage: KnockOutDamage,
 ): KnockOutHit[] => {
+    const { substituteHp, item } = damage
+    // 省くと、1 回目の使用でばけのかわ・半減きのみが黙って効かなくなる
+    if (damage.firstBodyHits !== undefined && !Array.isArray(firstBodyHits))
+        throw new Error(`Invalid firstUse firstBodyHits: ${firstBodyHits}`)
     const firstUse = {
         hits,
         ...(firstBodyHits !== undefined && { firstBodyHits }),
         ...(substituteHp !== undefined && { substituteHp }),
     }
     if (item?.kind !== "reduce-hit") return resolveKnockOutHits(firstUse)
-    // 持ち物の分布を省くと、1 回目の使用で半減きのみが黙って効かなくなる
     if (!Array.isArray(itemHits))
         throw new Error(`Invalid firstUse itemHits: ${itemHits}`)
     return resolveKnockOutHits({

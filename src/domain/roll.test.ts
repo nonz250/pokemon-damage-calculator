@@ -1052,6 +1052,38 @@ describe("calculateKnockOut: 1 回目の使用だけ違う発", () => {
         ).toThrow("Invalid firstUse itemHits: undefined")
     })
 
+    it("本体が最初に受ける発の分布があるのにfirstUseのその分布が無ければ例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    firstBodyHits: [hitOf(4)],
+                    firstUse: { hits: [hitOf(4)] },
+                },
+                13,
+            ),
+        ).toThrow("Invalid firstUse firstBodyHits: undefined")
+    })
+
+    it("1回目の使用だけ本体が最初に受ける発にfirstUseのその分布を使うこと", () => {
+        // 1 回目は本体が最初に受ける発で 1、2 回目と 3 回目は 10 で、1 → 11 → 21 で 3 回目に倒れる。
+        // 外側の firstBodyHits の 4 を使うと 2 回で倒れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    firstBodyHits: [hitOf(4)],
+                    firstUse: { hits: [hitOf(6)], firstBodyHits: [hitOf(1)] },
+                },
+                14,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
     it("1回目の使用の発の数が範囲外なら例外になること", () => {
         expect(() =>
             calculateKnockOut(
