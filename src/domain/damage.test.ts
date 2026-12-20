@@ -8775,10 +8775,15 @@ describe("resolvePower: 素早さ依存", () => {
         ["Gyro-Ball", 100, 100, 26],
         ["Gyro-Ball", 200, 1, 1],
         ["Gyro-Ball", 100, 600, 150],
+        // 25 × 596 / 100 + 1 = 150 で式の値がちょうど上限に届く。595 では 148.75 を切り捨てた 148 に 1 を足して 149
+        ["Gyro-Ball", 100, 596, 150],
+        ["Gyro-Ball", 100, 595, 149],
         ["Electro-Ball", 400, 100, 150],
         ["Electro-Ball", 399, 100, 120],
         ["Electro-Ball", 300, 100, 120],
+        ["Electro-Ball", 299, 100, 80],
         ["Electro-Ball", 200, 100, 80],
+        ["Electro-Ball", 199, 100, 60],
         ["Electro-Ball", 100, 100, 60],
         ["Electro-Ball", 99, 100, 40],
     ])("%s: 攻撃側の素早さ %i、防御側の素早さ %i では威力 %i", (moveId, attackerSpeed, defenderSpeed, expected) => {
@@ -8823,6 +8828,41 @@ describe("resolvePower: 素早さ依存", () => {
         }
         expect(powerFrom(65)).toBe(60)
         expect(powerFrom(64)).toBe(40)
+    })
+
+    const withSlowStart = (
+        speed: number,
+        slowStartEnded?: boolean,
+    ): BattlePokemon => ({
+        ...withSpeed(speed),
+        abilityId: "Slow-Start",
+        ...(slowStartEnded !== undefined && { slowStartEnded }),
+    })
+
+    it("スロースタートで半分になった自分の素早さでジャイロボールの威力が上がること", () => {
+        // 自分の素早さ 100 が 50 になり、25 × 100 / 50 + 1 = 51
+        const ctx = contextOf("Gyro-Ball", withSlowStart(100), withSpeed(100))
+        expect(resolvePower(ctx)).toBe(51)
+    })
+
+    it("解除されたスロースタートはジャイロボールの素早さを変えないこと", () => {
+        // 25 × 100 / 100 + 1 = 26
+        const ctx = contextOf(
+            "Gyro-Ball",
+            withSlowStart(100, true),
+            withSpeed(100),
+        )
+        expect(resolvePower(ctx)).toBe(26)
+    })
+
+    it("スロースタートで半分になった相手の素早さでエレキボールの威力が上がること", () => {
+        // 相手の素早さ 100 が 50 になり、比 100 / 50 = 2 で威力 80
+        const ctx = contextOf(
+            "Electro-Ball",
+            withSpeed(100),
+            withSlowStart(100),
+        )
+        expect(resolvePower(ctx)).toBe(80)
     })
 })
 
