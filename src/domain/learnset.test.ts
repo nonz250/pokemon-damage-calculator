@@ -15,8 +15,9 @@ const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
 // 3 びきかぞくと同じ一覧を持つイッカネズミの 4 ひきかぞくの 50 件を足したもの。
 // 21919 件は M-C の 21872 件に、調整で覚えるようになった公式の 34 件と、そのメガ 10 件・ポワルンの天気のすがた 3 件を足したもの
 const TOTAL_LEARNED_MOVE_COUNT = 23686
-// はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない
-const UNLEARNED_MOVE_IDS = ["Pound"]
+// はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない。
+// わるあがき は使える技がなくなったときに出す技で、習得技には載らない
+const UNLEARNED_MOVE_IDS = ["Pound", "Struggle"]
 const PIDGEOT_LEARNSET = [
     "Aerial-Ace",
     "Agility",

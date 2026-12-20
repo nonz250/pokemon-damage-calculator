@@ -47,6 +47,18 @@ describe("getMoves", () => {
         expect(luminaCrash?.power).toBe(expeteds[id].power)
     })
 
+    it("わるあがきはタイプを持たない威力 50 の物理の接触技であること", () => {
+        const struggle = getMoves("Struggle")
+        expect(struggle?.name).toStrictEqual({
+            ja: "わるあがき",
+            en: "Struggle",
+        })
+        expect(struggle?.type).toBe(TYPELESS)
+        expect(struggle?.category).toBe("physical")
+        expect(struggle?.power).toBe(50)
+        expect(struggle?.flags).toStrictEqual(["contact"])
+    })
+
     it("せいちょうはチャンピオンズの仕様のくさタイプの変化技であること", () => {
         expect(getMoves("Growth")?.type).toBe("Grass")
         expect(getMoves("Growth")?.category).toBe("status")
@@ -732,9 +744,10 @@ describe("getMoveMatchup", () => {
     })
 })
 
-// M-C 時点の情報源の技一覧の 510 件と、別の情報源の図鑑で M-D のポケモンだけが覚える 10 件。
+// M-C 時点の情報源の技一覧の 510 件と、別の情報源の図鑑で M-D のポケモンだけが覚える 10 件と、
+// どのポケモンも習得せずに使うわるあがきの 1 件。
 // 英語版の一覧にだけある技は、チャンピオンズでどのポケモンも習得しないため投入していない
-const REGISTERED_MOVE_COUNT = 520
+const REGISTERED_MOVE_COUNT = 521
 const MIN_ACCURACY = 1
 const MAX_ACCURACY = 100
 const ALWAYS_HIT_MOVE_IDS = [
@@ -745,6 +758,8 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Flower-Trick",
     "Kowtow-Cleave",
     "Aura-Sphere",
+    // 命中判定をしないのは本家の仕様による
+    "Struggle",
 ]
 // 26 件すべてが固定ダメージか威力の式を持ち、実ダメージが出る
 const POWERLESS_ATTACK_MOVE_IDS = [
@@ -1230,6 +1245,13 @@ describe("moves.json のデータ整合性", () => {
             (name, index) => names.indexOf(name) !== index,
         )
         expect(duplicated).toStrictEqual([])
+    })
+
+    it("タイプを持たない技がわるあがきだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.type === TYPELESS)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Struggle"])
     })
 
     it("命中率を持たない攻撃技が出典どおりであること", () => {
