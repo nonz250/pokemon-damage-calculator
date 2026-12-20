@@ -130,25 +130,28 @@ export interface KnockOutDamage {
     /** 撃破判定で数える防御側の持ち物。省略時は持ち物を数えない */
     readonly item?: KnockOutItem
     /** 1 回目の使用にだけ使う発ごとの分布。交代で出てきたターンのように、1 回目の使用だけダメージが変わる場合を表す。省略時は 1 回目も hits などを使う */
-    readonly firstUse?: FirstUseDamage
+    readonly firstUse?: SingleUseDamage
     /**
      * 2 回目からの使用に順に使う発ごとの分布。n 番目は n + 1 回目の使用に使い、列より後の使用は hits などを使う。99 個まで。
      * 使うたびに能力ランクが上がる技のように、使用ごとにダメージが変わる場合を表す。省略時は 2 回目以降も hits などを使う
      */
-    readonly laterUses?: readonly FirstUseDamage[]
+    readonly laterUses?: readonly SingleUseDamage[]
 }
 
 /**
  * 1 回の使用にだけ使う発ごとの分布。KnockOutDamage の firstUse と laterUses の要素に使う。
  * どれも KnockOutDamage の同じ名前の分布の代わりに使い、並べ方の決まりも同じ
  */
-export interface FirstUseDamage {
+export interface SingleUseDamage {
     readonly hits: readonly DamageDistribution[]
     /** KnockOutDamage に firstBodyHits があれば必須 */
     readonly firstBodyHits?: readonly DamageDistribution[]
     /** item が reduce-hit のときに、持ち物が残っている本体が受ける発の分布。item が reduce-hit なら必須 */
     readonly itemHits?: readonly DamageDistribution[]
 }
+
+/** SingleUseDamage の前の名前。公開済みなので、利用者のコードを壊さないよう別名で残す */
+export type FirstUseDamage = SingleUseDamage
 
 /**
  * 撃破判定で本体の HP を増減させる、技以外の効果。値は整数で、正は回復（最大 HP まで）、負はダメージ。
@@ -510,7 +513,7 @@ const resolveKnockOutHits = ({
 
 /** 1 回の使用だけの発ごとの入力を、ほかの使用と同じみがわり・持ち物の決まりで検証して組にする。name は例外の文に使う入力の名前 */
 const resolveSingleUseHits = (
-    { hits, firstBodyHits, itemHits }: FirstUseDamage,
+    { hits, firstBodyHits, itemHits }: SingleUseDamage,
     damage: KnockOutDamage,
     name: string,
 ): KnockOutHit[] => {
@@ -553,7 +556,7 @@ const resolveEachUseHits = (
     return [
         firstUseHits,
         // map は配列の穴を飛ばすので、穴も undefined として検証に通す
-        ...Array.from(laterUses, (use: FirstUseDamage | undefined, index) => {
+        ...Array.from(laterUses, (use: SingleUseDamage | undefined, index) => {
             const name = `laterUses[${index}]`
             if (typeof use !== "object" || use === null)
                 throw new Error(`Invalid ${name}: ${use}`)
