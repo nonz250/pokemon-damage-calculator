@@ -11520,6 +11520,25 @@ describe("calculateKnockOutDamage: 交代で出てきた相手", () => {
         })
     })
 
+    it("はりこみの2倍は、交代で出てきた相手への1回目の使用だけに掛かること", () => {
+        // こうげき 199 のバンギラスのドラゴンクローを、交代で出てきたカバルドン（H215 B154）に撃つ。
+        // はりこみの 2 倍は (22 × 80 × 398 / 154 / 50 + 2) = 92 で 78〜92、素の威力は (22 × 80 × 199 / 154 / 50 + 2) = 47 で 39〜47。
+        // 4 回の最大 92 + 47 × 3 = 233 で倒せる組み合わせがあり、4 回の最小 78 + 39 × 3 = 195 では倒せず、5 回の最小 234 で倒せる。
+        // どの使用も 2 倍なら、2 回の最大 184 で倒せず、3 回の最小 234 で倒せるので確定 3 発になる
+        const HIPPOWDON_MAX_HP = 215
+        const actual = calculateKnockOut(
+            calculateKnockOutDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ abilityId: "Stakeout" }),
+                defender: hdHippowdon(),
+                isDefenderSwitchedIn: true,
+            }),
+            HIPPOWDON_MAX_HP,
+        )
+        expect(actual.guaranteedHits).toBe(5)
+        expect(actual.possibleHits).toBe(4)
+    })
+
     it("交代で出てきていない相手では1回目の使用だけ違う分布を持たないこと", () => {
         expect(calculateKnockOutDamage(input).firstUse).toBeUndefined()
     })
