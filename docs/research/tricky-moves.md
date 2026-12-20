@@ -36,7 +36,7 @@
 
 | 技 | 事実 | 確かさ | テスト |
 |---|---|---|---|
-| けたぐり・くさむすび | 相手の体重で威力が決まる。10kg 未満は 20、25kg 未満は 40、50kg 未満は 60、100kg 未満は 80、200kg 未満は 100、200kg 以上は 120。体重はヘビーメタル・ライトメタルを反映した値を使い、相手のとくせいはかたやぶりで無視される | 本家の仕様で判断 | damage.test.ts の「resolvePower: 体重依存」「resolvePower: pokemons.json の体重で決まる威力の段」「calculateDamage: 体重で威力が変わる技」「calculateDamage: 体重を変えるとくせい」 |
+| けたぐり・くさむすび | 相手の体重で威力が決まる。10kg 未満は 20、25kg 未満は 40、50kg 未満は 60、100kg 未満は 80、200kg 未満は 100、200kg 以上は 120。体重はヘビーメタル・ライトメタルを反映した値を使い、相手のとくせいはかたやぶりで無視される | 本家の仕様で判断 | damage.test.ts の「resolvePower: 体重依存」「resolvePower: pokemons.json の体重で決まる威力の段」「calculateDamage: 体重で威力が変わる技」「calculateDamage: 体重を変えるとくせい」。かたやぶりで相手のヘビーメタルを無視することも「calculateDamage: 体重を変えるとくせい」で確かめる |
 | ヘビーボンバー | 自分の体重が相手の何倍かで威力が決まる。5 倍以上は 120、4 倍以上は 100、3 倍以上は 80、2 倍以上は 60、2 倍未満は 40。ちいさくなる状態の相手にはダメージが 2 倍になる | 本家の仕様で判断 | damage.test.ts の「resolvePower: 体重依存」「resolvePower: pokemons.json の体重で決まる威力の段」「calculateDamage: 体重で威力が変わる技」「calculateDamage: 体重を変えるとくせい」。ちいさくなる状態への 2 倍は move.test.ts の「getMoves」が技のデータを確かめる |
 | ジャイロボール | 威力は 25 × 相手の素早さ ÷ 自分の素早さ を切り捨てて 1 を足した値で、上限は 150。素早さはランク・とくせい・もちもの・おいかぜ・まひを反映した値を使う。スロースタートで半分になった素早さも使う。トリックルームでは威力が変わらない | 本家の仕様で判断 | damage.test.ts の「resolvePower: 素早さ依存」「calculateDamage: 素早さで威力が変わる技」「calculateDamage: 素早さ補正特性」「calculateDamage: くろいてっきゅう・こだわりスカーフ」「calculateDamage: おいかぜ・トリックルーム」 |
 | エレキボール | 自分の素早さ ÷ 相手の素早さ を切り捨てた値で威力が決まる。4 以上は 150、3 は 120、2 は 80、1 は 60、1 未満は 40。素早さはジャイロボールと同じ値を使う | 本家の仕様で判断 | damage.test.ts の「resolvePower: 素早さ依存」「calculateDamage: 素早さで威力が変わる技」「calculateDamage: 素早さ補正特性」「calculateDamage: シード」 |

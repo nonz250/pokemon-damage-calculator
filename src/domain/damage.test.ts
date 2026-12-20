@@ -11897,6 +11897,19 @@ describe("calculateDamage: 体重を変えるとくせい", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it("かたやぶりの攻撃側のけたぐりは、ヘビーメタルの相手でも素の体重で威力が決まること", () => {
+        // アーマーガアの素の体重 75kg で威力 80。ヘビーメタルの 150kg なら威力 100 になる
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight({ abilityId: "Heavy-Metal" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("ライトメタルの相手はけたぐりの威力が下がること", () => {
         const actual = calculateDamage({
             moveId: "Low-Kick",
