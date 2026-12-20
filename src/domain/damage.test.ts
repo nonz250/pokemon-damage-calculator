@@ -8695,6 +8695,14 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(100)
     })
 
+    it("交代で出てきた相手へのしっぺがえしは、相手より後に攻撃しても素の威力であること", () => {
+        const ctx = contextOf("Payback", myTyranitar(), hdCorviknight(), {
+            attackerMovingAfterDefender: true,
+            defenderSwitchedIn: true,
+        })
+        expect(resolvePower(ctx)).toBe(50)
+    })
+
     it("被弾していないゆきなだれは素の威力であること", () => {
         const ctx = contextOf("Avalanche", myTyranitar())
         expect(resolvePower(ctx)).toBe(60)

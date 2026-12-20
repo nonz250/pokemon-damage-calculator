@@ -239,8 +239,11 @@ const powerConditionRules = {
     "defender-has-removable-item": ({ defender }) =>
         defender.itemId !== undefined &&
         !isOwnMegaStone(defender.itemId, defender.pokemonId),
-    "attacker-moves-after-defender": ({ attackerMovingAfterDefender }) =>
-        attackerMovingAfterDefender === true,
+    // 交代で出てきたことは行動に数えないので、交代で出てきた相手より後に動いても成り立たない
+    "attacker-moves-after-defender": ({
+        attackerMovingAfterDefender,
+        defenderSwitchedIn,
+    }) => attackerMovingAfterDefender === true && defenderSwitchedIn !== true,
     "attacker-damaged-this-turn": ({ attackerDamagedThisTurn }) =>
         attackerDamagedThisTurn === true,
     "defender-damaged-this-turn": ({ defenderDamagedThisTurn }) =>
