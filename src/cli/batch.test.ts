@@ -348,6 +348,23 @@ describe("runBatch", () => {
         ).toBe("警告: attackers[0] のピジョットは ルミナコリジョンを覚えない。")
     })
 
+    it("どのポケモンも使えるわるあがきは書いても覚えない技の警告を出さないこと", () => {
+        expect(
+            batchOf(
+                [{ ...pidgeot, moves: ["Struggle", "Lumina-Crash"] }],
+                [hippowdon],
+            ).stderr,
+        ).toBe("警告: attackers[0] のピジョットは ルミナコリジョンを覚えない。")
+    })
+
+    it("技を省いた攻撃側の全技にわるあがきを含めないこと", () => {
+        expect(
+            rowsOf(batchOf([pidgeot], [gengar], { json: true })).map(
+                (row) => row.moveId,
+            ),
+        ).not.toContain("Struggle")
+    })
+
     it("防御側の要素に書いた技は使わないので覚えなくても警告しないこと", () => {
         expect(
             batchOf([lumina], [{ ...hippowdon, moves: ["Lumina-Crash"] }])

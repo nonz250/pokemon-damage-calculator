@@ -38,6 +38,7 @@ describe("公開 API", () => {
             "POKEMON_CHAMPIONS_LEVEL",
             "STATUS_CONDITIONS",
             "STAT_KEYS",
+            "TYPELESS",
             "calculateConfusionSelfDamage",
             "calculateCriticalHit",
             "calculateDamage",
@@ -76,6 +77,13 @@ describe("公開 API", () => {
             "pokemon",
             "validateStatPoints",
         ])
+    })
+
+    it("わるあがきの途中の値の技のタイプを公開しているタイプなしと比べられること", () => {
+        expect(
+            api.calculateDamageFactors({ ...input, moveId: "Struggle" })
+                ?.moveType,
+        ).toBe(api.TYPELESS)
     })
 
     it("能力ポイントの上限と能力の並びを公開していること", () => {

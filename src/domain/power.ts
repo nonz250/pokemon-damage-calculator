@@ -20,6 +20,7 @@ import {
 } from "@/domain/pokemon"
 import { resolveSpeed } from "@/domain/speed"
 import { GRASSY_TERRAIN_ID } from "@/domain/terrain"
+import { TYPELESS } from "@/domain/type"
 
 /** Object.prototype 由来のキーを規則として拾わずに取得する。 */
 const lookupRule = <T>(rules: Record<string, T>, id: string): T | undefined =>
@@ -280,7 +281,7 @@ const powerConditionRules = {
     "terrain-exists": ({ terrainId }) => terrainId !== undefined,
     // フィールドや天候でタイプが変わる技が同じ条件を持ったときに、場の状態で成否が変わらないよう素のタイプで見る
     "attacker-has-move-type": ({ attacker, baseMove }) =>
-        attacker.types.includes(baseMove.type),
+        baseMove.type !== TYPELESS && attacker.types.includes(baseMove.type),
 } satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */

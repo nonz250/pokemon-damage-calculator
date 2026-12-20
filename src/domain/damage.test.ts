@@ -23,6 +23,7 @@ import {
     toWeightHg,
 } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
+import { TYPELESS } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 import {
     type CalculateDamageInput,
@@ -8264,6 +8265,138 @@ describe("calculateDamage: ものしりメガネ", () => {
             39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: わるあがき", () => {
+    /** ゴーストタイプの防御側。ノーマルタイプの技は効かない */
+    const hdGengar = () =>
+        pokemon({
+            pokemonId: "Gengar",
+            sp: { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
+            natureId: "Impish",
+            abilityId: "Cursed-Body",
+        }) as PokemonReal
+    /** ノーマルタイプの技をフェアリータイプに変えるフェアリースキンを持つ攻撃側 */
+    const asSylveon = () =>
+        pokemon({
+            pokemonId: "Sylveon",
+            sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Adamant",
+            abilityId: "Pixilate",
+        }) as PokemonReal
+    // 威力 50 の物理技を、タイプ一致もタイプ相性も掛けずに計算した値。
+    // ケンタロスの こうげき 167 で、アーマーガアの ぼうぎょ 139 に当てる
+    const TAUROS_TO_CORVIKNIGHT = [
+        23, 24, 24, 24, 24, 25, 25, 25, 26, 26, 26, 26, 27, 27, 27, 28,
+    ]
+
+    it("ノーマルタイプのケンタロスが使ってもタイプ一致にならず、はがねタイプにも等倍で当たること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: asTauros(),
+                defender: hdCorviknight(),
+            }),
+        ).toStrictEqual(TAUROS_TO_CORVIKNIGHT)
+    })
+
+    it("ゴーストタイプにも等倍で当たること", () => {
+        // ゲンガーの ぼうぎょ 90 に当てる
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: asTauros(),
+                defender: hdGengar(),
+            }),
+        ).toStrictEqual([
+            35, 36, 36, 36, 37, 37, 38, 38, 39, 39, 39, 40, 40, 41, 41, 42,
+        ])
+    })
+
+    it("やけどで半減すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: { ...asTauros(), status: "burn" },
+                defender: hdCorviknight(),
+            }),
+        ).toStrictEqual([
+            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+        ])
+    })
+
+    it("リフレクターで半減すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: asTauros(),
+                defender: hdCorviknight(),
+                screens: { isReflect: true },
+            }),
+        ).toStrictEqual([
+            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+        ])
+    })
+
+    it("フェアリースキンでフェアリータイプにならず、1.2倍も掛からないこと", () => {
+        // ニンフィアの こうげき 128 で、アーマーガアの ぼうぎょ 139 に当てる
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: asSylveon(),
+                defender: hdCorviknight(),
+            }),
+        ).toStrictEqual([
+            18, 18, 19, 19, 19, 19, 20, 20, 20, 20, 20, 21, 21, 21, 21, 22,
+        ])
+    })
+
+    it.each<[string, ItemId]>([
+        ["シルクのスカーフ", "Silk-Scarf"],
+        ["ノーマルジュエル", "Normal-Gem"],
+    ])("ノーマルタイプの技を強める%sが掛からないこと", (_, itemId) => {
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: asTauros({ itemId }),
+                defender: hdCorviknight(),
+            }),
+        ).toStrictEqual(TAUROS_TO_CORVIKNIGHT)
+    })
+
+    it("ノーマルタイプの技を半減するホズのみが掛からないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Struggle",
+                attacker: asTauros(),
+                defender: hdCorviknight({ itemId: "Chilan-Berry" }),
+            }),
+        ).toStrictEqual(TAUROS_TO_CORVIKNIGHT)
+    })
+
+    it.each<[string, () => PokemonReal]>([
+        ["ゴーストタイプ", hdGengar],
+        ["はがねタイプ", hdCorviknight],
+    ])("%sへのタイプ相性が等倍であること", (_, defender) => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Struggle",
+                attacker: asTauros(),
+                defender: defender(),
+            }),
+        ).toBe(1)
+    })
+
+    it("途中の値の技のタイプがタイプなしで、タイプ一致にならないこと", () => {
+        const factors = calculateDamageFactors({
+            moveId: "Struggle",
+            attacker: asTauros(),
+            defender: hdCorviknight(),
+        })
+        expect(factors?.moveType).toBe(TYPELESS)
+        expect(factors?.isStab).toBe(false)
+        expect(factors?.stab).toBe(1)
     })
 })
 

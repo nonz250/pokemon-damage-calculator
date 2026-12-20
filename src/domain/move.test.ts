@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
 import expeteds from "@/data/moves.json"
+import typesJson from "@/data/types.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
     COMBAT_SIDES,
@@ -26,6 +27,7 @@ import {
 } from "@/domain/move"
 import { isPokemonId } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
+import { TYPELESS, type TypeId } from "@/domain/type"
 
 describe("Move", () => {
     it("分類を物理・特殊・変化の union で表すこと", () => {
@@ -43,6 +45,18 @@ describe("getMoves", () => {
         expect(luminaCrash?.type).toBe(expeteds[id].type)
         expect(luminaCrash?.category).toBe(expeteds[id].category)
         expect(luminaCrash?.power).toBe(expeteds[id].power)
+    })
+
+    it("わるあがきはタイプを持たない威力 50 の物理の接触技であること", () => {
+        const struggle = getMoves("Struggle")
+        expect(struggle?.name).toStrictEqual({
+            ja: "わるあがき",
+            en: "Struggle",
+        })
+        expect(struggle?.type).toBe(TYPELESS)
+        expect(struggle?.category).toBe("physical")
+        expect(struggle?.power).toBe(50)
+        expect(struggle?.flags).toStrictEqual(["contact"])
     })
 
     it("せいちょうはチャンピオンズの仕様のくさタイプの変化技であること", () => {
@@ -716,11 +730,31 @@ describe("getMoveMatchup", () => {
     it("ぜったいれいどは上書きの無いタイプでは本来のこおり相性になる", () => {
         expect(getMoveMatchup(getMoves("Sheer-Cold") as Move, "Dragon")).toBe(2)
     })
+
+    it.each(
+        Object.keys(typesJson) as TypeId[],
+    )("タイプを持たない技は%sタイプに等倍で当たる", (defenderTypeId) => {
+        const move: Move = {
+            ...(getMoves("Body-Slam") as Move),
+            type: TYPELESS,
+        }
+        expect(getMoveMatchup(move, defenderTypeId)).toBe(1)
+    })
+
+    it("タイプを持たない技にも技固有の相性の上書きは掛かる", () => {
+        const move: Move = {
+            ...(getMoves("Body-Slam") as Move),
+            type: TYPELESS,
+            matchupOverrides: { Ghost: 0 },
+        }
+        expect(getMoveMatchup(move, "Ghost")).toBe(0)
+    })
 })
 
-// M-C 時点の情報源の技一覧の 510 件と、別の情報源の図鑑で M-D のポケモンだけが覚える 10 件。
+// M-C 時点の情報源の技一覧の 510 件と、別の情報源の図鑑で M-D のポケモンだけが覚える 10 件と、
+// どのポケモンも習得せずに使うわるあがきの 1 件。
 // 英語版の一覧にだけある技は、チャンピオンズでどのポケモンも習得しないため投入していない
-const REGISTERED_MOVE_COUNT = 520
+const REGISTERED_MOVE_COUNT = 521
 const MIN_ACCURACY = 1
 const MAX_ACCURACY = 100
 const ALWAYS_HIT_MOVE_IDS = [
@@ -731,6 +765,8 @@ const ALWAYS_HIT_MOVE_IDS = [
     "Flower-Trick",
     "Kowtow-Cleave",
     "Aura-Sphere",
+    // 命中判定をしないのは本家の仕様による
+    "Struggle",
 ]
 // 26 件すべてが固定ダメージか威力の式を持ち、実ダメージが出る
 const POWERLESS_ATTACK_MOVE_IDS = [
@@ -1216,6 +1252,20 @@ describe("moves.json のデータ整合性", () => {
             (name, index) => names.indexOf(name) !== index,
         )
         expect(duplicated).toStrictEqual([])
+    })
+
+    it("習得せずに使える技がわるあがきだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.usableWithoutLearning !== undefined)
+            .map(([id, move]) => [id, move.usableWithoutLearning])
+        expect(actual).toStrictEqual([["Struggle", true]])
+    })
+
+    it("タイプを持たない技がわるあがきだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.type === TYPELESS)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Struggle"])
     })
 
     it("命中率を持たない攻撃技が出典どおりであること", () => {

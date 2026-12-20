@@ -736,6 +736,27 @@ describe("runCalc", () => {
         ).toBe("警告: 防御側のカバルドンは 10まんボルトを覚えない。")
     })
 
+    it.each([
+        "わるあがき",
+        "Struggle",
+    ])("どのポケモンも使える%sは計算したうえで覚えない技の警告を出さないこと", (move) => {
+        const result = runCalc(move, baseOptions, "ja")
+
+        expect(result.stdout).not.toBe("")
+        expect(result.stderr).toBe("")
+        expect(result.exitCode).toBe(0)
+    })
+
+    it("防御側の技のわるあがきにも覚えない技の警告を出さないこと", () => {
+        expect(
+            runCalc(
+                "Lumina-Crash",
+                { ...baseOptions, defenderMove: "わるあがき" },
+                "ja",
+            ).stderr,
+        ).toBe("")
+    })
+
     it("習得技のデータが無いポケモンには覚えない技の警告を出さないこと", () => {
         expect(
             runCalc(

@@ -4153,6 +4153,14 @@
     "accuracy": 100,
     "range": "all-foes"
   },
+  "Struggle": {
+    "name": { "ja": "わるあがき", "en": "Struggle" },
+    "type": "Typeless",
+    "category": "physical",
+    "power": 50,
+    "flags": ["contact"],
+    "usableWithoutLearning": true
+  },
   "Nasty-Plot": {
     "name": { "ja": "わるだくみ", "en": "Nasty Plot" },
     "type": "Dark",

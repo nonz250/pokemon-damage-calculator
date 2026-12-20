@@ -10,7 +10,7 @@ import { isMoveId, type MoveId } from "@/domain/move"
 import { isNatureId, type NatureId } from "@/domain/nature"
 import { isPokemonId, type PokemonId } from "@/domain/pokemon"
 import { isTerrainId, type TerrainId } from "@/domain/terrain"
-import { isTypeId, type TypeId } from "@/domain/type"
+import { isTypeId, TYPELESS, type TypeId } from "@/domain/type"
 import { isWeatherId, type WeatherId } from "@/domain/weather"
 
 describe("JSON 由来のドメイン ID", () => {
@@ -45,9 +45,9 @@ describe("JSON 由来のドメイン ID", () => {
 })
 
 describe("JSON 間参照", () => {
-    it("技が既知のタイプだけを参照すること", () => {
+    it("技がタイプなしのほかは既知のタイプだけを参照すること", () => {
         const references = Object.values(movesJson).flatMap((move) => [
-            move.type,
+            ...(move.type === TYPELESS ? [] : [move.type]),
             ...("extraMatchupTypes" in move ? move.extraMatchupTypes : []),
             ...Object.keys(
                 "matchupOverrides" in move ? move.matchupOverrides : {},

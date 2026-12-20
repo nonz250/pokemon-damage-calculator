@@ -1,6 +1,6 @@
 import weathersJson from "@/data/weathers.json"
 import type { StatKey } from "@/domain/pokemon"
-import type { TypeId } from "@/domain/type"
+import type { MoveTypeId, TypeId } from "@/domain/type"
 
 const WEATHER_WEAKEN = 0.5
 const WEATHER_STRENGTHEN = 1.5
@@ -14,7 +14,7 @@ type Weather = {
     name: { ja: string; en: string }
     /** 天候に対応するタイプ。ウェザーボールがこのタイプになる。 */
     typeId: TypeId
-    moveDamage: Partial<Record<TypeId, number>>
+    moveDamage: Partial<Record<MoveTypeId, number>>
     statBoost: Partial<Record<TypeId, Partial<Record<StatKey, number>>>>
 }
 
@@ -29,7 +29,10 @@ export const getWeather = (weatherId: WeatherId) => {
 export const getWeatherTypeId = (weatherId: WeatherId): TypeId | undefined =>
     getWeather(weatherId)?.typeId
 
-export const getWeatherWeaken = (weatherId: WeatherId, moveTypeId: TypeId) => {
+export const getWeatherWeaken = (
+    weatherId: WeatherId,
+    moveTypeId: MoveTypeId,
+) => {
     const weather = getWeather(weatherId)
     if (weather === undefined) return 1.0
     const modifier = weather.moveDamage[moveTypeId] ?? 1.0
@@ -38,7 +41,7 @@ export const getWeatherWeaken = (weatherId: WeatherId, moveTypeId: TypeId) => {
 
 export const getWeatherStrengthen = (
     weatherId: WeatherId,
-    moveTypeId: TypeId,
+    moveTypeId: MoveTypeId,
 ) => {
     const weather = getWeather(weatherId)
     if (weather === undefined) return 1.0
