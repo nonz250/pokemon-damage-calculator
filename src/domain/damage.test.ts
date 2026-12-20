@@ -8652,7 +8652,7 @@ describe("resolveHitCount", () => {
     })
 
     it("スケイルショットは5回とも威力25のままであること", () => {
-        // ぼうぎょ・すばやさのランクは最後の発のあとに変わるので、発ごとの威力は変わらない
+        // 自分のぼうぎょ・すばやさのランクはこの技のダメージの式に入らないので、ランクが変わる時点はここでは確かめられない
         const ctx = contextOf("Scale-Shot", asMetagross())
         expect(resolveHitPowers(ctx, 5)).toStrictEqual([25, 25, 25, 25, 25])
     })
