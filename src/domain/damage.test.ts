@@ -8619,6 +8619,28 @@ describe("resolvePower", () => {
         expect(resolvePower(ctx)).toBe(1)
     })
 
+    // 割合 r は残り HP × 4096 / 191 の切り捨て。威力は 最大威力 × 100 × r / 4096 を五捨五超入し、100 で割って切り捨てる
+    it.each<[MoveId, number, number]>([
+        // r = 4074。100 × 100 × 4074 / 4096 = 9946.2… → 99
+        ["Hard-Press", 190, 99],
+        // r = 85。100 × 100 × 85 / 4096 = 207.5… → 208 → 2
+        ["Hard-Press", 4, 2],
+        // r = 64。100 × 100 × 64 / 4096 = 156.25 → 156 → 1
+        ["Hard-Press", 3, 1],
+        // r = 4074。120 × 100 × 4074 / 4096 = 11935.5… → 11936 → 119
+        ["Crush-Grip", 190, 119],
+        // r = 85。120 × 100 × 85 / 4096 = 249.0… → 249 → 2
+        ["Crush-Grip", 4, 2],
+        // r = 64。120 × 100 × 64 / 4096 = 187.5 → 187 → 1
+        ["Crush-Grip", 3, 1],
+    ])("%s: 最大 HP 191 の相手の残り HP が %i なら威力 %i になること", (moveId, currentHp, expected) => {
+        const ctx = contextOf(moveId, myTyranitar(), {
+            ...adRhyperior(),
+            currentHp,
+        })
+        expect(resolvePower(ctx)).toBe(expected)
+    })
+
     it("残り HP が満タンのドラゴンエナジーは威力150であること", () => {
         const ctx = contextOf("Dragon-Energy", myEspathra())
         expect(resolvePower(ctx)).toBe(150)
