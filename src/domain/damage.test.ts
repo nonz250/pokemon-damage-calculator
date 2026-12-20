@@ -12261,6 +12261,143 @@ describe("calculateKnockOutDamage: 交代で出てきた相手", () => {
     })
 })
 
+describe("calculateKnockOutDamage: 使うたびにとくこうが上がる技", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（C100）のメテオビームを、能力ポイント 0・がんばりやのカビゴン（H235 D130）に撃つ。
+    // 力をためるたびにとくこうが 1 段階上がるので、n 回目の使用はためる前のランクに n を足したランクで計算し、+6 で止まる。
+    // 基礎ダメージは floor(floor(22 × 120 × とくこう / 130) / 50) + 2 で、とくこうはランク +1 で 150、+2 で 200、+3 で 250、+4 で 300、+6 で 400 になる
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const SNORLAX_MAX_HP = 235
+    const garchomp = (abilityId: AbilityId, ranks?: Ranks) => ({
+        ...(pokemon({
+            pokemonId: "Garchomp",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal),
+        ...(ranks !== undefined && { ranks }),
+    })
+    const snorlax = (abilityId: AbilityId) =>
+        pokemon({
+            pokemonId: "Snorlax",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    /** 基礎ダメージ 62。とくこうランク +1 */
+    const meteorBeamAtRank1 = [
+        52, 53, 53, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60, 60, 61, 62,
+    ]
+    /** 基礎ダメージ 83。とくこうランク +2 */
+    const meteorBeamAtRank2 = [
+        70, 71, 72, 73, 73, 74, 75, 76, 77, 78, 78, 79, 80, 81, 82, 83,
+    ]
+    /** 基礎ダメージ 164。とくこうランク +6 */
+    const meteorBeamAtRank6 = [
+        139, 141, 142, 144, 145, 147, 149, 150, 152, 154, 155, 157, 159, 160,
+        162, 164,
+    ]
+    /** 基礎ダメージ 12。とくこうランク -6 */
+    const meteorBeamAtRankMinus6 = [
+        10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12,
+    ]
+
+    it("とくこうランク0から撃つメテオビームは、使うたびに上がるとくこうで数えて確定4発・乱数3発になること", () => {
+        // 1〜4 回目は +1 の 52〜62、+2 の 70〜83、+3 の 87〜103、+4 の 104〜123。
+        // 3 回の最大 62 + 83 + 103 = 248 で倒せる組み合わせがあり、3 回の最小 52 + 70 + 87 = 209 では倒せず、4 回の最小 313 で倒せる。
+        // どの使用も +1 のままなら、4 回の最大 248 で乱数 4 発、5 回の最小 260 で確定 5 発になる
+        const actual = calculateKnockOut(
+            calculateKnockOutDamage({
+                moveId: "Meteor-Beam",
+                attacker: garchomp("Rough-Skin"),
+                defender: snorlax("Immunity"),
+            }),
+            SNORLAX_MAX_HP,
+        )
+        expect(actual.guaranteedHits).toBe(4)
+        expect(actual.possibleHits).toBe(3)
+    })
+
+    it("とくこうランク0から撃つと、1回目は+1、2〜5回目は+2〜+5、6回目からは+6の分布を使うこと", () => {
+        const actual = calculateKnockOutDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual.firstUse?.hits).toStrictEqual([
+            toDamageDistribution([meteorBeamAtRank1]),
+        ])
+        expect(actual.laterUses).toHaveLength(4)
+        expect(actual.laterUses?.[0]?.hits).toStrictEqual([
+            toDamageDistribution([meteorBeamAtRank2]),
+        ])
+        expect(actual.hits).toStrictEqual([
+            toDamageDistribution([meteorBeamAtRank6]),
+        ])
+    })
+
+    it("1回目で+6になるとくこうランク+5からは、どの使用も同じ分布を使うこと", () => {
+        const actual = calculateKnockOutDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin", { c: 5 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual.firstUse).toBeUndefined()
+        expect(actual.laterUses).toBeUndefined()
+        expect(actual.hits).toStrictEqual([
+            toDamageDistribution([meteorBeamAtRank6]),
+        ])
+    })
+
+    it("あまのじゃくなら使うたびにとくこうが下がり、6回目からは-6の分布を使うこと", () => {
+        const actual = calculateKnockOutDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Contrary"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual.laterUses).toHaveLength(4)
+        expect(actual.hits).toStrictEqual([
+            toDamageDistribution([meteorBeamAtRankMinus6]),
+        ])
+    })
+
+    it("相手がてんねんなら上がったとくこうランクを無視するので、どの使用も同じ分布を使うこと", () => {
+        const actual = calculateKnockOutDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Rough-Skin"),
+            defender: snorlax("Unaware"),
+        })
+        expect(actual.firstUse).toBeUndefined()
+        expect(actual.laterUses).toBeUndefined()
+    })
+
+    it("交代で出てきた相手へのはりこみは1回目の使用だけに掛け、とくこうは使うたびに上げて数えること", () => {
+        // はりこみの 2 倍で 1 回目は とくこう 300 の 104〜123、2 回目と 3 回目は +2 の 70〜83 と +3 の 87〜103。
+        // 2 回の最大 123 + 83 = 206 で倒せず、3 回の最小 104 + 70 + 87 = 261 で倒せる。
+        // はりこみがどの使用にも掛かると 2 回の最小 104 + 139 = 243 で確定 2 発、2 回目から +1 のままだと 3 回の最小 208 で倒せない
+        const actual = calculateKnockOut(
+            calculateKnockOutDamage({
+                moveId: "Meteor-Beam",
+                attacker: garchomp("Stakeout"),
+                defender: snorlax("Immunity"),
+                isDefenderSwitchedIn: true,
+            }),
+            SNORLAX_MAX_HP,
+        )
+        expect(actual.guaranteedHits).toBe(3)
+        expect(actual.possibleHits).toBe(3)
+    })
+
+    it("力をためるソーラービームは、2回目からの使用ごとの分布を持たないこと", () => {
+        expect(
+            calculateKnockOutDamage({
+                moveId: "Solar-Beam",
+                attacker: garchomp("Rough-Skin"),
+                defender: snorlax("Immunity"),
+            }).laterUses,
+        ).toBeUndefined()
+    })
+})
+
 describe("calculateKnockOutDamage: がんじょう", () => {
     const pikachuMaxHp = 112
     const sturdyPikachu = csPikachu({ abilityId: "Sturdy" })
