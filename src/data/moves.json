@@ -1391,7 +1391,8 @@
     "category": "special",
     "power": 90,
     "accuracy": 100,
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "usesStrongerCategory": true
   },
   "Razor-Shell": {
     "name": { "ja": "シェルブレード", "en": "Razor Shell" },
