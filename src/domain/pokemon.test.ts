@@ -214,18 +214,80 @@ describe("pokemons.json の体重", () => {
     it("メガジジーロンの体重はチャンピオンズの仕様の 185kg であること", () => {
         expect(weightHgOf("Mega-Drampa", "Berserk")).toBe(1850)
     })
+
+    it("イッカネズミの 3 びきかぞくの体重はチャンピオンズの仕様の 2.3kg であること", () => {
+        expect(weightHgOf("Maushold", "Technician")).toBe(23)
+    })
+
+    it("イッカネズミの 4 ひきかぞくの体重はチャンピオンズの仕様の 2.8kg であること", () => {
+        expect(weightHgOf("Maushold-Family-of-Four", "Technician")).toBe(28)
+    })
 })
 
-// 使用可能リストの通常種 296 + リスト外 2 + メガシンカ 86。
+describe("イッカネズミの 2 つのすがた", () => {
+    const realOf = (pokemonId: PokemonId) =>
+        pokemon({
+            pokemonId,
+            sp: { h: 32, a: 2, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Jolly",
+            abilityId: "Technician",
+        })
+
+    it.each<PokemonId>([
+        "Maushold",
+        "Maushold-Family-of-Four",
+    ])("%s の実数値が種族値 74-75-70-65-75-111 から求めた値になること", (pokemonId) => {
+        expect(realOf(pokemonId)?.realStats).toStrictEqual({
+            h: 181,
+            a: 97,
+            b: 90,
+            c: 76,
+            d: 95,
+            s: 179,
+        })
+    })
+
+    it("4 ひきかぞくのタイプと特性の候補が 3 びきかぞくと同じであること", () => {
+        expect(pokemonsJson["Maushold-Family-of-Four"].types).toStrictEqual([
+            "Normal",
+        ])
+        expect(getPokemonAbilities("Maushold-Family-of-Four")).toStrictEqual([
+            "Friend-Guard",
+            "Cheek-Pouch",
+            "Technician",
+        ])
+    })
+
+    it("3 びきかぞくはいままでの ID と名前のまま登録されていること", () => {
+        expect(pokemonsJson.Maushold.name).toStrictEqual({
+            ja: "イッカネズミ",
+            en: "Maushold",
+        })
+    })
+
+    it("4 ひきかぞくを名前で 3 びきかぞくと見分けられること", () => {
+        expect(pokemonsJson["Maushold-Family-of-Four"].name).toStrictEqual({
+            ja: "イッカネズミ(4ひきかぞく)",
+            en: "Maushold (Family of Four)",
+        })
+    })
+})
+
+// 使用可能リストの通常種 296 + リスト外 3 + メガシンカ 86。
 // ネイティオは M-D の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
-// はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している
-const REGISTERED_POKEMON_COUNT = 384
+// はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している。
+// イッカネズミの 4 ひきかぞくも情報源に別エントリが無いが、体重で威力が決まる技のために足している
+const REGISTERED_POKEMON_COUNT = 385
 const USABLE_LIST_POKEMON_COUNT = 296
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
 const MIN_ABILITY_COUNT = 1
-const OFF_LIST_POKEMON_IDS = ["Xatu", "Morpeko-Hangry-Mode"]
+const OFF_LIST_POKEMON_IDS = [
+    "Xatu",
+    "Morpeko-Hangry-Mode",
+    "Maushold-Family-of-Four",
+]
 const FORM_POKEMON_IDS = [
     "Alolan-Raichu",
     "Female-Basculegion",
@@ -237,6 +299,7 @@ const FORM_POKEMON_IDS = [
     "Tatsugiri-Curly-Form",
     "Tatsugiri-Droopy-Form",
     "Tatsugiri-Stretchy-Form",
+    "Maushold-Family-of-Four",
 ]
 const MEGA_POKEMON_IDS = [
     "Mega-Kangaskhan",
