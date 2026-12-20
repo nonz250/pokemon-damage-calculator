@@ -9904,11 +9904,13 @@ describe("calculateDamage: シェルアームズ", () => {
             ...(itemId !== undefined && { itemId }),
         }) as PokemonReal
     /** A120 C120。カビゴンには物理 55・特殊 36 で物理技になる */
-    const galarianSlowbro = (abilityId: AbilityId = "Own-Tempo") =>
-        build("Galarian-Slowbro", abilityId)
+    const galarianSlowbro = (
+        abilityId: AbilityId = "Own-Tempo",
+        itemId?: ItemId,
+    ) => build("Galarian-Slowbro", abilityId, itemId)
     /** H235 B85 D130 */
-    const snorlax = (abilityId: AbilityId = "Immunity") =>
-        build("Snorlax", abilityId)
+    const snorlax = (abilityId: AbilityId = "Immunity", itemId?: ItemId) =>
+        build("Snorlax", abilityId, itemId)
     /** A150 C100。カビゴンには物理 69・特殊 30 で物理技になる */
     const garchomp = () => build("Garchomp", "Sand-Veil")
     /** A85 C150。カビゴンには物理 39・特殊 45 で特殊技になる */
@@ -10005,6 +10007,38 @@ describe("calculateDamage: シェルアームズ", () => {
         })
         expect(actual).toStrictEqual([
             36, 36, 37, 37, 37, 39, 39, 39, 39, 40, 40, 40, 42, 42, 42, 43,
+        ])
+    })
+
+    it("物理技になるとこだわりハチマキでこうげきが 1.5 倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro("Own-Tempo", "Choice-Band"),
+            defender: snorlax(),
+        })
+        expect(actual).toStrictEqual([
+            108, 109, 109, 111, 112, 114, 115, 117, 118, 118, 120, 121, 123,
+            124, 126, 127,
+        ])
+    })
+
+    it("物理技になるととつげきチョッキが掛からないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: galarianSlowbro(),
+            defender: snorlax("Immunity", "Assault-Vest"),
+        })
+        expect(actual).toStrictEqual(slowbroPhysical)
+    })
+
+    it("特殊技のときはとつげきチョッキでとくぼうが 1.5 倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Shell-Side-Arm",
+            attacker: gengar(),
+            defender: snorlax("Immunity", "Assault-Vest"),
+        })
+        expect(actual).toStrictEqual([
+            40, 40, 40, 42, 42, 42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48,
         ])
     })
 
