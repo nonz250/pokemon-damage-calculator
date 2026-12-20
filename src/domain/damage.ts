@@ -69,6 +69,7 @@ import {
     getAttackStatRef,
     getDefenseStatKey,
     type Move,
+    type MoveCategory,
     type MoveId,
     type Power,
     SPREAD_RANGES,
@@ -1069,6 +1070,8 @@ export interface DamageFormulaFactors {
 export interface DamageFactors {
     /** すがた・天候・フィールド・とくせいで変わったあとの技のタイプ。 */
     readonly moveType: TypeId
+    /** 計算に使った分類。シェルアームズは物理と特殊の強いほうで、等しければ特殊になる */
+    readonly moveCategory: Exclude<MoveCategory, "status">
     /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
     /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
@@ -1091,10 +1094,12 @@ export const calculateDamageFactors = (
     const combatCtx = resolveCombatContext(toCombatContext(input))
     // 変化技でも calculateDamage と同じ入力の誤りで throw させるため、計画を先に解決する
     const plan = resolveHitPlan(combatCtx, input)
-    if (combatCtx.move.category === "status") return undefined
+    const moveCategory = combatCtx.move.category
+    if (moveCategory === "status") return undefined
 
     return {
         moveType: combatCtx.move.type,
+        moveCategory,
         isStab: isSameTypeAttack(combatCtx),
         stab: getSameTypeAttackBonus(combatCtx, combatCtx.attacker.abilityId),
         weatherId: combatCtx.weatherId,

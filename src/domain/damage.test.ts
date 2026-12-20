@@ -1743,6 +1743,68 @@ describe("calculateDamageFactors", () => {
     const powersOf = (input: CalculateDamageInput) =>
         formulaOf(input).hits.map(({ power }) => power)
 
+    describe("技の分類", () => {
+        // 期待値は docs/research/tricky-moves.md のシェルアームズの事実から手で計算した
+        /** SP 0・がんばりやのガラルヤドランのこうげき。 */
+        const SLOWBRO_ATTACK = 120
+        /** とくこうが 2 段階上がったガラルヤドランのとくこう。 */
+        const SLOWBRO_RAISED_SPECIAL_ATTACK = 240
+        /** SP 0・がんばりやのカビゴンのぼうぎょ。 */
+        const SNORLAX_DEFENSE = 85
+        /** SP 0・がんばりやのカビゴンのとくぼう。 */
+        const SNORLAX_SPECIAL_DEFENSE = 130
+        const shellSideArmInput = (
+            pokemonId: PokemonId,
+            ranks?: Ranks,
+        ): CalculateDamageInput => ({
+            moveId: "Shell-Side-Arm",
+            attacker: {
+                ...(pokemon({
+                    pokemonId,
+                    sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+                    natureId: "Hardy",
+                    abilityId: "Own-Tempo",
+                }) as PokemonReal),
+                ranks,
+            },
+            defender: pokemon({
+                pokemonId: "Snorlax",
+                sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+                natureId: "Hardy",
+                abilityId: "Immunity",
+            }) as PokemonReal,
+        })
+
+        it("シェルアームズが物理技になると、物理の分類と、こうげき・ぼうぎょを返すこと", () => {
+            // A120 B85 で物理 55、C120 D130 で特殊 36
+            const factors = calculateDamageFactors(
+                shellSideArmInput("Galarian-Slowbro"),
+            )
+            expect(factors?.moveCategory).toBe("physical")
+            expect(factors?.formula?.attack).toBe(SLOWBRO_ATTACK)
+            expect(factors?.formula?.defense).toBe(SNORLAX_DEFENSE)
+        })
+
+        it("シェルアームズが特殊技のままだと、特殊の分類と、とくこう・とくぼうを返すこと", () => {
+            // こうげき -1 で A80 になり物理 37、とくこう +2 で C240 になり特殊 73
+            const factors = calculateDamageFactors(
+                shellSideArmInput("Galarian-Slowbro", { a: -1, c: 2 }),
+            )
+            expect(factors?.moveCategory).toBe("special")
+            expect(factors?.formula?.attack).toBe(SLOWBRO_RAISED_SPECIAL_ATTACK)
+            expect(factors?.formula?.defense).toBe(SNORLAX_SPECIAL_DEFENSE)
+        })
+
+        it("シェルアームズの物理と特殊の値が等しいと、特殊の分類を返すこと", () => {
+            // こうげき -4 で物理 18、とくこう -2 で特殊 18
+            expect(
+                calculateDamageFactors(
+                    shellSideArmInput("Galarian-Slowbro", { a: -4, c: -2 }),
+                )?.moveCategory,
+            ).toBe("special")
+        })
+    })
+
     describe("技のタイプ", () => {
         it("タイプの変わらない技はデータのタイプ・威力と、補正の掛からない攻撃・防御を返すこと", () => {
             const attacker = myEspathra()
@@ -1755,6 +1817,7 @@ describe("calculateDamageFactors", () => {
                 }),
             ).toStrictEqual({
                 moveType: "Psychic",
+                moveCategory: "special",
                 isStab: true,
                 stab: STAB,
                 weatherId: undefined,
@@ -2299,6 +2362,7 @@ describe("calculateDamageFactors", () => {
                 }),
             ).toStrictEqual({
                 moveType: "Fighting",
+                moveCategory: "physical",
                 isStab: false,
                 stab: NO_STAB,
                 weatherId: undefined,
@@ -2317,6 +2381,7 @@ describe("calculateDamageFactors", () => {
                 }),
             ).toStrictEqual({
                 moveType: "Psychic",
+                moveCategory: "special",
                 isStab: true,
                 stab: STAB,
                 weatherId: undefined,
