@@ -431,7 +431,7 @@ export const lowerDefenderRank = (
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 
-// とくせい・もちものの補正を入れると、ダメージでは掛からない補正で分類が入れ替わる
+// 分類を比べる値にはランクだけを反映する。とくせい・もちものの補正を入れると、こだわりハチマキやファーコートで分類が入れ替わってしまう
 const rankedStatOf = (
     pokemon: ResolvedBattlePokemon,
     key: CombatStatKey,
