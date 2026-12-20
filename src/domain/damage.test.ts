@@ -9955,6 +9955,7 @@ describe("calculateDamage: イカサマ", () => {
 describe("calculateDamage: シェルアームズ", () => {
     // 期待値は docs/research/tricky-moves.md のシェルアームズの事実から手で計算した。
     // 物理と特殊の比べる値は (22 × 90 × 攻撃側の能力 ÷ 防御側の能力) ÷ 50 を段ごとに切り捨てた値
+    const DAMAGE_ROLL_COUNT = 16
     const zeroSp = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
     const build = (
         pokemonId: PokemonId,
@@ -10211,7 +10212,7 @@ describe("calculateDamage: シェルアームズ", () => {
 
     it("はがねタイプには物理技でも特殊技でも 0 になること", () => {
         const metagross = build("Metagross", "Clear-Body")
-        const zero = Array.from({ length: 16 }, () => 0)
+        const zero = Array.from({ length: DAMAGE_ROLL_COUNT }, () => 0)
         expect(
             calculateDamage({
                 moveId: "Shell-Side-Arm",

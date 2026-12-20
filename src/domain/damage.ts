@@ -138,7 +138,6 @@ const PROTECT_PIERCE_MODIFIER = 1024 / 4096
 const DEFENSELESS_MODIFIER = 8192 / 4096
 /** ダメージ乱数のロール数。85% から 100% までの 16 通りを使用する。 */
 const DAMAGE_ROLL_COUNT = 16
-/** ダメージ式で、割ったあとに足す基礎ダメージ。 */
 const BASE_DAMAGE_ADDEND = 2
 /** ダメージ乱数の下限を表す百分率。 */
 const DAMAGE_ROLL_MINIMUM_PERCENT = 85

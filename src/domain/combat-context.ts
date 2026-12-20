@@ -431,21 +431,19 @@ export const lowerDefenderRank = (
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 
-/** ランクだけを反映した能力値。とくせい・もちものの補正は入れない */
+// とくせい・もちものの補正を入れると、ダメージでは掛からない補正で分類が入れ替わる
 const rankedStatOf = (
     pokemon: ResolvedBattlePokemon,
     key: CombatStatKey,
 ): number =>
     Math.floor(pokemon.realStats[key] * rankMultiplier(pokemon.ranks[key]))
 
-/** 物理と特殊のどちらが強いかを比べる値。ダメージ式の基礎ダメージを足す前の段まで計算する */
 const categoryStrengthOf = (power: number, attack: number, defense: number) =>
     Math.floor(
         Math.floor((LEVEL_FACTOR * power * attack) / defense) /
             BASE_DAMAGE_DIVISOR,
     )
 
-/** 物理と特殊の強いほうを使う技なら、物理のほうが強いときに接触する物理技にする。 */
 const resolveStrongerCategory = (
     baseMove: Move,
     attacker: ResolvedBattlePokemon,
@@ -462,6 +460,7 @@ const resolveStrongerCategory = (
         rankedStatOf(attacker, "c"),
         rankedStatOf(defender, "d"),
     )
+    // 等しいと実機では分類がランダムに決まるが、計算を 1 通りにするためデータの分類のままにする
     if (physical <= special) return baseMove
     return {
         ...baseMove,

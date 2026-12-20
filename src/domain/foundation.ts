@@ -1,9 +1,12 @@
 export const POKEMON_CHAMPIONS_LEVEL = 50
 
-/** ダメージ式で威力・攻撃・防御の積に掛ける、レベルから決まる係数。 */
-export const LEVEL_FACTOR = Math.floor((POKEMON_CHAMPIONS_LEVEL * 2) / 5 + 2)
-
-/** ダメージ式で、威力・攻撃・防御から出した値を割る数。 */
+const LEVEL_MULTIPLIER = 2
+const LEVEL_DIVISOR = 5
+const LEVEL_FACTOR_ADDEND = 2
+export const LEVEL_FACTOR = Math.floor(
+    (POKEMON_CHAMPIONS_LEVEL * LEVEL_MULTIPLIER) / LEVEL_DIVISOR +
+        LEVEL_FACTOR_ADDEND,
+)
 export const BASE_DAMAGE_DIVISOR = 50
 
 export type BattleFormat = "singles" | "doubles"
