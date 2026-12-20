@@ -12,6 +12,8 @@ const ABILITY_LEFT_OUT =
     "Leaving it out uses the Pokemon's first ability, and none calculates without an ability."
 const HELD_SEED =
     "Leave out the change from a held seed; it activates on its terrain."
+const CHARGE_RAISED_RANK =
+    "For Meteor Beam and Electro Shot, give the rank before charging; the special attack raised while charging is counted."
 const HAZARD_SWITCH_IN =
     "Pass the HP before switching in with --defender-current-hp; leave this out if the defender is already out. A defender holding its Mega Stone switches in already mega evolved. For one that mega evolves after switching in, pass the HP left after the hazards with --defender-current-hp and leave this out."
 
@@ -102,7 +104,7 @@ export const en: Messages = {
             criticalStage: "Extra critical hit stage.",
             attackerStatus: `Attacker status ID (${STATUS_IDS}).`,
             defenderStatus: `Defender status ID (${STATUS_IDS}).`,
-            attackerRanks: `Attacker stat ranks. ${HELD_SEED}`,
+            attackerRanks: `Attacker stat ranks. ${HELD_SEED} ${CHARGE_RAISED_RANK}`,
             defenderRanks: `Defender stat ranks. ${HELD_SEED}`,
             attackerCurrentHp: "Attacker current HP.",
             defenderCurrentHp: "Defender current HP.",

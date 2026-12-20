@@ -13,6 +13,8 @@ const ABILITY_LEFT_OUT =
     "省くと持てる特性の 1 つ目で計算し、none を渡すと特性なしで計算する。"
 const HELD_SEED =
     "持っているシードによる変化は含めずに書く。シードは対応するフィールドで発動する。"
+const CHARGE_RAISED_RANK =
+    "メテオビームとエレクトロビームは、力をためる前のランクを書く。ためるときに上がるとくこうは計算に入る。"
 const HAZARD_SWITCH_IN =
     "交代で出る前の HP を --defender-current-hp で渡す。防御側がすでに場にいるなら、これは渡さない。メガストーンを持つ防御側は、メガシンカした姿で出てくる。出てきたあとにメガシンカするものは、設置技のダメージを引いた HP を --defender-current-hp で渡し、これは渡さない。"
 
@@ -96,7 +98,7 @@ export const ja: Messages = {
             criticalStage: "上乗せする急所ランク。",
             attackerStatus: `攻撃側の状態異常の ID。${STATUS_IDS} のどれか。`,
             defenderStatus: `防御側の状態異常の ID。${STATUS_IDS} のどれか。`,
-            attackerRanks: `攻撃側の能力ランク。${HELD_SEED}`,
+            attackerRanks: `攻撃側の能力ランク。${HELD_SEED}${CHARGE_RAISED_RANK}`,
             defenderRanks: `防御側の能力ランク。${HELD_SEED}`,
             attackerCurrentHp: "攻撃側の現在の HP。",
             defenderCurrentHp: "防御側の現在の HP。",
