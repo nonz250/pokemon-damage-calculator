@@ -81,6 +81,19 @@ describe("resolveId", () => {
         )
     })
 
+    it("わるあがきを日本語名と英語名で引けること", () => {
+        expect(resolveId("move", "わるあがき")).toBe("Struggle")
+        expect(resolveId("move", "ワルアガキ")).toBe("Struggle")
+        expect(resolveId("move", "Struggle")).toBe("Struggle")
+        expect(resolveId("move", "struggle")).toBe("Struggle")
+    })
+
+    it("むしのていこうは英語名が同じ語で始まるわるあがきと取り違えないこと", () => {
+        expect(resolveId("move", "むしのていこう")).toBe("Struggle-Bug")
+        expect(resolveId("move", "Struggle Bug")).toBe("Struggle-Bug")
+        expect(resolveId("move", "Struggle-Bug")).toBe("Struggle-Bug")
+    })
+
     it("どれにも当たらなければ入力をそのまま返すこと", () => {
         expect(resolveId("pokemon", "Garchomb")).toBe("Garchomb")
     })

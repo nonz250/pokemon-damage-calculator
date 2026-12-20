@@ -1,6 +1,6 @@
 import terrainsJson from "@/data/terrains.json"
 import type { MoveId } from "@/domain/move"
-import type { TypeId } from "@/domain/type"
+import type { MoveTypeId, TypeId } from "@/domain/type"
 
 export type TerrainId = keyof typeof terrainsJson
 
@@ -13,8 +13,8 @@ type Terrain = {
     name: { ja: string; en: string }
     /** フィールドに対応するタイプ。だいちのはどうがこのタイプになる。 */
     typeId: TypeId
-    attackerPower: Partial<Record<TypeId, number>>
-    defenderPower: Partial<Record<TypeId, number>>
+    attackerPower: Partial<Record<MoveTypeId, number>>
+    defenderPower: Partial<Record<MoveTypeId, number>>
     defenderPowerByMove: Partial<Record<MoveId, number>>
 }
 
@@ -31,7 +31,7 @@ export const getTerrainTypeId = (terrainId: TerrainId): TypeId | undefined =>
 
 export const getTerrainAttackerPowerModifier = (
     terrainId: TerrainId,
-    moveTypeId: TypeId,
+    moveTypeId: MoveTypeId,
 ) => {
     const terrain = getTerrain(terrainId)
     if (terrain === undefined) return 1.0
@@ -41,7 +41,7 @@ export const getTerrainAttackerPowerModifier = (
 export const getTerrainDefenderPowerModifier = (
     terrainId: TerrainId,
     moveId: MoveId,
-    moveTypeId: TypeId,
+    moveTypeId: MoveTypeId,
 ) => {
     const terrain = getTerrain(terrainId)
     if (terrain === undefined) return 1.0

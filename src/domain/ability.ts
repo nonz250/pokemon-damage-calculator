@@ -19,7 +19,12 @@ import {
     type TerrainId,
 } from "@/domain/terrain"
 import type { FirstInPriorityChance } from "@/domain/turn-order"
-import { NO_EFFECT, type TypeId } from "@/domain/type"
+import {
+    type MoveTypeId,
+    NO_EFFECT,
+    TYPELESS,
+    type TypeId,
+} from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 
 export type AbilityId = keyof typeof abilitiesJson
@@ -230,7 +235,7 @@ const DAMAGE_MODIFIER_2X = 8192 / 4096
 /** かんそうはだがほのお技に掛ける威力補正。 */
 const DRY_SKIN_FIRE_MODIFIER = 1.25
 /** きもったまがゴーストへの無効を無視できる技タイプ。 */
-const SCRAPPY_MOVE_TYPES: TypeId[] = ["Normal", "Fighting"]
+const SCRAPPY_MOVE_TYPES: MoveTypeId[] = ["Normal", "Fighting"]
 const POISONED_STATUSES: StatusCondition[] = ["poison", "badly-poisoned"]
 /** 強運が急所ランクに加える補正値。 */
 const SUPER_LUCK_CRITICAL_STAGE = 1
@@ -287,7 +292,7 @@ const POWER_MODIFIER_1_2X = 4915 / 4096
 const POWER_MODIFIER_1_1X = 4506 / 4096
 const POWER_MODIFIER_0_75X = 3072 / 4096
 const TECHNICIAN_MAX_POWER = 60
-const SAND_FORCE_MOVE_TYPES: TypeId[] = ["Rock", "Ground", "Steel"]
+const SAND_FORCE_MOVE_TYPES: MoveTypeId[] = ["Rock", "Ground", "Steel"]
 const POWER_MODIFIER_2X = 8192 / 4096
 /** そうだいしょうの威力補正。ひんしになった味方の数で引く */
 const SUPREME_OVERLORD_POWER_MODIFIERS = [
@@ -307,7 +312,7 @@ const ATTACK_MODIFIER_1_5X = 6144 / 4096
 const ATTACK_MODIFIER_1_3X = 5325 / 4096
 const ATTACK_MODIFIER_2X = 8192 / 4096
 const ATTACK_MODIFIER_HALF = 2048 / 4096
-const THICK_FAT_MOVE_TYPES: TypeId[] = ["Fire", "Ice"]
+const THICK_FAT_MOVE_TYPES: MoveTypeId[] = ["Fire", "Ice"]
 /** 【4】最終攻撃の表の値。【3】と同値でも、掛けるステップと丸めが異なる。 */
 const ATTACK_FLOOR_MODIFIER_1_5X = 6144 / 4096
 // ダメージ計算式の【5】防御補正の表の値。同値が【3】攻撃補正にもあるが、掛かるステップが違うので分けて持つ
@@ -345,9 +350,11 @@ const skinAbilityHooks = (typeId: TypeId): AbilityHooks => ({
 const piercesProtectOnContact: PredicateHook = ({ move }) =>
     move.flags?.includes("contact") === true
 
-// 登場するたび 1 回だけなので、発動済みの入力では差し替えない
+// 登場するたび 1 回だけなので、発動済みの入力では差し替えない。
+// タイプを持たない技で差し替えるとポケモンのタイプに TYPELESS が入るので差し替えない。
+// 差し替えてもタイプ一致にはならず、ダメージは変わらない
 const becomesMoveType: AttackerTypesHook = ({ move, liberoOrProteanUsed }) =>
-    liberoOrProteanUsed ? undefined : [move.type]
+    liberoOrProteanUsed || move.type === TYPELESS ? undefined : [move.type]
 
 // 情報源の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
 const doubledPhysicalAttack: ModifierHook = ({ move }) =>

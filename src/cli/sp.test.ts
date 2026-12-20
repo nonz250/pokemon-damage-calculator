@@ -98,6 +98,10 @@ describe("runSp", () => {
         )
     })
 
+    it("どのポケモンも使えるわるあがきには覚えない技の警告を出さないこと", () => {
+        expect(runSp("わるあがき", baseOptions, "ja").stderr).toBe("")
+    })
+
     it("耐久調整のjsonは目的と使用の回数と探した能力と配分を出すこと", () => {
         const parsed = JSON.parse(
             runSp("Lumina-Crash", { ...baseOptions, json: true }, "ja").stdout,

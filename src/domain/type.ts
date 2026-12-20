@@ -2,6 +2,11 @@ import typesJson from "@/data/types.json"
 
 export type TypeId = keyof typeof typesJson
 
+/** タイプを持たない技のタイプ。相性表とポケモンのタイプには現れない */
+export const TYPELESS = "Typeless"
+/** 技のタイプ。タイプを持たない技は TYPELESS になる */
+export type MoveTypeId = TypeId | typeof TYPELESS
+
 export const isTypeId = (value: string): value is TypeId =>
     Object.hasOwn(typesJson, value)
 
