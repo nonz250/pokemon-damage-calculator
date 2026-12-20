@@ -1584,6 +1584,121 @@ describe("calculateTypeEffectiveness", () => {
     })
 })
 
+describe("calculateTypeEffectiveness: 威力や使う能力の決まり方が特殊な技", () => {
+    const taurosWithItem = () => asTauros({ itemId: "Leftovers" })
+
+    it.each<[string, MoveId, () => PokemonReal, () => PokemonReal]>([
+        ["ゴーストタイプへのけたぐり", "Low-Kick", myTyranitar, asBasculegion],
+        [
+            "ゴーストタイプへのボディプレス",
+            "Body-Press",
+            myTyranitar,
+            asBasculegion,
+        ],
+        [
+            "ゴーストタイプへのにぎりつぶす",
+            "Crush-Grip",
+            myTyranitar,
+            asBasculegion,
+        ],
+        ["あくタイプへのサイコショック", "Psyshock", myEspathra, myTyranitar],
+        [
+            "じめんタイプへのでんこうそうげき",
+            "Double-Shock",
+            csPikachu,
+            hdHippowdon,
+        ],
+        [
+            "持ち物を持つノーマルタイプへのポルターガイスト",
+            "Poltergeist",
+            asBasculegion,
+            taurosWithItem,
+        ],
+        [
+            "ケンタロスのレイジングブルのゴーストタイプへの相性",
+            "Raging-Bull",
+            asTauros,
+            asBasculegion,
+        ],
+        [
+            "パルデアケンタロス(かくとう)のレイジングブルのゴーストタイプへの相性",
+            "Raging-Bull",
+            asTaurosCombat,
+            asBasculegion,
+        ],
+        [
+            "天候が無いウェザーボールのゴーストタイプへの相性",
+            "Weather-Ball",
+            myEspathra,
+            asBasculegion,
+        ],
+    ])("%s は0になること", (_case, moveId, attacker, defender) => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId,
+                attacker: attacker(),
+                defender: defender(),
+            }),
+        ).toBe(0)
+    })
+
+    it("パルデアケンタロス(ほのお)のレイジングブルはほのおタイプでゴーストタイプに当たること", () => {
+        // ほのお → みず 0.5、ほのお → ゴースト 1
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Raging-Bull",
+                attacker: asTaurosBlaze(),
+                defender: asBasculegion(),
+            }),
+        ).toBe(0.5)
+    })
+
+    it("あめでみずタイプになったウェザーボールはゴーストタイプに当たること", () => {
+        // みず → みず 0.5、みず → ゴースト 1
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Weather-Ball",
+                attacker: myEspathra(),
+                defender: asBasculegion(),
+                weatherId: "Rain",
+            }),
+        ).toBe(0.5)
+    })
+})
+
+describe("calculateDamage: タイプ相性で無効になる固定ダメージ・発数の決まる技", () => {
+    const noDamage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    it("ゴーストタイプへのがむしゃらは残り HP の差があっても0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...myEspathra(), currentHp: 1 },
+            defender: asBasculegion(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("ゴーストタイプへのはきだすはたくわえていても0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: asBasculegion(),
+            stockpileCount: 3,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("ゴーストタイプへのネズミざんは10回でも0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Population-Bomb",
+            attacker: asMetagross(),
+            defender: asBasculegion(),
+            hits: 10,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+})
+
 describe("calculateDamageFactors", () => {
     /** スキン系特性の威力補正 4915/4096。 */
     const SKIN_POWER_MODIFIER = 4915 / 4096
