@@ -1052,6 +1052,27 @@ describe("calculateKnockOut: 1 回目の使用だけ違う発", () => {
         ).toThrow("Invalid firstUse itemHits: undefined")
     })
 
+    it("firstUseの持ち物の分布に負のダメージがあれば例外になること", () => {
+        expect(() =>
+            calculateKnockOut(
+                {
+                    hits: [hitOf(10)],
+                    item: { kind: "reduce-hit", hits: [hitOf(5)] },
+                    firstUse: {
+                        hits: [hitOf(4)],
+                        itemHits: [
+                            {
+                                outcomes: [{ damage: -5, count: 1n }],
+                                total: 1n,
+                            },
+                        ],
+                    },
+                },
+                13,
+            ),
+        ).toThrow("Invalid damage: -5")
+    })
+
     it("本体が最初に受ける発の分布があるのにfirstUseのその分布が無ければ例外になること", () => {
         expect(() =>
             calculateKnockOut(

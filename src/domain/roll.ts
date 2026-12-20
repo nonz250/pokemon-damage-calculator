@@ -517,10 +517,9 @@ const resolveFirstUseHits = (
     if (item?.kind !== "reduce-hit") return resolveKnockOutHits(firstUse)
     if (!Array.isArray(itemHits))
         throw new Error(`Invalid firstUse itemHits: ${itemHits}`)
-    return resolveKnockOutHits({
-        ...firstUse,
-        item: { kind: "reduce-hit", hits: itemHits },
-    })
+    const firstUseItem: KnockOutItem = { kind: "reduce-hit", hits: itemHits }
+    validateItem(firstUseItem)
+    return resolveKnockOutHits({ ...firstUse, item: firstUseItem })
 }
 
 /** 使用ごとの分布を、1 回の使用を 1 発として検証済みの発に揃える。 */
