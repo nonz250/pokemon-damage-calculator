@@ -1584,6 +1584,121 @@ describe("calculateTypeEffectiveness", () => {
     })
 })
 
+describe("calculateTypeEffectiveness: 威力や使う能力の決まり方が特殊な技", () => {
+    const taurosWithItem = () => asTauros({ itemId: "Leftovers" })
+
+    it.each<[string, MoveId, () => PokemonReal, () => PokemonReal]>([
+        ["ゴーストタイプへのけたぐり", "Low-Kick", myTyranitar, asBasculegion],
+        [
+            "ゴーストタイプへのボディプレス",
+            "Body-Press",
+            myTyranitar,
+            asBasculegion,
+        ],
+        [
+            "ゴーストタイプへのにぎりつぶす",
+            "Crush-Grip",
+            myTyranitar,
+            asBasculegion,
+        ],
+        ["あくタイプへのサイコショック", "Psyshock", myEspathra, myTyranitar],
+        [
+            "じめんタイプへのでんこうそうげき",
+            "Double-Shock",
+            csPikachu,
+            hdHippowdon,
+        ],
+        [
+            "持ち物を持つノーマルタイプへのポルターガイスト",
+            "Poltergeist",
+            asBasculegion,
+            taurosWithItem,
+        ],
+        [
+            "ケンタロスのレイジングブルのゴーストタイプへの相性",
+            "Raging-Bull",
+            asTauros,
+            asBasculegion,
+        ],
+        [
+            "パルデアケンタロス(かくとう)のレイジングブルのゴーストタイプへの相性",
+            "Raging-Bull",
+            asTaurosCombat,
+            asBasculegion,
+        ],
+        [
+            "天候が無いウェザーボールのゴーストタイプへの相性",
+            "Weather-Ball",
+            myEspathra,
+            asBasculegion,
+        ],
+    ])("%s は0になること", (_case, moveId, attacker, defender) => {
+        expect(
+            calculateTypeEffectiveness({
+                moveId,
+                attacker: attacker(),
+                defender: defender(),
+            }),
+        ).toBe(0)
+    })
+
+    it("パルデアケンタロス(ほのお)のレイジングブルはほのおタイプでゴーストタイプに当たること", () => {
+        // ほのお → みず 0.5、ほのお → ゴースト 1
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Raging-Bull",
+                attacker: asTaurosBlaze(),
+                defender: asBasculegion(),
+            }),
+        ).toBe(0.5)
+    })
+
+    it("あめでみずタイプになったウェザーボールはゴーストタイプに当たること", () => {
+        // みず → みず 0.5、みず → ゴースト 1
+        expect(
+            calculateTypeEffectiveness({
+                moveId: "Weather-Ball",
+                attacker: myEspathra(),
+                defender: asBasculegion(),
+                weatherId: "Rain",
+            }),
+        ).toBe(0.5)
+    })
+})
+
+describe("calculateDamage: タイプ相性で無効になる固定ダメージ・発数の決まる技", () => {
+    const noDamage = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+
+    it("ゴーストタイプへのがむしゃらは残り HP の差があっても0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Endeavor",
+            attacker: { ...myEspathra(), currentHp: 1 },
+            defender: asBasculegion(),
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("ゴーストタイプへのはきだすはたくわえていても0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Spit-Up",
+            attacker: myEspathra(),
+            defender: asBasculegion(),
+            stockpileCount: 3,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+
+    it("ゴーストタイプへのネズミざんは10回でも0であること", () => {
+        const actual = calculateDamage({
+            moveId: "Population-Bomb",
+            attacker: asMetagross(),
+            defender: asBasculegion(),
+            hits: 10,
+        })
+        expect(actual).toStrictEqual(noDamage)
+    })
+})
+
 describe("calculateDamageFactors", () => {
     /** スキン系特性の威力補正 4915/4096。 */
     const SKIN_POWER_MODIFIER = 4915 / 4096
@@ -1726,17 +1841,17 @@ describe("calculateDamageFactors", () => {
             ])
         })
 
-        it("天候の無いウェザーボールはスカイスキンでひこうタイプになり、スキン系の補正が掛かること", () => {
+        it("天候の無いウェザーボールはスカイスキンでもノーマルタイプのままで、スキン系の補正が掛からないこと", () => {
             const input: CalculateDamageInput = {
                 moveId: "Weather-Ball",
                 attacker: myEspathra({ abilityId: "Aerilate" }),
                 defender: hdHippowdon(),
             }
-            expect(calculateDamageFactors(input)?.moveType).toBe("Flying")
+            expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
             expect(formulaOf(input).hits).toStrictEqual([
                 {
                     power: WEATHER_BALL_POWER,
-                    powerModifier: SKIN_POWER_MODIFIER,
+                    powerModifier: NO_POWER_MODIFIER,
                 },
             ])
         })
@@ -8535,6 +8650,46 @@ describe("resolveHitCount", () => {
         )
         expect(() => resolveHitCount(ctx, 6)).toThrow("Invalid hits: 6")
     })
+
+    it.each<[MoveId, number]>([
+        ["Scale-Shot", 2],
+        ["Scale-Shot", 5],
+        ["Population-Bomb", 1],
+        ["Population-Bomb", 10],
+    ])("%s は %i 回を指定できること", (moveId, hits) => {
+        expect(resolveHitCount(contextOf(moveId, asMetagross()), hits)).toBe(
+            hits,
+        )
+    })
+
+    it.each<[MoveId, number]>([
+        ["Scale-Shot", 1],
+        ["Scale-Shot", 6],
+        ["Population-Bomb", 0],
+        ["Population-Bomb", 11],
+    ])("%s に %i 回を指定すると例外になること", (moveId, hits) => {
+        expect(() =>
+            resolveHitCount(contextOf(moveId, asMetagross()), hits),
+        ).toThrow(`Invalid hits: ${hits}`)
+    })
+
+    it("スケイルショットはhits省略時に最小回数の2回になること", () => {
+        expect(resolveHitCount(contextOf("Scale-Shot", asMetagross()))).toBe(2)
+    })
+
+    it("スケイルショットはスキルリンクで5回になること", () => {
+        const ctx = contextOf(
+            "Scale-Shot",
+            asMetagross({ abilityId: "Skill-Link" }),
+        )
+        expect(resolveHitCount(ctx)).toBe(5)
+    })
+
+    it("スケイルショットは5回とも威力25のままであること", () => {
+        // 自分のぼうぎょ・すばやさのランクはこの技のダメージの式に入らないので、ランクが変わる時点はここでは確かめられない
+        const ctx = contextOf("Scale-Shot", asMetagross())
+        expect(resolveHitPowers(ctx, 5)).toStrictEqual([25, 25, 25, 25, 25])
+    })
 })
 
 describe("resolvePower", () => {
@@ -8572,6 +8727,14 @@ describe("resolvePower", () => {
             attackerMovingAfterDefender: true,
         })
         expect(resolvePower(ctx)).toBe(100)
+    })
+
+    it("交代で出てきた相手へのしっぺがえしは、相手より後に攻撃しても素の威力であること", () => {
+        const ctx = contextOf("Payback", myTyranitar(), hdCorviknight(), {
+            attackerMovingAfterDefender: true,
+            defenderSwitchedIn: true,
+        })
+        expect(resolvePower(ctx)).toBe(50)
     })
 
     it("被弾していないゆきなだれは素の威力であること", () => {
@@ -8651,6 +8814,28 @@ describe("resolvePower", () => {
             currentHp: 1,
         })
         expect(resolvePower(ctx)).toBe(1)
+    })
+
+    // 割合 r は残り HP × 4096 / 191 の切り捨て。威力は 最大威力 × 100 × r / 4096 を五捨五超入し、100 で割って切り捨てる
+    it.each<[MoveId, number, number]>([
+        // r = 4074。100 × 100 × 4074 / 4096 = 9946.2… → 99
+        ["Hard-Press", 190, 99],
+        // r = 85。100 × 100 × 85 / 4096 = 207.5… → 208 → 2
+        ["Hard-Press", 4, 2],
+        // r = 64。100 × 100 × 64 / 4096 = 156.25 → 156 → 1
+        ["Hard-Press", 3, 1],
+        // r = 4074。120 × 100 × 4074 / 4096 = 11935.5… → 11936 → 119
+        ["Crush-Grip", 190, 119],
+        // r = 85。120 × 100 × 85 / 4096 = 249.0… → 249 → 2
+        ["Crush-Grip", 4, 2],
+        // r = 64。120 × 100 × 64 / 4096 = 187.5 → 187 → 1
+        ["Crush-Grip", 3, 1],
+    ])("%s: 最大 HP 191 の相手の残り HP が %i なら威力 %i になること", (moveId, currentHp, expected) => {
+        const ctx = contextOf(moveId, myTyranitar(), {
+            ...adRhyperior(),
+            currentHp,
+        })
+        expect(resolvePower(ctx)).toBe(expected)
     })
 
     it("残り HP が満タンのドラゴンエナジーは威力150であること", () => {
@@ -8809,10 +8994,15 @@ describe("resolvePower: 素早さ依存", () => {
         ["Gyro-Ball", 100, 100, 26],
         ["Gyro-Ball", 200, 1, 1],
         ["Gyro-Ball", 100, 600, 150],
+        // 25 × 596 / 100 + 1 = 150 で式の値がちょうど上限に届く。595 では 148.75 を切り捨てた 148 に 1 を足して 149
+        ["Gyro-Ball", 100, 596, 150],
+        ["Gyro-Ball", 100, 595, 149],
         ["Electro-Ball", 400, 100, 150],
         ["Electro-Ball", 399, 100, 120],
         ["Electro-Ball", 300, 100, 120],
+        ["Electro-Ball", 299, 100, 80],
         ["Electro-Ball", 200, 100, 80],
+        ["Electro-Ball", 199, 100, 60],
         ["Electro-Ball", 100, 100, 60],
         ["Electro-Ball", 99, 100, 40],
     ])("%s: 攻撃側の素早さ %i、防御側の素早さ %i では威力 %i", (moveId, attackerSpeed, defenderSpeed, expected) => {
@@ -8858,6 +9048,41 @@ describe("resolvePower: 素早さ依存", () => {
         expect(powerFrom(65)).toBe(60)
         expect(powerFrom(64)).toBe(40)
     })
+
+    const withSlowStart = (
+        speed: number,
+        slowStartEnded?: boolean,
+    ): BattlePokemon => ({
+        ...withSpeed(speed),
+        abilityId: "Slow-Start",
+        ...(slowStartEnded !== undefined && { slowStartEnded }),
+    })
+
+    it("スロースタートで半分になった自分の素早さでジャイロボールの威力が上がること", () => {
+        // 自分の素早さ 100 が 50 になり、25 × 100 / 50 + 1 = 51
+        const ctx = contextOf("Gyro-Ball", withSlowStart(100), withSpeed(100))
+        expect(resolvePower(ctx)).toBe(51)
+    })
+
+    it("解除されたスロースタートはジャイロボールの素早さを変えないこと", () => {
+        // 25 × 100 / 100 + 1 = 26
+        const ctx = contextOf(
+            "Gyro-Ball",
+            withSlowStart(100, true),
+            withSpeed(100),
+        )
+        expect(resolvePower(ctx)).toBe(26)
+    })
+
+    it("スロースタートで半分になった相手の素早さでエレキボールの威力が上がること", () => {
+        // 相手の素早さ 100 が 50 になり、比 100 / 50 = 2 で威力 80
+        const ctx = contextOf(
+            "Electro-Ball",
+            withSpeed(100),
+            withSlowStart(100),
+        )
+        expect(resolvePower(ctx)).toBe(80)
+    })
 })
 
 const withWeight = (kilograms: number): PokemonReal => ({
@@ -8886,7 +9111,11 @@ describe("resolvePower: 体重依存", () => {
         [100, 20, 120],
         [100, 20.1, 100],
         [100, 25, 100],
+        // 100 / 25.1 は 3.98… で 4 倍に届かず、3 倍以上の 80
+        [100, 25.1, 80],
         [300, 100, 80],
+        // 100 / 33.4 は 2.99… で 3 倍に届かず、2 倍以上の 60
+        [100, 33.4, 60],
         // kg の小数どうしで割ると、比がちょうど 1/3 でも誤差で境界を外れる
         [3.3, 1.1, 80],
         [282.9, 94.3, 80],
@@ -9129,9 +9358,11 @@ describe("calculateDamage: 技タイプ変換", () => {
         ])
     })
 
-    it("無天候のウェザーボールにはスキン系特性が乗ること", () => {
+    it("無天候のウェザーボールにはスキン系特性が乗らずノーマルタイプのままであること", () => {
+        // とくこう 121 → とくぼう 120 の威力 50 で (22 × 50 × 121 / 120 / 50 + 2) = 24。
+        // 乱数で 20〜24 になり、ノーマル → いわ・あく の 0.5 倍で 10〜12
         expect(damageWith("Weather-Ball", "Aerilate")).toStrictEqual([
-            11, 12, 12, 12, 12, 12, 12, 12, 13, 13, 13, 13, 13, 13, 13, 14,
+            10, 10, 10, 10, 10, 10, 10, 11, 11, 11, 11, 11, 11, 11, 11, 12,
         ])
     })
 })
@@ -11265,6 +11496,104 @@ describe("calculateDamage: アナライズ", () => {
         ]
         expect(actual).toStrictEqual(expected)
     })
+
+    it("相手より後に動くアナライズのしっぺがえしは、技威力の2倍と威力補正の1.3倍が両方掛かること", () => {
+        const PAYBACK_POWER = 50
+        const PAYBACK_MULTIPLIER = 2
+        const ANALYTIC_POWER_MODIFIER = 5325 / 4096
+        const hit = calculateDamageFactors({
+            moveId: "Payback",
+            attacker: asMetagross({ abilityId: "Analytic" }),
+            defender: hdHippowdon(),
+            isAttackerMovingAfterDefender: true,
+            isAttackerMovingLast: true,
+        })?.formula?.hits[0]
+        expect(hit?.power).toBe(PAYBACK_POWER * PAYBACK_MULTIPLIER)
+        expect(hit?.powerModifier).toBe(ANALYTIC_POWER_MODIFIER)
+    })
+})
+
+describe("calculateKnockOutDamage: 交代で出てきた相手", () => {
+    // 能力ポイント 0・がんばりやのバンギラス（A154）のしっぺがえしを、アーマーガア（H173 B125）に後から撃つ。
+    // 威力 50 は (22 × 50 × 154 / 125 / 50 + 2) = 29 で、乱数とタイプ一致 1.5 倍で 36〜43。
+    // 威力 100 は (22 × 100 × 154 / 125 / 50 + 2) = 56 で、乱数とタイプ一致 1.5 倍で 70〜84
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const input = {
+        moveId: "Payback",
+        attacker: pokemon({
+            pokemonId: "Tyranitar",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId: "Sand-Stream",
+        }) as PokemonReal,
+        defender: pokemon({
+            pokemonId: "Corviknight",
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId: "Pressure",
+        }) as PokemonReal,
+        isAttackerMovingAfterDefender: true,
+    } as const
+    const CORVIKNIGHT_MAX_HP = 173
+
+    it("交代で出てきた相手へのしっぺがえしは、2回目以降の使用を2倍の威力で数えて確定3発になること", () => {
+        // 2 回の最大は 43 + 84 = 127 で倒せず、3 回の最小は 36 + 70 + 70 = 176 で倒せる
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage({
+                    ...input,
+                    isDefenderSwitchedIn: true,
+                }),
+                CORVIKNIGHT_MAX_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("交代で出てきた相手へのしっぺがえしは、1回目の使用だけを素の威力で数えること", () => {
+        // 残り HP 130 なら、1 回目が 36〜43 で 2 回の最大 127 では倒せず、3 回で倒せる。
+        // どの使用も 70〜84 なら 2 回の最小 140 で倒せ、どの使用も 36〜43 なら 3 回の最大 129 で倒せない
+        const REMAINING_HP = 130
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage({
+                    ...input,
+                    isDefenderSwitchedIn: true,
+                }),
+                REMAINING_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("はりこみの2倍は、交代で出てきた相手への1回目の使用だけに掛かること", () => {
+        // こうげき 199 のバンギラスのドラゴンクローを、交代で出てきたカバルドン（H215 B154）に撃つ。
+        // はりこみの 2 倍は (22 × 80 × 398 / 154 / 50 + 2) = 92 で 78〜92、素の威力は (22 × 80 × 199 / 154 / 50 + 2) = 47 で 39〜47。
+        // 4 回の最大 92 + 47 × 3 = 233 で倒せる組み合わせがあり、4 回の最小 78 + 39 × 3 = 195 では倒せず、5 回の最小 234 で倒せる。
+        // どの使用も 2 倍なら、2 回の最大 184 で倒せず、3 回の最小 234 で倒せるので確定 3 発になる
+        const HIPPOWDON_MAX_HP = 215
+        const actual = calculateKnockOut(
+            calculateKnockOutDamage({
+                moveId: "Dragon-Claw",
+                attacker: myTyranitar({ abilityId: "Stakeout" }),
+                defender: hdHippowdon(),
+                isDefenderSwitchedIn: true,
+            }),
+            HIPPOWDON_MAX_HP,
+        )
+        expect(actual.guaranteedHits).toBe(5)
+        expect(actual.possibleHits).toBe(4)
+    })
+
+    it("交代で出てきていない相手では1回目の使用だけ違う分布を持たないこと", () => {
+        expect(calculateKnockOutDamage(input).firstUse).toBeUndefined()
+    })
 })
 
 describe("calculateKnockOutDamage: がんじょう", () => {
@@ -11635,6 +11964,19 @@ describe("calculateDamage: 体重を変えるとくせい", () => {
         })
         const expected = [
             56, 56, 57, 58, 58, 59, 60, 60, 61, 62, 62, 63, 64, 64, 65, 66,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("かたやぶりの攻撃側のけたぐりは、ヘビーメタルの相手でも素の体重で威力が決まること", () => {
+        // アーマーガアの素の体重 75kg で威力 80。ヘビーメタルの 150kg なら威力 100 になる
+        const actual = calculateDamage({
+            moveId: "Low-Kick",
+            attacker: asMetagross({ abilityId: "Mold-Breaker" }),
+            defender: hdCorviknight({ abilityId: "Heavy-Metal" }),
+        })
+        const expected = [
+            45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50, 50, 51, 51, 52, 53,
         ]
         expect(actual).toStrictEqual(expected)
     })

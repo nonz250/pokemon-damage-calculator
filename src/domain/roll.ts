@@ -129,6 +129,19 @@ export interface KnockOutDamage {
     readonly hpChanges?: HpChangeSchedule
     /** 撃破判定で数える防御側の持ち物。省略時は持ち物を数えない */
     readonly item?: KnockOutItem
+    /** 1 回目の使用にだけ使う発ごとの分布。交代で出てきたターンのように、1 回目の使用だけダメージが変わる場合を表す。省略時は 1 回目も hits などを使う */
+    readonly firstUse?: FirstUseDamage
+}
+
+/**
+ * 1 回目の使用にだけ使う発ごとの分布。どれも KnockOutDamage の同じ名前の分布の代わりに使い、並べ方の決まりも同じ
+ */
+export interface FirstUseDamage {
+    readonly hits: readonly DamageDistribution[]
+    /** KnockOutDamage に firstBodyHits があれば必須 */
+    readonly firstBodyHits?: readonly DamageDistribution[]
+    /** item が reduce-hit のときに、持ち物が残っている本体が受ける発の分布。item が reduce-hit なら必須 */
+    readonly itemHits?: readonly DamageDistribution[]
 }
 
 /**
@@ -431,6 +444,8 @@ interface KnockOutHit {
 /** 撃破判定の入力を、1 回の使用の発ごとに揃えて検証したもの。 */
 interface ResolvedKnockOutDamage {
     readonly hits: readonly KnockOutHit[]
+    /** 1 回目の使用の発。1 回目だけ違う分布が無ければ hits と同じ */
+    readonly firstUseHits: readonly KnockOutHit[]
     /** みがわりが無ければ NO_SUBSTITUTE_HP */
     readonly substituteHp: number
     readonly endured: boolean
@@ -485,6 +500,28 @@ const resolveKnockOutHits = ({
     })
 }
 
+/** 1 回目の使用の発ごとの入力を、2 回目以降と同じみがわり・持ち物の決まりで検証して組にする。 */
+const resolveFirstUseHits = (
+    { hits, firstBodyHits, itemHits }: FirstUseDamage,
+    damage: KnockOutDamage,
+): KnockOutHit[] => {
+    const { substituteHp, item } = damage
+    // 省くと、1 回目の使用でばけのかわ・半減きのみが黙って効かなくなる
+    if (damage.firstBodyHits !== undefined && !Array.isArray(firstBodyHits))
+        throw new Error(`Invalid firstUse firstBodyHits: ${firstBodyHits}`)
+    const firstUse = {
+        hits,
+        ...(firstBodyHits !== undefined && { firstBodyHits }),
+        ...(substituteHp !== undefined && { substituteHp }),
+    }
+    if (item?.kind !== "reduce-hit") return resolveKnockOutHits(firstUse)
+    if (!Array.isArray(itemHits))
+        throw new Error(`Invalid firstUse itemHits: ${itemHits}`)
+    const firstUseItem: KnockOutItem = { kind: "reduce-hit", hits: itemHits }
+    validateItem(firstUseItem)
+    return resolveKnockOutHits({ ...firstUse, item: firstUseItem })
+}
+
 /** 使用ごとの分布を、1 回の使用を 1 発として検証済みの発に揃える。 */
 const resolveUseHits = (
     damage: readonly number[] | DamageDistribution | RepeatedDamage,
@@ -515,6 +552,7 @@ const resolveKnockOutDamage = (
         validateHp(hp)
         return {
             hits,
+            firstUseHits: hits,
             substituteHp: NO_SUBSTITUTE_HP,
             endured: false,
             survivesAtFullHp: false,
@@ -528,6 +566,10 @@ const resolveKnockOutDamage = (
         validateSubstituteHp(damage.substituteHp)
     if (damage.item !== undefined) validateItem(damage.item)
     const hits = resolveKnockOutHits(damage)
+    const firstUseHits =
+        damage.firstUse === undefined
+            ? hits
+            : resolveFirstUseHits(damage.firstUse, damage)
     const hpChanges =
         damage.hpChanges === undefined ? NO_HP_CHANGES : damage.hpChanges
     validateHpChanges(hpChanges)
@@ -537,6 +579,7 @@ const resolveKnockOutDamage = (
     if (hp > maxHp) throw new Error(`Invalid hp: ${hp}`)
     return {
         hits,
+        firstUseHits,
         substituteHp: damage.substituteHp ?? NO_SUBSTITUTE_HP,
         endured: damage.endured === true,
         survivesAtFullHp: damage.survivesAtFullHp === true,
@@ -833,7 +876,8 @@ const advanceUse = (
         enduring || (damage.survivesAtFullHp && remaining === damage.maxHp)
             ? SURVIVED_HP
             : KNOCKED_OUT_HP
-    return damage.hits.reduce(
+    const hits = use === FIRST_HIT_COUNT ? damage.firstUseHits : damage.hits
+    return hits.reduce(
         (current, hit) => advanceHit(current, hit, floorOf, damage),
         applyHpChanges(counts, hpChangesBefore(damage.hpChanges, use), damage),
     )

@@ -1218,6 +1218,99 @@ const toHitDistributions = (
     )
 }
 
+/** 撃破判定の 1 回の使用の、発ごとの乱数。 */
+interface KnockOutUseRolls {
+    readonly combatCtx: ResolvedCombatContext
+    /** 受けた発で無くなる持ち物が無くなった後の乱数。 */
+    readonly hitRolls: readonly (readonly number[])[]
+    /** 受けた発で無くなる持ち物が残っている発の乱数。 */
+    readonly heldItemRolls: readonly (readonly number[])[]
+    /** 急所を混ぜるときの、急所に当たる発の乱数。 */
+    readonly critical:
+        | {
+              readonly hitRolls: CriticalHitRolls
+              readonly heldItemRolls: CriticalHitRolls
+          }
+        | undefined
+}
+
+/** 入力の状態で撃つ 1 回の使用の、撃破判定に使う発ごとの乱数。 */
+const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
+    // 半減きのみは受けた発で無くなるので、発の乱数は無くなった後のもので作り、残っている発の乱数は持ち物として渡す
+    const { combatCtx, hitRolls } = resolveHits(input, "no-hit")
+    return {
+        combatCtx,
+        hitRolls,
+        heldItemRolls: resolveHitRolls(combatCtx, input, "every-hit"),
+        critical:
+            input.isCriticalByChance === true
+                ? criticalHitRollsOf(combatCtx, input)
+                : undefined,
+    }
+}
+
+/**
+ * 受けた発で無くなる持ち物が残っているかで、乱数が 1 つでも変わるか。
+ * 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）。
+ * 下限 1 に張り付いて片方の乱数だけ変わらないことがあるので、急所を混ぜるときは急所に当たる乱数でも見る
+ */
+const differsByHeldItem = ({
+    hitRolls,
+    heldItemRolls,
+    critical,
+}: KnockOutUseRolls): boolean =>
+    differsByItem(heldItemRolls, hitRolls) ||
+    (critical !== undefined &&
+        differsByItem(critical.heldItemRolls.rolls, critical.hitRolls.rolls))
+
+/** 受けた発で無くなる持ち物が残っている本体が受ける発の分布。 */
+const heldItemHitsOf = ({
+    heldItemRolls,
+    critical,
+}: KnockOutUseRolls): DamageDistribution[] =>
+    toHitDistributions(heldItemRolls, critical?.heldItemRolls)
+
+/** 本体が最初に受ける発の分布。生存効果のダメージの上限と消費に直す */
+const firstBodyHitsOf = (
+    { hitRolls, critical }: KnockOutUseRolls,
+    survival: Survival,
+): DamageDistribution[] =>
+    toHitDistributions(
+        bodyHitRollsOf(hitRolls, survival),
+        critical === undefined
+            ? undefined
+            : {
+                  rolls: bodyHitRollsOf(critical.hitRolls.rolls, survival),
+                  chance: critical.hitRolls.chance,
+              },
+    )
+
+/** 2 つの使用の、撃破判定に使う発ごとの乱数がすべて同じか。 */
+const isSameUseRolls = (a: KnockOutUseRolls, b: KnockOutUseRolls): boolean =>
+    a === b ||
+    (isSameRolls(a.hitRolls, b.hitRolls) &&
+        isSameRolls(a.heldItemRolls, b.heldItemRolls) &&
+        isSameRolls(
+            a.critical?.hitRolls.rolls ?? [],
+            b.critical?.hitRolls.rolls ?? [],
+        ) &&
+        isSameRolls(
+            a.critical?.heldItemRolls.rolls ?? [],
+            b.critical?.heldItemRolls.rolls ?? [],
+        ))
+
+/** 発ごとの乱数が、発の数も含めてすべて同じか。 */
+const isSameRolls = (
+    a: readonly (readonly number[])[],
+    b: readonly (readonly number[])[],
+): boolean =>
+    a.length === b.length &&
+    a.every(
+        (rolls, hitIndex) =>
+            rolls.length === b[hitIndex]?.length &&
+            rolls.every((roll, rollIndex) => roll === b[hitIndex]?.[rollIndex]),
+    )
+
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
  * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージ・急所率で混ぜる急所は、何回の使用で倒れるかの側の情報になる
@@ -1229,55 +1322,38 @@ export const calculateKnockOutDamage = (
     // 急所に当たらない相手や固定ダメージの技でも指定の誤りなので、ダメージを計算する前に見る
     if (input.isCriticalByChance === true && input.isCritical === true)
         throw new Error("Invalid isCriticalByChance: always critical")
-    // 半減きのみは受けた発で無くなるので、発の乱数は無くなった後のもので作り、残っている発の乱数は持ち物として渡す
-    const { combatCtx, hitRolls } = resolveHits(input, "no-hit")
-    const heldItemRolls = resolveHitRolls(combatCtx, input, "every-hit")
-    const critical =
-        input.isCriticalByChance === true
-            ? criticalHitRollsOf(combatCtx, input)
-            : undefined
+    const first = knockOutUseRollsOf(input)
+    // 入力のまま撃ち続けると、交代で出てきた扱いが 2 回目以降の使用にも掛かる
+    const rest =
+        input.isDefenderSwitchedIn === true
+            ? knockOutUseRollsOf({ ...input, isDefenderSwitchedIn: false })
+            : first
+    const { combatCtx } = first
     const survival = getDefenderSurvival(
         combatCtx.effectiveDefenderAbilityId,
         combatCtx,
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
-    // 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）ので渡さない。
-    // 持ち物は 1 つなので、変わればその持ち物は半減きのみで、撃破判定のフックは持たない。
-    // 下限 1 に張り付いて片方の乱数だけ変わらないことがあるので、急所を混ぜるときは急所に当たる乱数でも見る
-    const item: KnockOutItem | undefined =
-        differsByItem(heldItemRolls, hitRolls) ||
-        (critical !== undefined &&
-            differsByItem(
-                critical.heldItemRolls.rolls,
-                critical.hitRolls.rolls,
-            ))
-            ? {
-                  kind: "reduce-hit",
-                  hits: toHitDistributions(
-                      heldItemRolls,
-                      critical?.heldItemRolls,
-                  ),
-              }
-            : getDefenderKnockOutItem(
-                  combatCtx.defender.effectiveItemId,
-                  combatCtx,
-              )
-    return {
-        hits: toHitDistributions(hitRolls, critical?.hitRolls),
+    // 持ち物は 1 つなので、どちらかの使用で変われば、その持ち物は半減きのみで撃破判定のフックは持たない
+    const reducesHit =
+        differsByHeldItem(first) || (rest !== first && differsByHeldItem(rest))
+    const item: KnockOutItem | undefined = reducesHit
+        ? { kind: "reduce-hit", hits: heldItemHitsOf(rest) }
+        : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
+    const useHitsOf = (rolls: KnockOutUseRolls) => ({
+        hits: toHitDistributions(rolls.hitRolls, rolls.critical?.hitRolls),
         ...(survival !== undefined && {
-            firstBodyHits: toHitDistributions(
-                bodyHitRollsOf(hitRolls, survival),
-                critical === undefined
-                    ? undefined
-                    : {
-                          rolls: bodyHitRollsOf(
-                              critical.hitRolls.rolls,
-                              survival,
-                          ),
-                          chance: critical.hitRolls.chance,
-                      },
-            ),
+            firstBodyHits: firstBodyHitsOf(rolls, survival),
+        }),
+    })
+    return {
+        ...useHitsOf(rest),
+        ...(!isSameUseRolls(first, rest) && {
+            firstUse: {
+                ...useHitsOf(first),
+                ...(reducesHit && { itemHits: heldItemHitsOf(first) }),
+            },
         }),
         ...(substituteHp !== undefined && { substituteHp }),
         ...(input.defenderState?.endured === true && { endured: true }),
