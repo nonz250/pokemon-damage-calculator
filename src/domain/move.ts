@@ -2,7 +2,12 @@ import movesJson from "@/data/moves.json"
 import { deepFreeze } from "@/domain/deep-freeze"
 import type { PokemonId } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
-import { getTypeMatchup, type TypeId } from "@/domain/type"
+import {
+    getTypeMatchup,
+    type MoveTypeId,
+    TYPELESS,
+    type TypeId,
+} from "@/domain/type"
 
 export type MoveId = keyof typeof movesJson
 export type Power = number
@@ -119,7 +124,7 @@ export interface CombatStatRef {
 
 export interface Move {
     readonly name: { readonly ja: string; readonly en: string }
-    readonly type: TypeId
+    readonly type: MoveTypeId
     readonly category: MoveCategory
     readonly power: Power
     /** 命中率。省略時は命中判定をしない技。ダメージ計算では参照しない */
@@ -223,10 +228,10 @@ export const getMoveMatchup = (move: Move, defenderTypeId: TypeId) => {
     const override = move.matchupOverrides?.[defenderTypeId]
     if (override !== undefined) return override
 
-    return [move.type, ...(move.extraMatchupTypes ?? [])].reduce(
-        (acc, typeId) => acc * getTypeMatchup(typeId, defenderTypeId),
-        1.0,
-    )
+    const matchupTypes = move.extraMatchupTypes ?? []
+    return (
+        move.type === TYPELESS ? matchupTypes : [move.type, ...matchupTypes]
+    ).reduce((acc, typeId) => acc * getTypeMatchup(typeId, defenderTypeId), 1.0)
 }
 
 /** 技分類どおりに こうげき を使う既定値。 */

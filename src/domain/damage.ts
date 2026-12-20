@@ -98,7 +98,7 @@ import {
     getTerrainDefenderPowerModifier,
     type TerrainId,
 } from "@/domain/terrain"
-import { NO_EFFECT, type TypeId } from "@/domain/type"
+import { type MoveTypeId, NO_EFFECT, TYPELESS } from "@/domain/type"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 import {
     getWeatherDefenseBoost,
@@ -1062,8 +1062,8 @@ export interface DamageFormulaFactors {
 
 /** ダメージ計算に使った途中の値。 */
 export interface DamageFactors {
-    /** すがた・天候・フィールド・とくせいで変わったあとの技のタイプ。 */
-    readonly moveType: TypeId
+    /** すがた・天候・フィールド・とくせいで変わったあとの技のタイプ。タイプを持たない技は TYPELESS */
+    readonly moveType: MoveTypeId
     /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
     /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
@@ -1564,7 +1564,7 @@ const calculateFixedDamageForHits = (
 }
 
 const isSameTypeAttack = (ctx: ResolvedCombatContext): boolean =>
-    ctx.attacker.types.includes(ctx.move.type)
+    ctx.move.type !== TYPELESS && ctx.attacker.types.includes(ctx.move.type)
 
 /** 技と攻撃側のタイプ・特性からタイプ一致補正値を取得する。 */
 export const getSameTypeAttackBonus = (

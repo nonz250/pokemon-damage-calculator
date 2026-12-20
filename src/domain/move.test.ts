@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "vitest"
 import expeteds from "@/data/moves.json"
+import typesJson from "@/data/types.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
     COMBAT_SIDES,
@@ -26,6 +27,7 @@ import {
 } from "@/domain/move"
 import { isPokemonId } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
+import { TYPELESS, type TypeId } from "@/domain/type"
 
 describe("Move", () => {
     it("分類を物理・特殊・変化の union で表すこと", () => {
@@ -708,6 +710,25 @@ describe("getMoveMatchup", () => {
 
     it("ぜったいれいどは上書きの無いタイプでは本来のこおり相性になる", () => {
         expect(getMoveMatchup(getMoves("Sheer-Cold") as Move, "Dragon")).toBe(2)
+    })
+
+    it.each(
+        Object.keys(typesJson) as TypeId[],
+    )("タイプを持たない技は%sタイプに等倍で当たる", (defenderTypeId) => {
+        const move: Move = {
+            ...(getMoves("Body-Slam") as Move),
+            type: TYPELESS,
+        }
+        expect(getMoveMatchup(move, defenderTypeId)).toBe(1)
+    })
+
+    it("タイプを持たない技にも技固有の相性の上書きは掛かる", () => {
+        const move: Move = {
+            ...(getMoves("Body-Slam") as Move),
+            type: TYPELESS,
+            matchupOverrides: { Ghost: 0 },
+        }
+        expect(getMoveMatchup(move, "Ghost")).toBe(0)
     })
 })
 
