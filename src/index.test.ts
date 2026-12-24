@@ -45,6 +45,7 @@ describe("公開 API", () => {
             "calculateDamageDistribution",
             "calculateDamageFactors",
             "calculateDamageSummary",
+            "calculateDefensiveTypeMultiplier",
             "calculateKnockOut",
             "calculateKnockOutDamage",
             "calculateKnockOutProbability",

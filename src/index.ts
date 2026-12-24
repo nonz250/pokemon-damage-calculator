@@ -23,6 +23,7 @@ export {
     type DefenderTransientState,
 } from "@/domain/damage"
 export { DATA_VERSION, type DataVersion } from "@/domain/data-version"
+export { calculateDefensiveTypeMultiplier } from "@/domain/defensive-type-multiplier"
 export {
     type BattleFormat,
     POKEMON_CHAMPIONS_LEVEL,

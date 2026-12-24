@@ -20,6 +20,7 @@ import {
 import { createSearchCommand } from "@/cli/search"
 import { createSpCommand } from "@/cli/sp"
 import { createStatsCommand } from "@/cli/stats"
+import { createTypeCommand } from "@/cli/type"
 import { versionText } from "@/cli/version"
 
 const JSON_OPTION = "--json"
@@ -56,6 +57,7 @@ export const createProgram = (
         .addCommand(createSearchCommand(language))
         .addCommand(createSpCommand(language))
         .addCommand(createStatsCommand(language))
+        .addCommand(createTypeCommand(language))
     return withHelp(program, language)
 }
 
