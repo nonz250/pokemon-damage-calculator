@@ -11361,6 +11361,17 @@ describe("calculateDamage: 相手のぼうぎょランクを無視する技", ()
         ])
     })
 
+    it("おやこあいの2発目も、じきゅうりょくで上がったぼうぎょランクを無視すること", () => {
+        // ブリジュラスのぼうぎょは 182 で、基礎ダメージは 39。1 発目は 49〜58、2 発目もぼうぎょ 182 のまま 1/4 になり 12〜15。
+        // 2 発目のランクが 1 段階上がると 7〜10 になる
+        const rolls = calculateDamage({
+            moveId: "Darkest-Lariat",
+            attacker: incineroar({ abilityId: "Parental-Bond" }),
+            defender: hbDefender("Archaludon", "Stamina", UNCHANGED_RANK),
+        })
+        expect([Math.min(...rolls), Math.max(...rolls)]).toStrictEqual([61, 73])
+    })
+
     it("ぼうぎょランクだけを無視し、ファーコートの2倍は掛かること", () => {
         const ctx = resolveCombatContext({
             moveId: "Darkest-Lariat",
