@@ -450,7 +450,6 @@ export const lowerDefenderRank = (
     }),
 })
 
-/** 解決済みの戦闘状態の技を、指定したタイプだけを持ち、旗・優先度・固定ダメージを持たない技に差し替えた状態を返す。 */
 export const replaceMoveWithType = (
     ctx: ResolvedCombatContext,
     typeId: TypeId,

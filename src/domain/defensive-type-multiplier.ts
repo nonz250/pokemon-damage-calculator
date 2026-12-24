@@ -33,7 +33,6 @@ const NO_STAT_POINTS: StatPoints = {
 }
 /** 戦闘状態を解決するためだけに使う技。解決したあとで、攻撃のタイプだけを持つ技に差し替える */
 const PLACEHOLDER_MOVE_ID: MoveId = "Struggle"
-/** 満タンでない HP にするために最大 HP から引く量 */
 const HP_BELOW_FULL = 1
 
 /**
