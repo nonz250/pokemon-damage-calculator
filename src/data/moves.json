@@ -492,6 +492,7 @@
     "category": "physical",
     "power": 75,
     "accuracy": 100,
+    "flags": ["contact"],
     "conditionalPower": {
       "condition": "attacker-ranks-lowered-this-turn",
       "modifier": 2
@@ -571,7 +572,6 @@
     "power": 130,
     "accuracy": 100,
     "ignoresParentalBond": true,
-    "sheerForceEligible": true,
     "chargeRaisedStat": "c"
   },
   "Tailwind": {
@@ -1025,8 +1025,7 @@
     "power": 120,
     "accuracy": 100,
     "priority": -3,
-    "flags": ["bullet"],
-    "sheerForceEligible": true
+    "flags": ["bullet"]
   },
   "Jaw-Lock": {
     "name": { "ja": "くらいつく", "en": "Jaw Lock" },
@@ -1067,8 +1066,7 @@
     "name": { "ja": "クリアスモッグ", "en": "Clear Smog" },
     "type": "Poison",
     "category": "special",
-    "power": 50,
-    "sheerForceEligible": true
+    "power": 50
   },
   "Haze": {
     "name": { "ja": "くろいきり", "en": "Haze" },
@@ -3863,7 +3861,6 @@
     "power": 120,
     "accuracy": 90,
     "ignoresParentalBond": true,
-    "sheerForceEligible": true,
     "chargeRaisedStat": "c"
   },
   "Attract": {

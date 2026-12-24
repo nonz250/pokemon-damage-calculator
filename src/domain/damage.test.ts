@@ -6777,6 +6777,69 @@ describe("calculateDamage: このターンの状況で威力が2倍になる技"
     })
 })
 
+describe("calculateDamage: うっぷんばらしの接触", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（A150）が、能力ポイント 0・がんばりやのカビゴン（B85）に撃つ。
+    // タイプ一致でも抜群でもない
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const build = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+
+    it("かたいツメのうっぷんばらしは威力が1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Tough-Claws"),
+            defender: build("Snorlax", "Immunity"),
+        })
+        const expected = [
+            66, 67, 67, 68, 69, 70, 70, 71, 72, 73, 74, 74, 75, 76, 77, 78,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("このターン能力を下げられたかたいツメのうっぷんばらしは、2倍と1.3倍の両方が掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Tough-Claws"),
+            defender: build("Snorlax", "Immunity"),
+            isAttackerRanksLoweredThisTurn: true,
+        })
+        const expected = [
+            130, 131, 133, 134, 136, 137, 139, 140, 142, 143, 145, 146, 148,
+            149, 151, 153,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もふもふの相手にはうっぷんばらしが半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Rough-Skin"),
+            defender: build("Snorlax", "Fluffy"),
+        })
+        const expected = [
+            25, 25, 26, 26, 26, 27, 27, 27, 27, 28, 28, 28, 29, 29, 29, 30,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("えんかくのうっぷんばらしは接触しないので、もふもふの相手にも半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Long-Reach"),
+            defender: build("Snorlax", "Fluffy"),
+        })
+        const expected = [
+            51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: 前のターンの失敗で威力が2倍になる技", () => {
     it("前のターンに失敗していないじだんだは素の威力であること", () => {
         const actual = calculateDamage({
@@ -7598,6 +7661,43 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
         })
         const expected = [
             49, 49, 50, 51, 51, 52, 52, 53, 53, 54, 55, 55, 56, 56, 57, 58,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: ちからずくの対象外の技", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（A150 C100）が、
+    // 能力ポイント 0・がんばりやのカビゴン（B85 D130）に撃つ。どちらの技もタイプ一致でも抜群でもない
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const build = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+
+    it("ちからずくのくちばしキャノンは威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Beak-Blast",
+            attacker: build("Garchomp", "Sheer-Force"),
+            defender: build("Snorlax", "Immunity"),
+        })
+        const expected = [
+            80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちからずくのクリアスモッグは威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Clear-Smog",
+            attacker: build("Garchomp", "Sheer-Force"),
+            defender: build("Snorlax", "Immunity"),
+        })
+        const expected = [
+            15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 17, 18,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -11102,6 +11202,33 @@ describe("calculateDamage: 力をためるときにとくこうが上がる技",
             isCritical: true,
         })
         expect(actual).toStrictEqual(criticalMeteorBeamAtRank0)
+    })
+
+    it("ちからずくのメテオビームは威力が上がらず、とくこうは1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Sheer-Force"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank1)
+    })
+
+    it("ちからずくのエレクトロビームは威力が上がらず、とくこうは1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Shot",
+            attacker: garchomp("Sheer-Force"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(electroShotAtRank1)
+    })
+
+    it("ちからずくでとくこうランク+6のメテオビームは、威力が上がらず上限の+6のまま計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Sheer-Force", { c: 6 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank6)
     })
 
     it("力をためるソーラービームでは、とくこうが上がらないこと", () => {
