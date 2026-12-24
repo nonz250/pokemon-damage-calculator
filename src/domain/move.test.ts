@@ -1415,8 +1415,8 @@ describe("moves.json のデータ整合性", () => {
         expect(idsWithFlag("explosive")).toStrictEqual(EXPLOSIVE_MOVE_IDS)
     })
 
-    it("うっぷんばらしが接触技でないこと", () => {
-        expect(getMoves("Lash-Out")?.flags).toBeUndefined()
+    it("うっぷんばらしが接触技であること", () => {
+        expect(getMoves("Lash-Out")?.flags).toStrictEqual(["contact"])
     })
 
     it("確定急所の技が出典どおりであること", () => {

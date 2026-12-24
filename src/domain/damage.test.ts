@@ -6686,6 +6686,69 @@ describe("calculateDamage: このターンの状況で威力が2倍になる技"
     })
 })
 
+describe("calculateDamage: うっぷんばらしの接触", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（A150）が、能力ポイント 0・がんばりやのカビゴン（B85）に撃つ。
+    // タイプ一致でも抜群でもない
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const build = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+
+    it("かたいツメのうっぷんばらしは威力が1.3倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Tough-Claws"),
+            defender: build("Snorlax", "Immunity"),
+        })
+        const expected = [
+            66, 67, 67, 68, 69, 70, 70, 71, 72, 73, 74, 74, 75, 76, 77, 78,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("このターン能力を下げられたかたいツメのうっぷんばらしは、2倍と1.3倍の両方が掛かること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Tough-Claws"),
+            defender: build("Snorlax", "Immunity"),
+            isAttackerRanksLoweredThisTurn: true,
+        })
+        const expected = [
+            130, 131, 133, 134, 136, 137, 139, 140, 142, 143, 145, 146, 148,
+            149, 151, 153,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もふもふの相手にはうっぷんばらしが半減すること", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Rough-Skin"),
+            defender: build("Snorlax", "Fluffy"),
+        })
+        const expected = [
+            25, 25, 26, 26, 26, 27, 27, 27, 27, 28, 28, 28, 29, 29, 29, 30,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("えんかくのうっぷんばらしは接触しないので、もふもふの相手にも半減しないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Lash-Out",
+            attacker: build("Garchomp", "Long-Reach"),
+            defender: build("Snorlax", "Fluffy"),
+        })
+        const expected = [
+            51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 57, 57, 58, 58, 59, 60,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: 前のターンの失敗で威力が2倍になる技", () => {
     it("前のターンに失敗していないじだんだは素の威力であること", () => {
         const actual = calculateDamage({
