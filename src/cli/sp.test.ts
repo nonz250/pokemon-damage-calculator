@@ -341,6 +341,64 @@ describe("runSp", () => {
         ).toBe("Stat points of A to knock out within 3 uses for sure: none")
     })
 
+    describe("相手のぼうぎょランクを無視する技", () => {
+        // ガオガエンのこうげきは 183、サーフゴーは HP 162 + H、ぼうぎょ 115 + B になる
+        const lariatOnRaisedGholdengo: SpOptions = {
+            attacker: "Incineroar",
+            attackerNature: "Adamant",
+            attackerSp: "HA",
+            attackerAbility: "Intimidate",
+            defender: "Gholdengo",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,2,0",
+            defenderAbility: "Good-as-Gold",
+            defenderRanks: "0,2,0,0,0",
+            goal: "survive",
+            turns: "1",
+        }
+
+        it("耐久調整は、ぼうぎょが2段階上がった相手でもランク0の組を出すこと", () => {
+            expect(
+                runSp("Darkest-Lariat", lariatOnRaisedGholdengo, "ja"),
+            ).toStrictEqual({
+                stdout: [
+                    "1 回の使用まで確定で耐える H と B の能力ポイント",
+                    "H 0 + B 17 = 17",
+                    "H 1 + B 15 = 16",
+                    "H 3 + B 12 = 15 (最小)",
+                    "H 7 + B 10 = 17",
+                    "H 9 + B 8 = 17",
+                    "H 13 + B 6 = 19",
+                    "H 15 + B 4 = 19",
+                    "H 19 + B 2 = 21",
+                    "H 21 + B 0 = 21",
+                ].join("\n"),
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+
+        it("火力調整は、ぼうぎょが2段階上がった相手でもランク0の能力ポイントを出すこと", () => {
+            // SP 0 のこうげき 148 でも、2 回の最小 98 + 98 = 196 で HP 194 を倒せる
+            expect(
+                runSp(
+                    "Darkest-Lariat",
+                    {
+                        ...lariatOnRaisedGholdengo,
+                        defenderSp: "HB",
+                        goal: "knock-out",
+                        turns: "2",
+                    },
+                    "ja",
+                ),
+            ).toStrictEqual({
+                stdout: "2 回の使用までに確定で倒す A の能力ポイント: 0",
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+    })
+
     it("英語では覚えない技の警告を英語の文で出すこと", () => {
         expect(runSp("Night-Slash", baseOptions, "en").stderr).toBe(
             "Warning: attacker (Espathra) does not learn Night Slash.",
