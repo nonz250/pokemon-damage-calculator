@@ -8,6 +8,7 @@ import {
     type FixedDamageId,
     getDefenseStatKey,
     type Move,
+    type MoveCategory,
     type MoveFlag,
     type Power,
 } from "@/domain/move"
@@ -99,6 +100,7 @@ type StatusHpChangeHook = (
 ) => number | undefined
 type ContactHpChangeHook = (contactorMaxHp: number) => number
 type BerryHpRecoveryHook = (maxHp: number) => number
+type HitRankChangeHook = (category: MoveCategory) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -210,10 +212,10 @@ interface AbilityHooks {
      */
     invertsRankChanges?: boolean
     /**
-     * 物理技を受けた発ごとに下がる、持ち主のぼうぎょの段階数。
+     * 技を受けた発ごとに変わる、持ち主のぼうぎょの段階数。正が上昇、負が低下。
      * かたやぶりで消えない扱いなので、DefenderHooks に置かず、防御側でも素のとくせいを読む
      */
-    defenseRankDropOnPhysicalHit?: number
+    defenseRankChangeOnHit?: HitRankChangeHook
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -247,10 +249,10 @@ const GALE_WINGS_PRIORITY_BONUS = 1
 const QUICK_DRAW_CHANCE: FirstInPriorityChance = { activations: 3, outOf: 10 }
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
-/** くだけるよろいが物理技を受けた発ごとに下げるぼうぎょの段階数。 */
-const WEAK_ARMOR_DEFENSE_RANK_DROP = 1
-/** 技を受けてもぼうぎょが下がらないときの段階数。 */
-export const NO_DEFENSE_RANK_DROP = 0
+/** くだけるよろいが物理技を受けた発ごとに変えるぼうぎょの段階数。 */
+const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
+/** 技を受けてもぼうぎょが変わらないときの段階数。 */
+export const NO_DEFENSE_RANK_CHANGE = 0
 /** ヘビーメタルがおもさに掛ける倍率。 */
 const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
 /** ライトメタルがおもさを割る数。 */
@@ -888,7 +890,10 @@ const abilityHooks = {
         invertsRankChanges: true,
     },
     "Weak-Armor": {
-        defenseRankDropOnPhysicalHit: WEAK_ARMOR_DEFENSE_RANK_DROP,
+        defenseRankChangeOnHit: (category) =>
+            category === "physical"
+                ? WEAK_ARMOR_DEFENSE_RANK_CHANGE
+                : NO_DEFENSE_RANK_CHANGE,
     },
     "Magic-Guard": {
         blocksIndirectDamage: true,
@@ -1360,14 +1365,15 @@ export const invertsRankChangesByAbility = (
     return getAbilityHooks(abilityId)?.invertsRankChanges === true
 }
 
-/** 物理技を受けた発ごとに、とくせいで下がるぼうぎょの段階数を取得する。下がらなければ 0。 */
-export const getDefenseRankDropOnPhysicalHitByAbility = (
+/** 指定した分類の技を受けた発ごとに、とくせいで変わるぼうぎょの段階数を取得する。上がれば正、下がれば負、変わらなければ 0。 */
+export const getDefenseRankChangeOnHitByAbility = (
     abilityId: AbilityId | undefined,
+    category: MoveCategory,
 ): number => {
-    if (abilityId === undefined) return NO_DEFENSE_RANK_DROP
+    if (abilityId === undefined) return NO_DEFENSE_RANK_CHANGE
     return (
-        getAbilityHooks(abilityId)?.defenseRankDropOnPhysicalHit ??
-        NO_DEFENSE_RANK_DROP
+        getAbilityHooks(abilityId)?.defenseRankChangeOnHit?.(category) ??
+        NO_DEFENSE_RANK_CHANGE
     )
 }
 

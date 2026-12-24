@@ -28,7 +28,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
-    getDefenseRankDropOnPhysicalHitByAbility,
+    getDefenseRankChangeOnHitByAbility,
     getFieldPowerModifier,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
@@ -1312,22 +1312,35 @@ describe("invertsRankChangesByAbility", () => {
     })
 })
 
-describe("getDefenseRankDropOnPhysicalHitByAbility", () => {
+describe("getDefenseRankChangeOnHitByAbility", () => {
     it("くだけるよろいは物理技を受けた発ごとにぼうぎょを1段階下げること", () => {
-        expect(getDefenseRankDropOnPhysicalHitByAbility("Weak-Armor")).toBe(1)
+        expect(
+            getDefenseRankChangeOnHitByAbility("Weak-Armor", "physical"),
+        ).toBe(-1)
     })
 
-    it("ぼうぎょを下げないとくせいは0を返すこと", () => {
-        expect(getDefenseRankDropOnPhysicalHitByAbility("Stench")).toBe(0)
+    it("くだけるよろいは特殊技ではぼうぎょを変えないこと", () => {
+        expect(
+            getDefenseRankChangeOnHitByAbility("Weak-Armor", "special"),
+        ).toBe(0)
+    })
+
+    it("ぼうぎょを変えないとくせいは0を返すこと", () => {
+        expect(getDefenseRankChangeOnHitByAbility("Stench", "physical")).toBe(0)
     })
 
     it("abilityIdがundefinedのときは0を返すこと", () => {
-        expect(getDefenseRankDropOnPhysicalHitByAbility(undefined)).toBe(0)
+        expect(getDefenseRankChangeOnHitByAbility(undefined, "physical")).toBe(
+            0,
+        )
     })
 
     it("未登録のabilityIdは0を返すこと", () => {
         expect(
-            getDefenseRankDropOnPhysicalHitByAbility(uncheckedId("Unknown")),
+            getDefenseRankChangeOnHitByAbility(
+                uncheckedId("Unknown"),
+                "physical",
+            ),
         ).toBe(0)
     })
 })

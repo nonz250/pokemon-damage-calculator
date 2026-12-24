@@ -13,7 +13,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
-    getDefenseRankDropOnPhysicalHitByAbility,
+    getDefenseRankChangeOnHitByAbility,
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
@@ -22,7 +22,7 @@ import {
     ignoresScreensByAbility,
     ignoresSubstituteByAbility,
     isParentalBond,
-    NO_DEFENSE_RANK_DROP,
+    NO_DEFENSE_RANK_CHANGE,
     piercesProtectByAbility,
     type Survival,
     survivesAtFullHpByAbility,
@@ -34,7 +34,7 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
-    lowerDefenderRank,
+    changeDefenderRank,
     rankMultiplier,
     resolveBattlePokemon,
     resolveCombatContext,
@@ -908,17 +908,15 @@ const resolveHitPlan = (
         typeEffectiveness,
         modifiers,
     } as const
-    const defenseRankDropPerHit =
-        move.category === "physical"
-            ? getDefenseRankDropOnPhysicalHitByAbility(
-                  combatCtx.defender.abilityId,
-              )
-            : NO_DEFENSE_RANK_DROP
+    const defenseRankChangePerHit = getDefenseRankChangeOnHitByAbility(
+        combatCtx.defender.abilityId,
+        move.category,
+    )
     // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる。みがわりが受けた発も数える（feature-coverage の 3-22）
     const defenseOnHit = (hitIndex: number) => {
-        const stages = defenseRankDropPerHit * hitIndex
-        if (stages === NO_DEFENSE_RANK_DROP) return defense
-        return resolveCombatStats(lowerDefenderRank(combatCtx, "b", stages), {
+        const stages = defenseRankChangePerHit * hitIndex
+        if (stages === NO_DEFENSE_RANK_CHANGE) return defense
+        return resolveCombatStats(changeDefenderRank(combatCtx, "b", stages), {
             isCriticalHit,
         }).defense
     }
