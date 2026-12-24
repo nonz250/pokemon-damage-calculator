@@ -251,6 +251,8 @@ const QUICK_DRAW_CHANCE: FirstInPriorityChance = { activations: 3, outOf: 10 }
 const PINCH_HP_DENOMINATOR = 3
 /** くだけるよろいが物理技を受けた発ごとに変えるぼうぎょの段階数。 */
 const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
+/** じきゅうりょくが技を受けた発ごとに変えるぼうぎょの段階数。 */
+const STAMINA_DEFENSE_RANK_CHANGE = 1
 /** 技を受けてもぼうぎょが変わらないときの段階数。 */
 export const NO_DEFENSE_RANK_CHANGE = 0
 /** ヘビーメタルがおもさに掛ける倍率。 */
@@ -894,6 +896,9 @@ const abilityHooks = {
             category === "physical"
                 ? WEAK_ARMOR_DEFENSE_RANK_CHANGE
                 : NO_DEFENSE_RANK_CHANGE,
+    },
+    Stamina: {
+        defenseRankChangeOnHit: () => STAMINA_DEFENSE_RANK_CHANGE,
     },
     "Magic-Guard": {
         blocksIndirectDamage: true,

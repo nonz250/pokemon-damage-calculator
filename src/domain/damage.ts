@@ -912,7 +912,7 @@ const resolveHitPlan = (
         combatCtx.defender.abilityId,
         move.category,
     )
-    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる。みがわりが受けた発も数える（feature-coverage の 3-22）
+    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる。くだけるよろいでもじきゅうりょくでも、みがわりが受けた発も数える（feature-coverage の 3-22 と 3-23）
     const defenseOnHit = (hitIndex: number) => {
         const stages = defenseRankChangePerHit * hitIndex
         if (stages === NO_DEFENSE_RANK_CHANGE) return defense
@@ -1060,7 +1060,7 @@ export interface DamageHitFactors {
 export interface DamageFormulaFactors {
     /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
     readonly attack: number
-    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいで発ごとに下がるときも 1 発目の値 */
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくで発ごとに変わるときも 1 発目の値 */
     readonly defense: number
     /** 1 回の使用の発ごとの値。おやこあいの 2 発目も 1 発目と同じ値で含み、その 1/4 は威力ではなくダメージに掛かる */
     readonly hits: readonly DamageHitFactors[]

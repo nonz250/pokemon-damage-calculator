@@ -56,7 +56,12 @@ import {
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
 import type { Gender } from "@/domain/gender"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import {
+    getMoves,
+    type Move,
+    type MoveCategory,
+    type MoveId,
+} from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
@@ -1323,6 +1328,13 @@ describe("getDefenseRankChangeOnHitByAbility", () => {
         expect(
             getDefenseRankChangeOnHitByAbility("Weak-Armor", "special"),
         ).toBe(0)
+    })
+
+    it.each<MoveCategory>([
+        "physical",
+        "special",
+    ])("じきゅうりょくは%sの技を受けた発ごとにぼうぎょを1段階上げること", (category) => {
+        expect(getDefenseRankChangeOnHitByAbility("Stamina", category)).toBe(1)
     })
 
     it("ぼうぎょを変えないとくせいは0を返すこと", () => {

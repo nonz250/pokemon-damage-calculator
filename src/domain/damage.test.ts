@@ -111,6 +111,15 @@ const asScizor = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+/** 能力ポイント AS・いじっぱりのマンムー。こうげき 200 */
+const asMamoswine = (abilityId: AbilityId = "Oblivious") =>
+    pokemon({
+        pokemonId: "Mamoswine",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId,
+    }) as PokemonReal
+
 const asMetagross = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Metagross",
@@ -4276,6 +4285,177 @@ describe("くだけるよろい", () => {
         expect(
             calculateKnockOutDamage({ ...input, defender: weakArmor() }).hits,
         ).toStrictEqual(expectedKnockOutHits(input, [0, -1, -2]))
+    })
+})
+
+describe("じきゅうりょく", () => {
+    // 能力ポイント HB・がんばりやのブリジュラスは HP 197・ぼうぎょ 182
+    const ARCHALUDON_MAX_HP = 197
+    const THREE_HITS = 3
+    const FIVE_HITS = 5
+    const archaludon = (abilityId: AbilityId, b: number): BattlePokemon => ({
+        ...(pokemon({
+            pokemonId: "Archaludon",
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal),
+        ranks: { b },
+    })
+    const stamina = (b = 0) => archaludon("Stamina", b)
+    // ダメージに関わる効果を持たないとくせい。ランクを明示した計算の比較相手にする
+    const stench = (b = 0) => archaludon("Stench", b)
+
+    type AttackInput = Omit<CalculateDamageInput, "defender">
+
+    /** 撃破判定に渡す発ごとの分布のうち、k 発目を ranks[k] のランクのあくしゅうのブリジュラスで計算したもの。 */
+    const expectedKnockOutHits = (
+        input: AttackInput,
+        ranks: readonly number[],
+    ) =>
+        ranks.map(
+            (b, hitIndex) =>
+                calculateKnockOutDamage({ ...input, defender: stench(b) }).hits[
+                    hitIndex
+                ],
+        )
+    const knockOutHitsOn = (input: AttackInput, defender: BattlePokemon) =>
+        calculateKnockOutDamage({ ...input, defender }).hits
+    const rangeOn = (input: AttackInput, defender: BattlePokemon) => {
+        const rolls = calculateDamage({ ...input, defender })
+        return { min: Math.min(...rolls), max: Math.max(...rolls) }
+    }
+    const icicleSpear = (hits: number, abilityId?: AbilityId) =>
+        ({
+            moveId: "Icicle-Spear",
+            attacker: asMamoswine(abilityId),
+            hits,
+        }) as const
+
+    it("つららばりの5発は、1発ごとに1段階ずつ上がったぼうぎょで計算されること", () => {
+        // ぼうぎょはランク 0 から +4 まで 182・273・364・455・546、基礎ダメージは 14・10・8・6・6。
+        // 1 発ごとに 16〜21、12〜15、9〜12、7〜9、7〜9 で、合計 51〜66
+        expect(rangeOn(icicleSpear(FIVE_HITS), stamina())).toStrictEqual({
+            min: 51,
+            max: 66,
+        })
+        expect(knockOutHitsOn(icicleSpear(FIVE_HITS), stamina())).toStrictEqual(
+            expectedKnockOutHits(icicleSpear(FIVE_HITS), [0, 1, 2, 3, 4]),
+        )
+    })
+
+    it("つららばりの5発は、次の使用に上昇を持ち越さずに数えて確定4発・乱数3発になること", () => {
+        // 3 回の最大 66 × 3 = 198 で倒せる組み合わせがあり、3 回の最小 153 では倒せず、4 回の最小 204 で倒せる
+        const { guaranteedHits, possibleHits, possibleHitsProbability } =
+            calculateKnockOut(
+                calculateKnockOutDamage({
+                    ...icicleSpear(FIVE_HITS),
+                    defender: stamina(),
+                }),
+                ARCHALUDON_MAX_HP,
+            )
+        const DISPLAY_LOWER_LIMIT = 0.001
+        expect(guaranteedHits).toBe(4)
+        expect(possibleHits).toBe(3)
+        expect(possibleHitsProbability).toBeGreaterThan(0)
+        expect(possibleHitsProbability).toBeLessThan(DISPLAY_LOWER_LIMIT)
+    })
+
+    it("ぼうぎょが+5からのつららばりは、+6に達したあと上がらないこと", () => {
+        // ぼうぎょは +5 で 637、+6 で 728、基礎ダメージはどちらも 5 で、1 発 6〜7
+        expect(rangeOn(icicleSpear(THREE_HITS), stamina(5))).toStrictEqual({
+            min: 18,
+            max: 21,
+        })
+        expect(
+            knockOutHitsOn(icicleSpear(THREE_HITS), stamina(5)),
+        ).toStrictEqual(
+            expectedKnockOutHits(icicleSpear(THREE_HITS), [5, 6, 6]),
+        )
+    })
+
+    it("ぼうぎょが+6からのつららばりは、どの発も+6のまま計算されること", () => {
+        expect(
+            knockOutHitsOn(icicleSpear(THREE_HITS), stamina(6)),
+        ).toStrictEqual(
+            expectedKnockOutHits(icicleSpear(THREE_HITS), [6, 6, 6]),
+        )
+    })
+
+    it("急所の発では、じきゅうりょくで上がったぼうぎょを無視すること", () => {
+        // 急所の基礎ダメージは 14 × 1.5 = 21 で 1 発 25〜31
+        const input = { ...icicleSpear(FIVE_HITS), isCritical: true }
+        expect(rangeOn(input, stamina())).toStrictEqual({ min: 125, max: 155 })
+    })
+
+    it("急所の発でも、下がっているぼうぎょがじきゅうりょくで0に戻るまでの変化は残すこと", () => {
+        // ぼうぎょは -2 で 91、-1 で 121、0 で 182。急所の基礎ダメージは 39・30・21 で、1 発ごとに 49〜58、37〜45、25〜31
+        const input = { ...icicleSpear(THREE_HITS), isCritical: true }
+        expect(rangeOn(input, stamina(-2))).toStrictEqual({
+            min: 111,
+            max: 134,
+        })
+    })
+
+    it("攻撃側がてんねんなら、じきゅうりょくで上がってもぼうぎょは変わらないこと", () => {
+        const input = icicleSpear(FIVE_HITS, "Unaware")
+        expect(knockOutHitsOn(input, stamina())).toStrictEqual(
+            knockOutHitsOn(input, stench()),
+        )
+    })
+
+    it("攻撃側がかたやぶりでも、じきゅうりょくでぼうぎょが上がること", () => {
+        const input = icicleSpear(THREE_HITS, "Mold-Breaker")
+        expect(knockOutHitsOn(input, stamina())).toStrictEqual(
+            expectedKnockOutHits(input, [0, 1, 2]),
+        )
+    })
+
+    it.each<MoveId>([
+        "Dragon-Claw",
+        "Psyshock",
+    ])("おやこあいの%sの2発目は、1発目で上がったぼうぎょで計算されること", (moveId) => {
+        const input = { moveId, attacker: asMegaKangaskhan() }
+        const expected = expectedKnockOutHits(input, [0, 1])
+        expect(knockOutHitsOn(input, stamina())).toStrictEqual(expected)
+        expect(knockOutHitsOn(input, stench())).not.toStrictEqual(expected)
+    })
+
+    it("とくぼうで受ける特殊技の連続技では、じきゅうりょくでも乱数が変わらないこと", () => {
+        const input = {
+            moveId: "Water-Shuriken",
+            attacker: myEspathra(),
+            hits: FIVE_HITS,
+        } as const
+        expect(
+            calculateDamage({ ...input, defender: stamina() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("1発だけ当たる技では、じきゅうりょくでも乱数が変わらないこと", () => {
+        const input = { moveId: "Earthquake", attacker: asMetagross() } as const
+        expect(
+            calculateDamage({ ...input, defender: stamina() }),
+        ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
+    })
+
+    it("みがわりが受けた発も、じきゅうりょくの上昇に数えること", () => {
+        const input = {
+            ...icicleSpear(THREE_HITS),
+            defenderState: { substitute: true },
+        }
+        expect(knockOutHitsOn(input, stamina())).toStrictEqual(
+            expectedKnockOutHits(input, [0, 1, 2]),
+        )
+    })
+
+    it("最終防御は、発ごとに上がるときも1発目の値を返すこと", () => {
+        expect(
+            calculateDamageFactors({
+                ...icicleSpear(FIVE_HITS),
+                defender: stamina(),
+            })?.formula?.defense,
+        ).toBe(182)
     })
 })
 
