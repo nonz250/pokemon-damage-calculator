@@ -511,7 +511,7 @@ const validateReplacementHits = (
         throw new Error(`Invalid ${name} length: ${replacements.length}`)
 }
 
-/** 発ごとの入力を検証し、発と、本体が最初に受ける発・持ち物が残っている本体が受ける発・満タンの本体が最初に受ける発の分布を組にする。 */
+/** 発ごとの入力を検証し、発と、本体が最初に受ける発・持ち物が残っている本体が受ける発・本体が満タンで 1 発も受けていないあいだの発の分布を組にする。 */
 const resolveKnockOutHits = ({
     hits,
     firstBodyHits,
