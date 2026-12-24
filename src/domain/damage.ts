@@ -1,6 +1,7 @@
 import {
     type AbilityId,
     blocksExplosiveMovesByAbility,
+    changesDefenseRankOnlyOnBodyHitByAbility,
     forcesMaxHitsByAbility,
     getAllyPowerModifier,
     getAttackerAttackFloorModifier,
@@ -13,7 +14,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
-    getDefenseRankDropOnPhysicalHitByAbility,
+    getDefenseRankChangeOnHitByAbility,
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
@@ -22,7 +23,7 @@ import {
     ignoresScreensByAbility,
     ignoresSubstituteByAbility,
     isParentalBond,
-    NO_DEFENSE_RANK_DROP,
+    NO_DEFENSE_RANK_CHANGE,
     piercesProtectByAbility,
     type Survival,
     survivesAtFullHpByAbility,
@@ -34,7 +35,7 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
-    lowerDefenderRank,
+    changeDefenderRank,
     rankMultiplier,
     resolveBattlePokemon,
     resolveCombatContext,
@@ -51,13 +52,14 @@ import {
 import {
     BASE_DAMAGE_DIVISOR,
     type BattleFormat,
+    FIRST_HIT_INDEX,
+    LATER_HIT_INDEX,
     LEVEL_FACTOR,
     POKEMON_CHAMPIONS_LEVEL,
     roundHalfDown,
 } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
-    FIRST_HIT_INDEX,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -171,7 +173,7 @@ export interface DefenderTransientState {
     protected?: boolean
     /** きょけんとつげきを使った直後の状態。 */
     defenseless?: boolean
-    /** みがわりを張っている状態。張ったときに減った本体の HP は defender.currentHp で渡す */
+    /** みがわりを張っている状態。張ったときに減った本体の HP は defender.currentHp で渡し、省略すると本体は満タンとして数える */
     substitute?: boolean
     /**
      * みがわりの残り HP。1 以上 999 以下の整数で、substitute と一緒に渡す。省略時は張った直後の最大 HP の 1/4 の切り捨て。
@@ -635,17 +637,18 @@ export const resolveDamageModifiers = (
                 ctx,
                 typeEffectiveness,
             ),
+            // 防御側のとくせいともちものは発ごとに変わる。ここでは 1 発目を解決し、hitRollsOf が発ごとに解決し直す
             defenderAbility: getDefenderDamageModifier(
                 effectiveDefenderAbilityId,
                 ctx,
                 typeEffectiveness,
+                FIRST_HIT_INDEX,
             ),
             attackerItem: getAttackerItemDamageModifier(
                 attacker.effectiveItemId,
                 ctx,
                 typeEffectiveness,
             ),
-            // 発ごとに変わる。ここでは 1 発目を解決し、calculateDamage が 2 発目以降を解決し直す
             defenderItem: getDefenderItemDamageModifier(
                 defender.effectiveItemId,
                 ctx,
@@ -789,10 +792,30 @@ export const toCombatContext = ({
 })
 
 /**
- * 受けた発で無くなるもちもの（半減きのみ）が残っているとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
- * 撃破判定はどの発で無くなるかを組み合わせごとに数えるので、無くなった後（no-hit）と残っているあいだ（every-hit）の乱数を別に作る
+ * 本体には 1 発だけ掛かる防御側の効果が掛かるとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
+ * 撃破判定はどの発に掛かるかを組み合わせごとに数えるので、掛からない発（no-hit）と掛かる発（every-hit）の乱数を別に作る
  */
-type ItemHeldOn = "first-hit" | "every-hit" | "no-hit"
+type OneHitEffectOn = "first-hit" | "every-hit" | "no-hit"
+
+/** 本体には 1 発だけ掛かる効果のフックに渡す hitIndex。フックは 1 発目かどうかだけを見る */
+const effectHitIndexOf = (effectOn: OneHitEffectOn, hitIndex: number) => {
+    if (effectOn === "first-hit") return hitIndex
+    return effectOn === "every-hit" ? FIRST_HIT_INDEX : LATER_HIT_INDEX
+}
+
+/** 本体には 1 発だけ掛かる防御側の効果ごとの、掛かるとみなす発。 */
+interface OneHitEffects {
+    /** 受けた発で無くなるもちもの。半減きのみ */
+    readonly item: OneHitEffectOn
+    /** 本体の HP が満タンで、本体がまだ 1 発も受けていないあいだだけ掛かるとくせい。マルチスケイル */
+    readonly ability: OneHitEffectOn
+}
+
+/** 乱数 16 個と 1 回の使用の分布で使う、どの効果も 1 発目だけに掛かる組。 */
+const FIRST_HIT_EFFECTS: OneHitEffects = {
+    item: "first-hit",
+    ability: "first-hit",
+}
 
 interface PlannedHit {
     readonly power: Power
@@ -816,7 +839,16 @@ type HitPlan =
 
 const NO_DAMAGE_PLAN: HitPlan = { kind: "no-damage" }
 
-/** 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。 */
+/** 1 回の使用のすべての発を本体が受けるときの、みがわりが受ける発の数。 */
+const NO_SUBSTITUTE_HITS = 0
+
+/** ぼうぎょの変化に数える発が無いこと。 */
+const NO_COUNTED_HITS = 0
+
+/**
+ * 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。
+ * substituteHits は、この使用で本体より先にみがわりが受ける発の数
+ */
 const resolveHitPlan = (
     combatCtx: ResolvedCombatContext,
     {
@@ -831,6 +863,7 @@ const resolveHitPlan = (
         defenderState,
         hits,
     }: CalculateDamageInput,
+    substituteHits: number,
 ): HitPlan => {
     const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
@@ -908,17 +941,22 @@ const resolveHitPlan = (
         typeEffectiveness,
         modifiers,
     } as const
-    const defenseRankDropPerHit =
-        move.category === "physical"
-            ? getDefenseRankDropOnPhysicalHitByAbility(
-                  combatCtx.defender.abilityId,
-              )
-            : NO_DEFENSE_RANK_DROP
-    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる。みがわりが受けた発も数える（feature-coverage の 3-22）
+    const defenseRankChangePerHit = getDefenseRankChangeOnHitByAbility(
+        combatCtx.defender.abilityId,
+        move.category,
+    )
+    // くだけるよろいは、みがわりが受けた発でもぼうぎょを下げる（feature-coverage の 3-22）
+    const uncountedHits = changesDefenseRankOnlyOnBodyHitByAbility(
+        combatCtx.defender.abilityId,
+    )
+        ? substituteHits
+        : NO_SUBSTITUTE_HITS
+    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる
     const defenseOnHit = (hitIndex: number) => {
-        const stages = defenseRankDropPerHit * hitIndex
-        if (stages === NO_DEFENSE_RANK_DROP) return defense
-        return resolveCombatStats(lowerDefenderRank(combatCtx, "b", stages), {
+        const countedHits = Math.max(hitIndex - uncountedHits, NO_COUNTED_HITS)
+        const stages = defenseRankChangePerHit * countedHits
+        if (stages === NO_DEFENSE_RANK_CHANGE) return defense
+        return resolveCombatStats(changeDefenderRank(combatCtx, "b", stages), {
             isCriticalHit,
         }).defense
     }
@@ -951,13 +989,36 @@ const resolveHitPlan = (
     return { ...formula, hits: [...plannedHits, secondHit] }
 }
 
-/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
-const resolveHitRolls = (
+/** 1 発に掛かる、防御側のとくせいのダメージ補正。 */
+const defenderAbilityModifierOf = (
     combatCtx: ResolvedCombatContext,
-    input: CalculateDamageInput,
-    itemHeldOn: ItemHeldOn,
+    typeEffectiveness: number,
+    effectOn: OneHitEffectOn,
+    hitIndex: number,
+): number => {
+    const { defender, effectiveDefenderAbilityId } = combatCtx
+    // 入力の HP が満タンでなくても、みがわりに守られているあいだの回復で満タンになることがある
+    const abilityCtx =
+        effectOn === "every-hit"
+            ? {
+                  ...combatCtx,
+                  defender: { ...defender, currentHp: defender.realStats.h },
+              }
+            : combatCtx
+    return getDefenderDamageModifier(
+        effectiveDefenderAbilityId,
+        abilityCtx,
+        typeEffectiveness,
+        effectHitIndexOf(effectOn, hitIndex),
+    )
+}
+
+/** 計画の発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
+const hitRollsOf = (
+    combatCtx: ResolvedCombatContext,
+    plan: HitPlan,
+    effects: OneHitEffects,
 ): number[][] => {
-    const plan = resolveHitPlan(combatCtx, input)
     if (plan.kind === "no-damage") return [uniformRolls(0)]
     if (plan.kind === "fixed") return plan.damages.map(uniformRolls)
 
@@ -974,30 +1035,33 @@ const resolveHitRolls = (
                     power: powerModifiers,
                     finalDamage: {
                         ...modifiers.finalDamage,
-                        // 残っているあいだの発は、フックから見ると 1 回の使用の 1 発目と同じ
-                        defenderItem:
-                            itemHeldOn === "no-hit"
-                                ? 1.0
-                                : getDefenderItemDamageModifier(
-                                      combatCtx.defender.effectiveItemId,
-                                      combatCtx,
-                                      typeEffectiveness,
-                                      itemHeldOn === "every-hit"
-                                          ? FIRST_HIT_INDEX
-                                          : hitIndex,
-                                  ),
+                        // 掛からない発の補正を 1.0 に置き換えると、フィルターのようにどの発にも掛かるとくせいの補正まで消える
+                        defenderAbility: defenderAbilityModifierOf(
+                            combatCtx,
+                            typeEffectiveness,
+                            effects.ability,
+                            hitIndex,
+                        ),
+                        defenderItem: getDefenderItemDamageModifier(
+                            combatCtx.defender.effectiveItemId,
+                            combatCtx,
+                            typeEffectiveness,
+                            effectHitIndexOf(effects.item, hitIndex),
+                        ),
                     },
                 },
             }),
     )
 }
 
-const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
+/** 1 回の使用の発ごとの乱数。本体には 1 発だけ掛かる効果は 1 発目に掛ける */
+const resolveHits = (input: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
-    return {
+    return hitRollsOf(
         combatCtx,
-        hitRolls: resolveHitRolls(combatCtx, input, itemHeldOn),
-    }
+        resolveHitPlan(combatCtx, input, NO_SUBSTITUTE_HITS),
+        FIRST_HIT_EFFECTS,
+    )
 }
 
 /**
@@ -1021,7 +1085,7 @@ const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
-    resolveHits(input, "first-hit").hitRolls.reduce(sumRolls, uniformRolls(0))
+    resolveHits(input).reduce(sumRolls, uniformRolls(0))
 
 /**
  * 技・両者のとくせい・防御側の接地を反映した最終タイプ相性を返す。0 は無効で、先制技が防がれる場合も 0 を返す。
@@ -1062,7 +1126,7 @@ export interface DamageHitFactors {
 export interface DamageFormulaFactors {
     /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
     readonly attack: number
-    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいで発ごとに下がるときも 1 発目の値 */
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくで発ごとに変わるときも 1 発目の値 */
     readonly defense: number
     /** 1 回の使用の発ごとの値。おやこあいの 2 発目も 1 発目と同じ値で含み、その 1/4 は威力ではなくダメージに掛かる */
     readonly hits: readonly DamageHitFactors[]
@@ -1095,7 +1159,7 @@ export const calculateDamageFactors = (
 ): DamageFactors | undefined => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     // 変化技でも calculateDamage と同じ入力の誤りで throw させるため、計画を先に解決する
-    const plan = resolveHitPlan(combatCtx, input)
+    const plan = resolveHitPlan(combatCtx, input, NO_SUBSTITUTE_HITS)
     const moveCategory = combatCtx.move.category
     if (moveCategory === "status") return undefined
 
@@ -1126,8 +1190,7 @@ export const calculateDamageFactors = (
  */
 export const calculateDamageDistribution = (
     input: CalculateDamageInput,
-): DamageDistribution =>
-    toDamageDistribution(resolveHits(input, "first-hit").hitRolls)
+): DamageDistribution => toDamageDistribution(resolveHits(input))
 
 /** 定数ダメージを入れる入力なら、撃破判定に入れる定数ダメージを受ける順に並べる。 */
 const residualDamageOf = (
@@ -1164,45 +1227,51 @@ const bodyHitRollsOf = (
             : rolls.map((roll) => Math.min(roll, damageCap) + hpCost),
     )
 
-/** 受けた発で無くなるもちものが残っている発の乱数が、無くなった後の乱数と 1 つでも違うか。 */
-const differsByItem = (
-    heldItemRolls: readonly (readonly number[])[],
-    hitRolls: readonly (readonly number[])[],
-): boolean =>
-    heldItemRolls.some((rolls, hitIndex) =>
-        rolls.some(
-            (roll, rollIndex) => roll !== hitRolls[hitIndex]?.[rollIndex],
-        ),
-    )
-
 /** 急所を混ぜるときの、急所に当たる発の乱数と急所率。 */
 interface CriticalHitRolls {
     readonly rolls: readonly (readonly number[])[]
     readonly chance: CriticalChance
 }
 
-/**
- * 急所を混ぜる撃破判定の、急所に当たる発の乱数。1 回の使用のすべての発を急所にした入力で作る。
- * 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
- */
-const criticalHitRollsOf = (
+/** 撃破判定の 1 回の使用の、本体の状態ごとに分けた発ごとの乱数。 */
+interface HitRollsByBodyState {
+    /** 本体には 1 発だけ掛かる効果がどれも掛からない発の乱数。 */
+    readonly plain: readonly (readonly number[])[]
+    /** 受けた発で無くなる持ち物が残っている発の乱数。 */
+    readonly heldItem: readonly (readonly number[])[]
+    /** 本体の HP が満タンで、本体がまだ 1 発も受けていないあいだの発の乱数。みがわりが受ける発にも使う */
+    readonly fullHp: readonly (readonly number[])[]
+    /** HP が満タンの本体が最初に受ける発で、受けた発で無くなる持ち物が残っているときの乱数。 */
+    readonly fullHpHeldItem: readonly (readonly number[])[]
+}
+
+const hitRollsByBodyStateOf = (
     combatCtx: ResolvedCombatContext,
     input: CalculateDamageInput,
-): {
-    readonly hitRolls: CriticalHitRolls
-    readonly heldItemRolls: CriticalHitRolls
-} => {
-    const chance = getCriticalChance(combatCtx, input.criticalStage)
-    const criticalInput = { ...input, isCritical: true }
+    substituteHits: number,
+): HitRollsByBodyState => {
+    const plan = resolveHitPlan(combatCtx, input, substituteHits)
+    const rollsWith = (item: OneHitEffectOn, ability: OneHitEffectOn) =>
+        hitRollsOf(combatCtx, plan, { item, ability })
+    const plain = rollsWith("no-hit", "no-hit")
+    const heldItem = rollsWith("every-hit", "no-hit")
+    const abilityModifierOf = (effectOn: OneHitEffectOn) =>
+        plan.kind === "formula"
+            ? defenderAbilityModifierOf(
+                  combatCtx,
+                  plan.typeEffectiveness,
+                  effectOn,
+                  FIRST_HIT_INDEX,
+              )
+            : undefined
+    // 耐久調整は候補ごとにこの乱数を作るので、満タンでも補正が変わらない相手の乱数まで作り直すと探索が遅くなる
+    if (abilityModifierOf("no-hit") === abilityModifierOf("every-hit"))
+        return { plain, heldItem, fullHp: plain, fullHpHeldItem: heldItem }
     return {
-        hitRolls: {
-            rolls: resolveHitRolls(combatCtx, criticalInput, "no-hit"),
-            chance,
-        },
-        heldItemRolls: {
-            rolls: resolveHitRolls(combatCtx, criticalInput, "every-hit"),
-            chance,
-        },
+        plain,
+        heldItem,
+        fullHp: rollsWith("no-hit", "every-hit"),
+        fullHpHeldItem: rollsWith("every-hit", "every-hit"),
     }
 }
 
@@ -1230,71 +1299,105 @@ const toHitDistributions = (
     )
 }
 
-/** 撃破判定の 1 回の使用の、発ごとの乱数。 */
-interface KnockOutUseRolls {
-    readonly combatCtx: ResolvedCombatContext
-    /** 受けた発で無くなる持ち物が無くなった後の乱数。 */
-    readonly hitRolls: readonly (readonly number[])[]
-    /** 受けた発で無くなる持ち物が残っている発の乱数。 */
-    readonly heldItemRolls: readonly (readonly number[])[]
-    /** 急所を混ぜるときの、急所に当たる発の乱数。 */
+/** 撃破判定の 1 回の使用の、みがわりが受ける発の数を 1 つに決めたときの発ごとの乱数。 */
+interface KnockOutHitRolls {
+    readonly rolls: HitRollsByBodyState
+    /** 急所を混ぜるときの、急所に当たる発の乱数と急所率。 */
     readonly critical:
         | {
-              readonly hitRolls: CriticalHitRolls
-              readonly heldItemRolls: CriticalHitRolls
+              readonly rolls: HitRollsByBodyState
+              readonly chance: CriticalChance
           }
         | undefined
 }
 
+const knockOutHitRollsOf = (
+    combatCtx: ResolvedCombatContext,
+    input: CalculateDamageInput,
+    substituteHits: number,
+): KnockOutHitRolls => ({
+    rolls: hitRollsByBodyStateOf(combatCtx, input, substituteHits),
+    // 急所に当たる発の乱数は、1 回の使用のすべての発を急所にした入力で作る。
+    // 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
+    critical:
+        input.isCriticalByChance === true
+            ? {
+                  rolls: hitRollsByBodyStateOf(
+                      combatCtx,
+                      { ...input, isCritical: true },
+                      substituteHits,
+                  ),
+                  chance: getCriticalChance(combatCtx, input.criticalStage),
+              }
+            : undefined,
+})
+
+/** 撃破判定の 1 回の使用の発ごとの乱数。rolls と critical は、みがわりが 1 発も受けないときの乱数 */
+interface KnockOutUseRolls extends KnockOutHitRolls {
+    readonly combatCtx: ResolvedCombatContext
+    /** n 番目は、この使用でみがわりが n + 1 発受けるときの乱数。みがわりが受けた発の数で変わらなければ空 */
+    readonly bySubstituteHits: readonly KnockOutHitRolls[]
+}
+
 /** 入力の状態で撃つ 1 回の使用の、撃破判定に使う発ごとの乱数。 */
 const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
-    // 半減きのみは受けた発で無くなるので、発の乱数は無くなった後のもので作り、残っている発の乱数は持ち物として渡す
-    const { combatCtx, hitRolls } = resolveHits(input, "no-hit")
+    const combatCtx = resolveCombatContext(toCombatContext(input))
+    const use = knockOutHitRollsOf(combatCtx, input, NO_SUBSTITUTE_HITS)
+    const variesBySubstituteHits =
+        changesDefenseRankOnlyOnBodyHitByAbility(
+            combatCtx.defender.abilityId,
+        ) && resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
+    const bySubstituteHits = variesBySubstituteHits
+        ? use.rolls.plain.map((_, hitIndex) =>
+              knockOutHitRollsOf(combatCtx, input, hitIndex + 1),
+          )
+        : []
     return {
+        ...use,
         combatCtx,
-        hitRolls,
-        heldItemRolls: resolveHitRolls(combatCtx, input, "every-hit"),
-        critical:
-            input.isCriticalByChance === true
-                ? criticalHitRollsOf(combatCtx, input)
-                : undefined,
+        // 1 発の技やてんねんのように変わらない入力でも渡すと、撃破判定が壊れ方ごとに分けて数えて遅くなる
+        bySubstituteHits: bySubstituteHits.every((rolls) =>
+            isSameHitRolls(rolls, use),
+        )
+            ? []
+            : bySubstituteHits,
     }
 }
 
 /**
- * 受けた発で無くなる持ち物が残っているかで、乱数が 1 つでも変わるか。
- * 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）。
+ * 本体の状態で、乱数が 1 つでも変わるか。
+ * 半減きのみは、効果抜群でない技・きんちょうかん・固定ダメージ・変化技などでは変わらない。
  * 下限 1 に張り付いて片方の乱数だけ変わらないことがあるので、急所を混ぜるときは急所に当たる乱数でも見る
  */
-const differsByHeldItem = ({
-    hitRolls,
-    heldItemRolls,
-    critical,
-}: KnockOutUseRolls): boolean =>
-    differsByItem(heldItemRolls, hitRolls) ||
+const differsByBodyState = (
+    { rolls, critical }: KnockOutHitRolls,
+    state: keyof HitRollsByBodyState,
+): boolean =>
+    !isSameRolls(rolls[state], rolls.plain) ||
     (critical !== undefined &&
-        differsByItem(critical.heldItemRolls.rolls, critical.hitRolls.rolls))
+        !isSameRolls(critical.rolls[state], critical.rolls.plain))
 
-/** 受けた発で無くなる持ち物が残っている本体が受ける発の分布。 */
-const heldItemHitsOf = ({
-    heldItemRolls,
-    critical,
-}: KnockOutUseRolls): DamageDistribution[] =>
-    toHitDistributions(heldItemRolls, critical?.heldItemRolls)
+/** 指定した状態の本体が受ける発の分布。 */
+const hitsInBodyStateOf = (
+    { rolls, critical }: KnockOutHitRolls,
+    state: keyof HitRollsByBodyState,
+): DamageDistribution[] =>
+    toHitDistributions(
+        rolls[state],
+        critical && { rolls: critical.rolls[state], chance: critical.chance },
+    )
 
 /** 本体が最初に受ける発の分布。生存効果のダメージの上限と消費に直す */
 const firstBodyHitsOf = (
-    { hitRolls, critical }: KnockOutUseRolls,
+    { rolls, critical }: KnockOutHitRolls,
     survival: Survival,
 ): DamageDistribution[] =>
     toHitDistributions(
-        bodyHitRollsOf(hitRolls, survival),
-        critical === undefined
-            ? undefined
-            : {
-                  rolls: bodyHitRollsOf(critical.hitRolls.rolls, survival),
-                  chance: critical.hitRolls.chance,
-              },
+        bodyHitRollsOf(rolls.plain, survival),
+        critical && {
+            rolls: bodyHitRollsOf(critical.rolls.plain, survival),
+            chance: critical.chance,
+        },
     )
 
 /** 攻撃側の能力ランクを 1 つ差し替えた入力。 */
@@ -1362,16 +1465,27 @@ const dropTrailingSame = (
 /** 2 つの使用の、撃破判定に使う発ごとの乱数がすべて同じか。 */
 const isSameUseRolls = (a: KnockOutUseRolls, b: KnockOutUseRolls): boolean =>
     a === b ||
-    (isSameRolls(a.hitRolls, b.hitRolls) &&
-        isSameRolls(a.heldItemRolls, b.heldItemRolls) &&
-        isSameRolls(
-            a.critical?.hitRolls.rolls ?? [],
-            b.critical?.hitRolls.rolls ?? [],
-        ) &&
-        isSameRolls(
-            a.critical?.heldItemRolls.rolls ?? [],
-            b.critical?.heldItemRolls.rolls ?? [],
-        ))
+    (isSameHitRolls(a, b) &&
+        a.bySubstituteHits.length === b.bySubstituteHits.length &&
+        a.bySubstituteHits.every((rolls, index) => {
+            const other = b.bySubstituteHits[index]
+            return other !== undefined && isSameHitRolls(rolls, other)
+        }))
+
+const isSameHitRolls = (a: KnockOutHitRolls, b: KnockOutHitRolls): boolean =>
+    isSameRollsByBodyState(a.rolls, b.rolls) &&
+    (a.critical === undefined || b.critical === undefined
+        ? a.critical === b.critical
+        : isSameRollsByBodyState(a.critical.rolls, b.critical.rolls))
+
+const isSameRollsByBodyState = (
+    a: HitRollsByBodyState,
+    b: HitRollsByBodyState,
+): boolean =>
+    isSameRolls(a.plain, b.plain) &&
+    isSameRolls(a.heldItem, b.heldItem) &&
+    isSameRolls(a.fullHp, b.fullHp) &&
+    isSameRolls(a.fullHpHeldItem, b.fullHpHeldItem)
 
 /** 発ごとの乱数が、発の数も含めてすべて同じか。 */
 const isSameRolls = (
@@ -1405,28 +1519,61 @@ export const calculateKnockOutDamage = (
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
+    const uses = [first, ...later, rest]
+    const everyRolls = uses.flatMap((use) => [use, ...use.bySubstituteHits])
     // 持ち物は 1 つなので、どれかの使用で変われば、その持ち物は半減きのみで撃破判定のフックは持たない
-    const reducesHit = [first, ...later, rest].some(differsByHeldItem)
+    const reducesHit = everyRolls.some((rolls) =>
+        differsByBodyState(rolls, "heldItem"),
+    )
     const item: KnockOutItem | undefined = reducesHit
-        ? { kind: "reduce-hit", hits: heldItemHitsOf(rest) }
+        ? { kind: "reduce-hit", hits: hitsInBodyStateOf(rest, "heldItem") }
         : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
-    const useHitsOf = (rolls: KnockOutUseRolls) => ({
-        hits: toHitDistributions(rolls.hitRolls, rolls.critical?.hitRolls),
+    const maxHp = combatCtx.defender.realStats.h
+    // 満タンでない入力の本体が満タンになるのは、定数ダメージの入力に回復があるときだけ
+    const reachesFullHp =
+        combatCtx.defender.currentHp === maxHp || residualDamage !== undefined
+    const reducesAtFullHp =
+        reachesFullHp &&
+        everyRolls.some((rolls) => differsByBodyState(rolls, "fullHp"))
+    const useHitsOf = (use: KnockOutHitRolls) => ({
+        hits: hitsInBodyStateOf(use, "plain"),
         ...(survival !== undefined && {
-            firstBodyHits: firstBodyHitsOf(rolls, survival),
+            firstBodyHits: firstBodyHitsOf(use, survival),
         }),
+        ...(reducesAtFullHp && {
+            fullHpHits: hitsInBodyStateOf(use, "fullHp"),
+        }),
+        ...(reducesAtFullHp &&
+            reducesHit && {
+                fullHpItemHits: hitsInBodyStateOf(use, "fullHpHeldItem"),
+            }),
     })
-    const singleUseOf = (rolls: KnockOutUseRolls) => ({
-        ...useHitsOf(rolls),
-        ...(reducesHit && { itemHits: heldItemHitsOf(rolls) }),
+    const hitsWithItemOf = (use: KnockOutHitRolls) => ({
+        ...useHitsOf(use),
+        ...(reducesHit && { itemHits: hitsInBodyStateOf(use, "heldItem") }),
+    })
+    const variesBySubstituteHits = uses.some(
+        ({ bySubstituteHits }) => bySubstituteHits.length > 0,
+    )
+    const bySubstituteHitsOf = (use: KnockOutUseRolls) =>
+        variesBySubstituteHits && {
+            // 変わらない使用でも省くと、撃破判定の検証で渡し忘れとして弾かれる
+            usesBySubstituteHits: use.rolls.plain.map((_, index) =>
+                hitsWithItemOf(use.bySubstituteHits[index] ?? use),
+            ),
+        }
+    const singleUseOf = (use: KnockOutUseRolls) => ({
+        ...hitsWithItemOf(use),
+        ...bySubstituteHitsOf(use),
     })
     return {
         ...useHitsOf(rest),
+        ...bySubstituteHitsOf(rest),
         ...(!isSameUseRolls(first, rest) && { firstUse: singleUseOf(first) }),
         ...(later.length > 0 && { laterUses: later.map(singleUseOf) }),
         ...(substituteHp !== undefined && { substituteHp }),
         ...(input.defenderState?.endured === true && { endured: true }),
-        maxHp: combatCtx.defender.realStats.h,
+        maxHp,
         ...(survivesAtFullHpByAbility(
             combatCtx.effectiveDefenderAbilityId,
             combatCtx,

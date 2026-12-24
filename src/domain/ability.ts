@@ -3,11 +3,13 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
+import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import { isGendered } from "@/domain/gender"
 import {
     type FixedDamageId,
     getDefenseStatKey,
     type Move,
+    type MoveCategory,
     type MoveFlag,
     type Power,
 } from "@/domain/move"
@@ -49,6 +51,12 @@ type PowerModifierHook = (
 type DamageModifierHook = (
     ctx: AbilityContext,
     typeEffectiveness: number,
+) => number
+/** hitIndex は 1 回の技の中で何発目か。0 が 1 発目で、連続技やおやこあいの 2 発目以降で増える。 */
+type DefenderDamageModifierHook = (
+    ctx: AbilityContext,
+    typeEffectiveness: number,
+    hitIndex: number,
 ) => number
 type ValueHook = (ctx: AbilityContext) => number
 type MatchupHook = (ctx: TypeMatchupContext) => number
@@ -99,6 +107,7 @@ type StatusHpChangeHook = (
 ) => number | undefined
 type ContactHpChangeHook = (contactorMaxHp: number) => number
 type BerryHpRecoveryHook = (maxHp: number) => number
+type HitRankChangeHook = (category: MoveCategory) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
 export interface SpeedModifierInput {
@@ -155,7 +164,7 @@ interface DefenderHooks {
     /** 攻撃側の こうげき / とくこう に掛かる。防御側の特性が相手の攻撃を下げる場合に使う */
     attackModifier?: ModifierHook
     defenseModifier?: ModifierHook
-    damageModifier?: DamageModifierHook
+    damageModifier?: DefenderDamageModifierHook
     /** typeMatchup と並び、最終的な相性そのものを決めるフック。 */
     immune?: PredicateHook
     blocksCritical?: PredicateHook
@@ -212,10 +221,12 @@ interface AbilityHooks {
      */
     invertsRankChanges?: boolean
     /**
-     * 物理技を受けた発ごとに下がる、持ち主のぼうぎょの段階数。
+     * 技を受けた発ごとに変わる、持ち主のぼうぎょの段階数。正が上昇、負が低下。
      * かたやぶりで消えない扱いなので、DefenderHooks に置かず、防御側でも素のとくせいを読む
      */
-    defenseRankDropOnPhysicalHit?: number
+    defenseRankChangeOnHit?: HitRankChangeHook
+    /** defenseRankChangeOnHit の段階数を、みがわりが受けた発では変えず、本体が受けた発でだけ変える。 */
+    changesDefenseRankOnlyOnBodyHit?: boolean
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -249,10 +260,12 @@ const GALE_WINGS_PRIORITY_BONUS = 1
 const QUICK_DRAW_CHANCE: FirstInPriorityChance = { activations: 3, outOf: 10 }
 /** ピンチ特性の発動条件となる HP の分母（1/3）。 */
 const PINCH_HP_DENOMINATOR = 3
-/** くだけるよろいが物理技を受けた発ごとに下げるぼうぎょの段階数。 */
-const WEAK_ARMOR_DEFENSE_RANK_DROP = 1
-/** 技を受けてもぼうぎょが下がらないときの段階数。 */
-export const NO_DEFENSE_RANK_DROP = 0
+/** くだけるよろいが物理技を受けた発ごとに変えるぼうぎょの段階数。 */
+const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
+/** じきゅうりょくが技を受けた発ごとに変えるぼうぎょの段階数。 */
+const STAMINA_DEFENSE_RANK_CHANGE = 1
+/** 技を受けてもぼうぎょが変わらないときの段階数。 */
+export const NO_DEFENSE_RANK_CHANGE = 0
 /** ヘビーメタルがおもさに掛ける倍率。 */
 const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
 /** ライトメタルがおもさを割る数。 */
@@ -540,10 +553,11 @@ const abilityHooks = {
     },
     Multiscale: {
         defender: {
-            damageModifier: ({ defender }) => {
-                const maxHp = defender.realStats.h
-                return defender.currentHp === maxHp ? DAMAGE_MODIFIER_HALF : 1.0
-            },
+            damageModifier: ({ defender }, _typeEffectiveness, hitIndex) =>
+                hitIndex === FIRST_HIT_INDEX &&
+                defender.currentHp === defender.realStats.h
+                    ? DAMAGE_MODIFIER_HALF
+                    : 1.0,
         },
     },
     Sturdy: {
@@ -896,7 +910,14 @@ const abilityHooks = {
         invertsRankChanges: true,
     },
     "Weak-Armor": {
-        defenseRankDropOnPhysicalHit: WEAK_ARMOR_DEFENSE_RANK_DROP,
+        defenseRankChangeOnHit: (category) =>
+            category === "physical"
+                ? WEAK_ARMOR_DEFENSE_RANK_CHANGE
+                : NO_DEFENSE_RANK_CHANGE,
+    },
+    Stamina: {
+        defenseRankChangeOnHit: () => STAMINA_DEFENSE_RANK_CHANGE,
+        changesDefenseRankOnlyOnBodyHit: true,
     },
     "Magic-Guard": {
         blocksIndirectDamage: true,
@@ -1110,12 +1131,14 @@ export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
     typeEffectiveness: number,
+    hitIndex: number,
 ) =>
     abilityId === undefined
         ? 1.0
         : (getAbilityHooks(abilityId)?.defender?.damageModifier?.(
               ctx,
               typeEffectiveness,
+              hitIndex,
           ) ?? 1.0)
 
 /** 防御側特性による、撃破判定で本体が最初に受ける 1 発の生存効果を取得する。 */
@@ -1375,15 +1398,24 @@ export const invertsRankChangesByAbility = (
     return getAbilityHooks(abilityId)?.invertsRankChanges === true
 }
 
-/** 物理技を受けた発ごとに、とくせいで下がるぼうぎょの段階数を取得する。下がらなければ 0。 */
-export const getDefenseRankDropOnPhysicalHitByAbility = (
+/** 指定した分類の技を受けた発ごとに、とくせいで変わるぼうぎょの段階数を取得する。上がれば正、下がれば負、変わらなければ 0。 */
+export const getDefenseRankChangeOnHitByAbility = (
     abilityId: AbilityId | undefined,
+    category: MoveCategory,
 ): number => {
-    if (abilityId === undefined) return NO_DEFENSE_RANK_DROP
+    if (abilityId === undefined) return NO_DEFENSE_RANK_CHANGE
     return (
-        getAbilityHooks(abilityId)?.defenseRankDropOnPhysicalHit ??
-        NO_DEFENSE_RANK_DROP
+        getAbilityHooks(abilityId)?.defenseRankChangeOnHit?.(category) ??
+        NO_DEFENSE_RANK_CHANGE
     )
+}
+
+/** 技を受けた発ごとのぼうぎょの変化に、みがわりが受けた発を数えないとくせいか判定する。 */
+export const changesDefenseRankOnlyOnBodyHitByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.changesDefenseRankOnlyOnBodyHit === true
 }
 
 /** とくせいが技以外のダメージを受けないか判定する。 */

@@ -121,6 +121,43 @@ const metagrossOnHippowdon: CalcOptions = {
 }
 
 describe("runBatch", () => {
+    it("マルチスケイルの相手には、最初の1発だけを半減したcalcと同じ範囲と確定数を出すこと", () => {
+        const garchomp = {
+            pokemonId: "Garchomp",
+            natureId: "Adamant",
+            sp: "2,32,0,0,0,32",
+            abilityId: "Rough-Skin",
+            moves: ["Rock-Slide"],
+        }
+        const dragonite = {
+            pokemonId: "Dragonite",
+            natureId: "Hardy",
+            sp: "32,0,32,0,2,0",
+            abilityId: "Multiscale",
+        }
+        const [row] = rowsOf(batchOf([garchomp], [dragonite], { json: true }))
+        // 1 回目は 39〜46、2 回目からは 78〜92。HP 198 に 3 回の最大 230 は届き、最小 195 は届かず、4 回の最小 273 で必ず届く
+        expect(row?.summary).toMatchObject({ minDamage: 39, maxDamage: 46 })
+        expect(row?.knockOut).toMatchObject({
+            guaranteedHits: 4,
+            possibleHits: 3,
+        })
+        expect(summaryAndKnockOut(row)).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Rock-Slide", {
+                    attacker: garchomp.pokemonId,
+                    attackerNature: garchomp.natureId,
+                    attackerSp: garchomp.sp,
+                    attackerAbility: garchomp.abilityId,
+                    defender: dragonite.pokemonId,
+                    defenderNature: dragonite.natureId,
+                    defenderSp: dragonite.sp,
+                    defenderAbility: dragonite.abilityId,
+                }),
+            ),
+        )
+    })
+
     it("技を省いた攻撃側は変化技を除いた習得技をダメージの最大値の大きい順に計算すること", () => {
         expect(
             rowsOf(batchOf([pidgeot], [gengar], { json: true })).map((row) => [

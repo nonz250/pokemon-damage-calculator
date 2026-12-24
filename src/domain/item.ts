@@ -7,6 +7,7 @@ import {
     negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
 import type { Ranks, ResolvedCombatContext } from "@/domain/combat-context"
+import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import { getDefenseStatKey, type Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import type { KnockOutItem } from "@/domain/roll"
@@ -86,8 +87,6 @@ interface ItemHooks {
     contactHpChange?: (contactorMaxHp: number) => number
 }
 
-/** 1 回の技の最初の 1 発を表す hitIndex。 */
-export const FIRST_HIT_INDEX = 0
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
 const EXPERT_BELT_MODIFIER = 4915 / 4096
 /** いのちのたまが技に掛けるダメージ補正。 */

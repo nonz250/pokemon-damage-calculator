@@ -430,21 +430,21 @@ const applyChargeRankBoost = (
     })
 }
 
-/** 解決済みの戦闘状態から、防御側の能力ランクを stages 段階下げた状態を返す。下限で止まる。 */
-export const lowerDefenderRank = (
+/** 解決済みの戦闘状態から、防御側の能力ランクを stages 段階変えた状態を返す。正なら上げ、負なら下げ、上限と下限で止まる。 */
+export const changeDefenderRank = (
     ctx: ResolvedCombatContext,
     rankKey: keyof Ranks,
     stages: number,
 ): ResolvedCombatContext => ({
     ...ctx,
-    // 技の分類は防御側のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランク低下では決め直さない。防御側だけを解決し直す
+    // 技の分類は防御側のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランクの変化では決め直さない。防御側だけを解決し直す
     defender: resolveBattlePokemon("defender", {
         ...ctx.defender,
         ranks: {
             ...ctx.defender.ranks,
-            [rankKey]: Math.max(
-                ctx.defender.ranks[rankKey] - stages,
-                MINIMUM_RANK,
+            [rankKey]: Math.min(
+                Math.max(ctx.defender.ranks[rankKey] + stages, MINIMUM_RANK),
+                MAXIMUM_RANK,
             ),
         },
     }),

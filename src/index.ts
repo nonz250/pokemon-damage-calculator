@@ -74,6 +74,7 @@ export {
     type KnockOutItem,
     type RepeatedDamage,
     type SingleUseDamage,
+    type UseHits,
 } from "@/domain/roll"
 export type { ScreenState } from "@/domain/screen"
 export {

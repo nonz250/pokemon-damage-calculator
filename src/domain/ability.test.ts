@@ -8,6 +8,7 @@ import {
     blocksExplosiveMovesByAbility,
     blocksIndirectDamageByAbility,
     blocksPriorityMovesByAbility,
+    changesDefenseRankOnlyOnBodyHitByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -29,7 +30,7 @@ import {
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
-    getDefenseRankDropOnPhysicalHitByAbility,
+    getDefenseRankChangeOnHitByAbility,
     getFieldPowerModifier,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
@@ -56,8 +57,14 @@ import {
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
+import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import type { Gender } from "@/domain/gender"
-import { getMoves, type Move, type MoveId } from "@/domain/move"
+import {
+    getMoves,
+    type Move,
+    type MoveCategory,
+    type MoveId,
+} from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
@@ -627,6 +634,7 @@ describe("getDefenderDamageModifier", () => {
                     defender: tyranitar,
                 }),
                 2,
+                FIRST_HIT_INDEX,
             ),
         ).toBe(0.75)
     })
@@ -642,6 +650,7 @@ describe("getDefenderDamageModifier", () => {
                     defender: basculegion,
                 }),
                 2,
+                FIRST_HIT_INDEX,
             ),
         ).toBe(0.75)
     })
@@ -657,6 +666,7 @@ describe("getDefenderDamageModifier", () => {
                     defender: rhyperior,
                 }),
                 1,
+                FIRST_HIT_INDEX,
             ),
         ).toBe(1.0)
     })
@@ -1335,23 +1345,65 @@ describe("invertsRankChangesByAbility", () => {
     })
 })
 
-describe("getDefenseRankDropOnPhysicalHitByAbility", () => {
+describe("getDefenseRankChangeOnHitByAbility", () => {
     it("くだけるよろいは物理技を受けた発ごとにぼうぎょを1段階下げること", () => {
-        expect(getDefenseRankDropOnPhysicalHitByAbility("Weak-Armor")).toBe(1)
+        expect(
+            getDefenseRankChangeOnHitByAbility("Weak-Armor", "physical"),
+        ).toBe(-1)
     })
 
-    it("ぼうぎょを下げないとくせいは0を返すこと", () => {
-        expect(getDefenseRankDropOnPhysicalHitByAbility("Stench")).toBe(0)
+    it("くだけるよろいは特殊技ではぼうぎょを変えないこと", () => {
+        expect(
+            getDefenseRankChangeOnHitByAbility("Weak-Armor", "special"),
+        ).toBe(0)
+    })
+
+    it.each<MoveCategory>([
+        "physical",
+        "special",
+    ])("じきゅうりょくは%sの技を受けた発ごとにぼうぎょを1段階上げること", (category) => {
+        expect(getDefenseRankChangeOnHitByAbility("Stamina", category)).toBe(1)
+    })
+
+    it("ぼうぎょを変えないとくせいは0を返すこと", () => {
+        expect(getDefenseRankChangeOnHitByAbility("Stench", "physical")).toBe(0)
     })
 
     it("abilityIdがundefinedのときは0を返すこと", () => {
-        expect(getDefenseRankDropOnPhysicalHitByAbility(undefined)).toBe(0)
+        expect(getDefenseRankChangeOnHitByAbility(undefined, "physical")).toBe(
+            0,
+        )
     })
 
     it("未登録のabilityIdは0を返すこと", () => {
         expect(
-            getDefenseRankDropOnPhysicalHitByAbility(uncheckedId("Unknown")),
+            getDefenseRankChangeOnHitByAbility(
+                uncheckedId("Unknown"),
+                "physical",
+            ),
         ).toBe(0)
+    })
+})
+
+describe("changesDefenseRankOnlyOnBodyHitByAbility", () => {
+    it("じきゅうりょくは、本体が受けた発でだけぼうぎょを変えること", () => {
+        expect(changesDefenseRankOnlyOnBodyHitByAbility("Stamina")).toBe(true)
+    })
+
+    it("くだけるよろいは、みがわりが受けた発でもぼうぎょを変えること", () => {
+        expect(changesDefenseRankOnlyOnBodyHitByAbility("Weak-Armor")).toBe(
+            false,
+        )
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(changesDefenseRankOnlyOnBodyHitByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(
+            changesDefenseRankOnlyOnBodyHitByAbility(uncheckedId("Unknown")),
+        ).toBe(false)
     })
 })
 
@@ -1776,7 +1828,9 @@ describe("ignoresSubstituteByAbility", () => {
 
 describe("getDefenderDamageModifier: マルチスケイル", () => {
     it("現在 HP の省略時は満タン扱いで0.5倍になること", () => {
-        expect(getDefenderDamageModifier("Multiscale", ctx, 1)).toBe(0.5)
+        expect(
+            getDefenderDamageModifier("Multiscale", ctx, 1, FIRST_HIT_INDEX),
+        ).toBe(0.5)
     })
 
     it("最大 HP を明示しても0.5倍になること", () => {
@@ -1789,8 +1843,16 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                     defender: { ...main, currentHp: 202 },
                 }),
                 1,
+                FIRST_HIT_INDEX,
             ),
         ).toBe(0.5)
+    })
+
+    it("満タンでも2発目には掛からず1.0倍になること", () => {
+        const SECOND_HIT_INDEX = FIRST_HIT_INDEX + 1
+        expect(
+            getDefenderDamageModifier("Multiscale", ctx, 1, SECOND_HIT_INDEX),
+        ).toBe(1.0)
     })
 
     it("最大 HP より 1 少ないと1.0倍になること", () => {
@@ -1803,6 +1865,7 @@ describe("getDefenderDamageModifier: マルチスケイル", () => {
                     defender: { ...main, currentHp: 201 },
                 }),
                 1,
+                FIRST_HIT_INDEX,
             ),
         ).toBe(1.0)
     })
@@ -2953,19 +3016,34 @@ describe("getDefenderDamageModifier: フィルター", () => {
 
     it("フィルターは効果抜群のとき3072/4096であること", () => {
         expect(
-            getDefenderDamageModifier("Filter", filterCtx("Energy-Ball"), 2),
+            getDefenderDamageModifier(
+                "Filter",
+                filterCtx("Energy-Ball"),
+                2,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(3072 / 4096)
     })
 
     it("フィルターは等倍のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Filter", filterCtx("Lumina-Crash"), 1),
+            getDefenderDamageModifier(
+                "Filter",
+                filterCtx("Lumina-Crash"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 
     it("フィルターはいまひとつのとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Filter", filterCtx("Venoshock"), 0.5),
+            getDefenderDamageModifier(
+                "Filter",
+                filterCtx("Venoshock"),
+                0.5,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 })
@@ -2973,19 +3051,34 @@ describe("getDefenderDamageModifier: フィルター", () => {
 describe("getDefenderDamageModifier: はどうのぼうご", () => {
     it("はどうのぼうごは接触技のとき2048/4096であること", () => {
         expect(
-            getDefenderDamageModifier("Aura-Guard", moveCtx("Dragon-Claw"), 1),
+            getDefenderDamageModifier(
+                "Aura-Guard",
+                moveCtx("Dragon-Claw"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(2048 / 4096)
     })
 
     it("はどうのぼうごはフラグを持たない技のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Aura-Guard", moveCtx("Earthquake"), 1),
+            getDefenderDamageModifier(
+                "Aura-Guard",
+                moveCtx("Earthquake"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 
     it("はどうのぼうごは接触しないフラグの技のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Aura-Guard", moveCtx("Psycho-Cut"), 1),
+            getDefenderDamageModifier(
+                "Aura-Guard",
+                moveCtx("Psycho-Cut"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 })
@@ -2993,19 +3086,34 @@ describe("getDefenderDamageModifier: はどうのぼうご", () => {
 describe("getDefenderDamageModifier: パンクロック", () => {
     it("パンクロックは音技のとき2048/4096であること", () => {
         expect(
-            getDefenderDamageModifier("Punk-Rock", moveCtx("Hyper-Voice"), 1),
+            getDefenderDamageModifier(
+                "Punk-Rock",
+                moveCtx("Hyper-Voice"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(2048 / 4096)
     })
 
     it("パンクロックは音技でない特殊技のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Punk-Rock", moveCtx("Lumina-Crash"), 1),
+            getDefenderDamageModifier(
+                "Punk-Rock",
+                moveCtx("Lumina-Crash"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 
     it("パンクロックは接触技のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Punk-Rock", moveCtx("Dragon-Claw"), 1),
+            getDefenderDamageModifier(
+                "Punk-Rock",
+                moveCtx("Dragon-Claw"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 })
@@ -3013,25 +3121,45 @@ describe("getDefenderDamageModifier: パンクロック", () => {
 describe("getDefenderDamageModifier: もふもふ", () => {
     it("もふもふは接触技のとき2048/4096であること", () => {
         expect(
-            getDefenderDamageModifier("Fluffy", moveCtx("Zen-Headbutt"), 1),
+            getDefenderDamageModifier(
+                "Fluffy",
+                moveCtx("Zen-Headbutt"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(2048 / 4096)
     })
 
     it("もふもふはほのお技のとき8192/4096であること", () => {
         expect(
-            getDefenderDamageModifier("Fluffy", moveCtx("Flamethrower"), 1),
+            getDefenderDamageModifier(
+                "Fluffy",
+                moveCtx("Flamethrower"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(8192 / 4096)
     })
 
     it("もふもふは接触するほのお技のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Fluffy", moveCtx("Flare-Blitz"), 1),
+            getDefenderDamageModifier(
+                "Fluffy",
+                moveCtx("Flare-Blitz"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 
     it("もふもふは接触しないほのお以外の技のとき1.0倍であること", () => {
         expect(
-            getDefenderDamageModifier("Fluffy", moveCtx("Earthquake"), 1),
+            getDefenderDamageModifier(
+                "Fluffy",
+                moveCtx("Earthquake"),
+                1,
+                FIRST_HIT_INDEX,
+            ),
         ).toBe(1.0)
     })
 })

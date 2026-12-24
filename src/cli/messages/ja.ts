@@ -121,7 +121,7 @@ export const ja: Messages = {
             defenderProtected: "防御側がまもっている。",
             defenderDefenseless: "防御側が直前にきょけんとつげきを使った。",
             defenderSubstitute:
-                "防御側がみがわりの後ろにいる。みがわりを出したあとの HP を --defender-current-hp で渡す。",
+                "防御側がみがわりの後ろにいる。みがわりを出したあとの HP を --defender-current-hp で渡す。省くと、防御側の HP は満タンとして計算する。",
             defenderSubstituteHp:
                 "防御側のみがわりの残り HP。既定は防御側がいま出したみがわりの HP。しっぽきりやバトンタッチで受け継いだみがわりは、受け継いだときの HP を渡す。",
             defenderEndured: "防御側がこのターンにこらえるを使った。",

@@ -10,6 +10,7 @@ import {
     replaceMoveWithType,
     resolveCombatContext,
 } from "@/domain/combat-context"
+import { LATER_HIT_INDEX } from "@/domain/foundation"
 import type { MoveId } from "@/domain/move"
 import {
     MINIMUM_STAT_POINT,
@@ -81,6 +82,8 @@ export const calculateDefensiveTypeMultiplier = (
             effectiveDefenderAbilityId,
             ctx,
             typeEffectiveness,
+            // 最初の 1 発だけに掛かる効果は、攻撃のタイプでは決まらないので倍率に入れない
+            LATER_HIT_INDEX,
         )
     )
 }

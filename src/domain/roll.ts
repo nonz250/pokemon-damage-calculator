@@ -110,13 +110,28 @@ export interface RepeatedDamage {
  * みがわりや本体が最初に受ける発のように、使用の途中で受け方が変わる効果は、使用ごとの合計の分布では表せないので発ごとに持つ
  */
 export interface KnockOutDamage {
-    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下。みがわりも本体も同じダメージを受ける */
+    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下。みがわりと本体のどちらが受ける発にも使う。usesBySubstituteHits があれば、みがわりが 1 発でも受ける使用にはそちらを使う */
     readonly hits: readonly DamageDistribution[]
     /**
      * 本体が最初に受ける発に、hits の代わりに使う分布。ばけのかわの生存効果を表す。
      * hits と同じ並びで、みがわりがあるときは発ごとの組み合わせ数の合計を hits と揃える。省略時はほかの発と同じく、item の分布が残っていればそれ、無ければ hits
      */
     readonly firstBodyHits?: readonly DamageDistribution[]
+    /**
+     * 本体の HP が満タンで、本体がまだ 1 発も受けていないあいだの発に、hits の代わりに使う分布。マルチスケイルの半減を表す。
+     * みがわりが受けるすべての発と、本体が最初に受ける 1 発に使う。1 発でも受けた本体が回復で満タンに戻っても使わない。
+     * 並べ方と合計の決まりは firstBodyHits と同じ。本体が最初に受ける発では firstBodyHits を優先する。省略時は満タンでもほかの発と同じ分布を使う
+     */
+    readonly fullHpHits?: readonly DamageDistribution[]
+    /** 本体が fullHpHits を使う発で、item の reduce-hit が残っているときに使う分布。使った発で持ち物は無くなる。hits と同じ並びで、発ごとの組み合わせ数の合計を hits と揃える。fullHpHits があり item が reduce-hit なら必須 */
+    readonly fullHpItemHits?: readonly DamageDistribution[]
+    /**
+     * 1 回の使用の途中でみがわりが壊れるときに、みがわりが受けた発の数で変わる発ごとの分布。本体が受けた発だけを数えるじきゅうりょくを表す。
+     * みがわりが受ける k 発目には、k 個目の要素の k 発目を使う。みがわりが k 発目で壊れたら、そのあとに本体が受ける発にも、同じ k 個目の要素の k + 1 発目からを使う。
+     * k 個目の要素の k 発目より前は使わないので、みがわりが受ける発の分布は、その発より後にみがわりが何発受けるかでは変えられない。
+     * hits と同じ数だけ並べ、発ごとの組み合わせ数の合計を、使わない発も含めて hits と揃える。みがわりが 1 発も受けない使用には hits などを使う。省略時は、みがわりが受けた発の数で変わらない
+     */
+    readonly usesBySubstituteHits?: readonly UseHits[]
     /** みがわりの残り HP。1 以上 999 以下の整数。みがわりが壊れるまで本体は技では減らないが、hpChanges の増減は受ける。省略時はみがわりが無い */
     readonly substituteHp?: number
     /** 1 回目の使用の発では本体の HP が 1 より減らない。hpChanges の増減には効かない。こらえるを表す */
@@ -139,15 +154,25 @@ export interface KnockOutDamage {
 }
 
 /**
- * 1 回の使用にだけ使う発ごとの分布。KnockOutDamage の firstUse と laterUses の要素に使う。
+ * 1 回の使用の発ごとの分布。
  * どれも KnockOutDamage の同じ名前の分布の代わりに使い、並べ方の決まりも同じ
  */
-export interface SingleUseDamage {
+export interface UseHits {
     readonly hits: readonly DamageDistribution[]
     /** KnockOutDamage に firstBodyHits があれば必須 */
     readonly firstBodyHits?: readonly DamageDistribution[]
     /** item が reduce-hit のときに、持ち物が残っている本体が受ける発の分布。item が reduce-hit なら必須 */
     readonly itemHits?: readonly DamageDistribution[]
+    /** KnockOutDamage に fullHpHits があれば必須 */
+    readonly fullHpHits?: readonly DamageDistribution[]
+    /** KnockOutDamage に fullHpHits があり、item が reduce-hit なら必須 */
+    readonly fullHpItemHits?: readonly DamageDistribution[]
+}
+
+/** 1 回の使用にだけ使う発ごとの分布。KnockOutDamage の firstUse と laterUses の要素に使う */
+export interface SingleUseDamage extends UseHits {
+    /** KnockOutDamage に usesBySubstituteHits があれば必須 */
+    readonly usesBySubstituteHits?: readonly UseHits[]
 }
 
 /** SingleUseDamage の前の名前。公開済みなので、利用者のコードを壊さないよう別名で残す */
@@ -168,7 +193,7 @@ export interface HpChangeSchedule {
  * 撃破判定で数える防御側の持ち物。持ち物は 1 匹 1 つなので 1 つだけ渡す。
  * survive-at-full-hp は、本体の HP が満タンのときに受けて倒れる発を HP 1 で耐え、無くなる。きあいのタスキを表す。
  * survive-by-chance は、倒れる発を outOf 通りのうち survivals 通りで HP 1 で耐え、無くならない。きあいのハチマキを表す。
- * reduce-hit は、残っているあいだ本体が受ける発に hits の代わりに持ち物の hits を使い、使った発で無くなる。みがわりが受ける発と、firstBodyHits を渡したときの本体が最初に受ける発には使わない。半減きのみを表す。
+ * reduce-hit は、残っているあいだ本体が受ける発に hits の代わりに持ち物の hits を使い、使った発で無くなる。みがわりが受ける発と、firstBodyHits を渡したときの本体が最初に受ける発には使わない。本体が fullHpHits を使う発では、持ち物の hits の代わりに fullHpItemHits を使う。半減きのみを表す。
  * heal-at-hp は、倒れずに残り HP が triggerHp 以下になったその場（発のあと・技以外の増減 1 つずつのあと）で hpRecovery 回復し、無くなる。オボンのみ・オレンのみを表す。
  * 耐える持ち物は、こらえる・満タンで耐える下限でも倒れる発にだけ使い、技以外の増減には効かない
  */
@@ -450,6 +475,12 @@ interface KnockOutHit {
     readonly firstBodyHit?: DamageDistribution
     /** 無くなる持ち物が残っている本体が受ける発なら、hit の代わりに使う分布。 */
     readonly heldItemHit?: DamageDistribution
+    /** 本体の HP が満タンで、本体がまだ 1 発も受けていなければ、hit の代わりに使う分布。 */
+    readonly fullHpHit?: DamageDistribution
+    /** 本体が fullHpHit を使う発で、無くなる持ち物が残っているときに使う分布。 */
+    readonly fullHpHeldItemHit?: DamageDistribution
+    /** n 番目は、この使用でこの発までにみがわりが n + 1 発受けたときに、この発の代わりに進める発。 */
+    readonly bySubstituteHits?: readonly KnockOutHit[]
 }
 
 /** 撃破判定の入力を、1 回の使用の発ごとに揃えて検証したもの。 */
@@ -468,10 +499,24 @@ interface ResolvedKnockOutDamage {
     readonly maxHp: number
 }
 
-/** 発ごとの入力を検証し、発と、本体が最初に受ける発・持ち物が残っている本体が受ける発の分布を組にする。 */
+/** hits の代わりに使う分布の列が、hits と同じ数だけ並んでいるか検証する。 */
+const validateReplacementHits = (
+    name: string,
+    replacements: readonly DamageDistribution[] | undefined,
+    hits: readonly DamageDistribution[],
+) => {
+    if (!Array.isArray(replacements))
+        throw new Error(`Invalid ${name}: ${replacements}`)
+    if (replacements.length !== hits.length)
+        throw new Error(`Invalid ${name} length: ${replacements.length}`)
+}
+
+/** 発ごとの入力を検証し、発と、本体が最初に受ける発・持ち物が残っている本体が受ける発・本体が満タンで 1 発も受けていないあいだの発の分布を組にする。 */
 const resolveKnockOutHits = ({
     hits,
     firstBodyHits,
+    fullHpHits,
+    fullHpItemHits,
     substituteHp,
     item,
 }: KnockOutDamage): KnockOutHit[] => {
@@ -485,6 +530,12 @@ const resolveKnockOutHits = ({
     const heldItemHits = item?.kind === "reduce-hit" ? item.hits : undefined
     if (heldItemHits !== undefined && heldItemHits.length !== hits.length)
         throw new Error(`Invalid item hits length: ${heldItemHits.length}`)
+    const usesFullHpItemHits =
+        fullHpHits !== undefined && heldItemHits !== undefined
+    if (fullHpHits !== undefined)
+        validateReplacementHits("fullHpHits", fullHpHits, hits)
+    if (usesFullHpItemHits)
+        validateReplacementHits("fullHpItemHits", fullHpItemHits, hits)
     // map は配列の穴を飛ばして検証をすり抜けるので、穴も undefined として検証に通す
     return Array.from(hits, (hit, index) => {
         validateDistribution(hit)
@@ -503,33 +554,98 @@ const resolveKnockOutHits = ({
         const heldItemHit = heldItemHits?.[index]
         if (heldItemHit !== undefined && heldItemHit.total !== hit.total)
             throw new Error(`Invalid item hits total: ${heldItemHit.total}`)
+        const fullHpHit = fullHpHits?.[index]
+        if (fullHpHits !== undefined) {
+            // 穴を hit で補うと、その発だけ効果が黙って掛からなくなる
+            if (fullHpHit === undefined)
+                throw new Error(`Invalid fullHpHits[${index}]: undefined`)
+            validateDistribution(fullHpHit)
+            if (substituteHp !== undefined && fullHpHit.total !== hit.total)
+                throw new Error(`Invalid fullHpHits total: ${fullHpHit.total}`)
+        }
+        const fullHpHeldItemHit = usesFullHpItemHits
+            ? fullHpItemHits?.[index]
+            : undefined
+        if (usesFullHpItemHits) {
+            if (fullHpHeldItemHit === undefined)
+                throw new Error(`Invalid fullHpItemHits[${index}]: undefined`)
+            validateDistribution(fullHpHeldItemHit)
+            if (fullHpHeldItemHit.total !== hit.total)
+                throw new Error(
+                    `Invalid fullHpItemHits total: ${fullHpHeldItemHit.total}`,
+                )
+        }
         return {
             hit,
             ...(firstBodyHit !== undefined && { firstBodyHit }),
             ...(heldItemHit !== undefined && { heldItemHit }),
+            ...(fullHpHit !== undefined && { fullHpHit }),
+            ...(fullHpHeldItemHit !== undefined && { fullHpHeldItemHit }),
         }
     })
 }
 
+/** みがわりが受けた発の数で変わる分布を検証し、発ごとの組に加える。name は例外の文に使う入力の名前 */
+const withHitsBySubstituteHits = (
+    hits: readonly KnockOutHit[],
+    uses: readonly UseHits[] | undefined,
+    damage: KnockOutDamage,
+    name: string,
+): readonly KnockOutHit[] => {
+    if (uses === undefined && damage.usesBySubstituteHits === undefined)
+        return hits
+    // 省くと、その使用でみがわりが受けた発まで黙って数えてしまう
+    if (!Array.isArray(uses)) throw new Error(`Invalid ${name}: ${uses}`)
+    if (uses.length !== hits.length)
+        throw new Error(`Invalid ${name} length: ${uses.length}`)
+    const resolved = Array.from(uses, (use: UseHits | undefined, index) => {
+        const useName = `${name}[${index}]`
+        if (typeof use !== "object" || use === null)
+            throw new Error(`Invalid ${useName}: ${use}`)
+        const useHits = resolveSingleUseHits(use, damage, useName)
+        if (useHits.length !== hits.length)
+            throw new Error(`Invalid ${useName} hits length: ${useHits.length}`)
+        return useHits
+    })
+    return hits.map((knockOutHit, hitIndex) => ({
+        ...knockOutHit,
+        bySubstituteHits: resolved.map((useHits, index) => {
+            const replacement = useHits[hitIndex]
+            // 壊れ方の違う組み合わせを足し合わせるので、どの壊れ方でも組み合わせ数の合計を揃える
+            if (replacement?.hit.total !== knockOutHit.hit.total)
+                throw new Error(
+                    `Invalid ${name}[${index}] hits total: ${replacement?.hit.total}`,
+                )
+            return replacement
+        }),
+    }))
+}
+
 /** 1 回の使用だけの発ごとの入力を、ほかの使用と同じみがわり・持ち物の決まりで検証して組にする。name は例外の文に使う入力の名前 */
 const resolveSingleUseHits = (
-    { hits, firstBodyHits, itemHits }: SingleUseDamage,
+    { hits, firstBodyHits, itemHits, fullHpHits, fullHpItemHits }: UseHits,
     damage: KnockOutDamage,
     name: string,
 ): KnockOutHit[] => {
     const { substituteHp, item } = damage
     if (!Array.isArray(hits)) throw new Error(`Invalid ${name} hits: ${hits}`)
-    // 省くと、その使用でばけのかわ・半減きのみが黙って効かなくなる
+    // 省くと、その使用でばけのかわ・マルチスケイル・半減きのみが黙って効かなくなる
     if (damage.firstBodyHits !== undefined && !Array.isArray(firstBodyHits))
         throw new Error(`Invalid ${name} firstBodyHits: ${firstBodyHits}`)
+    if (damage.fullHpHits !== undefined && !Array.isArray(fullHpHits))
+        throw new Error(`Invalid ${name} fullHpHits: ${fullHpHits}`)
     const firstUse = {
         hits,
         ...(firstBodyHits !== undefined && { firstBodyHits }),
+        ...(fullHpHits !== undefined && { fullHpHits }),
+        ...(fullHpItemHits !== undefined && { fullHpItemHits }),
         ...(substituteHp !== undefined && { substituteHp }),
     }
     if (item?.kind !== "reduce-hit") return resolveKnockOutHits(firstUse)
     if (!Array.isArray(itemHits))
         throw new Error(`Invalid ${name} itemHits: ${itemHits}`)
+    if (fullHpHits !== undefined && !Array.isArray(fullHpItemHits))
+        throw new Error(`Invalid ${name} fullHpItemHits: ${fullHpItemHits}`)
     const firstUseItem: KnockOutItem = { kind: "reduce-hit", hits: itemHits }
     validateItem(firstUseItem)
     return resolveKnockOutHits({ ...firstUse, item: firstUseItem })
@@ -544,10 +660,15 @@ const resolveEachUseHits = (
     hits: readonly KnockOutHit[],
 ): (readonly KnockOutHit[])[] => {
     const { firstUse, laterUses } = damage
+    const resolveUse = (use: SingleUseDamage, name: string) =>
+        withHitsBySubstituteHits(
+            resolveSingleUseHits(use, damage, name),
+            use.usesBySubstituteHits,
+            damage,
+            `${name} usesBySubstituteHits`,
+        )
     const firstUseHits =
-        firstUse === undefined
-            ? hits
-            : resolveSingleUseHits(firstUse, damage, "firstUse")
+        firstUse === undefined ? hits : resolveUse(firstUse, "firstUse")
     if (laterUses === undefined) return [firstUseHits]
     if (!Array.isArray(laterUses))
         throw new Error(`Invalid laterUses: ${laterUses}`)
@@ -560,7 +681,7 @@ const resolveEachUseHits = (
             const name = `laterUses[${index}]`
             if (typeof use !== "object" || use === null)
                 throw new Error(`Invalid ${name}: ${use}`)
-            return resolveSingleUseHits(use, damage, name)
+            return resolveUse(use, name)
         }),
     ]
 }
@@ -608,7 +729,12 @@ const resolveKnockOutDamage = (
     if (damage.substituteHp !== undefined)
         validateSubstituteHp(damage.substituteHp)
     if (damage.item !== undefined) validateItem(damage.item)
-    const hits = resolveKnockOutHits(damage)
+    const hits = withHitsBySubstituteHits(
+        resolveKnockOutHits(damage),
+        damage.usesBySubstituteHits,
+        damage,
+        "usesBySubstituteHits",
+    )
     const useHits = resolveEachUseHits(damage, hits)
     const hpChanges =
         damage.hpChanges === undefined ? NO_HP_CHANGES : damage.hpChanges
@@ -781,13 +907,45 @@ const hpChangesBefore = (
     return betweenUses[gap - 1] ?? []
 }
 
+/** 本体が受ける発に使う分布と、使ったあとに無くなる持ち物が残っているか。 */
+interface BodyHit {
+    readonly distribution: DamageDistribution
+    readonly keepsItem: boolean
+}
+
+/** 1 発でも受けた本体が受ける発の分布。無くなる持ち物が残っていれば、持ち物の分布を使って無くなる */
+const bodyHitOf = (
+    { hit, heldItemHit }: KnockOutHit,
+    held: boolean,
+): BodyHit =>
+    held && heldItemHit !== undefined
+        ? { distribution: heldItemHit, keepsItem: false }
+        : { distribution: hit, keepsItem: held }
+
+/** 本体が最初に受ける発の分布。firstBodyHits の分布を使う発には、持ち物の分布を使わない */
+const freshBodyHitOf = (
+    knockOutHit: KnockOutHit,
+    { hp, held }: BodyState,
+    maxHp: number,
+): BodyHit => {
+    const { firstBodyHit, fullHpHit, fullHpHeldItemHit } = knockOutHit
+    if (firstBodyHit !== undefined)
+        return { distribution: firstBodyHit, keepsItem: held }
+    if (fullHpHit === undefined || hp !== maxHp)
+        return bodyHitOf(knockOutHit, held)
+    return held && fullHpHeldItemHit !== undefined
+        ? { distribution: fullHpHeldItemHit, keepsItem: false }
+        : { distribution: fullHpHit, keepsItem: held }
+}
+
 /** 1 発ぶん状態を進める。floorOf は残り HP ごとの、この発で倒れずに残る HP の下限 */
 const advanceHit = (
     counts: KnockOutCounts,
-    { hit, firstBodyHit, heldItemHit }: KnockOutHit,
+    knockOutHit: KnockOutHit,
     floorOf: (remaining: number) => number,
     damage: ResolvedKnockOutDamage,
 ): KnockOutCounts => {
+    const { hit } = knockOutHit
     const { item, maxHp } = damage
     const chance =
         item?.kind === "survive-by-chance"
@@ -797,6 +955,8 @@ const advanceHit = (
     // 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
     const scaled = (combinations: bigint) =>
         chance === undefined ? combinations : combinations * chance.outOf
+    const substituteHit =
+        counts.unhit.hp === maxHp ? (knockOutHit.fullHpHit ?? hit) : hit
     const substitute = counts.substitute.map(() => 0n)
     let fresh = 0n
     for (
@@ -806,7 +966,7 @@ const advanceHit = (
     ) {
         const count = counts.substitute[remaining] ?? 0n
         if (count === 0n) continue
-        for (const outcome of hit.outcomes) {
+        for (const outcome of substituteHit.outcomes) {
             // 壊れた発の余りは本体に及ばない
             if (outcome.damage >= remaining) {
                 fresh += scaled(count * outcome.count)
@@ -827,15 +987,11 @@ const advanceHit = (
     }
     const receive = (
         remaining: number,
-        held: boolean,
         count: bigint,
-        firstHit?: DamageDistribution,
+        { distribution, keepsItem: keeps }: BodyHit,
     ) => {
-        // 持ち物の分布は、持ち物が残っている本体が受ける発に使って無くなる。firstBodyHits の分布を使う発には使わない
-        const itemHit = held && firstHit === undefined ? heldItemHit : undefined
-        const keeps = held && itemHit === undefined
         const floor = floorOf(remaining)
-        for (const outcome of (firstHit ?? itemHit ?? hit).outcomes) {
+        for (const outcome of distribution.outcomes) {
             const combinations = count * outcome.count
             const next = Math.max(remaining - outcome.damage, floor)
             if (next !== KNOCKED_OUT_HP) {
@@ -864,14 +1020,17 @@ const advanceHit = (
             }
         }
     }
+    const freshBodyHit = freshBodyHitOf(knockOutHit, counts.unhit, maxHp)
     if (counts.fresh !== 0n)
-        receive(counts.unhit.hp, counts.unhit.held, counts.fresh, firstBodyHit)
+        receive(counts.unhit.hp, counts.fresh, freshBodyHit)
     // 下限で生き返らせないよう、倒れた組み合わせは下限を掛けずに倒れたまま移す
     place(
         KNOCKED_OUT_HP,
         false,
         scaled((counts.body[KNOCKED_OUT_HP] ?? 0n) * hit.total),
     )
+    // 満タンに戻っていても fullHpHits は使わない。1 発でも受けた本体が回復したあとの半減は数えないと決めている
+    const emptyHandedHit = bodyHitOf(knockOutHit, false)
     for (
         let remaining = KNOCKED_OUT_HP + 1;
         remaining < counts.body.length;
@@ -879,8 +1038,9 @@ const advanceHit = (
     ) {
         const count = counts.body[remaining] ?? 0n
         if (count === 0n) continue
-        receive(remaining, false, count)
+        receive(remaining, count, emptyHandedHit)
     }
+    const holdingHit = bodyHitOf(knockOutHit, true)
     for (
         let remaining = KNOCKED_OUT_HP + 1;
         remaining < counts.holding.length;
@@ -888,7 +1048,7 @@ const advanceHit = (
     ) {
         const count = counts.holding[remaining] ?? 0n
         if (count === 0n) continue
-        receive(remaining, true, count)
+        receive(remaining, count, holdingHit)
     }
     return {
         substitute,
@@ -897,12 +1057,61 @@ const advanceHit = (
         body,
         holding,
         // みがわりが無ければ、fresh に組み合わせが残るのは 1 回目の使用の 1 発目だけで、そのときはすべてが fresh にある。
-        // RepeatedDamage の first は rest と合計が違ってよいので使った分布の合計を掛ける。みがわりがあれば first と、持ち物の分布は常に、合計が同じことを検証してある
+        // みがわりが無い入力では、本体が最初に受ける発の合計が hits と違ってよいので、使った分布の合計を掛ける。みがわりがあれば合計が同じことを検証してある
         total: scaled(
             counts.total *
-                (counts.fresh === 0n ? hit.total : (firstBodyHit ?? hit).total),
+                (counts.fresh === 0n
+                    ? hit.total
+                    : freshBodyHit.distribution.total),
         ),
     }
+}
+
+const addCombinations = (
+    a: readonly bigint[],
+    b: readonly bigint[],
+): bigint[] => a.map((count, index) => count + (b[index] ?? 0n))
+
+/** 同じ発まで進めた組み合わせを足し合わせる。total と unhit はどちらも同じなので a のものを使う */
+const mergeCounts = (a: KnockOutCounts, b: KnockOutCounts): KnockOutCounts => ({
+    ...a,
+    substitute: addCombinations(a.substitute, b.substitute),
+    fresh: a.fresh + b.fresh,
+    body: addCombinations(a.body, b.body),
+    holding: addCombinations(a.holding, b.holding),
+})
+
+/**
+ * みがわりが受けた発の数で変わる発を順に進める。
+ * 本体がこの使用で何発受けたかは残り HP から決まらないので、みがわりが壊れた発ごとに組み合わせを分けて進め、最後に足し合わせる
+ */
+const advanceBySubstituteHits = (
+    counts: KnockOutCounts,
+    hits: readonly KnockOutHit[],
+    advance: (counts: KnockOutCounts, hit: KnockOutHit) => KnockOutCounts,
+): KnockOutCounts => {
+    const noSubstitute = counts.substitute.map(() => 0n)
+    let advanced = hits.reduce(advance, { ...counts, substitute: noSubstitute })
+    let guarded: KnockOutCounts = {
+        ...counts,
+        fresh: 0n,
+        body: counts.body.map(() => 0n),
+        holding: counts.holding.map(() => 0n),
+    }
+    for (const index of hits.keys()) {
+        const [hit, ...restHits] = hits
+            .slice(index)
+            .map((each) => each.bySubstituteHits?.[index] ?? each)
+        if (hit === undefined) break
+        const next = advance(guarded, hit)
+        if (next.fresh !== 0n)
+            advanced = mergeCounts(
+                advanced,
+                restHits.reduce(advance, { ...next, substitute: noSubstitute }),
+            )
+        guarded = { ...next, fresh: 0n }
+    }
+    return mergeCounts(advanced, guarded)
 }
 
 /** 1 回の使用ぶん、使用の前の HP の増減を受けてから発を順に進める。 */
@@ -917,10 +1126,20 @@ const advanceUse = (
             ? SURVIVED_HP
             : KNOCKED_OUT_HP
     const hits = damage.useHits[use - FIRST_HIT_COUNT] ?? damage.hits
-    return hits.reduce(
-        (current, hit) => advanceHit(current, hit, floorOf, damage),
-        applyHpChanges(counts, hpChangesBefore(damage.hpChanges, use), damage),
+    const advance = (current: KnockOutCounts, hit: KnockOutHit) =>
+        advanceHit(current, hit, floorOf, damage)
+    const start = applyHpChanges(
+        counts,
+        hpChangesBefore(damage.hpChanges, use),
+        damage,
     )
+    const variesBySubstituteHits = hits.some(
+        ({ bySubstituteHits }) => bySubstituteHits !== undefined,
+    )
+    return variesBySubstituteHits &&
+        start.substitute.some((count) => count !== 0n)
+        ? advanceBySubstituteHits(start, hits, advance)
+        : hits.reduce(advance, start)
 }
 
 /** 指定した回数まで使用を重ねた状態を数える。 */

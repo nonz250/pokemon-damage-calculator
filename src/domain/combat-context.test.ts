@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import {
-    lowerDefenderRank,
+    changeDefenderRank,
     rankMultiplier,
     resolveCombatContext,
     resolveConsecutiveUses,
@@ -868,7 +868,7 @@ describe("combat context primitives", () => {
     })
 })
 
-describe("lowerDefenderRank", () => {
+describe("changeDefenderRank", () => {
     const contextWithDefenderRanks = (b: number) =>
         resolveCombatContext({
             moveId: "Icicle-Spear",
@@ -877,30 +877,46 @@ describe("lowerDefenderRank", () => {
         })
 
     it("防御側の指定した能力ランクだけを指定した段階下げること", () => {
-        const lowered = lowerDefenderRank(contextWithDefenderRanks(1), "b", 2)
-        expect(lowered.defender.ranks).toStrictEqual({
+        const changed = changeDefenderRank(contextWithDefenderRanks(1), "b", -2)
+        expect(changed.defender.ranks).toStrictEqual({
             a: 2,
             b: -1,
             c: 0,
             d: 0,
             s: 0,
         })
-        expect(lowered.attacker.ranks.b).toBe(1)
+        expect(changed.attacker.ranks.b).toBe(1)
     })
 
-    it("下げた結果がちょうど -6 ならそのまま -6 になること", () => {
-        const lowered = lowerDefenderRank(contextWithDefenderRanks(-4), "b", 2)
-        expect(lowered.defender.ranks.b).toBe(-6)
+    it("防御側の指定した能力ランクだけを指定した段階上げること", () => {
+        const changed = changeDefenderRank(contextWithDefenderRanks(-1), "b", 3)
+        expect(changed.defender.ranks).toStrictEqual({
+            a: 2,
+            b: 2,
+            c: 0,
+            d: 0,
+            s: 0,
+        })
+        expect(changed.attacker.ranks.b).toBe(1)
     })
 
-    it("-6 より下には下がらないこと", () => {
-        const lowered = lowerDefenderRank(contextWithDefenderRanks(-5), "b", 3)
-        expect(lowered.defender.ranks.b).toBe(-6)
+    it.each<[string, number, number, number]>([
+        ["下げた結果がちょうど-6なら-6になること", -4, -2, -6],
+        ["-6より下には下がらないこと", -5, -3, -6],
+        ["上げた結果がちょうど+6なら+6になること", 4, 2, 6],
+        ["+6より上には上がらないこと", 5, 3, 6],
+    ])("%s", (_name, rank, stages, expected) => {
+        const changed = changeDefenderRank(
+            contextWithDefenderRanks(rank),
+            "b",
+            stages,
+        )
+        expect(changed.defender.ranks.b).toBe(expected)
     })
 
     it("元の戦闘状態の能力ランクは書き換えないこと", () => {
         const ctx = contextWithDefenderRanks(0)
-        lowerDefenderRank(ctx, "b", 1)
+        changeDefenderRank(ctx, "b", -1)
         expect(ctx.defender.ranks.b).toBe(0)
     })
 })

@@ -127,7 +127,7 @@ export const en: Messages = {
             defenderProtected: "The defender is protecting itself.",
             defenderDefenseless: "The defender just used Glaive Rush.",
             defenderSubstitute:
-                "The defender is behind a substitute. Pass the HP left after making it with --defender-current-hp.",
+                "The defender is behind a substitute. Pass the HP left after making it with --defender-current-hp; without it, the defender counts as being at full HP.",
             defenderSubstituteHp:
                 "Remaining HP of the defender's substitute. Defaults to one the defender just made. For one passed by Shed Tail or Baton Pass, give the HP it had.",
             defenderEndured: "The defender used Endure this turn.",
