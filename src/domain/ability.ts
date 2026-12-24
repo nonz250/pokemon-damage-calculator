@@ -3,6 +3,7 @@ import type {
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
+import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import { isGendered } from "@/domain/gender"
 import {
     type FixedDamageId,
@@ -50,6 +51,12 @@ type PowerModifierHook = (
 type DamageModifierHook = (
     ctx: AbilityContext,
     typeEffectiveness: number,
+) => number
+/** hitIndex は 1 回の技の中で何発目か。0 が 1 発目で、連続技やおやこあいの 2 発目以降で増える。 */
+type DefenderDamageModifierHook = (
+    ctx: AbilityContext,
+    typeEffectiveness: number,
+    hitIndex: number,
 ) => number
 type ValueHook = (ctx: AbilityContext) => number
 type MatchupHook = (ctx: TypeMatchupContext) => number
@@ -157,7 +164,7 @@ interface DefenderHooks {
     /** 攻撃側の こうげき / とくこう に掛かる。防御側の特性が相手の攻撃を下げる場合に使う */
     attackModifier?: ModifierHook
     defenseModifier?: ModifierHook
-    damageModifier?: DamageModifierHook
+    damageModifier?: DefenderDamageModifierHook
     /** typeMatchup と並び、最終的な相性そのものを決めるフック。 */
     immune?: PredicateHook
     blocksCritical?: PredicateHook
@@ -542,10 +549,11 @@ const abilityHooks = {
     },
     Multiscale: {
         defender: {
-            damageModifier: ({ defender }) => {
-                const maxHp = defender.realStats.h
-                return defender.currentHp === maxHp ? DAMAGE_MODIFIER_HALF : 1.0
-            },
+            damageModifier: ({ defender }, _typeEffectiveness, hitIndex) =>
+                hitIndex === FIRST_HIT_INDEX &&
+                defender.currentHp === defender.realStats.h
+                    ? DAMAGE_MODIFIER_HALF
+                    : 1.0,
         },
     },
     Sturdy: {
@@ -1112,12 +1120,14 @@ export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
     ctx: AbilityContext,
     typeEffectiveness: number,
+    hitIndex: number,
 ) =>
     abilityId === undefined
         ? 1.0
         : (getAbilityHooks(abilityId)?.defender?.damageModifier?.(
               ctx,
               typeEffectiveness,
+              hitIndex,
           ) ?? 1.0)
 
 /** 防御側特性による、撃破判定で本体が最初に受ける 1 発の生存効果を取得する。 */

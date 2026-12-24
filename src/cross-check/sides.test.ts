@@ -56,7 +56,8 @@ describe("calculatePdcSide", () => {
     it("乱数 16 個・確定数・両者の実数値を返すこと", () => {
         expect(calculatePdcSide(outrage).result).toStrictEqual({
             rolls: outrageRolls,
-            knockOut: { kind: "chance", hits: 2, percent: 67.2 },
+            // 2 回目はマルチスケイルの半減が無く、2 回の最小の合計は 93 + 186 = 279 で HP 198 を超える
+            knockOut: { kind: "guaranteed", hits: 2 },
             // ガブリアス いじっぱり A32 S32、カイリュー いじっぱり H32 B32
             attackerStats: "183-200-115-90-105-154",
             defenderStats: "198-169-147-108-120-100",

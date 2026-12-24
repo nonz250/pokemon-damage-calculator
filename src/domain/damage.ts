@@ -635,17 +635,18 @@ export const resolveDamageModifiers = (
                 ctx,
                 typeEffectiveness,
             ),
+            // 防御側のとくせいともちものは発ごとに変わる。ここでは 1 発目を解決し、hitRollsOf が発ごとに解決し直す
             defenderAbility: getDefenderDamageModifier(
                 effectiveDefenderAbilityId,
                 ctx,
                 typeEffectiveness,
+                FIRST_HIT_INDEX,
             ),
             attackerItem: getAttackerItemDamageModifier(
                 attacker.effectiveItemId,
                 ctx,
                 typeEffectiveness,
             ),
-            // 発ごとに変わる。ここでは 1 発目を解決し、calculateDamage が 2 発目以降を解決し直す
             defenderItem: getDefenderItemDamageModifier(
                 defender.effectiveItemId,
                 ctx,
@@ -803,6 +804,20 @@ const effectHitIndexOf = (effectOn: OneHitEffectOn, hitIndex: number) => {
     return effectOn === "every-hit" ? FIRST_HIT_INDEX : LATER_HIT_INDEX
 }
 
+/** 1 発だけに掛かる防御側の効果ごとの、掛かるとみなす発。 */
+interface OneHitEffects {
+    /** 受けた発で無くなるもちもの。半減きのみ */
+    readonly item: OneHitEffectOn
+    /** HP が満タンの本体が最初に受ける発だけに掛かるとくせい。マルチスケイル */
+    readonly ability: OneHitEffectOn
+}
+
+/** 乱数 16 個と 1 回の使用の分布で使う、どの効果も 1 発目だけに掛かる組。 */
+const FIRST_HIT_EFFECTS: OneHitEffects = {
+    item: "first-hit",
+    ability: "first-hit",
+}
+
 interface PlannedHit {
     readonly power: Power
     readonly powerModifiers: PowerModifiers
@@ -958,17 +973,25 @@ const resolveHitPlan = (
     return { ...formula, hits: [...plannedHits, secondHit] }
 }
 
-/** 発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
-const resolveHitRolls = (
+/** 計画の発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
+const hitRollsOf = (
     combatCtx: ResolvedCombatContext,
-    input: CalculateDamageInput,
-    itemOn: OneHitEffectOn,
+    plan: HitPlan,
+    effects: OneHitEffects,
 ): number[][] => {
-    const plan = resolveHitPlan(combatCtx, input)
     if (plan.kind === "no-damage") return [uniformRolls(0)]
     if (plan.kind === "fixed") return plan.damages.map(uniformRolls)
 
     const { attack, typeEffectiveness, modifiers } = plan
+    const { defender, effectiveDefenderAbilityId } = combatCtx
+    // 入力の HP が満タンでなくても、みがわりに守られているあいだの回復で満タンになってから最初の発を受けることがある
+    const abilityCtx =
+        effects.ability === "every-hit"
+            ? {
+                  ...combatCtx,
+                  defender: { ...defender, currentHp: defender.realStats.h },
+              }
+            : combatCtx
     return plan.hits.map(
         ({ power, powerModifiers, defense, hitIndex, parentalBondModifier }) =>
             calculateSingleHitRolls({
@@ -981,11 +1004,18 @@ const resolveHitRolls = (
                     power: powerModifiers,
                     finalDamage: {
                         ...modifiers.finalDamage,
+                        // 掛からない発の補正を 1.0 に置き換えると、フィルターのようにどの発にも掛かるとくせいの補正まで消える
+                        defenderAbility: getDefenderDamageModifier(
+                            effectiveDefenderAbilityId,
+                            abilityCtx,
+                            typeEffectiveness,
+                            effectHitIndexOf(effects.ability, hitIndex),
+                        ),
                         defenderItem: getDefenderItemDamageModifier(
-                            combatCtx.defender.effectiveItemId,
+                            defender.effectiveItemId,
                             combatCtx,
                             typeEffectiveness,
-                            effectHitIndexOf(itemOn, hitIndex),
+                            effectHitIndexOf(effects.item, hitIndex),
                         ),
                     },
                 },
@@ -993,12 +1023,14 @@ const resolveHitRolls = (
     )
 }
 
-const resolveHits = (input: CalculateDamageInput, itemOn: OneHitEffectOn) => {
+/** 1 回の使用の発ごとの乱数。1 発だけに掛かる効果は 1 発目に掛ける */
+const resolveHits = (input: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
-    return {
+    return hitRollsOf(
         combatCtx,
-        hitRolls: resolveHitRolls(combatCtx, input, itemOn),
-    }
+        resolveHitPlan(combatCtx, input),
+        FIRST_HIT_EFFECTS,
+    )
 }
 
 /**
@@ -1022,7 +1054,7 @@ const resolveHits = (input: CalculateDamageInput, itemOn: OneHitEffectOn) => {
  *    16. 1 より小さければ 1 にする // タイプ相性が 0 のときは 0 のまま
  */
 export const calculateDamage = (input: CalculateDamageInput): number[] =>
-    resolveHits(input, "first-hit").hitRolls.reduce(sumRolls, uniformRolls(0))
+    resolveHits(input).reduce(sumRolls, uniformRolls(0))
 
 /**
  * 技・両者のとくせい・防御側の接地を反映した最終タイプ相性を返す。0 は無効。
@@ -1127,8 +1159,7 @@ export const calculateDamageFactors = (
  */
 export const calculateDamageDistribution = (
     input: CalculateDamageInput,
-): DamageDistribution =>
-    toDamageDistribution(resolveHits(input, "first-hit").hitRolls)
+): DamageDistribution => toDamageDistribution(resolveHits(input))
 
 /** 定数ダメージを入れる入力なら、撃破判定に入れる定数ダメージを受ける順に並べる。 */
 const residualDamageOf = (
@@ -1165,45 +1196,36 @@ const bodyHitRollsOf = (
             : rolls.map((roll) => Math.min(roll, damageCap) + hpCost),
     )
 
-/** 受けた発で無くなるもちものが残っている発の乱数が、無くなった後の乱数と 1 つでも違うか。 */
-const differsByItem = (
-    heldItemRolls: readonly (readonly number[])[],
-    hitRolls: readonly (readonly number[])[],
-): boolean =>
-    heldItemRolls.some((rolls, hitIndex) =>
-        rolls.some(
-            (roll, rollIndex) => roll !== hitRolls[hitIndex]?.[rollIndex],
-        ),
-    )
-
 /** 急所を混ぜるときの、急所に当たる発の乱数と急所率。 */
 interface CriticalHitRolls {
     readonly rolls: readonly (readonly number[])[]
     readonly chance: CriticalChance
 }
 
-/**
- * 急所を混ぜる撃破判定の、急所に当たる発の乱数。1 回の使用のすべての発を急所にした入力で作る。
- * 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
- */
-const criticalHitRollsOf = (
+/** 撃破判定の 1 回の使用の、本体の状態ごとに分けた発ごとの乱数。 */
+interface HitRollsByBodyState {
+    /** 1 発だけに掛かる効果がどれも掛からない発の乱数。 */
+    readonly plain: readonly (readonly number[])[]
+    /** 受けた発で無くなる持ち物が残っている発の乱数。 */
+    readonly heldItem: readonly (readonly number[])[]
+    /** HP が満タンの本体が最初に受ける発の乱数。 */
+    readonly fullHp: readonly (readonly number[])[]
+    /** HP が満タンの本体が最初に受ける発で、受けた発で無くなる持ち物が残っているときの乱数。 */
+    readonly fullHpHeldItem: readonly (readonly number[])[]
+}
+
+const hitRollsByBodyStateOf = (
     combatCtx: ResolvedCombatContext,
     input: CalculateDamageInput,
-): {
-    readonly hitRolls: CriticalHitRolls
-    readonly heldItemRolls: CriticalHitRolls
-} => {
-    const chance = getCriticalChance(combatCtx, input.criticalStage)
-    const criticalInput = { ...input, isCritical: true }
+): HitRollsByBodyState => {
+    const plan = resolveHitPlan(combatCtx, input)
+    const rollsWith = (item: OneHitEffectOn, ability: OneHitEffectOn) =>
+        hitRollsOf(combatCtx, plan, { item, ability })
     return {
-        hitRolls: {
-            rolls: resolveHitRolls(combatCtx, criticalInput, "no-hit"),
-            chance,
-        },
-        heldItemRolls: {
-            rolls: resolveHitRolls(combatCtx, criticalInput, "every-hit"),
-            chance,
-        },
+        plain: rollsWith("no-hit", "no-hit"),
+        heldItem: rollsWith("every-hit", "no-hit"),
+        fullHp: rollsWith("no-hit", "every-hit"),
+        fullHpHeldItem: rollsWith("every-hit", "every-hit"),
     }
 }
 
@@ -1234,68 +1256,71 @@ const toHitDistributions = (
 /** 撃破判定の 1 回の使用の、発ごとの乱数。 */
 interface KnockOutUseRolls {
     readonly combatCtx: ResolvedCombatContext
-    /** 受けた発で無くなる持ち物が無くなった後の乱数。 */
-    readonly hitRolls: readonly (readonly number[])[]
-    /** 受けた発で無くなる持ち物が残っている発の乱数。 */
-    readonly heldItemRolls: readonly (readonly number[])[]
-    /** 急所を混ぜるときの、急所に当たる発の乱数。 */
+    readonly rolls: HitRollsByBodyState
+    /** 急所を混ぜるときの、急所に当たる発の乱数と急所率。 */
     readonly critical:
         | {
-              readonly hitRolls: CriticalHitRolls
-              readonly heldItemRolls: CriticalHitRolls
+              readonly rolls: HitRollsByBodyState
+              readonly chance: CriticalChance
           }
         | undefined
 }
 
 /** 入力の状態で撃つ 1 回の使用の、撃破判定に使う発ごとの乱数。 */
 const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
-    // 半減きのみは受けた発で無くなるので、発の乱数は無くなった後のもので作り、残っている発の乱数は持ち物として渡す
-    const { combatCtx, hitRolls } = resolveHits(input, "no-hit")
+    const combatCtx = resolveCombatContext(toCombatContext(input))
     return {
         combatCtx,
-        hitRolls,
-        heldItemRolls: resolveHitRolls(combatCtx, input, "every-hit"),
+        rolls: hitRollsByBodyStateOf(combatCtx, input),
+        // 急所に当たる発の乱数は、1 回の使用のすべての発を急所にした入力で作る。
+        // 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
         critical:
             input.isCriticalByChance === true
-                ? criticalHitRollsOf(combatCtx, input)
+                ? {
+                      rolls: hitRollsByBodyStateOf(combatCtx, {
+                          ...input,
+                          isCritical: true,
+                      }),
+                      chance: getCriticalChance(combatCtx, input.criticalStage),
+                  }
                 : undefined,
     }
 }
 
 /**
- * 受けた発で無くなる持ち物が残っているかで、乱数が 1 つでも変わるか。
- * 1 つも変わらなければ無くなっても値は変わらない（効果抜群でない技・きんちょうかん・固定ダメージ・変化技など）。
+ * 本体の状態で、乱数が 1 つでも変わるか。
+ * 半減きのみは、効果抜群でない技・きんちょうかん・固定ダメージ・変化技などでは変わらない。
  * 下限 1 に張り付いて片方の乱数だけ変わらないことがあるので、急所を混ぜるときは急所に当たる乱数でも見る
  */
-const differsByHeldItem = ({
-    hitRolls,
-    heldItemRolls,
-    critical,
-}: KnockOutUseRolls): boolean =>
-    differsByItem(heldItemRolls, hitRolls) ||
+const differsByBodyState = (
+    { rolls, critical }: KnockOutUseRolls,
+    state: keyof HitRollsByBodyState,
+): boolean =>
+    !isSameRolls(rolls[state], rolls.plain) ||
     (critical !== undefined &&
-        differsByItem(critical.heldItemRolls.rolls, critical.hitRolls.rolls))
+        !isSameRolls(critical.rolls[state], critical.rolls.plain))
 
-/** 受けた発で無くなる持ち物が残っている本体が受ける発の分布。 */
-const heldItemHitsOf = ({
-    heldItemRolls,
-    critical,
-}: KnockOutUseRolls): DamageDistribution[] =>
-    toHitDistributions(heldItemRolls, critical?.heldItemRolls)
+/** 指定した状態の本体が受ける発の分布。 */
+const hitsInBodyStateOf = (
+    { rolls, critical }: KnockOutUseRolls,
+    state: keyof HitRollsByBodyState,
+): DamageDistribution[] =>
+    toHitDistributions(
+        rolls[state],
+        critical && { rolls: critical.rolls[state], chance: critical.chance },
+    )
 
 /** 本体が最初に受ける発の分布。生存効果のダメージの上限と消費に直す */
 const firstBodyHitsOf = (
-    { hitRolls, critical }: KnockOutUseRolls,
+    { rolls, critical }: KnockOutUseRolls,
     survival: Survival,
 ): DamageDistribution[] =>
     toHitDistributions(
-        bodyHitRollsOf(hitRolls, survival),
-        critical === undefined
-            ? undefined
-            : {
-                  rolls: bodyHitRollsOf(critical.hitRolls.rolls, survival),
-                  chance: critical.hitRolls.chance,
-              },
+        bodyHitRollsOf(rolls.plain, survival),
+        critical && {
+            rolls: bodyHitRollsOf(critical.rolls.plain, survival),
+            chance: critical.chance,
+        },
     )
 
 /** 攻撃側の能力ランクを 1 つ差し替えた入力。 */
@@ -1363,16 +1388,19 @@ const dropTrailingSame = (
 /** 2 つの使用の、撃破判定に使う発ごとの乱数がすべて同じか。 */
 const isSameUseRolls = (a: KnockOutUseRolls, b: KnockOutUseRolls): boolean =>
     a === b ||
-    (isSameRolls(a.hitRolls, b.hitRolls) &&
-        isSameRolls(a.heldItemRolls, b.heldItemRolls) &&
-        isSameRolls(
-            a.critical?.hitRolls.rolls ?? [],
-            b.critical?.hitRolls.rolls ?? [],
-        ) &&
-        isSameRolls(
-            a.critical?.heldItemRolls.rolls ?? [],
-            b.critical?.heldItemRolls.rolls ?? [],
-        ))
+    (isSameRollsByBodyState(a.rolls, b.rolls) &&
+        (a.critical === undefined || b.critical === undefined
+            ? a.critical === b.critical
+            : isSameRollsByBodyState(a.critical.rolls, b.critical.rolls)))
+
+const isSameRollsByBodyState = (
+    a: HitRollsByBodyState,
+    b: HitRollsByBodyState,
+): boolean =>
+    isSameRolls(a.plain, b.plain) &&
+    isSameRolls(a.heldItem, b.heldItem) &&
+    isSameRolls(a.fullHp, b.fullHp) &&
+    isSameRolls(a.fullHpHeldItem, b.fullHpHeldItem)
 
 /** 発ごとの乱数が、発の数も含めてすべて同じか。 */
 const isSameRolls = (
@@ -1406,20 +1434,34 @@ export const calculateKnockOutDamage = (
     )
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
+    const uses = [first, ...later, rest]
     // 持ち物は 1 つなので、どれかの使用で変われば、その持ち物は半減きのみで撃破判定のフックは持たない
-    const reducesHit = [first, ...later, rest].some(differsByHeldItem)
+    const reducesHit = uses.some((use) => differsByBodyState(use, "heldItem"))
     const item: KnockOutItem | undefined = reducesHit
-        ? { kind: "reduce-hit", hits: heldItemHitsOf(rest) }
+        ? { kind: "reduce-hit", hits: hitsInBodyStateOf(rest, "heldItem") }
         : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
-    const useHitsOf = (rolls: KnockOutUseRolls) => ({
-        hits: toHitDistributions(rolls.hitRolls, rolls.critical?.hitRolls),
+    const maxHp = combatCtx.defender.realStats.h
+    // 満タンでない入力の本体が満タンになるのは、定数ダメージの入力に回復があるときだけ
+    const reachesFullHp =
+        combatCtx.defender.currentHp === maxHp || residualDamage !== undefined
+    const reducesAtFullHp =
+        reachesFullHp && uses.some((use) => differsByBodyState(use, "fullHp"))
+    const useHitsOf = (use: KnockOutUseRolls) => ({
+        hits: hitsInBodyStateOf(use, "plain"),
         ...(survival !== undefined && {
-            firstBodyHits: firstBodyHitsOf(rolls, survival),
+            firstBodyHits: firstBodyHitsOf(use, survival),
         }),
+        ...(reducesAtFullHp && {
+            fullHpHits: hitsInBodyStateOf(use, "fullHp"),
+        }),
+        ...(reducesAtFullHp &&
+            reducesHit && {
+                fullHpItemHits: hitsInBodyStateOf(use, "fullHpHeldItem"),
+            }),
     })
-    const singleUseOf = (rolls: KnockOutUseRolls) => ({
-        ...useHitsOf(rolls),
-        ...(reducesHit && { itemHits: heldItemHitsOf(rolls) }),
+    const singleUseOf = (use: KnockOutUseRolls) => ({
+        ...useHitsOf(use),
+        ...(reducesHit && { itemHits: hitsInBodyStateOf(use, "heldItem") }),
     })
     return {
         ...useHitsOf(rest),
@@ -1427,7 +1469,7 @@ export const calculateKnockOutDamage = (
         ...(later.length > 0 && { laterUses: later.map(singleUseOf) }),
         ...(substituteHp !== undefined && { substituteHp }),
         ...(input.defenderState?.endured === true && { endured: true }),
-        maxHp: combatCtx.defender.realStats.h,
+        maxHp,
         ...(survivesAtFullHpByAbility(
             combatCtx.effectiveDefenderAbilityId,
             combatCtx,

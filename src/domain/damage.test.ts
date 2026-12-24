@@ -57,6 +57,7 @@ import type { ResidualDamageInput } from "./residual"
 import {
     calculateKnockOut,
     calculateKnockOutProbability,
+    type DamageDistribution,
     toDamageDistribution,
 } from "./roll"
 
@@ -5898,6 +5899,289 @@ describe("calculateDamage: マルチスケイル", () => {
         expect(actual).toStrictEqual([
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ])
+    })
+})
+
+describe("マルチスケイル: 本体が最初に受ける1発だけの半減", () => {
+    // 能力ポイント HB・がんばりやのカイリューは HP 198・ぼうぎょ 147・とくぼう 120
+    const DRAGONITE_MAX_HP = 198
+    const THREE_HITS = 3
+    const dragonite = (abilityId: AbilityId = "Multiscale", itemId?: ItemId) =>
+        pokemon({
+            pokemonId: "Dragonite",
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+            ...(itemId !== undefined && { itemId }),
+        }) as PokemonReal
+    /** 能力ポイント AS・いじっぱりのガブリアス。こうげき 200 */
+    const garchomp = (abilityId: AbilityId = "Rough-Skin") =>
+        pokemon({
+            pokemonId: "Garchomp",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Adamant",
+            abilityId,
+        }) as PokemonReal
+    // 基礎ダメージは 16 で、半減なしの 1 発が 76〜96、半減ありが 38〜48
+    const icicleSpear = {
+        moveId: "Icicle-Spear",
+        attacker: asMamoswine(),
+        defender: dragonite(),
+        hits: THREE_HITS,
+    } as const
+    // 半減なしが 78〜92、半減ありが 39〜46
+    const rockSlide = {
+        moveId: "Rock-Slide",
+        attacker: garchomp(),
+        defender: dragonite(),
+    } as const
+
+    const rangeOf = (rolls: readonly number[]) => [
+        Math.min(...rolls),
+        Math.max(...rolls),
+    ]
+    const damageRangeOf = (input: CalculateDamageInput) =>
+        rangeOf(calculateDamage(input))
+    /** 発ごとの分布の、ダメージの最小値と最大値。 */
+    const hitRangesOf = (hits: readonly DamageDistribution[] | undefined) =>
+        hits?.map(({ outcomes }) =>
+            rangeOf(outcomes.map(({ damage }) => damage)),
+        )
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.currentHp ?? DRAGONITE_MAX_HP,
+        )
+    /** 画面に出る百分率の小数第 1 位までで比べる桁数。 */
+    const DISPLAYED_RATIO_DIGITS = 3
+
+    it("連続技のつららばり3発は1発目だけが半減し、190〜240になること", () => {
+        // 38 + 76 × 2 = 190、48 + 96 × 2 = 240
+        expect(damageRangeOf(icicleSpear)).toStrictEqual([190, 240])
+        const { outcomes } = calculateDamageDistribution(icicleSpear)
+        expect(rangeOf(outcomes.map(({ damage }) => damage))).toStrictEqual([
+            190, 240,
+        ])
+    })
+
+    it("つららばり3発は確定2発・乱数1発になること", () => {
+        const actual = knockOutOf(icicleSpear)
+        expect(actual.guaranteedHits).toBe(2)
+        expect(actual.possibleHits).toBe(1)
+        expect(actual.possibleHitsProbability).toBeCloseTo(
+            0.967,
+            DISPLAYED_RATIO_DIGITS,
+        )
+    })
+
+    it("1発だけ当たるいわなだれは39〜46のままで、2回目の使用からは半減せず確定4発・乱数3発になること", () => {
+        // 2 回の最大は 46 + 92 = 138、3 回は 39 + 78 × 2 = 195 から 46 + 92 × 2 = 230、4 回の最小は 273
+        expect(damageRangeOf(rockSlide)).toStrictEqual([39, 46])
+        const actual = knockOutOf(rockSlide)
+        expect(actual.guaranteedHits).toBe(4)
+        expect(actual.possibleHits).toBe(3)
+        expect(actual.possibleHitsProbability).toBeCloseTo(
+            0.987,
+            DISPLAYED_RATIO_DIGITS,
+        )
+    })
+
+    it("HPが満タンより1少なければ、連続技の1発目から半減しないこと", () => {
+        const input = {
+            ...icicleSpear,
+            defender: { ...dragonite(), currentHp: DRAGONITE_MAX_HP - 1 },
+        }
+        // 76 × 3 = 228、96 × 3 = 288
+        expect(damageRangeOf(input)).toStrictEqual([228, 288])
+        expect(calculateKnockOutDamage(input).fullHpHits).toBeUndefined()
+    })
+
+    it("おやこあいの2発目は半減しないこと", () => {
+        const input = {
+            moveId: "Dragon-Claw",
+            attacker: garchomp("Parental-Bond"),
+            defender: dragonite(),
+        } as const
+        // 1 発目は 122〜146 の半分の 61〜73、2 発目は半減なしの 1/4 の 30〜36
+        expect(damageRangeOf(input)).toStrictEqual([91, 109])
+        const { hits, fullHpHits } = calculateKnockOutDamage(input)
+        expect(hitRangesOf(hits)?.[1]).toStrictEqual([30, 36])
+        expect(hitRangesOf(fullHpHits)?.[0]).toStrictEqual([61, 73])
+    })
+
+    it("みがわりが1回目を受けたら、本体が最初に受ける2回目だけが半減すること", () => {
+        // みがわりの HP は 198 / 4 = 49 で、半減しない 78 以上で壊れる。本体はその次から数えて確定 4 発・乱数 3 発
+        const actual = knockOutOf({
+            ...rockSlide,
+            defenderState: { substitute: true },
+        })
+        expect(actual.guaranteedHits).toBe(5)
+        expect(actual.possibleHits).toBe(4)
+        expect(actual.possibleHitsProbability).toBeCloseTo(
+            0.987,
+            DISPLAYED_RATIO_DIGITS,
+        )
+    })
+
+    it("すりぬけはみがわりがあっても1回目から本体に当たり、1回目が半減すること", () => {
+        const input = { ...rockSlide, attacker: garchomp("Infiltrator") }
+        expect(
+            knockOutOf({ ...input, defenderState: { substitute: true } }),
+        ).toStrictEqual(knockOutOf(rockSlide))
+    })
+
+    it("音の技はみがわりがあっても1回目から本体に当たり、1回目が半減すること", () => {
+        const input = { ...rockSlide, moveId: "Hyper-Voice" } as const
+        expect(calculateKnockOutDamage(input).fullHpHits).toBeDefined()
+        expect(
+            knockOutOf({ ...input, defenderState: { substitute: true } }),
+        ).toStrictEqual(knockOutOf(input))
+    })
+
+    it("ヤチェのみは最初の1発で半減と重なって無くなり、つららばり3発が確定2発・乱数1発になること", () => {
+        // 1 発目は 1/4 の 19〜24 で、19 + 76 × 2 = 171、24 + 96 × 2 = 216
+        const input = {
+            ...icicleSpear,
+            defender: dragonite("Multiscale", "Yache-Berry"),
+        }
+        expect(damageRangeOf(input)).toStrictEqual([171, 216])
+        const actual = knockOutOf(input)
+        expect(actual.guaranteedHits).toBe(2)
+        expect(actual.possibleHits).toBe(1)
+        expect(actual.possibleHitsProbability).toBeCloseTo(
+            0.159,
+            DISPLAYED_RATIO_DIGITS,
+        )
+    })
+
+    it("みがわりが先に受けても、本体が最初に受ける発でヤチェのみと半減が重なること", () => {
+        const { hits, item, fullHpHits, fullHpItemHits } =
+            calculateKnockOutDamage({
+                ...icicleSpear,
+                defender: dragonite("Multiscale", "Yache-Berry"),
+                defenderState: { substitute: true },
+            })
+        const everyHit = (range: readonly [number, number]) =>
+            Array.from({ length: THREE_HITS }, () => range)
+        expect(hitRangesOf(hits)).toStrictEqual(everyHit([76, 96]))
+        expect(hitRangesOf(fullHpHits)).toStrictEqual(everyHit([38, 48]))
+        expect(hitRangesOf(fullHpItemHits)).toStrictEqual(everyHit([19, 24]))
+        expect(
+            item?.kind === "reduce-hit" && hitRangesOf(item.hits),
+        ).toStrictEqual(everyHit([38, 48]))
+    })
+
+    it("ステルスロックで減ってから受ける発は半減せず、いわなだれが確定2発になること", () => {
+        // 198 - 49 = 149 に、半減なしの 78〜92 が 2 回当たる
+        const input = { ...rockSlide, residualDamage: { stealthRock: true } }
+        expect(damageRangeOf(input)).toStrictEqual([39, 46])
+        expect(knockOutOf(input)).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("みがわりがあるあいだにすなあらしで減ったら、本体が最初に受ける発も半減しないこと", () => {
+        // 1 回目でみがわりが壊れ、本体はすなあらしの 12 で 186 になる。
+        // 186 から 78〜92、12、78〜92 の順に受けて -10〜18 になり、残っても次の使用で倒れる。
+        // 半減すると 3 回目では倒せない
+        const actual = knockOutOf({
+            ...rockSlide,
+            weatherId: "Sandstorm",
+            defenderState: { substitute: true },
+            residualDamage: {},
+        })
+        expect(actual.guaranteedHits).toBe(4)
+        expect(actual.possibleHits).toBe(3)
+    })
+
+    it("みがわりがあるあいだの回復で満タンに戻ったら、本体が最初に受ける発が半減すること", () => {
+        // 1 回目でみがわりが壊れ、186 の本体はたべのこしの 12 で満タンの 198 に戻る。
+        // 39〜46 と 78〜92 を受けるたびに 12 回復し、4 回目の前に 84〜105、5 回目の前に多くても 39 が残る。
+        // 半減しなければ 4 回目までに必ず倒れる
+        const LEFTOVERS_RECOVERY = 12
+        const actual = knockOutOf({
+            ...rockSlide,
+            defender: {
+                ...dragonite("Multiscale", "Leftovers"),
+                currentHp: DRAGONITE_MAX_HP - LEFTOVERS_RECOVERY,
+            },
+            defenderState: { substitute: true },
+            residualDamage: {},
+        })
+        expect(actual.guaranteedHits).toBe(5)
+        expect(actual.possibleHits).toBe(4)
+    })
+
+    it("交代で出てきた相手へのしっぺがえしは、1回目の威力の変化と半減が別々に掛かること", () => {
+        const { hits, firstUse } = calculateKnockOutDamage({
+            moveId: "Payback",
+            attacker: garchomp(),
+            defender: dragonite(),
+            isDefenderSwitchedIn: true,
+            isAttackerMovingAfterDefender: true,
+        })
+        // 威力 50 は半減して 13〜15、威力 100 は半減なしで 51〜61
+        expect(hitRangesOf(firstUse?.fullHpHits)).toStrictEqual([[13, 15]])
+        expect(hitRangesOf(hits)).toStrictEqual([[51, 61]])
+    })
+
+    it("メテオビームは、使うたびに上がるとくこうを保ったまま最初の発だけが半減すること", () => {
+        // とくこう 194 はランク +1 で 291、+2 で 388、基礎ダメージは 130 と 172 で、効果抜群の 2 倍が掛かる
+        const { firstUse, laterUses } = calculateKnockOutDamage({
+            moveId: "Meteor-Beam",
+            attacker: pokemon({
+                pokemonId: "Archaludon",
+                sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+                natureId: "Modest",
+                abilityId: "Stamina",
+            }) as PokemonReal,
+            defender: dragonite(),
+        })
+        expect(hitRangesOf(firstUse?.fullHpHits)).toStrictEqual([[110, 130]])
+        expect(hitRangesOf(laterUses?.[0]?.hits)).toStrictEqual([[292, 344]])
+    })
+
+    it("急所を混ぜる確定数でも、半減は最初の発だけに掛かること", () => {
+        // 急所の基礎ダメージは 24 で、半減なしが 120〜144、半減ありが 60〜72
+        const { hits, fullHpHits } = calculateKnockOutDamage({
+            ...icicleSpear,
+            isCriticalByChance: true,
+        })
+        expect(hitRangesOf(hits)?.[0]).toStrictEqual([76, 144])
+        expect(hitRangesOf(fullHpHits)?.[0]).toStrictEqual([38, 72])
+    })
+
+    it("フィルターは2発目以降にも掛かること", () => {
+        // 1 発は 76〜96 の 3/4 の 57〜72
+        const input = { ...icicleSpear, defender: dragonite("Filter") }
+        expect(damageRangeOf(input)).toStrictEqual([171, 216])
+        const { hits, fullHpHits } = calculateKnockOutDamage(input)
+        expect(hitRangesOf(hits)).toStrictEqual(
+            Array.from({ length: THREE_HITS }, () => [57, 72]),
+        )
+        expect(fullHpHits).toBeUndefined()
+    })
+
+    it.each([
+        DRAGONITE_MAX_HP,
+        DRAGONITE_MAX_HP - 1,
+    ])("かたやぶりのドラゴンクローは、残りHPが%iでも半減せず122〜146になること", (currentHp) => {
+        const input = {
+            moveId: "Dragon-Claw",
+            attacker: garchomp("Mold-Breaker"),
+            defender: { ...dragonite(), currentHp },
+        } as const
+        expect(damageRangeOf(input)).toStrictEqual([122, 146])
+        expect(calculateKnockOutDamage(input).fullHpHits).toBeUndefined()
+    })
+
+    it("固定ダメージのいかりのまえばは、確定数でも半減しないこと", () => {
+        expect(
+            calculateKnockOutDamage({ ...rockSlide, moveId: "Super-Fang" })
+                .fullHpHits,
+        ).toBeUndefined()
     })
 })
 

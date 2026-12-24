@@ -157,6 +157,45 @@ describe("runCalc", () => {
         })
     })
 
+    it.each<[string, string, Partial<CalcOptions>, string, string]>([
+        [
+            "つららばり3発",
+            "Icicle-Spear",
+            {
+                attacker: "Mamoswine",
+                attackerAbility: "Oblivious",
+                hits: "3",
+            },
+            "190 - 240 (96.0% - 121.2%)",
+            "確定 2 発 / 乱数 1 発 (96.7%)",
+        ],
+        [
+            "いわなだれ",
+            "Rock-Slide",
+            { attacker: "Garchomp", attackerAbility: "Rough-Skin" },
+            "39 - 46 (19.7% - 23.2%)",
+            "確定 4 発 / 乱数 3 発 (98.7%)",
+        ],
+    ])("マルチスケイルの相手への%sは、最初の1発だけを半減した範囲と確定数を出すこと", (_name, moveId, options, expectedRange, expectedKnockOut) => {
+        const { stdout } = runCalc(
+            moveId,
+            {
+                ...baseOptions,
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                defender: "Dragonite",
+                defenderNature: "Hardy",
+                defenderSp: "32,0,32,0,2,0",
+                defenderAbility: "Multiscale",
+                ...options,
+            },
+            "ja",
+        )
+        const [, range, knockOut] = stdout.split("\n")
+        expect(range).toBe(expectedRange)
+        expect(knockOut).toBe(expectedKnockOut)
+    })
+
     it("じきゅうりょくの相手への連続技は、1発ごとに上がるぼうぎょで計算した範囲と確定数を出すこと", () => {
         // ぼうぎょ 182 のランク 0 から +4 まで、1 発ごとに 16〜21、12〜15、9〜12、7〜9、7〜9 で、合計 51〜66
         const { stdout } = runCalc(
