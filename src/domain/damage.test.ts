@@ -10517,6 +10517,172 @@ describe("calculateDamage: サイコショック", () => {
     })
 })
 
+describe("calculateDamage: 相手のぼうぎょランクを無視する技", () => {
+    const MINIMUM_RANK = -6
+    const MAXIMUM_RANK = 6
+    const RAISED_RANK = 2
+    const LOWERED_RANK = -1
+    const UNCHANGED_RANK = 0
+    const DEFENDER_RANKS = [
+        MINIMUM_RANK,
+        LOWERED_RANK,
+        UNCHANGED_RANK,
+        RAISED_RANK,
+        MAXIMUM_RANK,
+    ]
+    // こうげき 183
+    const incineroar = (options?: buildOptions) =>
+        pokemon({
+            pokemonId: "Incineroar",
+            sp: { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 },
+            natureId: "Adamant",
+            abilityId: options?.abilityId ?? "Intimidate",
+        }) as PokemonReal
+    // こうげき 194
+    const gallade = pokemon({
+        pokemonId: "Gallade",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: "Sharpness",
+    }) as PokemonReal
+    const hbDefender = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+        b: number,
+    ): BattlePokemon => ({
+        ...(pokemon({
+            pokemonId,
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal),
+        ranks: { b },
+    })
+    // HP 194、ぼうぎょ 147
+    const gholdengo = (b: number) => hbDefender("Gholdengo", "Good-as-Gold", b)
+    // ぼうぎょ 172
+    const kingambit = (b: number) =>
+        hbDefender("Kingambit", "Supreme-Overlord", b)
+    const lariatOnGholdengo = (b: number) =>
+        ({
+            moveId: "Darkest-Lariat",
+            attacker: incineroar(),
+            defender: gholdengo(b),
+        }) as const
+    const swordOnKingambit = (b: number) =>
+        ({
+            moveId: "Sacred-Sword",
+            attacker: gallade,
+            defender: kingambit(b),
+        }) as const
+
+    it.each(
+        DEFENDER_RANKS,
+    )("DDラリアットは相手のぼうぎょランクが%iでもランク0と同じダメージになること", (b) => {
+        expect(calculateDamage(lariatOnGholdengo(b))).toStrictEqual([
+            120, 122, 122, 126, 126, 128, 128, 132, 132, 134, 134, 138, 138,
+            140, 140, 144,
+        ])
+    })
+
+    it.each(
+        DEFENDER_RANKS,
+    )("せいなるつるぎは相手のぼうぎょランクが%iでもランク0と同じダメージになること", (b) => {
+        expect(calculateDamage(swordOnKingambit(b))).toStrictEqual([
+            340, 348, 352, 352, 360, 364, 364, 372, 376, 376, 384, 388, 388,
+            396, 400, 408,
+        ])
+    })
+
+    it.each(
+        DEFENDER_RANKS,
+    )("急所のDDラリアットは相手のぼうぎょランクが%iでもランク0の急所と同じダメージになること", (b) => {
+        expect(
+            calculateDamage({ ...lariatOnGholdengo(b), isCritical: true }),
+        ).toStrictEqual([
+            182, 182, 186, 188, 192, 192, 194, 198, 198, 200, 204, 206, 206,
+            210, 212, 216,
+        ])
+    })
+
+    it.each(
+        DEFENDER_RANKS,
+    )("急所のせいなるつるぎは相手のぼうぎょランクが%iでもランク0の急所と同じダメージになること", (b) => {
+        expect(
+            calculateDamage({ ...swordOnKingambit(b), isCritical: true }),
+        ).toStrictEqual([
+            516, 520, 528, 532, 540, 544, 552, 556, 564, 568, 576, 580, 588,
+            592, 600, 612,
+        ])
+    })
+
+    it("攻撃側のこうげきランクはダメージに反映されること", () => {
+        const RAISED_ATTACK_RANK = 1
+        expect(
+            calculateDamage({
+                ...lariatOnGholdengo(RAISED_RANK),
+                attacker: { ...incineroar(), ranks: { a: RAISED_ATTACK_RANK } },
+            }),
+        ).toStrictEqual([
+            180, 182, 182, 186, 188, 188, 192, 194, 198, 198, 200, 204, 204,
+            206, 210, 212,
+        ])
+    })
+
+    it("ほかの物理技では相手のぼうぎょランクがダメージに反映されること", () => {
+        expect(
+            calculateDamage({
+                ...lariatOnGholdengo(RAISED_RANK),
+                moveId: "Flare-Blitz",
+            }),
+        ).toStrictEqual([
+            84, 86, 86, 86, 90, 90, 90, 92, 92, 92, 96, 96, 96, 98, 98, 102,
+        ])
+    })
+
+    it.each([
+        LOWERED_RANK,
+        RAISED_RANK,
+    ])("相手のぼうぎょランクが%iでも確定2発になること", (b) => {
+        // 1 回の最大 144 では HP 194 を倒せず、2 回の最小 120 + 120 = 240 で倒せる
+        const GHOLDENGO_MAX_HP = 194
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage(lariatOnGholdengo(b)),
+                GHOLDENGO_MAX_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("おやこあいの2発目も、くだけるよろいで下がったぼうぎょランクを無視すること", () => {
+        // エアームドのぼうぎょは 192。1 発目は 46〜55 で、2 発目もぼうぎょ 192 のまま 1/4 になり 10〜13
+        expect(
+            calculateDamage({
+                moveId: "Darkest-Lariat",
+                attacker: incineroar({ abilityId: "Parental-Bond" }),
+                defender: hbDefender("Skarmory", "Weak-Armor", UNCHANGED_RANK),
+            }),
+        ).toStrictEqual([
+            56, 56, 58, 58, 60, 61, 61, 63, 63, 63, 64, 64, 64, 66, 66, 68,
+        ])
+    })
+
+    it("ぼうぎょランクだけを無視し、ファーコートの2倍は掛かること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Darkest-Lariat",
+            attacker: incineroar(),
+            defender: hbDefender("Gholdengo", "Fur-Coat", RAISED_RANK),
+        })
+        expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
+            { attack: 183, defense: 294 },
+        )
+    })
+})
+
 describe("calculateDamage: ソーラービーム・ソーラーブレード", () => {
     const solarBeamFull = [
         90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100, 100, 102, 102, 104, 106,

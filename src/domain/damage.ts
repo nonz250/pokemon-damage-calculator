@@ -148,7 +148,7 @@ const DAMAGE_ROLL_PERCENT_SCALE = 100
 const SINGLE_HIT_RANGE = { min: 1, max: 1 }
 /** 攻撃が当たらなかったことを表すダメージ。 */
 const NO_DAMAGE = 0
-/** てんねんが無視したランク。補正が 1.0 になる段階 */
+/** てんねんか技が無視したランク。補正が 1.0 になる段階 */
 const IGNORED_RANK = 0
 
 /**
@@ -318,9 +318,11 @@ export const resolveCombatStats = (
     )
 
     // 能力ランク補正: 技が参照する能力値のランクを使う（急所時は有利ランクを無視）
-    const defenseRankRaw = ignoresOpponentRanksByAbility(attacker.abilityId)
-        ? IGNORED_RANK
-        : defender.ranks[defenseStatKey]
+    const defenseRankRaw =
+        move.ignoresDefenseRank === true ||
+        ignoresOpponentRanksByAbility(attacker.abilityId)
+            ? IGNORED_RANK
+            : defender.ranks[defenseStatKey]
     const defenseRank = isCriticalHit
         ? Math.min(defenseRankRaw, 0)
         : defenseRankRaw
