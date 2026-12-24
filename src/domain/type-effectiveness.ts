@@ -9,10 +9,15 @@ import { getMoveMatchup } from "@/domain/move"
 import { NO_PRIORITY, resolveMovePriority } from "@/domain/priority"
 import { NO_EFFECT } from "@/domain/type"
 
-/** 先制技が防御側のとくせいに防がれるか判定する。 */
-const isPriorityMoveBlocked = (ctx: ResolvedCombatContext): boolean =>
-    resolveMovePriority(ctx) > NO_PRIORITY &&
-    blocksPriorityMovesByAbility(ctx.effectiveDefenderAbilityId)
+const isPriorityMoveBlocked = (ctx: ResolvedCombatContext): boolean => {
+    const { defender, effectiveDefenderAbilityId, terrainId, gravity } = ctx
+    if (resolveMovePriority(ctx) <= NO_PRIORITY) return false
+    return (
+        blocksPriorityMovesByAbility(effectiveDefenderAbilityId) ||
+        (terrainId === "Psychic-Terrain" &&
+            isGrounded(defender, effectiveDefenderAbilityId, gravity === true))
+    )
+}
 
 /** 技・両者の特性・防御側の接地を反映した最終タイプ相性を取得する。先制技が防がれる場合も 0 を返す */
 export const getFinalTypeEffectiveness = (

@@ -19705,3 +19705,16 @@ describe("calculateDamage: 先制技を防ぐとくせい", () => {
         ).toBeUndefined()
     })
 })
+
+describe("calculateDamage: サイコフィールドの先制技", () => {
+    it("サイコフィールドで接地した相手への先制技は乱数がすべて0になること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Sucker-Punch",
+                attacker: myTyranitar(),
+                defender: hdHippowdon(),
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+})

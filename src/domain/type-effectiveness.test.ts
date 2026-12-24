@@ -26,6 +26,7 @@ const build = (
 
 const NEUTRAL = 1
 const RESISTED = 0.5
+const SUPER_EFFECTIVE = 2
 const ONE_HP = 1
 
 const attacker = build("Espathra", "Speed-Boost")
@@ -395,5 +396,155 @@ describe("getFinalTypeEffectiveness: 先制技を防ぐとくせい", () => {
                 terrainId: "Grassy-Terrain",
             }),
         ).toBe(NEUTRAL)
+    })
+})
+
+describe("getFinalTypeEffectiveness: サイコフィールドの先制技", () => {
+    const indeedee = build("Female-Indeedee", "Psychic-Surge")
+    const levitate = build("Latias", "Levitate")
+    const moldBreaker = build("Basculegion", "Mold-Breaker")
+
+    it("サイコフィールドで接地した相手に先制技は効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: indeedee,
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("フィールドが無ければ先制技は相性表どおりに当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: indeedee,
+            }),
+        ).toBe(SUPER_EFFECTIVE)
+    })
+
+    it("サイコフィールド以外のフィールドは先制技を防がないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: indeedee,
+                terrainId: "Grassy-Terrain",
+            }),
+        ).toBe(SUPER_EFFECTIVE)
+    })
+
+    it("サイコフィールドで接地した相手にも優先度0の技は当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Wave-Crash",
+                attacker: attacker,
+                defender: indeedee,
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("サイコフィールドで接地した相手にも優先度がマイナスの技は当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Dragon-Tail",
+                attacker: attacker,
+                defender: indeedee,
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("サイコフィールドでもひこうタイプの相手には先制技が当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: build("Charizard", "Blaze"),
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("サイコフィールドでじゅうりょくならひこうタイプの相手にも先制技は効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: build("Charizard", "Blaze"),
+                terrainId: "Psychic-Terrain",
+                gravity: true,
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("サイコフィールドでくろいてっきゅうを持つひこうタイプの相手に先制技は効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: build("Charizard", "Blaze", "Iron-Ball"),
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("サイコフィールドでもふゆうの相手には先制技が当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: levitate,
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(SUPER_EFFECTIVE)
+    })
+
+    it("サイコフィールドでじゅうりょくならふゆうの相手にも先制技は効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: levitate,
+                terrainId: "Psychic-Terrain",
+                gravity: true,
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("サイコフィールドでくろいてっきゅうを持つふゆうの相手に先制技は効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Sucker-Punch",
+                attacker: attacker,
+                defender: build("Latias", "Levitate", "Iron-Ball"),
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("サイコフィールドでかたやぶりの先制技はふゆうの相手に効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Aqua-Jet",
+                attacker: moldBreaker,
+                defender: levitate,
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("サイコフィールドでかたやぶりの先制技も接地した相手に効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Aqua-Jet",
+                attacker: moldBreaker,
+                defender: indeedee,
+                terrainId: "Psychic-Terrain",
+            }),
+        ).toBe(NO_EFFECT)
     })
 })

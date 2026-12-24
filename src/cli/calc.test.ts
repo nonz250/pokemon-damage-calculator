@@ -126,6 +126,17 @@ describe("runCalc", () => {
             defenderAbility: "テイルアーマー",
             defenderSp: "HB",
         }
+        const suckerPunchOnPsychicTerrain: CalcOptions = {
+            attacker: "ドドゲザン",
+            attackerAbility: "そうだいしょう",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "イエッサン(メス)",
+            defenderAbility: "サイコメイカー",
+            defenderNature: "がんばりや",
+            defenderSp: "HB",
+            terrain: "サイコフィールド",
+        }
         const typeEffectivenessOf = (moveId: string, options: CalcOptions) =>
             JSON.parse(runCalc(moveId, { ...options, json: true }, "ja").stdout)
                 .typeEffectiveness
@@ -134,6 +145,18 @@ describe("runCalc", () => {
             expect(
                 runCalc("アクアジェット", aquaJetOnArmorTail, "ja").stdout,
             ).toContain(noDamageLines)
+        })
+
+        it("サイコフィールドで接地した相手への先制技は効果なしと出すこと", () => {
+            expect(
+                runCalc("ふいうち", suckerPunchOnPsychicTerrain, "ja").stdout,
+            ).toContain(noDamageLines)
+        })
+
+        it("サイコフィールドで接地した相手への先制技はjsonのタイプ相性が0になること", () => {
+            expect(
+                typeEffectivenessOf("ふいうち", suckerPunchOnPsychicTerrain),
+            ).toBe(NO_EFFECT)
         })
 
         it("テイルアーマーの相手への先制技はjsonのタイプ相性が0になること", () => {
