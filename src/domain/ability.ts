@@ -780,7 +780,7 @@ const abilityHooks = {
                 move.category === "physical" &&
                 attacker.status !== undefined &&
                 POISONED_STATUSES.includes(attacker.status)
-                    ? POWER_MODIFIER_1_5X
+                    ? POWER_MODIFIER_2X
                     : 1.0,
         },
     },

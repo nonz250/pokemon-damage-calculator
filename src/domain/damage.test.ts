@@ -276,6 +276,14 @@ const haExcadrill = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const hbGarchomp = () =>
+    pokemon({
+        pokemonId: "Garchomp",
+        sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Rough-Skin",
+    }) as PokemonReal
+
 const asLucario = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Lucario",
@@ -18898,23 +18906,40 @@ describe("calculateDamage: りゅうのあぎと", () => {
 })
 
 describe("calculateDamage: どくぼうそう", () => {
-    it("どく状態のどくぼうそうは物理技の威力を1.5倍にすること", () => {
+    const asZangoose = (options?: Pick<buildOptions, "itemId">) =>
+        pokemon({
+            pokemonId: "Zangoose",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Adamant",
+            abilityId: "Toxic-Boost",
+            ...(options?.itemId !== undefined && { itemId: options.itemId }),
+        }) as PokemonReal
+
+    it("どく状態のどくぼうそうは物理技の威力を2倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Crush-Claw",
-            attacker: {
-                ...(pokemon({
-                    pokemonId: "Zangoose",
-                    sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-                    natureId: "Adamant",
-                    abilityId: "Toxic-Boost",
-                }) as PokemonReal),
-                status: "poison",
-            },
+            attacker: { ...asZangoose(), status: "poison" },
             defender: hdHippowdon(),
         })
-        // 威力 75 × 1.5 = 112.5 を五捨五超入で 112 にした値から出す
         const expected = [
-            76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+            102, 102, 103, 105, 106, 108, 108, 109, 111, 112, 114, 114, 115,
+            117, 118, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もうどく状態のどくぼうそうは状態異常で2倍になったからげんきの威力をさらに2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: {
+                ...asZangoose({ itemId: "Toxic-Orb" }),
+                status: "badly-poisoned",
+            },
+            defender: hbGarchomp(),
+        })
+        const expected = [
+            196, 199, 201, 204, 205, 208, 211, 213, 216, 217, 220, 222, 225,
+            226, 229, 232,
         ]
         expect(actual).toStrictEqual(expected)
     })
