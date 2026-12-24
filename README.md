@@ -11,6 +11,7 @@
 - 耐久と火力の SP を逆算します。技を決まった回数耐えるのに要る HP と防御の SP、決まった回数で倒すのに要る攻撃の SP を出します
 - 性格・SP・特性から実数値を出します
 - 相手の技を指定すると、優先度と素早さから、どちらが先に動くかの確率を出します
+- ポケモンが各タイプの攻撃から受ける倍率を、特性の効果も含めて出します
 - 混乱したときの自傷ダメージを出します
 - ポケモン・技・特性・持ち物などの ID を名前から探します
 
@@ -71,6 +72,7 @@ npm link
 | `pdc batch` | なし | JSON ファイルに書いた攻撃側の技を、防御側の全員に対してまとめて計算します |
 | `pdc sp` | 技 | 技を耐える、または技で倒すのに要る SP を逆算します |
 | `pdc stats` | ポケモン | 実数値を出します |
+| `pdc type` | ポケモンとタイプ | ポケモンが受ける倍率を、攻撃のタイプごとに出します |
 | `pdc search` | 種類と語 | ID・日本語名・英語名の一部から ID を探します |
 | `pdc confusion` | ポケモン | 混乱したときの自傷ダメージを計算します |
 
@@ -110,7 +112,7 @@ $ pdc stats --help
 
 ### 名前の指定
 
-ポケモン・技・特性・持ち物・性格・天候・フィールドは、日本語名・英語名・ID のどれでも指定できます。ひらがなとカタカナ、大文字と小文字、空白や記号の違いは無視します。次の 3 つは同じ計算です。
+ポケモン・技・特性・持ち物・性格・天候・フィールド・タイプは、日本語名・英語名・ID のどれでも指定できます。ひらがなとカタカナ、大文字と小文字、空白や記号の違いは無視します。次の 3 つは同じ計算です。
 
 ```console
 $ pdc calc じしん --attacker ガブリアス --attacker-ability さめはだ --defender メタグロス --defender-ability クリアボディ
@@ -137,7 +139,7 @@ $ pdc calc じしん --attacker Charizard-Mega-Y --defender メタグロス
 ポケモンが見つからない: Charizard-Mega-Y（候補: メガリザードンY）
 ```
 
-特性を省略すると、そのポケモンの 1 つ目の特性で計算します。持てる特性が 2 つ以上あるときは、`calc`・`sp`・`batch` が計算に使った特性と持てる特性を標準エラーに出します。
+特性を省略すると、`pdc type` を除いて、そのポケモンの 1 つ目の特性で計算します。持てる特性が 2 つ以上あるときは、`calc`・`sp`・`batch` が計算に使った特性と持てる特性を標準エラーに出します。
 
 ```console
 $ pdc calc じしん --attacker ガブリアス --defender メタグロス
@@ -281,6 +283,47 @@ Mega-Garchomp-Z	メガガブリアスZ	Mega Garchomp Z
 Mega-Chesnaught	メガブリガロン	Mega Chesnaught
 ```
 
+### 各タイプから受ける倍率
+
+`pdc type` は、ポケモンが攻撃のタイプから受ける倍率を出します。`--ability` を付けると、特性で無効になる効果と、ダメージが増減する効果を倍率に含めます。特性を省くとタイプの相性だけの倍率になり、1 つ目の特性では補いません。
+
+```console
+$ pdc type ウォッシュロトム じめん --ability ふゆう
+じめん: 0 倍
+$ pdc type ウォッシュロトム じめん
+じめん: 2 倍
+```
+
+タイプを省くと、18 タイプすべての倍率を出します。
+
+```console
+$ pdc type カビゴン --ability あついしぼう
+ノーマル: 1 倍
+ほのお: 0.5 倍
+みず: 1 倍
+でんき: 1 倍
+くさ: 1 倍
+こおり: 0.5 倍
+かくとう: 2 倍
+どく: 1 倍
+じめん: 1 倍
+ひこう: 1 倍
+エスパー: 1 倍
+むし: 1 倍
+いわ: 1 倍
+ゴースト: 0 倍
+ドラゴン: 1 倍
+あく: 1 倍
+はがね: 1 倍
+フェアリー: 1 倍
+```
+
+次の効果は倍率に含めません。
+
+- HP が満タンのときのマルチスケイルや、もふもふの接触技の半減のように、攻撃のタイプ以外の条件で決まる特性の効果
+- 半減きのみなどの持ち物の効果
+- 天候、フィールド、攻撃側の特性の効果
+
 ### まとめて計算する
 
 `pdc batch` は、攻撃側と防御側を JSON ファイルで受け取り、攻撃側の技を防御側の全員に対して計算します。`sp` は文字列のほか、6 つの数の配列や、`h`・`a`・`b`・`c`・`d`・`s` をキーにしたオブジェクトでも書けます。オブジェクトで省いた能力は 0 です。
@@ -386,6 +429,22 @@ console.log(calculateKnockOut(rolls, defender.realStats.h))
 `createBuild` は特性を省略でき、そのときはポケモンの 1 つ目の特性を使います。持てる特性の一覧は `getPokemonAbilities` で引けます。特性を省略して登録されていないポケモンの ID を渡すと、`createBuild` は例外を投げます。
 
 メテオビームとエレクトロビームでは、攻撃側の `ranks` に力をためる前のランクを渡します。ためるときに上がるとくこうは `calculateDamage` が計算に入れます。乱数 16 個を `calculateKnockOut` に渡すと、どの使用も同じダメージとして数えます。使うたびに上がるとくこうを確定数に入れるときは、`calculateKnockOutDamage` の結果を `calculateKnockOut` に渡します。
+
+ポケモンが攻撃のタイプから受ける倍率は、`calculateDefensiveTypeMultiplier` で求めます。`getCatalog("type")` の一覧と組み合わせると、弱点のタイプを並べられます。3 つ目の引数の特性を省略すると、タイプの相性だけの倍率を返します。倍率に含めない効果は `pdc type` と同じです。
+
+```ts
+import {
+    calculateDefensiveTypeMultiplier,
+    getCatalog,
+    isTypeId,
+} from "@nonz250/pokemon-damage-calculator"
+
+const weaknesses = getCatalog("type").filter(
+    ({ id }) => isTypeId(id) && calculateDefensiveTypeMultiplier("Wash-Rotom", id, "Levitate") > 1,
+)
+console.log(weaknesses.map(({ name }) => name.ja))
+// [ 'くさ' ]
+```
 
 `createBuild` と `pokemon` は、SP が範囲を超えると例外を投げます。`pokemon` は、ポケモンや性格の ID が登録されていないときに `undefined` を返します。そのほかに公開している関数と型は [src/index.ts](./src/index.ts) を見てください。
 
