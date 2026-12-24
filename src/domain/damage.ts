@@ -991,6 +991,30 @@ const resolveHitPlan = (
     return { ...formula, hits: [...plannedHits, secondHit] }
 }
 
+/** 1 発に掛かる、防御側のとくせいのダメージ補正。 */
+const defenderAbilityModifierOf = (
+    combatCtx: ResolvedCombatContext,
+    typeEffectiveness: number,
+    effectOn: OneHitEffectOn,
+    hitIndex: number,
+): number => {
+    const { defender, effectiveDefenderAbilityId } = combatCtx
+    // 入力の HP が満タンでなくても、みがわりに守られているあいだの回復で満タンになってから最初の発を受けることがある
+    const abilityCtx =
+        effectOn === "every-hit"
+            ? {
+                  ...combatCtx,
+                  defender: { ...defender, currentHp: defender.realStats.h },
+              }
+            : combatCtx
+    return getDefenderDamageModifier(
+        effectiveDefenderAbilityId,
+        abilityCtx,
+        typeEffectiveness,
+        effectHitIndexOf(effectOn, hitIndex),
+    )
+}
+
 /** 計画の発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
 const hitRollsOf = (
     combatCtx: ResolvedCombatContext,
@@ -1001,15 +1025,6 @@ const hitRollsOf = (
     if (plan.kind === "fixed") return plan.damages.map(uniformRolls)
 
     const { attack, typeEffectiveness, modifiers } = plan
-    const { defender, effectiveDefenderAbilityId } = combatCtx
-    // 入力の HP が満タンでなくても、みがわりに守られているあいだの回復で満タンになってから最初の発を受けることがある
-    const abilityCtx =
-        effects.ability === "every-hit"
-            ? {
-                  ...combatCtx,
-                  defender: { ...defender, currentHp: defender.realStats.h },
-              }
-            : combatCtx
     return plan.hits.map(
         ({ power, powerModifiers, defense, hitIndex, parentalBondModifier }) =>
             calculateSingleHitRolls({
@@ -1023,14 +1038,14 @@ const hitRollsOf = (
                     finalDamage: {
                         ...modifiers.finalDamage,
                         // 掛からない発の補正を 1.0 に置き換えると、フィルターのようにどの発にも掛かるとくせいの補正まで消える
-                        defenderAbility: getDefenderDamageModifier(
-                            effectiveDefenderAbilityId,
-                            abilityCtx,
+                        defenderAbility: defenderAbilityModifierOf(
+                            combatCtx,
                             typeEffectiveness,
-                            effectHitIndexOf(effects.ability, hitIndex),
+                            effects.ability,
+                            hitIndex,
                         ),
                         defenderItem: getDefenderItemDamageModifier(
-                            defender.effectiveItemId,
+                            combatCtx.defender.effectiveItemId,
                             combatCtx,
                             typeEffectiveness,
                             effectHitIndexOf(effects.item, hitIndex),
@@ -1240,9 +1255,23 @@ const hitRollsByBodyStateOf = (
     const plan = resolveHitPlan(combatCtx, input, substituteHits)
     const rollsWith = (item: OneHitEffectOn, ability: OneHitEffectOn) =>
         hitRollsOf(combatCtx, plan, { item, ability })
+    const plain = rollsWith("no-hit", "no-hit")
+    const heldItem = rollsWith("every-hit", "no-hit")
+    const abilityModifierOf = (effectOn: OneHitEffectOn) =>
+        plan.kind === "formula"
+            ? defenderAbilityModifierOf(
+                  combatCtx,
+                  plan.typeEffectiveness,
+                  effectOn,
+                  FIRST_HIT_INDEX,
+              )
+            : undefined
+    // 耐久調整は候補ごとにこの乱数を作るので、満タンでも補正が変わらない相手の乱数まで作り直すと探索が遅くなる
+    if (abilityModifierOf("no-hit") === abilityModifierOf("every-hit"))
+        return { plain, heldItem, fullHp: plain, fullHpHeldItem: heldItem }
     return {
-        plain: rollsWith("no-hit", "no-hit"),
-        heldItem: rollsWith("every-hit", "no-hit"),
+        plain,
+        heldItem,
         fullHp: rollsWith("no-hit", "every-hit"),
         fullHpHeldItem: rollsWith("every-hit", "every-hit"),
     }
