@@ -224,6 +224,30 @@ describe("runBatch", () => {
         )
     })
 
+    it("テイルアーマーの相手への先制技だけを効果なしと出すこと", () => {
+        const basculegion = {
+            pokemonId: "Basculegion",
+            natureId: "Adamant",
+            sp: "AS",
+            abilityId: "Adaptability",
+        }
+        const farigiraf = {
+            pokemonId: "Farigiraf",
+            sp: "HB",
+            abilityId: "Armor-Tail",
+        }
+        const [heading, aquaJet, waveCrash] = batchOf(
+            [{ ...basculegion, moves: ["Aqua-Jet", "Wave-Crash"] }],
+            [farigiraf],
+        ).stdout.split("\n")
+
+        expect(heading).toBe(
+            "attackers[0] イダイトウ(オス) → defenders[0] リキキリン",
+        )
+        expect(aquaJet).toBe("アクアジェット: 0 - 0 (0.0% - 0.0%) 効果なし")
+        expect(waveCrash).toContain("ウェーブタックル: 134 - 158 ")
+    })
+
     it("jsonは組み合わせごとに技の最終的なタイプ相性を持つこと", () => {
         expect(
             rowsOf(

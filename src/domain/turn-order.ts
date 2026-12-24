@@ -1,6 +1,5 @@
 import {
     getAttackerFirstInPriorityChance,
-    getAttackerPriorityBonus,
     movesLastInPriorityByAbility,
 } from "@/domain/ability"
 import {
@@ -10,7 +9,7 @@ import {
 import { type CalculateDamageInput, toCombatContext } from "@/domain/damage"
 import { getAttackerItemFirstInPriorityChance } from "@/domain/item"
 import { getMoves, type MoveId } from "@/domain/move"
-import { isPowerConditionMet } from "@/domain/power"
+import { resolveMovePriority } from "@/domain/priority"
 import { resolveSpeed } from "@/domain/speed"
 
 export interface TurnOrder {
@@ -35,8 +34,6 @@ export interface FirstInPriorityChance {
     readonly outOf: number
 }
 
-/** 優先度を持たない技の優先度と、条件を満たさない条件付きの優先度の加算。 */
-const NO_PRIORITY = 0
 /** 同じ優先度の中で最初に行動する効果が無いことを表す比。 */
 const NO_FIRST_IN_PRIORITY_CHANCE: FirstInPriorityChance = {
     activations: 0,
@@ -66,21 +63,6 @@ interface Placement {
     readonly count: number
 }
 
-/** 技のデータの優先度に、条件付きの優先度と技を使う側のとくせいの加算を足す。 */
-const priorityOf = (ctx: ResolvedCombatContext): number => {
-    const { priority = NO_PRIORITY, conditionalPriority } = ctx.move
-    const conditional =
-        conditionalPriority !== undefined &&
-        isPowerConditionMet(conditionalPriority.condition, ctx)
-            ? conditionalPriority.bonus
-            : NO_PRIORITY
-    return (
-        priority +
-        conditional +
-        getAttackerPriorityBonus(ctx.attacker.abilityId, ctx)
-    )
-}
-
 /** どちらかが発動する確率。片方が発動すればもう片方は見ないので、どちらも発動しない通りを引く */
 const eitherChanceOf = (
     a: FirstInPriorityChance,
@@ -94,7 +76,7 @@ const eitherChanceOf = (
 
 /** その側が自分の技を使う戦闘状態から、行動順を決める値を求める。 */
 const sideActionOf = (ctx: ResolvedCombatContext): SideAction => ({
-    priority: priorityOf(ctx),
+    priority: resolveMovePriority(ctx),
     // メガソーラーの晴れは技を使うときだけなので、技を使う前に決まる行動順は場の天候で解決する
     speed: resolveSpeed(ctx.attacker, ctx.attacker.abilityId, {
         weatherId: ctx.fieldWeatherId,

@@ -1024,7 +1024,7 @@ export const calculateDamage = (input: CalculateDamageInput): number[] =>
     resolveHits(input, "first-hit").hitRolls.reduce(sumRolls, uniformRolls(0))
 
 /**
- * 技・両者のとくせい・防御側の接地を反映した最終タイプ相性を返す。0 は無効。
+ * 技・両者のとくせい・防御側の接地を反映した最終タイプ相性を返す。0 は無効で、先制技が防がれる場合も 0 を返す。
  * 固定ダメージ技は 0 のときだけダメージが変わり、まもる・技の失敗など相性より前に 0 ダメージになる経路はこの値に含めない。
  * 変化技は相性を掛けないので undefined
  */
