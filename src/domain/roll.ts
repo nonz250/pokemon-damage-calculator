@@ -126,8 +126,9 @@ export interface KnockOutDamage {
     readonly fullHpItemHits?: readonly DamageDistribution[]
     /**
      * 1 回の使用の途中でみがわりが壊れるときに、みがわりが受けた発の数で変わる発ごとの分布。本体が受けた発だけを数えるじきゅうりょくを表す。
-     * n 番目は、その使用でみがわりが n + 1 発受けるときに hits などの代わりに使う。hits と同じ数だけ並べ、発ごとの組み合わせ数の合計を hits と揃える。
-     * みがわりが 1 発も受けない使用には hits などを使う。省略時は、みがわりが受けた発の数で変わらない
+     * みがわりが受ける k 発目には、k 個目の要素の k 発目を使う。みがわりが k 発目で壊れたら、そのあとに本体が受ける発にも、同じ k 個目の要素の k + 1 発目からを使う。
+     * k 個目の要素の k 発目より前は使わないので、みがわりが受ける発の分布は、その発より後にみがわりが何発受けるかでは変えられない。
+     * hits と同じ数だけ並べ、発ごとの組み合わせ数の合計を、使わない発も含めて hits と揃える。みがわりが 1 発も受けない使用には hits などを使う。省略時は、みがわりが受けた発の数で変わらない
      */
     readonly usesBySubstituteHits?: readonly UseHits[]
     /** みがわりの残り HP。1 以上 999 以下の整数。みがわりが壊れるまで本体は技では減らないが、hpChanges の増減は受ける。省略時はみがわりが無い */
@@ -477,7 +478,7 @@ interface KnockOutHit {
     readonly fullHpHit?: DamageDistribution
     /** fullHpHit を使う発で、無くなる持ち物が残っているときに使う分布。 */
     readonly fullHpHeldItemHit?: DamageDistribution
-    /** n 番目は、この使用でみがわりが n + 1 発受けるときに、この発の代わりに進める発。 */
+    /** n 番目は、この使用でこの発までにみがわりが n + 1 発受けたときに、この発の代わりに進める発。 */
     readonly bySubstituteHits?: readonly KnockOutHit[]
 }
 
