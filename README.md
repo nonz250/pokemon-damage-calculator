@@ -385,7 +385,7 @@ console.log(calculateKnockOut(rolls, defender.realStats.h))
 
 `createBuild` は特性を省略でき、そのときはポケモンの 1 つ目の特性を使います。持てる特性の一覧は `getPokemonAbilities` で引けます。特性を省略して登録されていないポケモンの ID を渡すと、`createBuild` は例外を投げます。
 
-メテオビームとエレクトロビームでは、攻撃側の `ranks` に力をためる前のランクを渡します。ためるときに上がるとくこうは `calculateDamage` が計算に入れます。乱数 16 個を `calculateKnockOut` に渡すと、どの使用も同じダメージとして数えます。使うたびに上がるとくこうを確定数に入れるときは、`calculateKnockOutDamage` の結果を `calculateKnockOut` に渡します。
+メテオビームとエレクトロビームでは、攻撃側の `ranks` に力をためる前のランクを渡します。ためるときに上がるとくこうは `calculateDamage` が計算に入れます。乱数 16 個を `calculateKnockOut` に渡すと、どの使用も同じダメージとして数えます。使うたびに上がるとくこうを確定数に入れるときは、`calculateKnockOutDamage` の結果を `calculateKnockOut` に渡します。マルチスケイルや半減きのみのように最初の 1 発だけに掛かる効果も、乱数 16 個を渡すとどの使用にも掛かるので、同じように `calculateKnockOutDamage` を使います。
 
 `createBuild` と `pokemon` は、SP が範囲を超えると例外を投げます。`pokemon` は、ポケモンや性格の ID が登録されていないときに `undefined` を返します。そのほかに公開している関数と型は [src/index.ts](./src/index.ts) を見てください。
 
