@@ -40,8 +40,9 @@ export const NO_ABILITY_ARGUMENT = "none"
  * ja: 特性の指定が none（特性なし）かを返します。前後の空白と大文字小文字は無視します。
  * en: Tells whether the ability is given as none. Ignores surrounding spaces and case.
  */
-export const choosesNoAbility = (options: BuildOptions): boolean =>
-    options.abilityId?.trim().toLowerCase() === NO_ABILITY_ARGUMENT
+export const choosesNoAbility = (
+    options: Pick<BuildOptions, "abilityId">,
+): boolean => options.abilityId?.trim().toLowerCase() === NO_ABILITY_ARGUMENT
 
 /** 1 つ目の特性で計算したことを知らせる、持てる特性の最小の数 */
 const MIN_ABILITY_COUNT_TO_NOTE = 2
@@ -76,9 +77,9 @@ export const defaultAbilityInfosOf = (
  */
 export const unownedAbilityWarningsOf = (
     who: Who,
-    options: BuildOptions,
-    build: Build,
-    real: PokemonReal,
+    options: Pick<BuildOptions, "abilityId">,
+    build: Pick<Build, "pokemonId" | "abilityId">,
+    real: Pick<PokemonReal, "pokemonId">,
 ): readonly CliWarning[] => {
     if (options.abilityId === undefined || choosesNoAbility(options)) return []
     // トレースやスキルスワップで対戦中に持てない特性になる場面があるので、計算は止めない。
