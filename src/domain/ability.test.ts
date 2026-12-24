@@ -7,6 +7,7 @@ import {
     blocksCriticalByAbility,
     blocksExplosiveMovesByAbility,
     blocksIndirectDamageByAbility,
+    blocksPriorityMovesByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -1271,6 +1272,28 @@ describe("blocksExplosiveMovesByAbility", () => {
         expect(blocksExplosiveMovesByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
+    })
+})
+
+describe("blocksPriorityMovesByAbility", () => {
+    it("テイルアーマーは先制技を防ぐこと", () => {
+        expect(blocksPriorityMovesByAbility("Armor-Tail")).toBe(true)
+    })
+
+    it("じょおうのいげんは先制技を防ぐこと", () => {
+        expect(blocksPriorityMovesByAbility("Queenly-Majesty")).toBe(true)
+    })
+
+    it("先制技を防ぐ旗を持たないとくせいはfalseを返すこと", () => {
+        expect(blocksPriorityMovesByAbility("Speed-Boost")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(blocksPriorityMovesByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(blocksPriorityMovesByAbility(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

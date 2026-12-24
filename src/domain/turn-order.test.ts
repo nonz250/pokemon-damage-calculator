@@ -1127,3 +1127,23 @@ describe("calculateTurnOrder: せんせいのツメ・クイックドロウ・�
         ).toBe(4 / 5)
     })
 })
+
+describe("calculateTurnOrder: 防がれる先制技", () => {
+    const AQUA_JET_PRIORITY = 1
+
+    it("テイルアーマーの相手への先制技も優先度と先に動く確率が変わらないこと", () => {
+        const turnOrderAgainst = (abilityId: AbilityId) =>
+            calculateTurnOrder(
+                {
+                    moveId: "Aqua-Jet",
+                    attacker: hdHippowdon(),
+                    defender: csPikachu({ abilityId }),
+                },
+                "Thunderbolt",
+            )
+        const actual = turnOrderAgainst("Armor-Tail")
+
+        expect(actual.attackerPriority).toBe(AQUA_JET_PRIORITY)
+        expect(actual).toStrictEqual(turnOrderAgainst("Static"))
+    })
+})

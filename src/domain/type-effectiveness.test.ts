@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
 import {
     type BattlePokemon,
+    type CombatContext,
     resolveCombatContext,
 } from "@/domain/combat-context"
 import type { ItemId } from "@/domain/item"
 import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import { NO_EFFECT } from "@/domain/type"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const build = (
@@ -21,6 +23,10 @@ const build = (
         abilityId,
         ...(itemId !== undefined && { itemId }),
     }) as PokemonReal
+
+const NEUTRAL = 1
+const RESISTED = 0.5
+const ONE_HP = 1
 
 const attacker = build("Espathra", "Speed-Boost")
 
@@ -37,6 +43,9 @@ const effectivenessUnderGravity = (moveId: MoveId, defender: BattlePokemon) =>
     getFinalTypeEffectiveness(
         resolveCombatContext({ moveId, attacker, defender, gravity: true }),
     )
+
+const effectivenessIn = (ctx: CombatContext) =>
+    getFinalTypeEffectiveness(resolveCombatContext(ctx))
 
 describe("getFinalTypeEffectiveness", () => {
     it("ふうせんによる無効を特性・技固有相性と同じ入口で解決すること", () => {
@@ -263,5 +272,128 @@ describe("getFinalTypeEffectiveness: くろいてっきゅう", () => {
                 build("Corviknight", "Earth-Eater", "Iron-Ball"),
             ),
         ).toBe(0)
+    })
+})
+
+describe("getFinalTypeEffectiveness: 先制技を防ぐとくせい", () => {
+    const armorTail = build("Farigiraf", "Armor-Tail")
+    const queenlyMajesty = build("Tsareena", "Queenly-Majesty")
+    const moldBreaker = build("Basculegion", "Mold-Breaker")
+    const galeWings = build("Talonflame", "Gale-Wings")
+    const rillaboom = build("Rillaboom", "Overgrow")
+
+    it("テイルアーマーの相手に先制技は効かないこと", () => {
+        expect(effectivenessOf("Aqua-Jet", armorTail)).toBe(NO_EFFECT)
+    })
+
+    it("じょおうのいげんの相手に先制技は効かないこと", () => {
+        expect(effectivenessOf("Aqua-Jet", queenlyMajesty)).toBe(NO_EFFECT)
+    })
+
+    it("先制技を防がないとくせいのリキキリンには先制技が等倍で当たること", () => {
+        expect(
+            effectivenessOf("Aqua-Jet", build("Farigiraf", "Cud-Chew")),
+        ).toBe(NEUTRAL)
+    })
+
+    it("テイルアーマーの相手にも優先度0の技は相性表どおりに当たること", () => {
+        expect(effectivenessOf("Wave-Crash", armorTail)).toBe(NEUTRAL)
+    })
+
+    it("じょおうのいげんの相手にも優先度0の技は相性表どおりに当たること", () => {
+        expect(effectivenessOf("Wave-Crash", queenlyMajesty)).toBe(RESISTED)
+    })
+
+    it("テイルアーマーの相手にも優先度がマイナスの技は相性表どおりに当たること", () => {
+        expect(effectivenessOf("Dragon-Tail", armorTail)).toBe(NEUTRAL)
+    })
+
+    it("じょおうのいげんの相手にも優先度がマイナスの技は相性表どおりに当たること", () => {
+        expect(effectivenessOf("Dragon-Tail", queenlyMajesty)).toBe(NEUTRAL)
+    })
+
+    it("かたやぶりの先制技はテイルアーマーの相手にも当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Aqua-Jet",
+                attacker: moldBreaker,
+                defender: armorTail,
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("かたやぶりの先制技はじょおうのいげんの相手にも当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Aqua-Jet",
+                attacker: moldBreaker,
+                defender: queenlyMajesty,
+            }),
+        ).toBe(RESISTED)
+    })
+
+    it("HPが満タンのはやてのつばさのひこう技はテイルアーマーの相手に効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Brave-Bird",
+                attacker: galeWings,
+                defender: armorTail,
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("HPが最大より1少ないはやてのつばさのひこう技はテイルアーマーの相手にも当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Brave-Bird",
+                attacker: {
+                    ...galeWings,
+                    currentHp: galeWings.realStats.h - ONE_HP,
+                },
+                defender: armorTail,
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("はやてのつばさでもひこう以外の技はテイルアーマーの相手に当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Flare-Blitz",
+                attacker: galeWings,
+                defender: armorTail,
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("グラスフィールドで接地したポケモンのグラススライダーはテイルアーマーの相手に効かないこと", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Grassy-Glide",
+                attacker: rillaboom,
+                defender: armorTail,
+                terrainId: "Grassy-Terrain",
+            }),
+        ).toBe(NO_EFFECT)
+    })
+
+    it("フィールドが無ければグラススライダーはテイルアーマーの相手にも当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Grassy-Glide",
+                attacker: rillaboom,
+                defender: armorTail,
+            }),
+        ).toBe(NEUTRAL)
+    })
+
+    it("接地していないポケモンのグラススライダーはグラスフィールドでもテイルアーマーの相手に当たること", () => {
+        expect(
+            effectivenessIn({
+                moveId: "Grassy-Glide",
+                attacker: build("Charizard", "Blaze"),
+                defender: armorTail,
+                terrainId: "Grassy-Terrain",
+            }),
+        ).toBe(NEUTRAL)
     })
 })

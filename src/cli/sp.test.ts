@@ -194,6 +194,27 @@ describe("runSp", () => {
         ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
     })
 
+    it("テイルアーマーの相手に先制技で倒す能力ポイントはなしと出すこと", () => {
+        const aquaJetOnFarigiraf: SpOptions = {
+            attacker: "Basculegion",
+            attackerNature: "Adamant",
+            attackerSp: "AS",
+            attackerAbility: "Adaptability",
+            defender: "Farigiraf",
+            defenderNature: "Hardy",
+            defenderSp: "HB",
+            goal: "knock-out",
+            turns: "10",
+        }
+        const heading = "10 回の使用までに確定で倒す A の能力ポイント: "
+        const stdoutAgainst = (defenderAbility: string) =>
+            runSp("Aqua-Jet", { ...aquaJetOnFarigiraf, defenderAbility }, "ja")
+                .stdout
+
+        expect(stdoutAgainst("Armor-Tail")).toBe(`${heading}なし`)
+        expect(stdoutAgainst("Cud-Chew")).toBe(`${heading}0`)
+    })
+
     it("火力調整で満たす値が無ければjsonの配分をnullにすること", () => {
         const parsed = JSON.parse(
             runSp(

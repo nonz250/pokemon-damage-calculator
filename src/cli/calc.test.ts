@@ -113,6 +113,36 @@ describe("runCalc", () => {
         })
     })
 
+    describe("防がれる先制技", () => {
+        const NO_EFFECT = 0
+        const noDamageLines = "0 - 0 (0.0% - 0.0%)\n効果なし"
+        const aquaJetOnArmorTail: CalcOptions = {
+            attacker: "イダイトウ(オス)",
+            attackerAbility: "てきおうりょく",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "リキキリン",
+            defenderNature: "がんばりや",
+            defenderAbility: "テイルアーマー",
+            defenderSp: "HB",
+        }
+        const typeEffectivenessOf = (moveId: string, options: CalcOptions) =>
+            JSON.parse(runCalc(moveId, { ...options, json: true }, "ja").stdout)
+                .typeEffectiveness
+
+        it("テイルアーマーの相手への先制技は効果なしと出すこと", () => {
+            expect(
+                runCalc("アクアジェット", aquaJetOnArmorTail, "ja").stdout,
+            ).toContain(noDamageLines)
+        })
+
+        it("テイルアーマーの相手への先制技はjsonのタイプ相性が0になること", () => {
+            expect(
+                typeEffectivenessOf("アクアジェット", aquaJetOnArmorTail),
+            ).toBe(NO_EFFECT)
+        })
+    })
+
     it("相性で無効でも定数ダメージで倒せるなら確定数を出すこと", () => {
         expect(
             runCalc(

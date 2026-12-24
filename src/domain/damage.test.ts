@@ -24,7 +24,7 @@ import {
 } from "@/domain/pokemon"
 import { getTerrainAttackerPowerModifier } from "@/domain/terrain"
 import { uncheckedId } from "@/domain/test-helper"
-import { TYPELESS } from "@/domain/type"
+import { NO_EFFECT, TYPELESS } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
 import {
     type CalculateDamageInput,
@@ -57,8 +57,13 @@ import type { ResidualDamageInput } from "./residual"
 import {
     calculateKnockOut,
     calculateKnockOutProbability,
+    MAXIMUM_HIT_COUNT,
     toDamageDistribution,
 } from "./roll"
+
+const ROLL_COUNT = 16
+const NO_DAMAGE = 0
+const NO_DAMAGE_ROLLS = Array.from({ length: ROLL_COUNT }, () => NO_DAMAGE)
 
 interface buildOptions {
     sp?: StatsValues
@@ -19640,5 +19645,63 @@ describe("calculateDamage: スロースタート", () => {
             47, 48, 48, 49, 49, 50, 51, 51, 51, 52, 53, 54, 54, 54, 55, 56,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 先制技を防ぐとくせい", () => {
+    const hbFarigiraf = (abilityId: AbilityId) =>
+        pokemon({
+            pokemonId: "Farigiraf",
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const aquaJetOnArmorTail: CalculateDamageInput = {
+        moveId: "Aqua-Jet",
+        attacker: asBasculegion(),
+        defender: hbFarigiraf("Armor-Tail"),
+    }
+
+    it("テイルアーマーの相手への先制技は乱数がすべて0になること", () => {
+        expect(calculateDamage(aquaJetOnArmorTail)).toStrictEqual(
+            NO_DAMAGE_ROLLS,
+        )
+    })
+
+    it("テイルアーマーの相手への先制の連続技は乱数がすべて0になること", () => {
+        expect(
+            calculateDamage({
+                ...aquaJetOnArmorTail,
+                moveId: "Water-Shuriken",
+            }),
+        ).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it("防がれた先制技は何回使っても倒せないこと", () => {
+        const { defender } = aquaJetOnArmorTail
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage(aquaJetOnArmorTail),
+                defender.realStats.h,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: MAXIMUM_HIT_COUNT,
+            possibleHits: MAXIMUM_HIT_COUNT,
+            possibleHitsProbability: 0,
+        })
+    })
+
+    it("防がれた先制技のタイプ相性は0になること", () => {
+        expect(calculateTypeEffectiveness(aquaJetOnArmorTail)).toBe(NO_EFFECT)
+    })
+
+    it("いたずらごころで優先度が上がった変化技のタイプ相性はundefinedのままになること", () => {
+        expect(
+            calculateTypeEffectiveness({
+                ...aquaJetOnArmorTail,
+                moveId: "Thunder-Wave",
+                attacker: csPikachu({ abilityId: "Prankster" }),
+            }),
+        ).toBeUndefined()
     })
 })
