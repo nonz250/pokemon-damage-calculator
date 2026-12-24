@@ -7,12 +7,14 @@ import {
 } from "@/domain/terrain"
 import { uncheckedId } from "@/domain/test-helper"
 
+const TERRAIN_ATTACKER_POWER_MODIFIER = 5325 / 4096
+
 describe("getTerrain", () => {
     it("エレキフィールドのデータが取得できること", () => {
         expect(getTerrain("Electric-Terrain")).toStrictEqual({
             name: { ja: "エレキフィールド", en: "Electric Terrain" },
             typeId: "Electric",
-            attackerPower: { Electric: 1.3 },
+            attackerPower: { Electric: TERRAIN_ATTACKER_POWER_MODIFIER },
             defenderPower: {},
             defenderPowerByMove: {},
         })
@@ -53,18 +55,18 @@ describe("getTerrainAttackerPowerModifier", () => {
     it("エレキフィールドででんき技は1.3倍", () => {
         expect(
             getTerrainAttackerPowerModifier("Electric-Terrain", "Electric"),
-        ).toBe(1.3)
+        ).toBe(TERRAIN_ATTACKER_POWER_MODIFIER)
     })
 
     it("サイコフィールドでエスパー技は1.3倍", () => {
         expect(
             getTerrainAttackerPowerModifier("Psychic-Terrain", "Psychic"),
-        ).toBe(1.3)
+        ).toBe(TERRAIN_ATTACKER_POWER_MODIFIER)
     })
 
     it("グラスフィールドでくさ技は1.3倍", () => {
         expect(getTerrainAttackerPowerModifier("Grassy-Terrain", "Grass")).toBe(
-            1.3,
+            TERRAIN_ATTACKER_POWER_MODIFIER,
         )
     })
 
