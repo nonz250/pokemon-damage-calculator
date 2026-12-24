@@ -450,6 +450,21 @@ export const lowerDefenderRank = (
     }),
 })
 
+/** 解決済みの戦闘状態の技を、指定したタイプだけを持ち、旗・優先度・固定ダメージを持たない技に差し替えた状態を返す。 */
+export const replaceMoveWithType = (
+    ctx: ResolvedCombatContext,
+    typeId: TypeId,
+): ResolvedCombatContext => {
+    // 登録済みの技から選ばないのは、旗も優先度も持たない技がすべてのタイプにそろっていないため
+    const move: Move = {
+        name: ctx.baseMove.name,
+        type: typeId,
+        category: "special",
+        power: ctx.baseMove.power,
+    }
+    return { ...ctx, baseMove: move, move }
+}
+
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"
 

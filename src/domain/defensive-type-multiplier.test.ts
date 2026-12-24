@@ -1,0 +1,255 @@
+import { describe, expect, it } from "vitest"
+import abilitiesJson from "@/data/abilities.json"
+import typesJson from "@/data/types.json"
+import type { AbilityId } from "@/domain/ability"
+import { calculateDamage } from "@/domain/damage"
+import { calculateDefensiveTypeMultiplier } from "@/domain/defensive-type-multiplier"
+import type { MoveId } from "@/domain/move"
+import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import { uncheckedId } from "@/domain/test-helper"
+import { TYPELESS, type TypeId } from "@/domain/type"
+
+const TYPE_IDS = Object.keys(typesJson) as TypeId[]
+const ABILITY_IDS = Object.keys(abilitiesJson) as AbilityId[]
+
+const multipliersOf = (pokemonId: PokemonId, abilityId?: AbilityId) =>
+    Object.fromEntries(
+        TYPE_IDS.map((typeId) => [
+            typeId,
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ]),
+    )
+
+describe("calculateDefensiveTypeMultiplier", () => {
+    it.each<[PokemonId, TypeId, AbilityId | undefined, number]>([
+        ["Wash-Rotom", "Ground", "Levitate", 0],
+        ["Wash-Rotom", "Ground", undefined, 2],
+        ["Orthworm", "Ground", "Earth-Eater", 0],
+        ["Orthworm", "Ground", undefined, 2],
+        ["Toxicroak", "Water", "Dry-Skin", 0],
+        ["Venusaur", "Water", "Dry-Skin", 0],
+    ])("%s が受ける %s は、特性が %s なら無効にする効果を反映して %d 倍であること", (pokemonId, typeId, abilityId, expected) => {
+        expect(
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ).toBe(expected)
+    })
+
+    it.each<[PokemonId, TypeId, AbilityId | undefined, number]>([
+        ["Snorlax", "Fire", "Thick-Fat", 0.5],
+        ["Snorlax", "Fire", undefined, 1],
+        ["Snorlax", "Ice", "Thick-Fat", 0.5],
+        ["Snorlax", "Ice", undefined, 1],
+        ["Toxicroak", "Fire", "Dry-Skin", 1.25],
+        ["Venusaur", "Fire", "Dry-Skin", 2.5],
+        ["Camerupt", "Water", "Solid-Rock", 3],
+        ["Mega-Floette", "Fairy", "Fairy-Aura", 5448 / 4096],
+    ])("%s が受ける %s は、特性が %s なら増減の効果を反映して %d 倍であること", (pokemonId, typeId, abilityId, expected) => {
+        expect(
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ).toBe(expected)
+    })
+
+    it("フィルターは弱点のタイプだけを 0.75 倍にすること", () => {
+        expect(multipliersOf("Mr-Mime", "Filter")).toStrictEqual({
+            ...multipliersOf("Mr-Mime"),
+            Poison: 1.5,
+            Ghost: 1.5,
+            Steel: 1.5,
+        })
+    })
+
+    it("もふもふはほのおだけを 2 倍にし、接触技の半減を含めないこと", () => {
+        expect(multipliersOf("Houndstone", "Fluffy")).toStrictEqual({
+            ...multipliersOf("Houndstone"),
+            Fire: 2,
+        })
+    })
+
+    it.each<[PokemonId, AbilityId]>([
+        ["Dragonite", "Multiscale"],
+        ["Mr-Mime", "Soundproof"],
+        ["Snorlax", "Bulletproof"],
+        ["Snorlax", "Punk-Rock"],
+        ["Snorlax", "Aura-Guard"],
+        ["Snorlax", "Fur-Coat"],
+    ])("%s の %s はタイプ以外の条件で決まるので、特性を省略したときと同じ倍率であること", (pokemonId, abilityId) => {
+        expect(multipliersOf(pokemonId, abilityId)).toStrictEqual(
+            multipliersOf(pokemonId),
+        )
+    })
+
+    it("ひこうタイプはじめんを、特性を省略しても 0 倍で受けること", () => {
+        expect(calculateDefensiveTypeMultiplier("Dragonite", "Ground")).toBe(0)
+    })
+
+    it.each([
+        "Unknown",
+        "constructor",
+        "",
+    ])("登録されていない ID「%s」は、どの引数に渡しても例外にすること", (id) => {
+        expect(() =>
+            calculateDefensiveTypeMultiplier(uncheckedId(id), "Fire"),
+        ).toThrow(new Error(`Invalid pokemonId: ${id}`))
+        expect(() =>
+            calculateDefensiveTypeMultiplier("Snorlax", uncheckedId(id)),
+        ).toThrow(new Error(`Invalid attackTypeId: ${id}`))
+        expect(() =>
+            calculateDefensiveTypeMultiplier(
+                "Snorlax",
+                "Fire",
+                uncheckedId(id),
+            ),
+        ).toThrow(new Error(`Invalid abilityId: ${id}`))
+    })
+
+    it("タイプなしは攻撃のタイプとして受け付けないこと", () => {
+        expect(() =>
+            calculateDefensiveTypeMultiplier("Snorlax", uncheckedId(TYPELESS)),
+        ).toThrow(new Error(`Invalid attackTypeId: ${TYPELESS}`))
+    })
+})
+
+describe("calculateDefensiveTypeMultiplier とダメージ計算の一致", () => {
+    // どの攻撃のタイプにも弱点・等倍・半減の相手がそろう。ノーマルが弱点のタイプは無い
+    const DEFENDER_IDS: readonly PokemonId[] = [
+        "Venusaur",
+        "Tyranitar",
+        "Alolan-Ninetales",
+        "Metagross",
+        "Araquanid",
+        "Dragonite",
+    ]
+    // 優先度・固定ダメージ・条件で変わる威力を持たず、接触以外の旗も持たない技
+    const PHYSICAL_MOVE_IDS: Readonly<Record<TypeId, MoveId>> = {
+        Normal: "Mega-Kick",
+        Fire: "Fire-Lash",
+        Water: "Waterfall",
+        Electric: "Zing-Zap",
+        Grass: "Power-Whip",
+        Ice: "Icicle-Crash",
+        Fighting: "Close-Combat",
+        Poison: "Poison-Jab",
+        Ground: "High-Horsepower",
+        Flying: "Drill-Peck",
+        Psychic: "Zen-Headbutt",
+        Bug: "Megahorn",
+        Rock: "Rock-Tomb",
+        Ghost: "Spirit-Shackle",
+        Dragon: "Outrage",
+        Dark: "Throat-Chop",
+        Steel: "Iron-Head",
+        Fairy: "Play-Rough",
+    }
+    // かくとうは条件に合う特殊技が無い
+    const SPECIAL_MOVE_IDS: Readonly<
+        Record<Exclude<TypeId, "Fighting">, MoveId>
+    > = {
+        Normal: "Tri-Attack",
+        Fire: "Flamethrower",
+        Water: "Hydro-Pump",
+        Electric: "Thunderbolt",
+        Grass: "Giga-Drain",
+        Ice: "Ice-Beam",
+        Poison: "Belch",
+        Ground: "Earth-Power",
+        Flying: "Hurricane",
+        Psychic: "Psychic",
+        Bug: "Struggle-Bug",
+        Rock: "Power-Gem",
+        Ghost: "Bitter-Malice",
+        Dragon: "Draco-Meteor",
+        Dark: "Night-Daze",
+        Steel: "Flash-Cannon",
+        Fairy: "Moonblast",
+    }
+    const ATTACKS = [PHYSICAL_MOVE_IDS, SPECIAL_MOVE_IDS].flatMap((moveIds) =>
+        (Object.entries(moveIds) as [TypeId, MoveId][]).map(
+            ([typeId, moveId]) => ({
+                typeId,
+                moveId,
+                isPhysical: moveIds === PHYSICAL_MOVE_IDS,
+            }),
+        ),
+    )
+    /** ダメージを整数に丸める影響を小さくするための、こうげきととくこうの実数値 */
+    const HUGE_ATTACK = 10_000_000
+    /** 満タンのときだけ働く効果を外すために最大 HP から引く量 */
+    const HP_BELOW_FULL = 1
+    /** ダメージ計算の途中の丸めで出る差として許す相対誤差 */
+    const ROUNDING_TOLERANCE = 0.01
+
+    const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal => {
+        const real = pokemon({
+            pokemonId,
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        })
+        if (real === undefined) throw new Error(`No ${pokemonId}`)
+        return real
+    }
+    // 接触技の半減を外すため、接触しなくなるえんかくを持たせる
+    const longReach = build("Espathra", "Long-Reach")
+    const attacker: PokemonReal = {
+        ...longReach,
+        realStats: {
+            ...longReach.realStats,
+            a: HUGE_ATTACK,
+            c: HUGE_ATTACK,
+        },
+    }
+    const maxDamageOf = (moveId: MoveId, defender: PokemonReal): number =>
+        Math.max(
+            ...calculateDamage({
+                moveId,
+                attacker,
+                defender: {
+                    ...defender,
+                    currentHp: defender.realStats.h - HP_BELOW_FULL,
+                },
+            }),
+        )
+    const damageMultiplierOf = (
+        moveId: MoveId,
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+    ): number =>
+        maxDamageOf(moveId, build(pokemonId, abilityId)) /
+        // かそくはどの補正も持たない。タイプも無くすと、相性も特性も等倍のダメージになる
+        maxDamageOf(moveId, { ...build(pokemonId, "Speed-Boost"), types: [] })
+    const agrees = (actual: number, expected: number): boolean =>
+        expected === 0
+            ? actual === 0
+            : Math.abs(actual / expected - 1) <= ROUNDING_TOLERANCE
+
+    it.each(
+        ABILITY_IDS,
+    )("%s を持つ相手が受けるダメージの比と倍率が一致すること", (abilityId) => {
+        const mismatches = DEFENDER_IDS.flatMap((pokemonId) =>
+            ATTACKS.filter(
+                // 物理技に対してぼうぎょが 2 倍になる効果は、攻撃のタイプでは決まらず倍率に含めない
+                ({ isPhysical }) => !(abilityId === "Fur-Coat" && isPhysical),
+            )
+                .map(({ typeId, moveId }) => ({
+                    pokemonId,
+                    moveId,
+                    multiplier: calculateDefensiveTypeMultiplier(
+                        pokemonId,
+                        typeId,
+                        abilityId,
+                    ),
+                    damageMultiplier: damageMultiplierOf(
+                        moveId,
+                        pokemonId,
+                        abilityId,
+                    ),
+                }))
+                .filter(
+                    ({ multiplier, damageMultiplier }) =>
+                        !agrees(damageMultiplier, multiplier),
+                ),
+        )
+
+        expect(mismatches).toStrictEqual([])
+    })
+})
