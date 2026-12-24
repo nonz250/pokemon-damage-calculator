@@ -110,7 +110,7 @@ export interface RepeatedDamage {
  * みがわりや本体が最初に受ける発のように、使用の途中で受け方が変わる効果は、使用ごとの合計の分布では表せないので発ごとに持つ
  */
 export interface KnockOutDamage {
-    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下。みがわりも本体も同じダメージを受ける。usesBySubstituteHits があれば、みがわりが 1 発でも受ける使用にはそちらを使う */
+    /** 1 回の使用の発ごとの分布。1 発以上 10 発以下。みがわりと本体のどちらが受ける発にも使う。usesBySubstituteHits があれば、みがわりが 1 発でも受ける使用にはそちらを使う */
     readonly hits: readonly DamageDistribution[]
     /**
      * 本体が最初に受ける発に、hits の代わりに使う分布。ばけのかわの生存効果を表す。
@@ -118,11 +118,12 @@ export interface KnockOutDamage {
      */
     readonly firstBodyHits?: readonly DamageDistribution[]
     /**
-     * 本体が HP 満タンのまま最初に受ける発に、hits の代わりに使う分布。マルチスケイルの半減を表す。
-     * 並べ方と合計の決まりは firstBodyHits と同じ。firstBodyHits があればそれを優先し、1 発でも受けた本体が回復で満タンに戻っても使わない。省略時は満タンでもほかの発と同じ分布を使う
+     * 本体の HP が満タンで、本体がまだ 1 発も受けていないあいだの発に、hits の代わりに使う分布。マルチスケイルの半減を表す。
+     * みがわりが受けるすべての発と、本体が最初に受ける 1 発に使う。1 発でも受けた本体が回復で満タンに戻っても使わない。
+     * 並べ方と合計の決まりは firstBodyHits と同じ。本体が最初に受ける発では firstBodyHits を優先する。省略時は満タンでもほかの発と同じ分布を使う
      */
     readonly fullHpHits?: readonly DamageDistribution[]
-    /** fullHpHits を使う発で、item の reduce-hit が残っているときに使う分布。使った発で持ち物は無くなる。hits と同じ並びで、発ごとの組み合わせ数の合計を hits と揃える。fullHpHits があり item が reduce-hit なら必須 */
+    /** 本体が fullHpHits を使う発で、item の reduce-hit が残っているときに使う分布。使った発で持ち物は無くなる。hits と同じ並びで、発ごとの組み合わせ数の合計を hits と揃える。fullHpHits があり item が reduce-hit なら必須 */
     readonly fullHpItemHits?: readonly DamageDistribution[]
     /**
      * 1 回の使用の途中でみがわりが壊れるときに、みがわりが受けた発の数で変わる発ごとの分布。本体が受けた発だけを数えるじきゅうりょくを表す。
@@ -192,7 +193,7 @@ export interface HpChangeSchedule {
  * 撃破判定で数える防御側の持ち物。持ち物は 1 匹 1 つなので 1 つだけ渡す。
  * survive-at-full-hp は、本体の HP が満タンのときに受けて倒れる発を HP 1 で耐え、無くなる。きあいのタスキを表す。
  * survive-by-chance は、倒れる発を outOf 通りのうち survivals 通りで HP 1 で耐え、無くならない。きあいのハチマキを表す。
- * reduce-hit は、残っているあいだ本体が受ける発に hits の代わりに持ち物の hits を使い、使った発で無くなる。みがわりが受ける発と、firstBodyHits を渡したときの本体が最初に受ける発には使わない。fullHpHits を使う発では、持ち物の hits の代わりに fullHpItemHits を使う。半減きのみを表す。
+ * reduce-hit は、残っているあいだ本体が受ける発に hits の代わりに持ち物の hits を使い、使った発で無くなる。みがわりが受ける発と、firstBodyHits を渡したときの本体が最初に受ける発には使わない。本体が fullHpHits を使う発では、持ち物の hits の代わりに fullHpItemHits を使う。半減きのみを表す。
  * heal-at-hp は、倒れずに残り HP が triggerHp 以下になったその場（発のあと・技以外の増減 1 つずつのあと）で hpRecovery 回復し、無くなる。オボンのみ・オレンのみを表す。
  * 耐える持ち物は、こらえる・満タンで耐える下限でも倒れる発にだけ使い、技以外の増減には効かない
  */
@@ -474,9 +475,9 @@ interface KnockOutHit {
     readonly firstBodyHit?: DamageDistribution
     /** 無くなる持ち物が残っている本体が受ける発なら、hit の代わりに使う分布。 */
     readonly heldItemHit?: DamageDistribution
-    /** 本体が HP 満タンのまま最初に受ける発なら、hit の代わりに使う分布。 */
+    /** 本体の HP が満タンで、本体がまだ 1 発も受けていなければ、hit の代わりに使う分布。 */
     readonly fullHpHit?: DamageDistribution
-    /** fullHpHit を使う発で、無くなる持ち物が残っているときに使う分布。 */
+    /** 本体が fullHpHit を使う発で、無くなる持ち物が残っているときに使う分布。 */
     readonly fullHpHeldItemHit?: DamageDistribution
     /** n 番目は、この使用でこの発までにみがわりが n + 1 発受けたときに、この発の代わりに進める発。 */
     readonly bySubstituteHits?: readonly KnockOutHit[]
@@ -954,6 +955,8 @@ const advanceHit = (
     // 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
     const scaled = (combinations: bigint) =>
         chance === undefined ? combinations : combinations * chance.outOf
+    const substituteHit =
+        counts.unhit.hp === maxHp ? (knockOutHit.fullHpHit ?? hit) : hit
     const substitute = counts.substitute.map(() => 0n)
     let fresh = 0n
     for (
@@ -963,7 +966,7 @@ const advanceHit = (
     ) {
         const count = counts.substitute[remaining] ?? 0n
         if (count === 0n) continue
-        for (const outcome of hit.outcomes) {
+        for (const outcome of substituteHit.outcomes) {
             // 壊れた発の余りは本体に及ばない
             if (outcome.damage >= remaining) {
                 fresh += scaled(count * outcome.count)

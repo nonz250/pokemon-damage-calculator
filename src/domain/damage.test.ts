@@ -6218,7 +6218,7 @@ describe("calculateDamage: マルチスケイル", () => {
     })
 })
 
-describe("マルチスケイル: 本体が最初に受ける1発だけの半減", () => {
+describe("マルチスケイル: 本体が満タンで1発も受けていないあいだの半減", () => {
     // 能力ポイント HB・がんばりやのカイリューは HP 198・ぼうぎょ 147・とくぼう 120
     const DRAGONITE_MAX_HP = 198
     const THREE_HITS = 3
@@ -6268,6 +6268,28 @@ describe("マルチスケイル: 本体が最初に受ける1発だけの半減"
             calculateKnockOutDamage(input),
             input.defender.currentHp ?? DRAGONITE_MAX_HP,
         )
+    /** 1 回の使用で本体が受けるダメージの最小値と最大値が、期待した範囲と一致することを確かめる。 */
+    const expectReceivedInOneUse = (
+        input: CalculateDamageInput,
+        [minimum, maximum]: readonly [number, number],
+    ) => {
+        const ONE_USE = 1
+        const damage = calculateKnockOutDamage(input)
+        expect(
+            [minimum, minimum + 1].map((hp) =>
+                isKnockOutGuaranteedWithin(
+                    { ...damage, maxHp: hp },
+                    hp,
+                    ONE_USE,
+                ),
+            ),
+        ).toStrictEqual([true, false])
+        expect(
+            [maximum, maximum + 1].map((hp) =>
+                isKnockOutPossibleWithin({ ...damage, maxHp: hp }, hp, ONE_USE),
+            ),
+        ).toStrictEqual([true, false])
+    }
     /** 画面に出る百分率の小数第 1 位までで比べる桁数。 */
     const DISPLAYED_RATIO_DIGITS = 3
 
@@ -6325,18 +6347,112 @@ describe("マルチスケイル: 本体が最初に受ける1発だけの半減"
         expect(hitRangesOf(fullHpHits)?.[0]).toStrictEqual([61, 73])
     })
 
-    it("みがわりが1回目を受けたら、本体が最初に受ける2回目だけが半減すること", () => {
-        // みがわりの HP は 198 / 4 = 49 で、半減しない 78 以上で壊れる。本体はその次から数えて確定 4 発・乱数 3 発
+    it("みがわりが受ける発は2回目の使用でも半減し、壊れたあとに本体が最初に受ける発も半減すること", () => {
+        // みがわりの HP は 198 / 4 = 49 で、39〜46 の 1 回目では壊れず 2 回目で壊れる。
+        // 本体はその次から数えて確定 4 発・乱数 3 発
         const actual = knockOutOf({
             ...rockSlide,
             defenderState: { substitute: true },
         })
-        expect(actual.guaranteedHits).toBe(5)
-        expect(actual.possibleHits).toBe(4)
+        expect(actual.guaranteedHits).toBe(6)
+        expect(actual.possibleHits).toBe(5)
         expect(actual.possibleHitsProbability).toBeCloseTo(
             0.987,
             DISPLAYED_RATIO_DIGITS,
         )
+    })
+
+    it("半減した最小の39でちょうど壊れるみがわりなら、確定5発・乱数4発になること", () => {
+        const MINIMUM_HALVED_DAMAGE = 39
+        const actual = knockOutOf({
+            ...rockSlide,
+            defenderState: {
+                substitute: true,
+                substituteHp: MINIMUM_HALVED_DAMAGE,
+            },
+        })
+        expect(actual.guaranteedHits).toBe(5)
+        expect(actual.possibleHits).toBe(4)
+    })
+
+    /** 最大 HP の 1/4 の切り捨て。 */
+    const SUBSTITUTE_COST = 49
+    it.each([
+        // 197 は 78〜92 の 3 回で、149 は 2 回で必ず倒れ、それより 1 回少なければ倒れない
+        ["満タンより1少ない", DRAGONITE_MAX_HP - 1, 4],
+        [
+            "みがわりを張るHPを払った直後の",
+            DRAGONITE_MAX_HP - SUBSTITUTE_COST,
+            3,
+        ],
+    ])("%s本体なら、みがわりが受ける発も本体が受ける発も半減しないこと", (_name, currentHp, uses) => {
+        expect(
+            knockOutOf({
+                ...rockSlide,
+                defender: { ...dragonite(), currentHp },
+                defenderState: { substitute: true },
+            }),
+        ).toStrictEqual({
+            guaranteedHits: uses,
+            possibleHits: uses,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("かたやぶりの攻撃は、みがわりが受ける発も半減しないこと", () => {
+        // 1 回目の 78〜92 でみがわりが壊れ、本体は 78〜92 の 3 回で倒れる
+        expect(
+            knockOutOf({
+                ...rockSlide,
+                attacker: garchomp("Mold-Breaker"),
+                defenderState: { substitute: true },
+            }),
+        ).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("つららばり3発の途中でみがわりが壊れたら、本体は半減した3発目だけを受けること", () => {
+        // みがわり 49 は 38〜48 の 1 発目では壊れず、2 発目で壊れる
+        expectReceivedInOneUse(
+            { ...icicleSpear, defenderState: { substitute: true } },
+            [38, 48],
+        )
+    })
+
+    describe("おやこあいのドラゴンクローとみがわり", () => {
+        const dragonClaw = {
+            moveId: "Dragon-Claw",
+            attacker: garchomp("Parental-Bond"),
+            defender: dragonite(),
+        } as const
+
+        it("1発目でみがわりが壊れたら、本体が受ける2発目も半減して15〜18になること", () => {
+            expectReceivedInOneUse(
+                { ...dragonClaw, defenderState: { substitute: true } },
+                [15, 18],
+            )
+        })
+
+        it("みがわりが半減した2発で壊れるなら、本体は2回目の使用から受けて確定3発になること", () => {
+            // 1 発目の最大 73 では壊れず、2 発目の 15〜18 で壊れる。
+            // 本体は 61〜73 と 30〜36 を受けて 89〜107 が残り、次の 152〜182 で倒れる
+            const SUBSTITUTE_HP = 74
+            const damage = calculateKnockOutDamage({
+                ...dragonClaw,
+                defenderState: {
+                    substitute: true,
+                    substituteHp: SUBSTITUTE_HP,
+                },
+            })
+            expect(calculateKnockOut(damage, DRAGONITE_MAX_HP)).toStrictEqual({
+                guaranteedHits: 3,
+                possibleHits: 3,
+                possibleHitsProbability: 1,
+            })
+        })
     })
 
     it("すりぬけはみがわりがあっても1回目から本体に当たり、1回目が半減すること", () => {
@@ -6370,13 +6486,16 @@ describe("マルチスケイル: 本体が最初に受ける1発だけの半減"
         )
     })
 
-    it("みがわりが先に受けても、本体が最初に受ける発でヤチェのみと半減が重なること", () => {
+    it("みがわりが受ける発は半減だけが掛かり、本体が最初に受ける発でヤチェのみと半減が重なること", () => {
+        const input = {
+            ...icicleSpear,
+            defender: dragonite("Multiscale", "Yache-Berry"),
+            defenderState: { substitute: true },
+        }
+        // みがわり 49 は 38〜48 の 2 発で壊れ、本体は 3 発目を受ける
+        expectReceivedInOneUse(input, [19, 24])
         const { hits, item, fullHpHits, fullHpItemHits } =
-            calculateKnockOutDamage({
-                ...icicleSpear,
-                defender: dragonite("Multiscale", "Yache-Berry"),
-                defenderState: { substitute: true },
-            })
+            calculateKnockOutDamage(input)
         const everyHit = (range: readonly [number, number]) =>
             Array.from({ length: THREE_HITS }, () => range)
         expect(hitRangesOf(hits)).toStrictEqual(everyHit([76, 96]))
@@ -6398,18 +6517,19 @@ describe("マルチスケイル: 本体が最初に受ける1発だけの半減"
         })
     })
 
-    it("みがわりがあるあいだにすなあらしで減ったら、本体が最初に受ける発も半減しないこと", () => {
-        // 1 回目でみがわりが壊れ、本体はすなあらしの 12 で 186 になる。
-        // 186 から 78〜92、12、78〜92 の順に受けて -10〜18 になり、残っても次の使用で倒れる。
-        // 半減すると 3 回目では倒せない
+    it("みがわりがあるあいだにすなあらしで減ったら、みがわりが受ける発も本体が最初に受ける発も半減しないこと", () => {
+        // みがわりは 39〜46 を受けて 52〜59 が残り、本体はすなあらしの 12 で減る。
+        // 2 回目の 78〜92 でみがわりが壊れ、本体は 174 から 78〜92、12、78〜92 の順に受けて -22〜6 になる。
+        // みがわりが 2 回目も半減すると壊れるのは 3 回目になる
+        const SUBSTITUTE_HP = 98
         const actual = knockOutOf({
             ...rockSlide,
             weatherId: "Sandstorm",
-            defenderState: { substitute: true },
+            defenderState: { substitute: true, substituteHp: SUBSTITUTE_HP },
             residualDamage: {},
         })
-        expect(actual.guaranteedHits).toBe(4)
-        expect(actual.possibleHits).toBe(3)
+        expect(actual.guaranteedHits).toBe(5)
+        expect(actual.possibleHits).toBe(4)
     })
 
     it("みがわりがあるあいだの回復で満タンに戻ったら、本体が最初に受ける発が半減すること", () => {

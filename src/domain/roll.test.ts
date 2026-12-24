@@ -2980,14 +2980,17 @@ describe("calculateKnockOut: 半減きのみ", () => {
     })
 })
 
-describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => {
+describe("calculateKnockOut: 本体が満タンで1発も受けていないあいだの発", () => {
     const hitOf = (damage: number) => toDamageDistribution([[damage]])
     const FULL_DAMAGE = 20
     const HALF_DAMAGE = 10
     const RESISTED_DAMAGE = 9
     const HALF_RESISTED_DAMAGE = 4
     const MAX_HP = 50
-    const SUBSTITUTE_HP = 15
+    const RESIDUAL_DAMAGE = 10
+    const RECOVERY = 10
+    /** 半分のダメージの 1 発でちょうど壊れるみがわり。 */
+    const SUBSTITUTE_HP = HALF_DAMAGE
     const ONE_USE = 1
     const full = hitOf(FULL_DAMAGE)
     const half = hitOf(HALF_DAMAGE)
@@ -3035,7 +3038,10 @@ describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => 
                 {
                     hits: [full],
                     fullHpHits: [half],
-                    hpChanges: { beforeFirstUse: [-10], betweenUses: [] },
+                    hpChanges: {
+                        beforeFirstUse: [-RESIDUAL_DAMAGE],
+                        betweenUses: [],
+                    },
                 },
                 MAX_HP,
             ),
@@ -3051,15 +3057,18 @@ describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => 
                 {
                     hits: [full],
                     fullHpHits: [half],
-                    hpChanges: { beforeFirstUse: [], betweenUses: [[10]] },
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: [[RECOVERY]],
+                    },
                 },
                 hp,
             ),
         ).toStrictEqual(certainAt(3))
     })
 
-    it("みがわりが1回目の使用で壊れたら、2回目の使用で本体が最初に受ける発に使うこと", () => {
-        // 1 回目の 20 でみがわりが壊れ、本体は 10 → 30 → 50
+    it("みがわりが1回目の使用で壊れたら、みがわりが受けた発と本体が最初に受ける発の両方に使うこと", () => {
+        // 1 回目の 10 でみがわりが壊れ、本体は 10 → 30 → 50
         expect(
             calculateKnockOut(
                 {
@@ -3072,48 +3081,106 @@ describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => 
         ).toStrictEqual(certainAt(4))
     })
 
-    it("みがわりが1回目で壊れなければ、3回目以降に本体が最初に受ける発に使うこと", () => {
-        // 20 → 40 でみがわりが壊れ、本体は 10 → 30 → 50
-        const substituteHp = FULL_DAMAGE + 1
+    it("みがわりが壊れなければ、2回目以降の使用でみがわりが受ける発にも使うこと", () => {
+        // 10 → 20 → 30 でみがわりが壊れ、本体は 10 → 30 → 50。2 回目から 20 なら、みがわりは 2 回で壊れる
+        const USES_TO_BREAK = 3
+        const substituteHp = HALF_DAMAGE * USES_TO_BREAK
         expect(
             calculateKnockOut(
                 { hits: [full], fullHpHits: [half], substituteHp },
                 MAX_HP,
             ),
-        ).toStrictEqual(certainAt(5))
+        ).toStrictEqual(certainAt(6))
     })
 
-    it("みがわりが連続技の途中で壊れたら、その次の発だけに使うこと", () => {
-        // 1 発目でみがわりが壊れ、本体は 10 → 30。使わなければ 40、残りの 2 発に使えば 20 になる
+    it.each([
+        // 1 発目で壊れ、本体は 10 → 30
+        [SUBSTITUTE_HP, HALF_DAMAGE + FULL_DAMAGE],
+        // 2 発目で壊れ、本体は 10
+        [SUBSTITUTE_HP + 1, HALF_DAMAGE],
+    ])("残りHPが%iのみがわりが連続技の途中で壊れたら、みがわりが受けた発と次の1発に使い、本体が%i受けること", (substituteHp, received) => {
         const damage = {
             hits: [full, full, full],
             fullHpHits: [half, half, half],
-            substituteHp: SUBSTITUTE_HP,
+            substituteHp,
         }
-        const received = HALF_DAMAGE + FULL_DAMAGE
         expect(isKnockOutGuaranteedWithin(damage, received, ONE_USE)).toBe(true)
         expect(isKnockOutPossibleWithin(damage, received + 1, ONE_USE)).toBe(
             false,
         )
     })
 
-    it("みがわりがあるあいだに定数ダメージで減った本体には使わないこと", () => {
-        // 1 回目でみがわりが壊れ、本体は定数ダメージ 10 で 31 になり、31 - 20 - 20 で倒れる。使うと 31 - 10 - 20 = 1 が残る
+    it("本体が満タンより1少なければ、みがわりが受ける発にも使わないこと", () => {
+        // 1 回目の 20 でみがわりが壊れ、本体は 20 → 40 → 60。使うと、みがわりが壊れるのは 2 回目になる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    substituteHp: FULL_DAMAGE,
+                    maxHp: MAX_HP,
+                },
+                MAX_HP - 1,
+            ),
+        ).toStrictEqual(certainAt(4))
+    })
+
+    it("最初の使用の前に減った本体のみがわりが受ける発には使わないこと", () => {
+        // 1 回目の 20 でみがわりが壊れ、40 の本体は 20 → 40。使うと、みがわりが壊れるのは 2 回目になる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    substituteHp: FULL_DAMAGE,
+                    hpChanges: {
+                        beforeFirstUse: [-RESIDUAL_DAMAGE],
+                        betweenUses: [],
+                    },
+                },
+                MAX_HP,
+            ),
+        ).toStrictEqual(certainAt(3))
+    })
+
+    it("みがわりがあるあいだに定数ダメージで本体が減ったら、そのあとの発には使わないこと", () => {
+        // みがわりは 10、20 を受けて壊れ、41 の本体は定数ダメージ 10 で 31 になり、31 - 20 - 20 で倒れる。
+        // みがわりが 2 回目も 10 なら壊れるのが 1 回遅れ、本体が 10 なら 1 が残る
         const hp = 41
         expect(
             calculateKnockOut(
                 {
                     hits: [full],
                     fullHpHits: [half],
-                    substituteHp: SUBSTITUTE_HP,
+                    substituteHp: HALF_DAMAGE + FULL_DAMAGE,
                     hpChanges: {
                         beforeFirstUse: [],
-                        betweenUses: [[-10], [0]],
+                        betweenUses: [[-RESIDUAL_DAMAGE], [0]],
                     },
                 },
                 hp,
             ),
-        ).toStrictEqual(certainAt(3))
+        ).toStrictEqual(certainAt(4))
+    })
+
+    it("みがわりがあるあいだに回復で本体が満タンに戻ったら、そのあとの発に使うこと", () => {
+        // みがわりは 20、10 を受けて 1 が残り、3 回目で壊れる。50 に戻った本体は 10 → 30 → 50。
+        // 戻ったあとも 20 なら、みがわりは 2 回目で壊れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    substituteHp: FULL_DAMAGE + HALF_DAMAGE + 1,
+                    maxHp: MAX_HP,
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: [[RECOVERY], [0]],
+                    },
+                },
+                MAX_HP - RECOVERY,
+            ),
+        ).toStrictEqual(certainAt(6))
     })
 
     it("乱数の発では、本体への最初の発だけを替えた組み合わせで確率を数えること", () => {
@@ -3161,7 +3228,7 @@ describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => 
         )
     })
 
-    it("みがわりが先に受けても、本体への最初の発で半減きのみと両方が掛かること", () => {
+    it("みがわりが受ける発には半減きのみを使わず、本体への最初の発で両方が掛かること", () => {
         const damage = {
             hits: [full],
             fullHpHits: [half],
@@ -3206,7 +3273,7 @@ describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => 
     })
 
     it("1回目の使用にはfirstUse、2回目の使用にはlaterUsesのfullHpHitsを使うこと", () => {
-        // 1 回目はみがわりが受けて壊れ、2 回目に本体が laterUses の 3 を受ける。3 → 23 で倒れる
+        // みがわりがあれば、1 回目は firstUse の 1 で壊れ、2 回目に本体が laterUses の 3 を受ける。3 → 23 で倒れる
         const FIRST_USE_DAMAGE = 1
         const LATER_USE_DAMAGE = 3
         const damage = {
@@ -3224,7 +3291,10 @@ describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => 
         expect(calculateKnockOut(damage, firstUseHp + 1)).toStrictEqual(
             certainAt(3),
         )
-        const behindSubstitute = { ...damage, substituteHp: SUBSTITUTE_HP }
+        const behindSubstitute = {
+            ...damage,
+            substituteHp: FIRST_USE_DAMAGE,
+        }
         const laterUseHp = LATER_USE_DAMAGE + FULL_DAMAGE
         expect(calculateKnockOut(behindSubstitute, laterUseHp)).toStrictEqual(
             certainAt(3),

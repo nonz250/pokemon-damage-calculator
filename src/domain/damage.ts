@@ -792,22 +792,22 @@ export const toCombatContext = ({
 })
 
 /**
- * 1 発だけに掛かる防御側の効果が掛かるとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
+ * 本体には 1 発だけ掛かる防御側の効果が掛かるとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
  * 撃破判定はどの発に掛かるかを組み合わせごとに数えるので、掛からない発（no-hit）と掛かる発（every-hit）の乱数を別に作る
  */
 type OneHitEffectOn = "first-hit" | "every-hit" | "no-hit"
 
-/** 1 発だけに掛かる効果のフックに渡す hitIndex。フックは 1 発目かどうかだけを見る */
+/** 本体には 1 発だけ掛かる効果のフックに渡す hitIndex。フックは 1 発目かどうかだけを見る */
 const effectHitIndexOf = (effectOn: OneHitEffectOn, hitIndex: number) => {
     if (effectOn === "first-hit") return hitIndex
     return effectOn === "every-hit" ? FIRST_HIT_INDEX : LATER_HIT_INDEX
 }
 
-/** 1 発だけに掛かる防御側の効果ごとの、掛かるとみなす発。 */
+/** 本体には 1 発だけ掛かる防御側の効果ごとの、掛かるとみなす発。 */
 interface OneHitEffects {
     /** 受けた発で無くなるもちもの。半減きのみ */
     readonly item: OneHitEffectOn
-    /** HP が満タンの本体が最初に受ける発だけに掛かるとくせい。マルチスケイル */
+    /** 本体の HP が満タンで、本体がまだ 1 発も受けていないあいだだけ掛かるとくせい。マルチスケイル */
     readonly ability: OneHitEffectOn
 }
 
@@ -997,7 +997,7 @@ const defenderAbilityModifierOf = (
     hitIndex: number,
 ): number => {
     const { defender, effectiveDefenderAbilityId } = combatCtx
-    // 入力の HP が満タンでなくても、みがわりに守られているあいだの回復で満タンになってから最初の発を受けることがある
+    // 入力の HP が満タンでなくても、みがわりに守られているあいだの回復で満タンになることがある
     const abilityCtx =
         effectOn === "every-hit"
             ? {
@@ -1054,7 +1054,7 @@ const hitRollsOf = (
     )
 }
 
-/** 1 回の使用の発ごとの乱数。1 発だけに掛かる効果は 1 発目に掛ける */
+/** 1 回の使用の発ごとの乱数。本体には 1 発だけ掛かる効果は 1 発目に掛ける */
 const resolveHits = (input: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     return hitRollsOf(
@@ -1235,11 +1235,11 @@ interface CriticalHitRolls {
 
 /** 撃破判定の 1 回の使用の、本体の状態ごとに分けた発ごとの乱数。 */
 interface HitRollsByBodyState {
-    /** 1 発だけに掛かる効果がどれも掛からない発の乱数。 */
+    /** 本体には 1 発だけ掛かる効果がどれも掛からない発の乱数。 */
     readonly plain: readonly (readonly number[])[]
     /** 受けた発で無くなる持ち物が残っている発の乱数。 */
     readonly heldItem: readonly (readonly number[])[]
-    /** HP が満タンの本体が最初に受ける発の乱数。 */
+    /** 本体の HP が満タンで、本体がまだ 1 発も受けていないあいだの発の乱数。みがわりが受ける発にも使う */
     readonly fullHp: readonly (readonly number[])[]
     /** HP が満タンの本体が最初に受ける発で、受けた発で無くなる持ち物が残っているときの乱数。 */
     readonly fullHpHeldItem: readonly (readonly number[])[]
