@@ -22,6 +22,7 @@ import {
     type StatsValues,
     toWeightHg,
 } from "@/domain/pokemon"
+import { getTerrainAttackerPowerModifier } from "@/domain/terrain"
 import { uncheckedId } from "@/domain/test-helper"
 import { TYPELESS } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
@@ -661,6 +662,55 @@ describe("calculateSingleHitRolls", () => {
         })
     })
 
+    describe("フィールドの威力補正の丸め", () => {
+        // 威力が 1 違うと 16 通りの結果が変わる能力値
+        const ATTACK = 200
+        const DEFENSE = 100
+
+        const rollsOf = (power: number, attackerTerrain: number) =>
+            calculateSingleHitRolls({
+                ...baseInput,
+                power,
+                attack: ATTACK,
+                defense: DEFENSE,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    power: { ...baseInput.modifiers.power, attackerTerrain },
+                    stab: 1,
+                    typeEffectiveness: 1,
+                },
+            })
+
+        const terrains = [
+            { terrainId: "Electric-Terrain", typeId: "Electric" },
+            { terrainId: "Psychic-Terrain", typeId: "Psychic" },
+            { terrainId: "Grassy-Terrain", typeId: "Grass" },
+        ] as const
+        const powers = [
+            { power: 55, boostedPower: 72 },
+            { power: 75, boostedPower: 98 },
+            { power: 95, boostedPower: 124 },
+        ]
+
+        it.each(
+            terrains.flatMap((terrain) =>
+                powers.map((power) => ({ ...terrain, ...power })),
+            ),
+        )("$terrainIdでは威力$powerの技が威力$boostedPowerになること", ({
+            terrainId,
+            typeId,
+            power,
+            boostedPower,
+        }) => {
+            const boosted = rollsOf(
+                power,
+                getTerrainAttackerPowerModifier(terrainId, typeId),
+            )
+            expect(boosted).toStrictEqual(rollsOf(boostedPower, 1))
+            expect(boosted).not.toStrictEqual(rollsOf(boostedPower - 1, 1))
+        })
+    })
+
     it("乱数の積が整数になるロールで1小さくならないこと", () => {
         // 乱数適用前のダメージを 2150 にする入力。
         // 2150 × 94 / 100 = 2021 とちょうど整数になり、
@@ -778,6 +828,7 @@ describe("resolveCombatStats", () => {
 })
 
 describe("resolveDamageModifiers", () => {
+    const TERRAIN_ATTACKER_POWER_MODIFIER = 5325 / 4096
     const defenderEffects = {
         kind: "damage" as const,
         isDefenseless: false,
@@ -811,7 +862,7 @@ describe("resolveDamageModifiers", () => {
                     allyAbility: 1,
                     defenderAbility: 1,
                     attackerItem: 1,
-                    attackerTerrain: 1.3,
+                    attackerTerrain: TERRAIN_ATTACKER_POWER_MODIFIER,
                     defenderTerrain: 1,
                 },
                 typeEffectiveness: 2,
@@ -850,7 +901,7 @@ describe("resolveDamageModifiers", () => {
                 typeEffectiveness: 2,
                 defenderEffects,
             }).modifiers.power.attackerTerrain,
-        ).toBe(1.3)
+        ).toBe(TERRAIN_ATTACKER_POWER_MODIFIER)
     })
 
     it("でんじふゆうの攻撃側にはフィールドの威力補正を適用しないこと", () => {
@@ -4907,6 +4958,30 @@ describe("calculateDamage: フィールド", () => {
         const expected = [
             204, 204, 208, 208, 212, 216, 216, 220, 220, 224, 228, 228, 232,
             232, 236, 240,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドでは威力55のグラススライダーが威力72になること", () => {
+        const actual = calculateDamage({
+            moveId: "Grassy-Glide",
+            attacker: pokemon({
+                pokemonId: "Rillaboom",
+                sp: { h: 32, a: 32, b: 0, c: 0, d: 0, s: 0 },
+                natureId: "Adamant",
+                abilityId: "Grassy-Surge",
+            }) as PokemonReal,
+            defender: pokemon({
+                pokemonId: "Primarina",
+                sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+                natureId: "Bold",
+                abilityId: "Torrent",
+            }) as PokemonReal,
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            116, 116, 120, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132,
+            134, 134, 138,
         ]
         expect(actual).toStrictEqual(expected)
     })
