@@ -32,6 +32,7 @@ export type CommandName =
     | "search"
     | "sp"
     | "stats"
+    | "type"
 
 /** CLI が人に向けて出す文の辞書。言語ごとに全項目を揃える */
 export interface Messages {
@@ -46,6 +47,7 @@ export interface Messages {
             /** kinds は search で探せる種類の識別子 */
             readonly kind: (kinds: readonly string[]) => string
             readonly query: string
+            readonly typeId: string
         }
         /** 計算の入力のオプションを分ける見出し */
         readonly optionGroups: {
@@ -82,6 +84,9 @@ export interface Messages {
             readonly item: string
             readonly ranks: string
             readonly currentHp: string
+        }
+        readonly type: {
+            readonly ability: string
         }
         /** 警告を出すコマンドの --json */
         readonly jsonWithWarnings: string
@@ -159,6 +164,8 @@ export interface Messages {
         readonly priority: (attacker: string, defender: string) => string
         readonly speed: (attacker: number, defender: number) => string
         readonly attackerMovesFirst: (probability: string) => string
+        /** multiplier は丸めて末尾の 0 を省いた倍率 */
+        readonly typeMultiplier: (type: string, multiplier: string) => string
         readonly version: (
             cliVersion: string,
             gameVersion: string,

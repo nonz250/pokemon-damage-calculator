@@ -12,6 +12,9 @@ export const BASE_DAMAGE_DIVISOR = 50
 /** 1 回の技の最初の 1 発を表す hitIndex。 */
 export const FIRST_HIT_INDEX = 0
 
+/** 1 発だけに掛かる効果が掛からない発を表す hitIndex。 */
+export const LATER_HIT_INDEX = FIRST_HIT_INDEX + 1
+
 export type BattleFormat = "singles" | "doubles"
 
 /** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */

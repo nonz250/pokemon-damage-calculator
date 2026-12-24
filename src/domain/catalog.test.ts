@@ -6,6 +6,7 @@ import { isMoveId } from "@/domain/move"
 import { isNatureId } from "@/domain/nature"
 import { isPokemonId } from "@/domain/pokemon"
 import { isTerrainId } from "@/domain/terrain"
+import { isTypeId, TYPELESS } from "@/domain/type"
 import { isWeatherId } from "@/domain/weather"
 
 type CatalogEntryList = CatalogEntry[]
@@ -20,6 +21,7 @@ describe("getCatalog", () => {
             nature: isNatureId,
             weather: isWeatherId,
             terrain: isTerrainId,
+            type: isTypeId,
         }
         for (const kind of CATALOG_KINDS) {
             expect(getCatalog(kind).every(({ id }) => isIdOf[kind](id))).toBe(
@@ -52,6 +54,13 @@ describe("getCatalog", () => {
     it("せいかくは 25 種類すべてを持つこと", () => {
         const NATURE_COUNT = 25
         expect(getCatalog("nature")).toHaveLength(NATURE_COUNT)
+    })
+
+    it("タイプは 18 種類すべてを持ち、タイプなしは含まないこと", () => {
+        const TYPE_COUNT = 18
+        const ids = getCatalog("type").map(({ id }) => id)
+        expect(ids).toHaveLength(TYPE_COUNT)
+        expect(ids).not.toContain(TYPELESS)
     })
 
     it("一覧は凍結され書き換えられないこと", () => {

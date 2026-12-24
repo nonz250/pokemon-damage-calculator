@@ -194,6 +194,7 @@ describe("createProgram のヘルプ", () => {
         "search",
         "sp",
         "stats",
+        "type",
     ])("%sのヘルプの末尾に全体のオプションとして--langを出すこと", (command) => {
         const lines = helpOf(command, "en").trimEnd().split("\n")
         const heading = lines.indexOf("Global Options:")
@@ -282,6 +283,7 @@ describe("createProgram のヘルプ", () => {
         "search",
         "sp",
         "stats",
+        "type",
     ])("日本語の%sのヘルプにcommanderの英語の固定の文を残さないこと", (command) => {
         expect(helpOf(command, "ja")).not.toMatch(
             /Usage:|Arguments:|Options:|Commands:|display help|output the version|default:/,

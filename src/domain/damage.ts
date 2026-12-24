@@ -53,6 +53,7 @@ import {
     BASE_DAMAGE_DIVISOR,
     type BattleFormat,
     FIRST_HIT_INDEX,
+    LATER_HIT_INDEX,
     LEVEL_FACTOR,
     POKEMON_CHAMPIONS_LEVEL,
     roundHalfDown,
@@ -795,9 +796,6 @@ export const toCombatContext = ({
  * 撃破判定はどの発に掛かるかを組み合わせごとに数えるので、掛からない発（no-hit）と掛かる発（every-hit）の乱数を別に作る
  */
 type OneHitEffectOn = "first-hit" | "every-hit" | "no-hit"
-
-/** 1 発だけに掛かる効果が掛からない発を表す hitIndex。 */
-const LATER_HIT_INDEX = FIRST_HIT_INDEX + 1
 
 /** 1 発だけに掛かる効果のフックに渡す hitIndex。フックは 1 発目かどうかだけを見る */
 const effectHitIndexOf = (effectOn: OneHitEffectOn, hitIndex: number) => {
