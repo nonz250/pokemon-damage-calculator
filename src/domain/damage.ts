@@ -173,7 +173,7 @@ export interface DefenderTransientState {
     protected?: boolean
     /** きょけんとつげきを使った直後の状態。 */
     defenseless?: boolean
-    /** みがわりを張っている状態。張ったときに減った本体の HP は defender.currentHp で渡す */
+    /** みがわりを張っている状態。張ったときに減った本体の HP は defender.currentHp で渡し、省略すると本体は満タンとして数える */
     substitute?: boolean
     /**
      * みがわりの残り HP。1 以上 999 以下の整数で、substitute と一緒に渡す。省略時は張った直後の最大 HP の 1/4 の切り捨て。
