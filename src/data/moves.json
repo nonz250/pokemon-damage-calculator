@@ -5,7 +5,8 @@
     "category": "physical",
     "power": 85,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "ignoresDefenseRank": true
   },
   "Grav-Apple": {
     "name": { "ja": "Gのちから", "en": "Grav Apple" },
@@ -13,6 +14,10 @@
     "category": "physical",
     "power": 90,
     "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "gravity-active",
+      "modifier": 1.5
+    },
     "sheerForceEligible": true
   },
   "High-Horsepower": {
@@ -1778,7 +1783,8 @@
     "category": "physical",
     "power": 90,
     "accuracy": 100,
-    "flags": ["contact", "slicing"]
+    "flags": ["contact", "slicing"],
+    "ignoresDefenseRank": true
   },
   "Sheer-Cold": {
     "name": { "ja": "ぜったいれいど", "en": "Sheer Cold" },

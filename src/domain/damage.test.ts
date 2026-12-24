@@ -22,6 +22,7 @@ import {
     type StatsValues,
     toWeightHg,
 } from "@/domain/pokemon"
+import { getTerrainAttackerPowerModifier } from "@/domain/terrain"
 import { uncheckedId } from "@/domain/test-helper"
 import { TYPELESS } from "@/domain/type"
 import type { WeatherId } from "@/domain/weather"
@@ -274,6 +275,22 @@ const haExcadrill = (options?: buildOptions) =>
         natureId: "Adamant",
         abilityId: options?.abilityId ?? "Sand-Rush",
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+const asFlapple = () =>
+    pokemon({
+        pokemonId: "Flapple",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: "Hustle",
+    }) as PokemonReal
+
+const hbGarchomp = () =>
+    pokemon({
+        pokemonId: "Garchomp",
+        sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Rough-Skin",
     }) as PokemonReal
 
 const asLucario = (options?: buildOptions) =>
@@ -653,6 +670,55 @@ describe("calculateSingleHitRolls", () => {
         })
     })
 
+    describe("フィールドの威力補正の丸め", () => {
+        // 威力が 1 違うと 16 通りの結果が変わる能力値
+        const ATTACK = 200
+        const DEFENSE = 100
+
+        const rollsOf = (power: number, attackerTerrain: number) =>
+            calculateSingleHitRolls({
+                ...baseInput,
+                power,
+                attack: ATTACK,
+                defense: DEFENSE,
+                modifiers: {
+                    ...baseInput.modifiers,
+                    power: { ...baseInput.modifiers.power, attackerTerrain },
+                    stab: 1,
+                    typeEffectiveness: 1,
+                },
+            })
+
+        const terrains = [
+            { terrainId: "Electric-Terrain", typeId: "Electric" },
+            { terrainId: "Psychic-Terrain", typeId: "Psychic" },
+            { terrainId: "Grassy-Terrain", typeId: "Grass" },
+        ] as const
+        const powers = [
+            { power: 55, boostedPower: 72 },
+            { power: 75, boostedPower: 98 },
+            { power: 95, boostedPower: 124 },
+        ]
+
+        it.each(
+            terrains.flatMap((terrain) =>
+                powers.map((power) => ({ ...terrain, ...power })),
+            ),
+        )("$terrainIdでは威力$powerの技が威力$boostedPowerになること", ({
+            terrainId,
+            typeId,
+            power,
+            boostedPower,
+        }) => {
+            const boosted = rollsOf(
+                power,
+                getTerrainAttackerPowerModifier(terrainId, typeId),
+            )
+            expect(boosted).toStrictEqual(rollsOf(boostedPower, 1))
+            expect(boosted).not.toStrictEqual(rollsOf(boostedPower - 1, 1))
+        })
+    })
+
     it("乱数の積が整数になるロールで1小さくならないこと", () => {
         // 乱数適用前のダメージを 2150 にする入力。
         // 2150 × 94 / 100 = 2021 とちょうど整数になり、
@@ -770,6 +836,7 @@ describe("resolveCombatStats", () => {
 })
 
 describe("resolveDamageModifiers", () => {
+    const TERRAIN_ATTACKER_POWER_MODIFIER = 5325 / 4096
     const defenderEffects = {
         kind: "damage" as const,
         isDefenseless: false,
@@ -803,7 +870,7 @@ describe("resolveDamageModifiers", () => {
                     allyAbility: 1,
                     defenderAbility: 1,
                     attackerItem: 1,
-                    attackerTerrain: 1.3,
+                    attackerTerrain: TERRAIN_ATTACKER_POWER_MODIFIER,
                     defenderTerrain: 1,
                 },
                 typeEffectiveness: 2,
@@ -842,7 +909,7 @@ describe("resolveDamageModifiers", () => {
                 typeEffectiveness: 2,
                 defenderEffects,
             }).modifiers.power.attackerTerrain,
-        ).toBe(1.3)
+        ).toBe(TERRAIN_ATTACKER_POWER_MODIFIER)
     })
 
     it("でんじふゆうの攻撃側にはフィールドの威力補正を適用しないこと", () => {
@@ -4899,6 +4966,30 @@ describe("calculateDamage: フィールド", () => {
         const expected = [
             204, 204, 208, 208, 212, 216, 216, 220, 220, 224, 228, 228, 232,
             232, 236, 240,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドでは威力55のグラススライダーが威力72になること", () => {
+        const actual = calculateDamage({
+            moveId: "Grassy-Glide",
+            attacker: pokemon({
+                pokemonId: "Rillaboom",
+                sp: { h: 32, a: 32, b: 0, c: 0, d: 0, s: 0 },
+                natureId: "Adamant",
+                abilityId: "Grassy-Surge",
+            }) as PokemonReal,
+            defender: pokemon({
+                pokemonId: "Primarina",
+                sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+                natureId: "Bold",
+                abilityId: "Torrent",
+            }) as PokemonReal,
+            terrainId: "Grassy-Terrain",
+        })
+        const expected = [
+            116, 116, 120, 120, 120, 122, 122, 126, 126, 128, 128, 132, 132,
+            134, 134, 138,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -9268,6 +9359,41 @@ describe("getConditionalPowerModifier", () => {
         expect(getConditionalPowerModifier(ctx)).toBe(1.5)
     })
 
+    describe("じゅうりょく", () => {
+        const GRAVITY_POWER_MODIFIER = 1.5
+        const NO_POWER_MODIFIER = 1.0
+
+        it.each([
+            {
+                name: "じゅうりょくのGのちからは1.5であること",
+                moveId: "Grav-Apple",
+                state: { gravity: true },
+                expected: GRAVITY_POWER_MODIFIER,
+            },
+            {
+                name: "じゅうりょくがfalseのGのちからは1.0であること",
+                moveId: "Grav-Apple",
+                state: { gravity: false },
+                expected: NO_POWER_MODIFIER,
+            },
+            {
+                name: "じゅうりょくを省略したGのちからは1.0であること",
+                moveId: "Grav-Apple",
+                state: {},
+                expected: NO_POWER_MODIFIER,
+            },
+            {
+                name: "じゅうりょくでも条件を持たないエナジーボールは1.0であること",
+                moveId: "Energy-Ball",
+                state: { gravity: true },
+                expected: NO_POWER_MODIFIER,
+            },
+        ] as const)("$name", ({ moveId, state, expected }) => {
+            const ctx = contextOf(moveId, asFlapple(), hbGarchomp(), state)
+            expect(getConditionalPowerModifier(ctx)).toBe(expected)
+        })
+    })
+
     it("でんじふゆうの相手へのライジングボルトにはエレキフィールドの倍率が掛からないこと", () => {
         const ctx = contextOf(
             "Rising-Voltage",
@@ -10614,6 +10740,172 @@ describe("calculateDamage: サイコショック", () => {
             45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: 相手のぼうぎょランクを無視する技", () => {
+    const MINIMUM_RANK = -6
+    const MAXIMUM_RANK = 6
+    const RAISED_RANK = 2
+    const LOWERED_RANK = -1
+    const UNCHANGED_RANK = 0
+    const DEFENDER_RANKS = [
+        MINIMUM_RANK,
+        LOWERED_RANK,
+        UNCHANGED_RANK,
+        RAISED_RANK,
+        MAXIMUM_RANK,
+    ]
+    // こうげき 183
+    const incineroar = (options?: buildOptions) =>
+        pokemon({
+            pokemonId: "Incineroar",
+            sp: { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 },
+            natureId: "Adamant",
+            abilityId: options?.abilityId ?? "Intimidate",
+        }) as PokemonReal
+    // こうげき 194
+    const gallade = pokemon({
+        pokemonId: "Gallade",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: "Sharpness",
+    }) as PokemonReal
+    const hbDefender = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+        b: number,
+    ): BattlePokemon => ({
+        ...(pokemon({
+            pokemonId,
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal),
+        ranks: { b },
+    })
+    // HP 194、ぼうぎょ 147
+    const gholdengo = (b: number) => hbDefender("Gholdengo", "Good-as-Gold", b)
+    // ぼうぎょ 172
+    const kingambit = (b: number) =>
+        hbDefender("Kingambit", "Supreme-Overlord", b)
+    const lariatOnGholdengo = (b: number) =>
+        ({
+            moveId: "Darkest-Lariat",
+            attacker: incineroar(),
+            defender: gholdengo(b),
+        }) as const
+    const swordOnKingambit = (b: number) =>
+        ({
+            moveId: "Sacred-Sword",
+            attacker: gallade,
+            defender: kingambit(b),
+        }) as const
+
+    it.each(
+        DEFENDER_RANKS,
+    )("DDラリアットは相手のぼうぎょランクが%iでもランク0と同じダメージになること", (b) => {
+        expect(calculateDamage(lariatOnGholdengo(b))).toStrictEqual([
+            120, 122, 122, 126, 126, 128, 128, 132, 132, 134, 134, 138, 138,
+            140, 140, 144,
+        ])
+    })
+
+    it.each(
+        DEFENDER_RANKS,
+    )("せいなるつるぎは相手のぼうぎょランクが%iでもランク0と同じダメージになること", (b) => {
+        expect(calculateDamage(swordOnKingambit(b))).toStrictEqual([
+            340, 348, 352, 352, 360, 364, 364, 372, 376, 376, 384, 388, 388,
+            396, 400, 408,
+        ])
+    })
+
+    it.each(
+        DEFENDER_RANKS,
+    )("急所のDDラリアットは相手のぼうぎょランクが%iでもランク0の急所と同じダメージになること", (b) => {
+        expect(
+            calculateDamage({ ...lariatOnGholdengo(b), isCritical: true }),
+        ).toStrictEqual([
+            182, 182, 186, 188, 192, 192, 194, 198, 198, 200, 204, 206, 206,
+            210, 212, 216,
+        ])
+    })
+
+    it.each(
+        DEFENDER_RANKS,
+    )("急所のせいなるつるぎは相手のぼうぎょランクが%iでもランク0の急所と同じダメージになること", (b) => {
+        expect(
+            calculateDamage({ ...swordOnKingambit(b), isCritical: true }),
+        ).toStrictEqual([
+            516, 520, 528, 532, 540, 544, 552, 556, 564, 568, 576, 580, 588,
+            592, 600, 612,
+        ])
+    })
+
+    it("攻撃側のこうげきランクはダメージに反映されること", () => {
+        const RAISED_ATTACK_RANK = 1
+        expect(
+            calculateDamage({
+                ...lariatOnGholdengo(RAISED_RANK),
+                attacker: { ...incineroar(), ranks: { a: RAISED_ATTACK_RANK } },
+            }),
+        ).toStrictEqual([
+            180, 182, 182, 186, 188, 188, 192, 194, 198, 198, 200, 204, 204,
+            206, 210, 212,
+        ])
+    })
+
+    it("ほかの物理技では相手のぼうぎょランクがダメージに反映されること", () => {
+        expect(
+            calculateDamage({
+                ...lariatOnGholdengo(RAISED_RANK),
+                moveId: "Flare-Blitz",
+            }),
+        ).toStrictEqual([
+            84, 86, 86, 86, 90, 90, 90, 92, 92, 92, 96, 96, 96, 98, 98, 102,
+        ])
+    })
+
+    it.each([
+        LOWERED_RANK,
+        RAISED_RANK,
+    ])("相手のぼうぎょランクが%iでも確定2発になること", (b) => {
+        // 1 回の最大 144 では HP 194 を倒せず、2 回の最小 120 + 120 = 240 で倒せる
+        const GHOLDENGO_MAX_HP = 194
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage(lariatOnGholdengo(b)),
+                GHOLDENGO_MAX_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 2,
+            possibleHits: 2,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("おやこあいの2発目も、くだけるよろいで下がったぼうぎょランクを無視すること", () => {
+        // エアームドのぼうぎょは 192。1 発目は 46〜55 で、2 発目もぼうぎょ 192 のまま 1/4 になり 10〜13
+        expect(
+            calculateDamage({
+                moveId: "Darkest-Lariat",
+                attacker: incineroar({ abilityId: "Parental-Bond" }),
+                defender: hbDefender("Skarmory", "Weak-Armor", UNCHANGED_RANK),
+            }),
+        ).toStrictEqual([
+            56, 56, 58, 58, 60, 61, 61, 63, 63, 63, 64, 64, 64, 66, 66, 68,
+        ])
+    })
+
+    it("ぼうぎょランクだけを無視し、ファーコートの2倍は掛かること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Darkest-Lariat",
+            attacker: incineroar(),
+            defender: hbDefender("Gholdengo", "Fur-Coat", RAISED_RANK),
+        })
+        expect(resolveCombatStats(ctx, { isCriticalHit: false })).toStrictEqual(
+            { attack: 183, defense: 294 },
+        )
     })
 })
 
@@ -18595,6 +18887,48 @@ describe("calculateDamage: じゅうりょく・ねをはる・でんじふゆ�
         expect(actual).toStrictEqual(expected)
     })
 
+    it("じゅうりょくならGのちからの威力が1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Grav-Apple",
+            attacker: asFlapple(),
+            defender: hbGarchomp(),
+            isGravity: true,
+        })
+        const expected = [
+            138, 139, 141, 142, 145, 147, 148, 150, 151, 153, 154, 156, 157,
+            159, 160, 163,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくでなければGのちからの威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grav-Apple",
+            attacker: asFlapple(),
+            defender: hbGarchomp(),
+        })
+        const expected = [
+            93, 93, 94, 96, 96, 97, 99, 100, 100, 102, 103, 105, 105, 106, 108,
+            109,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドとじゅうりょくが重なったGのちからは威力176になること", () => {
+        const actual = calculateDamage({
+            moveId: "Grav-Apple",
+            attacker: asFlapple(),
+            defender: hbGarchomp(),
+            terrainId: "Grassy-Terrain",
+            isGravity: true,
+        })
+        const expected = [
+            180, 183, 184, 186, 189, 190, 193, 195, 198, 199, 201, 204, 205,
+            208, 210, 213,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("じゅうりょくの明示的なfalseは無指定と一致すること", () => {
         const actual = calculateDamage({
             moveId: "Earthquake",
@@ -19025,23 +19359,40 @@ describe("calculateDamage: りゅうのあぎと", () => {
 })
 
 describe("calculateDamage: どくぼうそう", () => {
-    it("どく状態のどくぼうそうは物理技の威力を1.5倍にすること", () => {
+    const asZangoose = (options?: Pick<buildOptions, "itemId">) =>
+        pokemon({
+            pokemonId: "Zangoose",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Adamant",
+            abilityId: "Toxic-Boost",
+            ...(options?.itemId !== undefined && { itemId: options.itemId }),
+        }) as PokemonReal
+
+    it("どく状態のどくぼうそうは物理技の威力を2倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Crush-Claw",
-            attacker: {
-                ...(pokemon({
-                    pokemonId: "Zangoose",
-                    sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
-                    natureId: "Adamant",
-                    abilityId: "Toxic-Boost",
-                }) as PokemonReal),
-                status: "poison",
-            },
+            attacker: { ...asZangoose(), status: "poison" },
             defender: hdHippowdon(),
         })
-        // 威力 75 × 1.5 = 112.5 を五捨五超入で 112 にした値から出す
         const expected = [
-            76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+            102, 102, 103, 105, 106, 108, 108, 109, 111, 112, 114, 114, 115,
+            117, 118, 120,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("もうどく状態のどくぼうそうは状態異常で2倍になったからげんきの威力をさらに2倍にすること", () => {
+        const actual = calculateDamage({
+            moveId: "Facade",
+            attacker: {
+                ...asZangoose({ itemId: "Toxic-Orb" }),
+                status: "badly-poisoned",
+            },
+            defender: hbGarchomp(),
+        })
+        const expected = [
+            196, 199, 201, 204, 205, 208, 211, 213, 216, 217, 220, 222, 225,
+            226, 229, 232,
         ]
         expect(actual).toStrictEqual(expected)
     })

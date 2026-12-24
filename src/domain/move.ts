@@ -90,6 +90,7 @@ export const POWER_CONDITION_IDS = [
     "attacker-on-grassy-terrain",
     "terrain-changes-move-type",
     "terrain-exists",
+    "gravity-active",
     "attacker-has-move-type",
 ] as const
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
@@ -161,6 +162,8 @@ export interface Move {
     readonly ignoresBurn?: boolean
     /** 相手の壁を解除してから当たるため、リフレクターやひかりのかべの軽減を受けない */
     readonly ignoresScreens?: boolean
+    /** 急所と違い、相手の下がったランクも無視する */
+    readonly ignoresDefenseRank?: boolean
     /** おやこあいの 2 発目が乗らない。 */
     readonly ignoresParentalBond?: boolean
     /**

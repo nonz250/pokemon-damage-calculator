@@ -2087,6 +2087,7 @@ describe("getAttackerPowerModifier: 技の性質で決まるとくせい", () =>
 })
 
 describe("getAttackerPowerModifier: どくぼうそう", () => {
+    const TOXIC_BOOST_POWER_MODIFIER = 8192 / 4096
     const ctxOf = (moveId: MoveId, status?: StatusCondition) =>
         resolveCombatContext({
             moveId,
@@ -2094,19 +2095,19 @@ describe("getAttackerPowerModifier: どくぼうそう", () => {
             defender: main,
         })
 
-    it("どく状態のどくぼうそうは物理技を1.5倍にすること", () => {
+    it("どく状態のどくぼうそうは物理技を2倍にすること", () => {
         expect(
             getMovePowerModifier("Toxic-Boost", ctxOf("Psycho-Cut", "poison")),
-        ).toBe(6144 / 4096)
+        ).toBe(TOXIC_BOOST_POWER_MODIFIER)
     })
 
-    it("もうどく状態のどくぼうそうも物理技を1.5倍にすること", () => {
+    it("もうどく状態のどくぼうそうも物理技を2倍にすること", () => {
         expect(
             getMovePowerModifier(
                 "Toxic-Boost",
                 ctxOf("Psycho-Cut", "badly-poisoned"),
             ),
-        ).toBe(6144 / 4096)
+        ).toBe(TOXIC_BOOST_POWER_MODIFIER)
     })
 
     it("どく状態のどくぼうそうは特殊技を1.0倍にすること", () => {
