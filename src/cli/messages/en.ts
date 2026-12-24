@@ -293,6 +293,7 @@ export const en: Messages = {
             nature: "nature",
             weather: "weather",
             terrain: "terrain",
+            type: "type",
         },
         unknownId: (kind, raw, suggestions) =>
             suggestions.length === 0

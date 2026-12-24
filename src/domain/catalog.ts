@@ -4,6 +4,7 @@ import movesJson from "@/data/moves.json"
 import naturesJson from "@/data/natures.json"
 import pokemonsJson from "@/data/pokemons.json"
 import terrainsJson from "@/data/terrains.json"
+import typesJson from "@/data/types.json"
 import weathersJson from "@/data/weathers.json"
 import { deepFreeze } from "@/domain/deep-freeze"
 
@@ -16,6 +17,7 @@ export const CATALOG_KINDS = [
     "nature",
     "weather",
     "terrain",
+    "type",
 ] as const
 export type CatalogKind = (typeof CATALOG_KINDS)[number]
 
@@ -42,6 +44,7 @@ const catalogs: Readonly<Record<CatalogKind, readonly CatalogEntry[]>> =
         nature: entriesOf(naturesJson),
         weather: entriesOf(weathersJson),
         terrain: entriesOf(terrainsJson),
+        type: entriesOf(typesJson),
     })
 
 /**

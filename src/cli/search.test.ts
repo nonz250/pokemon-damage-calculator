@@ -25,6 +25,12 @@ describe("runSearch", () => {
         expect(idsOf("mr mime")).toStrictEqual(["Mr-Mime"])
     })
 
+    it("タイプも日本語名からIDを探せること", () => {
+        expect(runSearch("type", "ほのお", {}, "ja").stdout).toBe(
+            "Fire\tほのお\tFire",
+        )
+    })
+
     it("語を省くとその種類をすべて出すこと", () => {
         expect(
             runSearch("nature", undefined, {}, "ja").stdout.split("\n"),
@@ -66,7 +72,7 @@ describe("runSearch", () => {
     it("未知の種類は種類の一覧を添えて標準エラーと終了コード2になること", () => {
         expect(runSearch("pokemons", "Garchomp", {}, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "種類が見つからない: pokemons（使える値: pokemon、move、ability、item、nature、weather、terrain）",
+            stderr: "種類が見つからない: pokemons（使える値: pokemon、move、ability、item、nature、weather、terrain、type）",
             exitCode: 2,
         })
     })
@@ -87,7 +93,7 @@ describe("runSearch", () => {
     it("英語では未知の種類を種類の一覧を添えて英語の文で出すこと", () => {
         expect(runSearch("pokemons", "Garchomp", {}, "en")).toStrictEqual({
             stdout: "",
-            stderr: "Unknown kind: pokemons (one of pokemon, move, ability, item, nature, weather, terrain)",
+            stderr: "Unknown kind: pokemons (one of pokemon, move, ability, item, nature, weather, terrain, type)",
             exitCode: 2,
         })
     })

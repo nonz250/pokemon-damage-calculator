@@ -284,6 +284,7 @@ export const ja: Messages = {
             nature: "性格",
             weather: "天候",
             terrain: "フィールド",
+            type: "タイプ",
         },
         unknownId: (kind, raw, suggestions) =>
             `${kind}が見つからない: ${raw}${candidatesOf(suggestions)}`,
