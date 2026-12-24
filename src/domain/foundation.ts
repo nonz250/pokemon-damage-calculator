@@ -9,6 +9,9 @@ export const LEVEL_FACTOR = Math.floor(
 )
 export const BASE_DAMAGE_DIVISOR = 50
 
+/** 1 回の技の最初の 1 発を表す hitIndex。 */
+export const FIRST_HIT_INDEX = 0
+
 export type BattleFormat = "singles" | "doubles"
 
 /** 五捨五超入する。小数部が 0.5 を超えるときのみ切り上げ、0.5 ちょうど以下は切り捨てる。 */

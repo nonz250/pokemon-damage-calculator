@@ -51,13 +51,13 @@ import {
 import {
     BASE_DAMAGE_DIVISOR,
     type BattleFormat,
+    FIRST_HIT_INDEX,
     LEVEL_FACTOR,
     POKEMON_CHAMPIONS_LEVEL,
     roundHalfDown,
 } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
-    FIRST_HIT_INDEX,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -789,10 +789,19 @@ export const toCombatContext = ({
 })
 
 /**
- * 受けた発で無くなるもちもの（半減きのみ）が残っているとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
- * 撃破判定はどの発で無くなるかを組み合わせごとに数えるので、無くなった後（no-hit）と残っているあいだ（every-hit）の乱数を別に作る
+ * 1 発だけに掛かる防御側の効果が掛かるとみなす発。ダメージ計算は 1 回の使用の 1 発目だけ。
+ * 撃破判定はどの発に掛かるかを組み合わせごとに数えるので、掛からない発（no-hit）と掛かる発（every-hit）の乱数を別に作る
  */
-type ItemHeldOn = "first-hit" | "every-hit" | "no-hit"
+type OneHitEffectOn = "first-hit" | "every-hit" | "no-hit"
+
+/** 1 発だけに掛かる効果が掛からない発を表す hitIndex。 */
+const LATER_HIT_INDEX = FIRST_HIT_INDEX + 1
+
+/** 1 発だけに掛かる効果のフックに渡す hitIndex。フックは 1 発目かどうかだけを見る */
+const effectHitIndexOf = (effectOn: OneHitEffectOn, hitIndex: number) => {
+    if (effectOn === "first-hit") return hitIndex
+    return effectOn === "every-hit" ? FIRST_HIT_INDEX : LATER_HIT_INDEX
+}
 
 interface PlannedHit {
     readonly power: Power
@@ -953,7 +962,7 @@ const resolveHitPlan = (
 const resolveHitRolls = (
     combatCtx: ResolvedCombatContext,
     input: CalculateDamageInput,
-    itemHeldOn: ItemHeldOn,
+    itemOn: OneHitEffectOn,
 ): number[][] => {
     const plan = resolveHitPlan(combatCtx, input)
     if (plan.kind === "no-damage") return [uniformRolls(0)]
@@ -972,29 +981,23 @@ const resolveHitRolls = (
                     power: powerModifiers,
                     finalDamage: {
                         ...modifiers.finalDamage,
-                        // 残っているあいだの発は、フックから見ると 1 回の使用の 1 発目と同じ
-                        defenderItem:
-                            itemHeldOn === "no-hit"
-                                ? 1.0
-                                : getDefenderItemDamageModifier(
-                                      combatCtx.defender.effectiveItemId,
-                                      combatCtx,
-                                      typeEffectiveness,
-                                      itemHeldOn === "every-hit"
-                                          ? FIRST_HIT_INDEX
-                                          : hitIndex,
-                                  ),
+                        defenderItem: getDefenderItemDamageModifier(
+                            combatCtx.defender.effectiveItemId,
+                            combatCtx,
+                            typeEffectiveness,
+                            effectHitIndexOf(itemOn, hitIndex),
+                        ),
                     },
                 },
             }),
     )
 }
 
-const resolveHits = (input: CalculateDamageInput, itemHeldOn: ItemHeldOn) => {
+const resolveHits = (input: CalculateDamageInput, itemOn: OneHitEffectOn) => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     return {
         combatCtx,
-        hitRolls: resolveHitRolls(combatCtx, input, itemHeldOn),
+        hitRolls: resolveHitRolls(combatCtx, input, itemOn),
     }
 }
 
