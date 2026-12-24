@@ -51,7 +51,7 @@ const parseAbilityId = (raw: string | undefined): AbilityId | undefined => {
     return abilityId
 }
 
-/** 0.3125 倍のように、相性と特性の補正の積で出る値を省かずに出せる小数の桁数 */
+/** テキストで四捨五入する小数の桁数。0.3125 倍は省かずに出せるが、フェアリーオーラの 5448/4096 倍は丸める */
 const MULTIPLIER_FRACTION_DIGITS = 4
 
 const formatMultiplier = (multiplier: number): string =>
