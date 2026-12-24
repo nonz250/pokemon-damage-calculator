@@ -7512,6 +7512,43 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     })
 })
 
+describe("calculateDamage: ちからずくの対象外の技", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（A150 C100）が、
+    // 能力ポイント 0・がんばりやのカビゴン（B85 D130）に撃つ。どちらの技もタイプ一致でも抜群でもない
+    const ZERO_STAT_POINTS = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const build = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: ZERO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+
+    it("ちからずくのくちばしキャノンは威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Beak-Blast",
+            attacker: build("Garchomp", "Sheer-Force"),
+            defender: build("Snorlax", "Immunity"),
+        })
+        const expected = [
+            80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("ちからずくのクリアスモッグは威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Clear-Smog",
+            attacker: build("Garchomp", "Sheer-Force"),
+            defender: build("Snorlax", "Immunity"),
+        })
+        const expected = [
+            15, 15, 15, 15, 16, 16, 16, 16, 16, 16, 17, 17, 17, 17, 17, 18,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+})
+
 describe("calculateDamage: テクニシャン", () => {
     it("テクニシャンハッサムのねこだましは威力60以下で1.5倍になること", () => {
         const actual = calculateDamage({

@@ -1020,8 +1020,7 @@
     "power": 120,
     "accuracy": 100,
     "priority": -3,
-    "flags": ["bullet"],
-    "sheerForceEligible": true
+    "flags": ["bullet"]
   },
   "Jaw-Lock": {
     "name": { "ja": "くらいつく", "en": "Jaw Lock" },
@@ -1062,8 +1061,7 @@
     "name": { "ja": "クリアスモッグ", "en": "Clear Smog" },
     "type": "Poison",
     "category": "special",
-    "power": 50,
-    "sheerForceEligible": true
+    "power": 50
   },
   "Haze": {
     "name": { "ja": "くろいきり", "en": "Haze" },
