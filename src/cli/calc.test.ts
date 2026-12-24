@@ -218,6 +218,29 @@ describe("runCalc", () => {
         expect(knockOut).toBe("確定 4 発 / 乱数 3 発 (0.1% 未満)")
     })
 
+    it("みがわりのあるじきゅうりょくの相手への連続技は、みがわりが受けた発でぼうぎょを上げない確定数を出すこと", () => {
+        // みがわりの HP は 197 の 1/4 の 49。みがわりは 1 発 16〜21 を受け、本体は受けた発の数だけ上がったぼうぎょで受ける
+        const { stdout } = runCalc(
+            "Icicle-Spear",
+            {
+                attacker: "Mamoswine",
+                attackerNature: "Adamant",
+                attackerSp: "2,32,0,0,0,32",
+                attackerAbility: "Oblivious",
+                defender: "Archaludon",
+                defenderNature: "Hardy",
+                defenderSp: "32,0,32,0,2,0",
+                defenderAbility: "Stamina",
+                defenderSubstitute: true,
+                hits: "5",
+            },
+            "ja",
+        )
+        const [, range, knockOut] = stdout.split("\n")
+        expect(range).toBe("51 - 66 (25.9% - 33.5%)")
+        expect(knockOut).toBe("確定 5 発 / 乱数 4 発 (66.3%)")
+    })
+
     it("がんじょうの防御側は確定数が1発増えること", () => {
         const parsed = JSON.parse(
             runCalc(

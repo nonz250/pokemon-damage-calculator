@@ -7,6 +7,7 @@ import {
     blocksCriticalByAbility,
     blocksExplosiveMovesByAbility,
     blocksIndirectDamageByAbility,
+    changesDefenseRankOnlyOnBodyHitByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -1358,6 +1359,28 @@ describe("getDefenseRankChangeOnHitByAbility", () => {
                 "physical",
             ),
         ).toBe(0)
+    })
+})
+
+describe("changesDefenseRankOnlyOnBodyHitByAbility", () => {
+    it("じきゅうりょくは、本体が受けた発でだけぼうぎょを変えること", () => {
+        expect(changesDefenseRankOnlyOnBodyHitByAbility("Stamina")).toBe(true)
+    })
+
+    it("くだけるよろいは、みがわりが受けた発でもぼうぎょを変えること", () => {
+        expect(changesDefenseRankOnlyOnBodyHitByAbility("Weak-Armor")).toBe(
+            false,
+        )
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(changesDefenseRankOnlyOnBodyHitByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(
+            changesDefenseRankOnlyOnBodyHitByAbility(uncheckedId("Unknown")),
+        ).toBe(false)
     })
 })
 

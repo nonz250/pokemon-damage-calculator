@@ -58,6 +58,8 @@ import {
     calculateKnockOut,
     calculateKnockOutProbability,
     type DamageDistribution,
+    isKnockOutGuaranteedWithin,
+    isKnockOutPossibleWithin,
     toDamageDistribution,
 } from "./roll"
 
@@ -4440,14 +4442,305 @@ describe("じきゅうりょく", () => {
         ).toStrictEqual(calculateDamage({ ...input, defender: stench() }))
     })
 
-    it("みがわりが受けた発も、じきゅうりょくの上昇に数えること", () => {
-        const input = {
-            ...icicleSpear(THREE_HITS),
-            defenderState: { substitute: true },
+    describe("みがわり", () => {
+        const ONE_USE = 1
+        const TWO_USES = 2
+        const THREE_USES = 3
+        // 1 発目で必ず壊れるみがわりの残り HP
+        const FRAGILE_SUBSTITUTE_HP = 1
+        const behindSubstitute = (
+            input: AttackInput,
+            substituteHp?: number,
+            defender = stamina(),
+        ): CalculateDamageInput => ({
+            ...input,
+            defender,
+            defenderState: {
+                substitute: true,
+                ...(substituteHp !== undefined && { substituteHp }),
+            },
+        })
+
+        /** 本体が uses 回の使用で受ける合計が、min 以上 max 以下で両端とも起こることを確かめる。 */
+        const expectReceived = (
+            input: CalculateDamageInput,
+            uses: number,
+            { min, max }: { min: number; max: number },
+        ) => {
+            const damage = calculateKnockOutDamage(input)
+            expect(isKnockOutGuaranteedWithin(damage, min, uses)).toBe(true)
+            expect(isKnockOutGuaranteedWithin(damage, min + 1, uses)).toBe(
+                false,
+            )
+            expect(isKnockOutPossibleWithin(damage, max, uses)).toBe(true)
+            expect(isKnockOutPossibleWithin(damage, max + 1, uses)).toBe(false)
         }
-        expect(knockOutHitsOn(input, stamina())).toStrictEqual(
-            expectedKnockOutHits(input, [0, 1, 2]),
-        )
+
+        it("1発目で壊れたら、本体は2発目を上がっていないぼうぎょで受け、その次の発から1段階ずつ上がること", () => {
+            // 本体が受けるのは 16〜21、12〜15、9〜12、7〜9
+            expectReceived(
+                behindSubstitute(icicleSpear(FIVE_HITS), FRAGILE_SUBSTITUTE_HP),
+                ONE_USE,
+                { min: 44, max: 57 },
+            )
+        })
+
+        it("2回目の使用では、入力のランクから数え直すこと", () => {
+            // 1 回目は 44〜57、2 回目は 5 発とも本体が受けて 51〜66
+            expectReceived(
+                behindSubstitute(icicleSpear(FIVE_HITS), FRAGILE_SUBSTITUTE_HP),
+                TWO_USES,
+                { min: 95, max: 123 },
+            )
+        })
+
+        it("みがわりが受ける発は、どれも上がっていないぼうぎょで計算されること", () => {
+            // 1 発 16〜21 なので、5 発の最小の合計 80 でちょうど壊れ、2 回目の使用は 5 発とも本体が受ける
+            const lowestTotal = 80
+            const lowestSecondUse = 51
+            const secondUseWithoutFirstHit = 44
+            const guaranteedFrom = (substituteHp: number, hp: number) =>
+                isKnockOutGuaranteedWithin(
+                    calculateKnockOutDamage(
+                        behindSubstitute(icicleSpear(FIVE_HITS), substituteHp),
+                    ),
+                    hp,
+                    TWO_USES,
+                )
+            expect(guaranteedFrom(lowestTotal, lowestSecondUse)).toBe(true)
+            expect(guaranteedFrom(lowestTotal + 1, lowestSecondUse)).toBe(false)
+            expect(
+                guaranteedFrom(lowestTotal + 1, secondUseWithoutFirstHit),
+            ).toBe(true)
+        })
+
+        it("みがわりが壊れない使用では、次の使用でも上がっていないぼうぎょでみがわりが受けること", () => {
+            // 1 発の最大は 21 で、2 回の使用の最大は 210。1 残ったみがわりは 3 回目の 1 発目で壊れ、本体は最大 57 を受ける
+            const substituteHp = 211
+            const highestThirdUse = 57
+            const LOWEST_HP = 1
+            const damage = calculateKnockOutDamage(
+                behindSubstitute(icicleSpear(FIVE_HITS), substituteHp),
+            )
+            expect(isKnockOutPossibleWithin(damage, LOWEST_HP, TWO_USES)).toBe(
+                false,
+            )
+            expect(
+                isKnockOutPossibleWithin(damage, highestThirdUse, THREE_USES),
+            ).toBe(true)
+            expect(
+                isKnockOutPossibleWithin(
+                    damage,
+                    highestThirdUse + 1,
+                    THREE_USES,
+                ),
+            ).toBe(false)
+        })
+
+        it.each([
+            {
+                name: "バンバドロ",
+                pokemonId: "Mudsdale",
+                guaranteedHits: 3,
+                possibleHits: 2,
+                probability: 0.9926450056955218,
+            },
+            {
+                name: "ブリジュラス",
+                pokemonId: "Archaludon",
+                guaranteedHits: 5,
+                possibleHits: 4,
+                probability: 0.6632235303306298,
+            },
+        ] as const)("張った直後のみがわりがある$nameへのつららばり5発は、壊れる発ごとに本体が受けた発を数えた確率になること", ({
+            pokemonId,
+            guaranteedHits,
+            possibleHits,
+            probability,
+        }) => {
+            // 確率は、みがわりの残り HP・本体の残り HP・本体が受けた発の数を状態に持つ別の計算で、ダメージ計算式から求めた
+            const PROBABILITY_DIGITS = 12
+            const defender = pokemon({
+                pokemonId,
+                sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+                natureId: "Hardy",
+                abilityId: "Stamina",
+            }) as PokemonReal
+            const knockOut = calculateKnockOut(
+                calculateKnockOutDamage(
+                    behindSubstitute(
+                        icicleSpear(FIVE_HITS),
+                        undefined,
+                        defender,
+                    ),
+                ),
+                defender.realStats.h,
+            )
+            expect(knockOut.guaranteedHits).toBe(guaranteedHits)
+            expect(knockOut.possibleHits).toBe(possibleHits)
+            expect(knockOut.possibleHitsProbability).toBeCloseTo(
+                probability,
+                PROBABILITY_DIGITS,
+            )
+        })
+
+        it("おやこあいの1発目で壊れたら、2発目は上がっていないぼうぎょで本体が受けること", () => {
+            // こうげき 177、ぼうぎょ 182 の基礎ダメージ 36 の 1/4 は 9。1 段階上がったぼうぎょなら 6 で 5〜6 になる
+            expectReceived(
+                behindSubstitute(
+                    { moveId: "Dragon-Claw", attacker: asMegaKangaskhan() },
+                    FRAGILE_SUBSTITUTE_HP,
+                ),
+                ONE_USE,
+                { min: 7, max: 9 },
+            )
+        })
+
+        it("発ごとに威力が変わる技でも、本体が受けた発の数だけ上がったぼうぎょで計算されること", () => {
+            // 本体は威力 40 をぼうぎょ 182、威力 60 を 273 で受け、基礎ダメージはどちらも 21 で 25〜31
+            expectReceived(
+                behindSubstitute(
+                    { moveId: "Triple-Axel", attacker: asMamoswine() },
+                    FRAGILE_SUBSTITUTE_HP,
+                ),
+                ONE_USE,
+                { min: 50, max: 62 },
+            )
+        })
+
+        it("本体が受けた発で+6に達したあとは上がらないこと", () => {
+            // 本体は +4 の 7〜9、+5 と +6 の 6〜7 で受ける
+            const FOUR_HITS = 4
+            expectReceived(
+                behindSubstitute(
+                    icicleSpear(FOUR_HITS),
+                    FRAGILE_SUBSTITUTE_HP,
+                    stamina(4),
+                ),
+                ONE_USE,
+                { min: 19, max: 23 },
+            )
+        })
+
+        it("急所の発では、本体が受けた発で上がったぼうぎょを無視し、0に戻るまでの変化は残すこと", () => {
+            const critical = { ...icicleSpear(THREE_HITS), isCritical: true }
+            // 本体はどちらの発も 25〜31 で受ける
+            expectReceived(
+                behindSubstitute(critical, FRAGILE_SUBSTITUTE_HP),
+                ONE_USE,
+                { min: 50, max: 62 },
+            )
+            // 本体は -2 の 49〜58、-1 の 37〜45 で受ける
+            expectReceived(
+                behindSubstitute(critical, FRAGILE_SUBSTITUTE_HP, stamina(-2)),
+                ONE_USE,
+                { min: 86, max: 103 },
+            )
+        })
+
+        it("急所を混ぜる確定数でも、みがわりが受けた発を数えないこと", () => {
+            // 本体が受ける 1 発は、急所でなければ 16〜21、急所なら 25〜31
+            const TWO_HITS = 2
+            const LOWEST_DAMAGE = 16
+            const LOWEST_CRITICAL_DAMAGE = 25
+            const CRITICAL_PROBABILITY = 1 / 24
+            const damage = calculateKnockOutDamage({
+                ...behindSubstitute(
+                    icicleSpear(TWO_HITS),
+                    FRAGILE_SUBSTITUTE_HP,
+                ),
+                isCriticalByChance: true,
+            })
+            expect(
+                isKnockOutGuaranteedWithin(damage, LOWEST_DAMAGE, ONE_USE),
+            ).toBe(true)
+            expect(
+                calculateKnockOutProbability(
+                    damage,
+                    LOWEST_CRITICAL_DAMAGE,
+                    ONE_USE,
+                ),
+            ).toBeCloseTo(CRITICAL_PROBABILITY)
+        })
+
+        it("交代で出てきた相手へのはりこみは1回目の使用だけに掛かり、どちらの使用でもみがわりが受けた発を数えないこと", () => {
+            const input = {
+                ...behindSubstitute(
+                    icicleSpear(THREE_HITS, "Stakeout"),
+                    FRAGILE_SUBSTITUTE_HP,
+                ),
+                isDefenderSwitchedIn: true,
+            }
+            // 1 回目はこうげきが 2 倍で、本体は 33〜39 と 22〜27 を受ける
+            expectReceived(input, ONE_USE, { min: 55, max: 66 })
+            // 2 回目は 16〜21、12〜15、9〜12 を受ける
+            expectReceived(input, TWO_USES, { min: 92, max: 114 })
+        })
+
+        it("半減きのみは本体が最初に受ける発に掛かり、その発もじきゅうりょくの上昇に数えること", () => {
+            // 本体が受けるのは、効果抜群の 38〜48 を半減した 19〜24、1 段階上がった 26〜32
+            const defender = pokemon({
+                pokemonId: "Mudsdale",
+                sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+                natureId: "Hardy",
+                abilityId: "Stamina",
+                itemId: "Yache-Berry",
+            }) as PokemonReal
+            expectReceived(
+                behindSubstitute(
+                    icicleSpear(THREE_HITS),
+                    FRAGILE_SUBSTITUTE_HP,
+                    defender,
+                ),
+                ONE_USE,
+                { min: 45, max: 56 },
+            )
+        })
+
+        it("くだけるよろいは、みがわりが受けた発でもぼうぎょが下がること", () => {
+            // こうげき 205、ぼうぎょ 147 が 98 に下がり、基礎ダメージ 38 で 32〜38。下がらなければ 22〜26
+            const defender = pokemon({
+                pokemonId: "Garbodor",
+                sp: { h: 32, a: 0, b: 32, c: 0, d: 2, s: 0 },
+                natureId: "Impish",
+                abilityId: "Weak-Armor",
+            }) as PokemonReal
+            expectReceived(
+                behindSubstitute(
+                    { moveId: "Dual-Wingbeat", attacker: asMetagross() },
+                    FRAGILE_SUBSTITUTE_HP,
+                    defender,
+                ),
+                ONE_USE,
+                { min: 32, max: 38 },
+            )
+        })
+
+        it.each<[string, CalculateDamageInput]>([
+            [
+                "みがわりが無い",
+                { ...icicleSpear(FIVE_HITS), defender: stamina() },
+            ],
+            [
+                "すりぬけがみがわりを無視する",
+                behindSubstitute(icicleSpear(FIVE_HITS, "Infiltrator")),
+            ],
+            [
+                "1発だけ当たる",
+                behindSubstitute({
+                    moveId: "Earthquake",
+                    attacker: asMamoswine(),
+                }),
+            ],
+            [
+                "攻撃側がてんねんである",
+                behindSubstitute(icicleSpear(FIVE_HITS, "Unaware")),
+            ],
+        ])("%sなら、みがわりが受けた発の数で変わる分布を渡さないこと", (_name, input) => {
+            expect(calculateKnockOutDamage(input)).not.toHaveProperty(
+                "usesBySubstituteHits",
+            )
+        })
     })
 
     it("最終防御は、発ごとに上がるときも1発目の値を返すこと", () => {

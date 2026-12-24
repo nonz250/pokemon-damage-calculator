@@ -223,6 +223,8 @@ interface AbilityHooks {
      * かたやぶりで消えない扱いなので、DefenderHooks に置かず、防御側でも素のとくせいを読む
      */
     defenseRankChangeOnHit?: HitRankChangeHook
+    /** defenseRankChangeOnHit の段階数を、みがわりが受けた発では変えず、本体が受けた発でだけ変える。 */
+    changesDefenseRankOnlyOnBodyHit?: boolean
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -907,6 +909,7 @@ const abilityHooks = {
     },
     Stamina: {
         defenseRankChangeOnHit: () => STAMINA_DEFENSE_RANK_CHANGE,
+        changesDefenseRankOnlyOnBodyHit: true,
     },
     "Magic-Guard": {
         blocksIndirectDamage: true,
@@ -1390,6 +1393,14 @@ export const getDefenseRankChangeOnHitByAbility = (
         getAbilityHooks(abilityId)?.defenseRankChangeOnHit?.(category) ??
         NO_DEFENSE_RANK_CHANGE
     )
+}
+
+/** 技を受けた発ごとのぼうぎょの変化に、みがわりが受けた発を数えないとくせいか判定する。 */
+export const changesDefenseRankOnlyOnBodyHitByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.changesDefenseRankOnlyOnBodyHit === true
 }
 
 /** とくせいが技以外のダメージを受けないか判定する。 */

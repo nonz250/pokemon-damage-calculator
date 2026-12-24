@@ -1,6 +1,7 @@
 import {
     type AbilityId,
     blocksExplosiveMovesByAbility,
+    changesDefenseRankOnlyOnBodyHitByAbility,
     forcesMaxHitsByAbility,
     getAllyPowerModifier,
     getAttackerAttackFloorModifier,
@@ -840,7 +841,16 @@ type HitPlan =
 
 const NO_DAMAGE_PLAN: HitPlan = { kind: "no-damage" }
 
-/** 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。 */
+/** 1 回の使用のすべての発を本体が受けるときの、みがわりが受ける発の数。 */
+const NO_SUBSTITUTE_HITS = 0
+
+/** ぼうぎょの変化に数える発が無いこと。 */
+const NO_COUNTED_HITS = 0
+
+/**
+ * 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。
+ * substituteHits は、この使用で本体より先にみがわりが受ける発の数
+ */
 const resolveHitPlan = (
     combatCtx: ResolvedCombatContext,
     {
@@ -855,6 +865,7 @@ const resolveHitPlan = (
         defenderState,
         hits,
     }: CalculateDamageInput,
+    substituteHits: number,
 ): HitPlan => {
     const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(combatCtx, hits)
@@ -936,9 +947,16 @@ const resolveHitPlan = (
         combatCtx.defender.abilityId,
         move.category,
     )
-    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる。くだけるよろいでもじきゅうりょくでも、みがわりが受けた発も数える（feature-coverage の 3-22 と 3-23）
+    // くだけるよろいは、みがわりが受けた発でもぼうぎょを下げる（feature-coverage の 3-22）
+    const uncountedHits = changesDefenseRankOnlyOnBodyHitByAbility(
+        combatCtx.defender.abilityId,
+    )
+        ? substituteHits
+        : NO_SUBSTITUTE_HITS
+    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる
     const defenseOnHit = (hitIndex: number) => {
-        const stages = defenseRankChangePerHit * hitIndex
+        const countedHits = Math.max(hitIndex - uncountedHits, NO_COUNTED_HITS)
+        const stages = defenseRankChangePerHit * countedHits
         if (stages === NO_DEFENSE_RANK_CHANGE) return defense
         return resolveCombatStats(changeDefenderRank(combatCtx, "b", stages), {
             isCriticalHit,
@@ -1028,7 +1046,7 @@ const resolveHits = (input: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     return hitRollsOf(
         combatCtx,
-        resolveHitPlan(combatCtx, input),
+        resolveHitPlan(combatCtx, input, NO_SUBSTITUTE_HITS),
         FIRST_HIT_EFFECTS,
     )
 }
@@ -1128,7 +1146,7 @@ export const calculateDamageFactors = (
 ): DamageFactors | undefined => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     // 変化技でも calculateDamage と同じ入力の誤りで throw させるため、計画を先に解決する
-    const plan = resolveHitPlan(combatCtx, input)
+    const plan = resolveHitPlan(combatCtx, input, NO_SUBSTITUTE_HITS)
     const moveCategory = combatCtx.move.category
     if (moveCategory === "status") return undefined
 
@@ -1217,8 +1235,9 @@ interface HitRollsByBodyState {
 const hitRollsByBodyStateOf = (
     combatCtx: ResolvedCombatContext,
     input: CalculateDamageInput,
+    substituteHits: number,
 ): HitRollsByBodyState => {
-    const plan = resolveHitPlan(combatCtx, input)
+    const plan = resolveHitPlan(combatCtx, input, substituteHits)
     const rollsWith = (item: OneHitEffectOn, ability: OneHitEffectOn) =>
         hitRollsOf(combatCtx, plan, { item, ability })
     return {
@@ -1253,9 +1272,8 @@ const toHitDistributions = (
     )
 }
 
-/** 撃破判定の 1 回の使用の、発ごとの乱数。 */
-interface KnockOutUseRolls {
-    readonly combatCtx: ResolvedCombatContext
+/** 撃破判定の 1 回の使用の、みがわりが受ける発の数を 1 つに決めたときの発ごとの乱数。 */
+interface KnockOutHitRolls {
     readonly rolls: HitRollsByBodyState
     /** 急所を混ぜるときの、急所に当たる発の乱数と急所率。 */
     readonly critical:
@@ -1266,24 +1284,56 @@ interface KnockOutUseRolls {
         | undefined
 }
 
+const knockOutHitRollsOf = (
+    combatCtx: ResolvedCombatContext,
+    input: CalculateDamageInput,
+    substituteHits: number,
+): KnockOutHitRolls => ({
+    rolls: hitRollsByBodyStateOf(combatCtx, input, substituteHits),
+    // 急所に当たる発の乱数は、1 回の使用のすべての発を急所にした入力で作る。
+    // 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
+    critical:
+        input.isCriticalByChance === true
+            ? {
+                  rolls: hitRollsByBodyStateOf(
+                      combatCtx,
+                      { ...input, isCritical: true },
+                      substituteHits,
+                  ),
+                  chance: getCriticalChance(combatCtx, input.criticalStage),
+              }
+            : undefined,
+})
+
+/** 撃破判定の 1 回の使用の発ごとの乱数。rolls と critical は、みがわりが 1 発も受けないときの乱数 */
+interface KnockOutUseRolls extends KnockOutHitRolls {
+    readonly combatCtx: ResolvedCombatContext
+    /** n 番目は、この使用でみがわりが n + 1 発受けるときの乱数。みがわりが受けた発の数で変わらなければ空 */
+    readonly bySubstituteHits: readonly KnockOutHitRolls[]
+}
+
 /** 入力の状態で撃つ 1 回の使用の、撃破判定に使う発ごとの乱数。 */
 const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
+    const use = knockOutHitRollsOf(combatCtx, input, NO_SUBSTITUTE_HITS)
+    const variesBySubstituteHits =
+        changesDefenseRankOnlyOnBodyHitByAbility(
+            combatCtx.defender.abilityId,
+        ) && resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
+    const bySubstituteHits = variesBySubstituteHits
+        ? use.rolls.plain.map((_, hitIndex) =>
+              knockOutHitRollsOf(combatCtx, input, hitIndex + 1),
+          )
+        : []
     return {
+        ...use,
         combatCtx,
-        rolls: hitRollsByBodyStateOf(combatCtx, input),
-        // 急所に当たる発の乱数は、1 回の使用のすべての発を急所にした入力で作る。
-        // 急所に当たらない技・相手では急所にならない乱数になるが、そのときは急所率が 0 でこの乱数の重みも 0 になる
-        critical:
-            input.isCriticalByChance === true
-                ? {
-                      rolls: hitRollsByBodyStateOf(combatCtx, {
-                          ...input,
-                          isCritical: true,
-                      }),
-                      chance: getCriticalChance(combatCtx, input.criticalStage),
-                  }
-                : undefined,
+        // 1 発の技やてんねんのように変わらない入力でも渡すと、撃破判定が壊れ方ごとに分けて数えて遅くなる
+        bySubstituteHits: bySubstituteHits.every((rolls) =>
+            isSameHitRolls(rolls, use),
+        )
+            ? []
+            : bySubstituteHits,
     }
 }
 
@@ -1293,7 +1343,7 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
  * 下限 1 に張り付いて片方の乱数だけ変わらないことがあるので、急所を混ぜるときは急所に当たる乱数でも見る
  */
 const differsByBodyState = (
-    { rolls, critical }: KnockOutUseRolls,
+    { rolls, critical }: KnockOutHitRolls,
     state: keyof HitRollsByBodyState,
 ): boolean =>
     !isSameRolls(rolls[state], rolls.plain) ||
@@ -1302,7 +1352,7 @@ const differsByBodyState = (
 
 /** 指定した状態の本体が受ける発の分布。 */
 const hitsInBodyStateOf = (
-    { rolls, critical }: KnockOutUseRolls,
+    { rolls, critical }: KnockOutHitRolls,
     state: keyof HitRollsByBodyState,
 ): DamageDistribution[] =>
     toHitDistributions(
@@ -1312,7 +1362,7 @@ const hitsInBodyStateOf = (
 
 /** 本体が最初に受ける発の分布。生存効果のダメージの上限と消費に直す */
 const firstBodyHitsOf = (
-    { rolls, critical }: KnockOutUseRolls,
+    { rolls, critical }: KnockOutHitRolls,
     survival: Survival,
 ): DamageDistribution[] =>
     toHitDistributions(
@@ -1388,10 +1438,18 @@ const dropTrailingSame = (
 /** 2 つの使用の、撃破判定に使う発ごとの乱数がすべて同じか。 */
 const isSameUseRolls = (a: KnockOutUseRolls, b: KnockOutUseRolls): boolean =>
     a === b ||
-    (isSameRollsByBodyState(a.rolls, b.rolls) &&
-        (a.critical === undefined || b.critical === undefined
-            ? a.critical === b.critical
-            : isSameRollsByBodyState(a.critical.rolls, b.critical.rolls)))
+    (isSameHitRolls(a, b) &&
+        a.bySubstituteHits.length === b.bySubstituteHits.length &&
+        a.bySubstituteHits.every((rolls, index) => {
+            const other = b.bySubstituteHits[index]
+            return other !== undefined && isSameHitRolls(rolls, other)
+        }))
+
+const isSameHitRolls = (a: KnockOutHitRolls, b: KnockOutHitRolls): boolean =>
+    isSameRollsByBodyState(a.rolls, b.rolls) &&
+    (a.critical === undefined || b.critical === undefined
+        ? a.critical === b.critical
+        : isSameRollsByBodyState(a.critical.rolls, b.critical.rolls))
 
 const isSameRollsByBodyState = (
     a: HitRollsByBodyState,
@@ -1435,8 +1493,11 @@ export const calculateKnockOutDamage = (
     const substituteHp = resolveSubstituteHp(combatCtx, input.defenderState)
     const residualDamage = residualDamageOf(combatCtx, input)
     const uses = [first, ...later, rest]
+    const everyRolls = uses.flatMap((use) => [use, ...use.bySubstituteHits])
     // 持ち物は 1 つなので、どれかの使用で変われば、その持ち物は半減きのみで撃破判定のフックは持たない
-    const reducesHit = uses.some((use) => differsByBodyState(use, "heldItem"))
+    const reducesHit = everyRolls.some((rolls) =>
+        differsByBodyState(rolls, "heldItem"),
+    )
     const item: KnockOutItem | undefined = reducesHit
         ? { kind: "reduce-hit", hits: hitsInBodyStateOf(rest, "heldItem") }
         : getDefenderKnockOutItem(combatCtx.defender.effectiveItemId, combatCtx)
@@ -1445,8 +1506,9 @@ export const calculateKnockOutDamage = (
     const reachesFullHp =
         combatCtx.defender.currentHp === maxHp || residualDamage !== undefined
     const reducesAtFullHp =
-        reachesFullHp && uses.some((use) => differsByBodyState(use, "fullHp"))
-    const useHitsOf = (use: KnockOutUseRolls) => ({
+        reachesFullHp &&
+        everyRolls.some((rolls) => differsByBodyState(rolls, "fullHp"))
+    const useHitsOf = (use: KnockOutHitRolls) => ({
         hits: hitsInBodyStateOf(use, "plain"),
         ...(survival !== undefined && {
             firstBodyHits: firstBodyHitsOf(use, survival),
@@ -1459,12 +1521,27 @@ export const calculateKnockOutDamage = (
                 fullHpItemHits: hitsInBodyStateOf(use, "fullHpHeldItem"),
             }),
     })
-    const singleUseOf = (use: KnockOutUseRolls) => ({
+    const hitsWithItemOf = (use: KnockOutHitRolls) => ({
         ...useHitsOf(use),
         ...(reducesHit && { itemHits: hitsInBodyStateOf(use, "heldItem") }),
     })
+    const variesBySubstituteHits = uses.some(
+        ({ bySubstituteHits }) => bySubstituteHits.length > 0,
+    )
+    const bySubstituteHitsOf = (use: KnockOutUseRolls) =>
+        variesBySubstituteHits && {
+            // 変わらない使用でも省くと、撃破判定の検証で渡し忘れとして弾かれる
+            usesBySubstituteHits: use.rolls.plain.map((_, index) =>
+                hitsWithItemOf(use.bySubstituteHits[index] ?? use),
+            ),
+        }
+    const singleUseOf = (use: KnockOutUseRolls) => ({
+        ...hitsWithItemOf(use),
+        ...bySubstituteHitsOf(use),
+    })
     return {
         ...useHitsOf(rest),
+        ...bySubstituteHitsOf(rest),
         ...(!isSameUseRolls(first, rest) && { firstUse: singleUseOf(first) }),
         ...(later.length > 0 && { laterUses: later.map(singleUseOf) }),
         ...(substituteHp !== undefined && { substituteHp }),
