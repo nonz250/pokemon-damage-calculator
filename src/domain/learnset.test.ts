@@ -12,9 +12,11 @@ const learnsets: Record<string, string[]> = learnsetsJson
 // ネイティオは M-D の使用可能リストに無く、習得技のデータが存在しない
 const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
 // 12 月 2 日の調整後の 21919 件に、M-D で増えた通常種 26 姿の 1466 件とメガ 4 種の 251 件と、
-// 3 びきかぞくと同じ一覧を持つイッカネズミの 4 ひきかぞくの 50 件を足したもの。
+// 3 びきかぞくと同じ一覧を持つイッカネズミの 4 ひきかぞくの 50 件と、
+// 別の情報源で確かめたゴーゴートのミルクのみの 1 件と、
+// 情報源の間で食い違い、実機では未確認のミカルゲのじこあんじの 1 件を足したもの。
 // 21919 件は M-C の 21872 件に、調整で覚えるようになった公式の 34 件と、そのメガ 10 件・ポワルンの天気のすがた 3 件を足したもの
-const TOTAL_LEARNED_MOVE_COUNT = 23686
+const TOTAL_LEARNED_MOVE_COUNT = 23688
 // はたく は情報源にも「どの種も覚えない」と載っている。取り込みの取りこぼしではない。
 // わるあがき は使える技がなくなったときに出す技で、習得技には載らない
 const UNLEARNED_MOVE_IDS = ["Pound", "Struggle"]
@@ -308,6 +310,13 @@ describe("レギュレーション M-D の習得技", () => {
 describe("情報源からの抜き取り", () => {
     it("ピジョットの習得技が情報源と一致すること", () => {
         expect(learnsets.Pidgeot).toStrictEqual(PIDGEOT_LEARNSET)
+    })
+
+    it("ミルクのみを覚えるのがゴーゴートだけであること", () => {
+        const learners = Object.entries(learnsets)
+            .filter(([, list]) => list.includes("Milk-Drink"))
+            .map(([pokemonId]) => pokemonId)
+        expect(learners).toStrictEqual(["Gogoat"])
     })
 
     it("ピジョットが覚えない技を持たないこと", () => {
