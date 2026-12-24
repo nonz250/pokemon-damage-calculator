@@ -44,7 +44,7 @@ const didYouMean = (suggestions: readonly string[]): string => {
 export const en: Messages = {
     help: {
         program:
-            "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather and terrain IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",
+            "Pokemon damage calculator. Pokemon, move, ability, item, nature, weather, terrain and type IDs also take their English or Japanese names, ignoring case, spaces, symbols and hiragana or katakana.",
         languageOption:
             "Language of the output: ja or en. Defaults to the PDC_LANG environment variable, or ja without it.",
         commands: {
@@ -55,12 +55,14 @@ export const en: Messages = {
             search: "Find the IDs by an ID, an English name or a Japanese name. Prints the ID, the name in the display language and the name in the other language, tab separated.",
             sp: "Find the stat points to survive a move or to knock out with it.",
             stats: "Print the real stats of a build.",
+            type: "Print the damage multipliers a Pokemon takes by attacking type. Leaves out ability effects that depend on anything other than the attacking type, such as Multiscale or the halved contact moves of Fluffy, and the effects of items, weather, terrain and the attacker's ability.",
         },
         arguments: {
             moveId: "Move ID.",
             pokemonId: "Pokemon ID.",
             kind: (kinds) => `One of ${kinds.join(LIST_SEPARATOR)}.`,
             query: "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
+            typeId: "Attacking type ID. Leaving it out prints all 18 types.",
         },
         optionGroups: {
             build: "Build options:",
@@ -194,6 +196,10 @@ export const en: Messages = {
             ranks: "Stat ranks.",
             currentHp: "Current HP.",
         },
+        type: {
+            ability:
+                "Ability ID. Leaving it out or giving none prints the type matchup alone.",
+        },
         jsonWithWarnings:
             "Print the result, the warnings and the errors as JSON.",
         json: "Print the result and the errors as JSON.",
@@ -265,6 +271,7 @@ export const en: Messages = {
             `Speed: attacker ${attacker} / defender ${defender}`,
         attackerMovesFirst: (probability) =>
             `Chance that the attacker moves before the defender: ${probability}`,
+        typeMultiplier: (type, multiplier) => `${type}: ${multiplier}x`,
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (data: game ${gameVersion}, regulation ${regulation})`,
     },

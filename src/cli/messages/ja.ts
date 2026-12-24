@@ -39,7 +39,7 @@ const whoOf = (who: Who): string => {
 export const ja: Messages = {
     help: {
         program:
-            "ポケモンのダメージ計算機。ポケモン・技・特性・持ち物・性格・天候・フィールドの ID は、英語名や日本語名でも指定できる。大文字と小文字、空白、記号、ひらがなとカタカナの違いは無視する。",
+            "ポケモンのダメージ計算機。ポケモン・技・特性・持ち物・性格・天候・フィールド・タイプの ID は、英語名や日本語名でも指定できる。大文字と小文字、空白、記号、ひらがなとカタカナの違いは無視する。",
         languageOption:
             "表示の言語。ja か en。省くと環境変数 PDC_LANG の値を使い、それも無ければ ja にする。",
         commands: {
@@ -49,12 +49,14 @@ export const ja: Messages = {
             search: "ID・英語名・日本語名から ID を探す。ID、表示の言語の名前、もう一方の言語の名前をタブ区切りで出す。",
             sp: "技を耐える、または技で倒すのに要る能力ポイントを求める。",
             stats: "育成したポケモンの実数値を出す。",
+            type: "ポケモンが受ける倍率を、攻撃のタイプごとに出す。マルチスケイルや、もふもふの接触技の半減のように、攻撃のタイプ以外の条件で決まる特性の効果と、持ち物・天候・フィールド・攻撃側の特性の効果は含めない。",
         },
         arguments: {
             moveId: "技の ID。",
             pokemonId: "ポケモンの ID。",
             kind: (kinds) => `${kinds.join(ID_SEPARATOR)} のどれか。`,
             query: "ID か名前の一部。表記の揺れは無視する。含むものが無ければ近い ID を出す。省くとその種類の ID をすべて出す。",
+            typeId: "攻撃のタイプの ID。省くと 18 タイプすべての倍率を出す。",
         },
         optionGroups: {
             build: "育成のオプション:",
@@ -187,6 +189,10 @@ export const ja: Messages = {
             ranks: "能力ランク。",
             currentHp: "現在の HP。",
         },
+        type: {
+            ability:
+                "特性の ID。省くか none を渡すと、タイプの相性だけの倍率を出す。",
+        },
         jsonWithWarnings: "結果・警告・エラーを JSON で出す。",
         json: "結果とエラーを JSON で出す。",
         titles: {
@@ -256,6 +262,7 @@ export const ja: Messages = {
             `素早さ: 攻撃側 ${attacker} / 防御側 ${defender}`,
         attackerMovesFirst: (probability) =>
             `攻撃側が防御側より先に動く確率: ${probability}`,
+        typeMultiplier: (type, multiplier) => `${type}: ${multiplier} 倍`,
         version: (cliVersion, gameVersion, regulation) =>
             `${cliVersion} (データ: ゲーム ${gameVersion}、レギュレーション ${regulation})`,
     },
