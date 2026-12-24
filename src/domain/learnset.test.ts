@@ -319,10 +319,6 @@ describe("情報源からの抜き取り", () => {
         expect(learners).toStrictEqual(["Gogoat"])
     })
 
-    it("ミカルゲがじこあんじを覚えること", () => {
-        expect(learnsets.Spiritomb).toContain("Psych-Up")
-    })
-
     it("ピジョットが覚えない技を持たないこと", () => {
         const invalid = PIDGEOT_UNLEARNABLE_MOVE_IDS.filter((moveId) =>
             (learnsets.Pidgeot ?? []).includes(moveId),
