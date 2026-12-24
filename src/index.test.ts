@@ -106,6 +106,9 @@ describe("公開 API", () => {
         expectTypeOf<
             NonNullable<api.KnockOutDamage["laterUses"]>
         >().toEqualTypeOf<readonly api.SingleUseDamage[]>()
+        expectTypeOf<
+            NonNullable<api.KnockOutDamage["usesBySubstituteHits"]>
+        >().toEqualTypeOf<readonly api.UseHits[]>()
     })
 
     it("公開 API だけでルミナコリジョンの乱数 16 個が求まること", () => {

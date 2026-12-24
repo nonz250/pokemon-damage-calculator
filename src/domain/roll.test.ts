@@ -1485,6 +1485,171 @@ describe("calculateKnockOut: みがわり", () => {
     })
 })
 
+describe("calculateKnockOut: みがわりが受けた発の数で変わる発", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const hitsOf = (...damages: readonly number[]) => damages.map(hitOf)
+    const ONE_USE = 1
+    const TWO_USES = 2
+    const MAX_HP = 100
+    const LOWEST_HP = 1
+    // 本体が受けた発の数だけ 10、6、3 と軽くなる
+    const damage = {
+        hits: hitsOf(10, 6, 3),
+        usesBySubstituteHits: [
+            { hits: hitsOf(10, 10, 6) },
+            { hits: hitsOf(10, 10, 10) },
+            { hits: hitsOf(10, 10, 10) },
+        ],
+        maxHp: MAX_HP,
+    }
+    const expectReceivedExactly = (
+        input: KnockOutDamage,
+        received: number,
+        uses: number,
+    ) => {
+        expect(isKnockOutGuaranteedWithin(input, received, uses)).toBe(true)
+        expect(isKnockOutPossibleWithin(input, received + 1, uses)).toBe(false)
+    }
+
+    it.each([
+        { substituteHp: 1, brokenBy: 1, received: 16 },
+        { substituteHp: 10, brokenBy: 1, received: 16 },
+        { substituteHp: 11, brokenBy: 2, received: 10 },
+    ])("残りHP$substituteHpのみがわりが$brokenBy発目で壊れたら、本体は残りの発で$receivedを受けること", ({
+        substituteHp,
+        received,
+    }) => {
+        expectReceivedExactly({ ...damage, substituteHp }, received, ONE_USE)
+    })
+
+    it.each([
+        { name: "最後の発で壊れた", substituteHp: 30, received: 19 },
+        { name: "1残って次の使用で壊れた", substituteHp: 31, received: 16 },
+    ])("みがわりが$nameときは、2回目の使用で本体が$receivedを受けること", ({
+        substituteHp,
+        received,
+    }) => {
+        const input = { ...damage, substituteHp }
+        expect(isKnockOutPossibleWithin(input, LOWEST_HP, ONE_USE)).toBe(false)
+        expectReceivedExactly(input, received, TWO_USES)
+    })
+
+    it("壊れたあとの使用では、みがわりが無いときの発を使うこと", () => {
+        // 1 回目に 10 + 6、2 回目に 10 + 6 + 3
+        expectReceivedExactly({ ...damage, substituteHp: 1 }, 35, TWO_USES)
+    })
+
+    it("みがわりが無ければ使わないこと", () => {
+        expectReceivedExactly(damage, 19, ONE_USE)
+    })
+
+    it("壊れる発が乱数で決まるときは、壊れた発ごとに受けるダメージを分けて確率を求めること", () => {
+        // 1 発目が 5 なら 2 発目で壊れて本体は 5 か 10、10 なら 1 発目で壊れて本体は 5 か 10 と 3
+        const wide = toDamageDistribution([[5, 10]])
+        const narrow = toDamageDistribution([[3, 3]])
+        const input = {
+            hits: [wide, narrow, narrow],
+            usesBySubstituteHits: [
+                { hits: [wide, wide, narrow] },
+                { hits: [wide, wide, wide] },
+                { hits: [wide, wide, wide] },
+            ],
+            substituteHp: 10,
+        }
+        const probabilityOf = (hp: number) =>
+            calculateKnockOutProbability(input, hp, ONE_USE)
+        expect(probabilityOf(5)).toBe(1)
+        expect(probabilityOf(8)).toBe(3 / 4)
+        expect(probabilityOf(10)).toBe(1 / 2)
+        expect(probabilityOf(13)).toBe(1 / 4)
+        expect(probabilityOf(14)).toBe(0)
+    })
+
+    it("きあいのハチマキは、みがわりが壊れたあとに倒れる発でも同じ確率で耐えること", () => {
+        // 本体は 2 発目の 10 で倒れ、1/10 で耐えたあとの 3 発目でも 1/10 で耐える
+        const input: KnockOutDamage = {
+            ...damage,
+            substituteHp: 1,
+            item: { kind: "survive-by-chance", survivals: 1, outOf: 10 },
+        }
+        expect(calculateKnockOutProbability(input, 10, ONE_USE)).toBe(0.99)
+    })
+
+    it("1回目の使用にはfirstUse、2回目の使用にはlaterUsesの分布を使うこと", () => {
+        const firstUse = {
+            hits: hitsOf(20, 12, 6),
+            usesBySubstituteHits: [
+                { hits: hitsOf(20, 20, 12) },
+                { hits: hitsOf(20, 20, 20) },
+                { hits: hitsOf(20, 20, 20) },
+            ],
+        }
+        // 1 発目で壊れて 20 + 12
+        expectReceivedExactly(
+            { ...damage, firstUse, substituteHp: 1 },
+            32,
+            ONE_USE,
+        )
+        // 1 回目の 30 でちょうど 1 残り、2 回目の 1 発目で壊れて 20 + 12
+        expectReceivedExactly(
+            { ...damage, laterUses: [firstUse], substituteHp: 31 },
+            32,
+            TWO_USES,
+        )
+    })
+
+    const [firstAlternative, ...otherAlternatives] = damage.usesBySubstituteHits
+    const twoCombinations = toDamageDistribution([[1, 2]])
+    it.each<[string, KnockOutDamage, string]>([
+        [
+            "配列でない",
+            { ...damage, usesBySubstituteHits: firstAlternative as never },
+            "Invalid usesBySubstituteHits: [object Object]",
+        ],
+        [
+            "数がhitsと違う",
+            { ...damage, usesBySubstituteHits: otherAlternatives },
+            "Invalid usesBySubstituteHits length: 2",
+        ],
+        [
+            "穴がある",
+            { ...damage, usesBySubstituteHits: new Array(damage.hits.length) },
+            "Invalid usesBySubstituteHits[0]: undefined",
+        ],
+        [
+            "要素の発の数がhitsと違う",
+            {
+                ...damage,
+                usesBySubstituteHits: [
+                    { hits: hitsOf(10) },
+                    ...otherAlternatives,
+                ],
+            },
+            "Invalid usesBySubstituteHits[0] hits length: 1",
+        ],
+        [
+            "要素の組み合わせ数の合計がhitsと違う",
+            {
+                hits: hitsOf(10),
+                usesBySubstituteHits: [{ hits: [twoCombinations] }],
+            },
+            "Invalid usesBySubstituteHits[0] hits total: 2",
+        ],
+        [
+            "firstUseに無い",
+            { ...damage, firstUse: { hits: damage.hits } },
+            "Invalid firstUse usesBySubstituteHits: undefined",
+        ],
+        [
+            "laterUsesの要素に無い",
+            { ...damage, laterUses: [{ hits: damage.hits }] },
+            "Invalid laterUses[0] usesBySubstituteHits: undefined",
+        ],
+    ])("usesBySubstituteHitsが%sと例外になること", (_name, input, message) => {
+        expect(() => calculateKnockOut(input, MAX_HP)).toThrow(message)
+    })
+})
+
 describe("calculateKnockOut: こらえる", () => {
     const hitOf = (damage: number) => toDamageDistribution([[damage]])
 
