@@ -566,7 +566,6 @@
     "power": 130,
     "accuracy": 100,
     "ignoresParentalBond": true,
-    "sheerForceEligible": true,
     "chargeRaisedStat": "c"
   },
   "Tailwind": {
@@ -3855,7 +3854,6 @@
     "power": 120,
     "accuracy": 90,
     "ignoresParentalBond": true,
-    "sheerForceEligible": true,
     "chargeRaisedStat": "c"
   },
   "Attract": {

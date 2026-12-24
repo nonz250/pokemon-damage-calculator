@@ -812,9 +812,10 @@ const MIN_HIT_COUNT = 1
 const RAISED_CRITICAL_STAGE = 1
 const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を別の項目で
-// 表す 4 件と ちからずく の対象外 13 件を除き、対象に入れた 11 件（うち 9 件は推定）を足したもの。
+// 表す 4 件と ちからずく の対象外 13 件を除き、対象に入れた 9 件（うち 7 件は推定）を足したもの。
+// 対象外のメテオビームとエレクトロビームは、もとの 74 件と 57 件に入っていないので引かない。
 // M-D で増えた技からは、追加効果で能力を下げるミストボールとラスターパージの 2 件を足した
-const SHEER_FORCE_MOVE_COUNT = 127
+const SHEER_FORCE_MOVE_COUNT = 125
 const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
     "Spit-Up",
@@ -945,7 +946,8 @@ const PRIMARY_EFFECT_MOVE_IDS: readonly MoveId[] = [
 // バインド・着地・強制交代・とらわれの効果は、出典が「あり(確定)」でも ちからずく の
 // 対象外なので持たない。個別に記載があるのは くらいつく・ともえなげ・
 // ドラゴンテール で、残りは分類からの推定。
-// くちばしキャノンのやけどと、クリアスモッグの能力ランクを戻す効果は、本家の仕様で対象外とする
+// くちばしキャノンのやけどと、クリアスモッグの能力ランクを戻す効果は、本家の仕様で対象外とする。
+// メテオビームとエレクトロビームも、能力が上がるのが当てる前なので、本家の仕様で対象外とする
 const SHEER_FORCE_EXCLUDED_MOVE_IDS: readonly MoveId[] = [
     "Whirlpool",
     "Smack-Down",
@@ -960,6 +962,8 @@ const SHEER_FORCE_EXCLUDED_MOVE_IDS: readonly MoveId[] = [
     "Infestation",
     "Beak-Blast",
     "Clear-Smog",
+    "Meteor-Beam",
+    "Electro-Shot",
 ]
 // 効果が技の主目的だが、出典が ちからずく の対象としているので持つ。
 // キラースピン・サイコノイズ・しおづけ は出典に記載が無く、対象のまま据え置く。
@@ -980,14 +984,12 @@ const PRIMARY_EFFECT_AS_SHEER_FORCE_MOVE_IDS: readonly MoveId[] = [
 // とどめばりは出典に記載が無いので入れない
 const SELF_RANK_RAISING_MOVE_IDS: readonly MoveId[] = [
     "Aqua-Step",
-    "Electro-Shot",
     "Aura-Wheel",
     "Trailblaze",
     "Rapid-Spin",
     "Flame-Charge",
     "Psyshield-Bash",
     "Torch-Song",
-    "Meteor-Beam",
 ]
 const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
     "Self-Destruct",

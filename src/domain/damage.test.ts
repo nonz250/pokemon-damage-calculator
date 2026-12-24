@@ -10849,6 +10849,33 @@ describe("calculateDamage: 力をためるときにとくこうが上がる技",
         expect(actual).toStrictEqual(criticalMeteorBeamAtRank0)
     })
 
+    it("ちからずくのメテオビームは威力が上がらず、とくこうは1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Sheer-Force"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank1)
+    })
+
+    it("ちからずくのエレクトロビームは威力が上がらず、とくこうは1段階上がった+1で計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Electro-Shot",
+            attacker: garchomp("Sheer-Force"),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(electroShotAtRank1)
+    })
+
+    it("ちからずくでとくこうランク+6のメテオビームは、威力が上がらず上限の+6のまま計算すること", () => {
+        const actual = calculateDamage({
+            moveId: "Meteor-Beam",
+            attacker: garchomp("Sheer-Force", { c: 6 }),
+            defender: snorlax("Immunity"),
+        })
+        expect(actual).toStrictEqual(meteorBeamAtRank6)
+    })
+
     it("力をためるソーラービームでは、とくこうが上がらないこと", () => {
         // ソーラービームも威力 120 で、くさタイプはカビゴンに等倍なので、とくこうランク 0 のメテオビームと同じ乱数になる
         const actual = calculateDamage({
