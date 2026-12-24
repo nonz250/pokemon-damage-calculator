@@ -5,6 +5,7 @@ import {
     calculateKnockOutProbability,
     isKnockOutGuaranteedWithin,
     isKnockOutPossibleWithin,
+    type KnockOutDamage,
     type KnockOutItem,
     toDamageDistribution,
     toWeightedDamageDistribution,
@@ -2811,6 +2812,368 @@ describe("calculateKnockOut: 半減きのみ", () => {
                 2,
             ),
         ).toBe(0)
+    })
+})
+
+describe("calculateKnockOut: 満タンの本体が最初に受ける発", () => {
+    const hitOf = (damage: number) => toDamageDistribution([[damage]])
+    const FULL_DAMAGE = 20
+    const HALF_DAMAGE = 10
+    const RESISTED_DAMAGE = 9
+    const HALF_RESISTED_DAMAGE = 4
+    const MAX_HP = 50
+    const SUBSTITUTE_HP = 15
+    const ONE_USE = 1
+    const full = hitOf(FULL_DAMAGE)
+    const half = hitOf(HALF_DAMAGE)
+    const resisted = hitOf(RESISTED_DAMAGE)
+    const halfResisted = hitOf(HALF_RESISTED_DAMAGE)
+    const resistBerry = { kind: "reduce-hit", hits: [resisted] } as const
+    const certainAt = (uses: number) => ({
+        guaranteedHits: uses,
+        possibleHits: uses,
+        possibleHitsProbability: 1,
+    })
+
+    it("1回目の使用だけfullHpHitsを使い、2回目以降はhitsを使うこと", () => {
+        // 10 → 30 → 50。どの使用も 10 なら 5 回かかる
+        expect(
+            calculateKnockOut({ hits: [full], fullHpHits: [half] }, MAX_HP),
+        ).toStrictEqual(certainAt(3))
+    })
+
+    it("連続技では最初の発だけにfullHpHitsを使うこと", () => {
+        // 10 + 20 + 20 = 50。どの発も 10 なら 30 で倒せない
+        expect(
+            calculateKnockOut(
+                { hits: [full, full, full], fullHpHits: [half, half, half] },
+                MAX_HP,
+            ),
+        ).toStrictEqual(certainAt(1))
+    })
+
+    it("満タンより1少ない本体には使わないこと", () => {
+        const hp = FULL_DAMAGE
+        const damage = { hits: [full], fullHpHits: [half] }
+        expect(calculateKnockOut({ ...damage, maxHp: hp }, hp)).toStrictEqual(
+            certainAt(2),
+        )
+        expect(
+            calculateKnockOut({ ...damage, maxHp: hp + 1 }, hp),
+        ).toStrictEqual(certainAt(1))
+    })
+
+    it("最初の使用の前に減った本体には使わないこと", () => {
+        // 50 - 10 = 40 から 20 → 40。使うと 10 → 30 → 50 で 3 回かかる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    hpChanges: { beforeFirstUse: [-10], betweenUses: [] },
+                },
+                MAX_HP,
+            ),
+        ).toStrictEqual(certainAt(2))
+    })
+
+    it("1発受けた本体が回復で満タンに戻っても使わないこと", () => {
+        // 30 - 10 = 20、10 回復して 30、30 - 20 = 10、10 回復して 20、20 - 20 = 0。
+        // 満タンに戻るたびに使うと、いつまでも倒せない
+        const hp = 30
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    hpChanges: { beforeFirstUse: [], betweenUses: [[10]] },
+                },
+                hp,
+            ),
+        ).toStrictEqual(certainAt(3))
+    })
+
+    it("みがわりが1回目の使用で壊れたら、2回目の使用で本体が最初に受ける発に使うこと", () => {
+        // 1 回目の 20 でみがわりが壊れ、本体は 10 → 30 → 50
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    substituteHp: SUBSTITUTE_HP,
+                },
+                MAX_HP,
+            ),
+        ).toStrictEqual(certainAt(4))
+    })
+
+    it("みがわりが1回目で壊れなければ、3回目以降に本体が最初に受ける発に使うこと", () => {
+        // 20 → 40 でみがわりが壊れ、本体は 10 → 30 → 50
+        const substituteHp = FULL_DAMAGE + 1
+        expect(
+            calculateKnockOut(
+                { hits: [full], fullHpHits: [half], substituteHp },
+                MAX_HP,
+            ),
+        ).toStrictEqual(certainAt(5))
+    })
+
+    it("みがわりが連続技の途中で壊れたら、その次の発だけに使うこと", () => {
+        // 1 発目でみがわりが壊れ、本体は 10 → 30。使わなければ 40、残りの 2 発に使えば 20 になる
+        const damage = {
+            hits: [full, full, full],
+            fullHpHits: [half, half, half],
+            substituteHp: SUBSTITUTE_HP,
+        }
+        const received = HALF_DAMAGE + FULL_DAMAGE
+        expect(isKnockOutGuaranteedWithin(damage, received, ONE_USE)).toBe(true)
+        expect(isKnockOutPossibleWithin(damage, received + 1, ONE_USE)).toBe(
+            false,
+        )
+    })
+
+    it("みがわりがあるあいだに定数ダメージで減った本体には使わないこと", () => {
+        // 1 回目でみがわりが壊れ、本体は定数ダメージ 10 で 31 になり、31 - 20 - 20 で倒れる。使うと 31 - 10 - 20 = 1 が残る
+        const hp = 41
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    substituteHp: SUBSTITUTE_HP,
+                    hpChanges: {
+                        beforeFirstUse: [],
+                        betweenUses: [[-10], [0]],
+                    },
+                },
+                hp,
+            ),
+        ).toStrictEqual(certainAt(3))
+    })
+
+    it("乱数の発では、本体への最初の発だけを替えた組み合わせで確率を数えること", () => {
+        // 最初の発は 10 か 11、次の発は 20 か 22。合計 33 に届くのは 11 と 22 の 1 / 4
+        const damage = {
+            hits: [toDamageDistribution([[20, 22]])],
+            fullHpHits: [toDamageDistribution([[10, 11]])],
+        }
+        expect(calculateKnockOutProbability(damage, 33, 2)).toBe(1 / 4)
+    })
+
+    it("みがわりが無ければ、組み合わせ数の合計が違ってもよいこと", () => {
+        const damage = {
+            hits: [toDamageDistribution([[20, 22]])],
+            fullHpHits: [half],
+        }
+        expect(calculateKnockOutProbability(damage, 32, 2)).toBe(1 / 2)
+    })
+
+    it("firstBodyHitsもあればfirstBodyHitsを使うこと", () => {
+        // 0 → 20 → 40 → 60 で 4 回。fullHpHits を使うと 3 回で倒れる
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    firstBodyHits: [hitOf(0)],
+                    fullHpHits: [half],
+                },
+                MAX_HP,
+            ),
+        ).toStrictEqual(certainAt(4))
+    })
+
+    it("半減きのみが残っていれば両方が掛かり、次の発ではどちらも掛からないこと", () => {
+        const damage = {
+            hits: [full],
+            fullHpHits: [half],
+            fullHpItemHits: [halfResisted],
+            item: resistBerry,
+        }
+        const received = HALF_RESISTED_DAMAGE + FULL_DAMAGE
+        expect(calculateKnockOut(damage, received)).toStrictEqual(certainAt(2))
+        expect(calculateKnockOut(damage, received + 1)).toStrictEqual(
+            certainAt(3),
+        )
+    })
+
+    it("みがわりが先に受けても、本体への最初の発で半減きのみと両方が掛かること", () => {
+        const damage = {
+            hits: [full],
+            fullHpHits: [half],
+            fullHpItemHits: [halfResisted],
+            item: resistBerry,
+            substituteHp: SUBSTITUTE_HP,
+        }
+        const received = HALF_RESISTED_DAMAGE + FULL_DAMAGE
+        expect(calculateKnockOut(damage, received)).toStrictEqual(certainAt(3))
+        expect(calculateKnockOut(damage, received + 1)).toStrictEqual(
+            certainAt(4),
+        )
+    })
+
+    it("満タンでなければ半減きのみだけが掛かること", () => {
+        const received = RESISTED_DAMAGE + FULL_DAMAGE
+        expect(
+            calculateKnockOut(
+                {
+                    hits: [full],
+                    fullHpHits: [half],
+                    fullHpItemHits: [halfResisted],
+                    item: resistBerry,
+                    maxHp: received + 1,
+                },
+                received,
+            ),
+        ).toStrictEqual(certainAt(2))
+    })
+
+    it("回復のきのみは、fullHpHitsを使った発で無くならずに残ること", () => {
+        // 51 - 10 - 20 - 20 = 1 で食べて 21 に戻り、21 - 20 = 1、1 - 20 で倒れる。最初の発で無くなると 4 回で倒れる
+        const hp = 51
+        const item: KnockOutItem = {
+            kind: "heal-at-hp",
+            triggerHp: 5,
+            hpRecovery: 20,
+        }
+        expect(
+            calculateKnockOut({ hits: [full], fullHpHits: [half], item }, hp),
+        ).toStrictEqual(certainAt(5))
+    })
+
+    it("1回目の使用にはfirstUse、2回目の使用にはlaterUsesのfullHpHitsを使うこと", () => {
+        // 1 回目はみがわりが受けて壊れ、2 回目に本体が laterUses の 3 を受ける。3 → 23 で倒れる
+        const FIRST_USE_DAMAGE = 1
+        const LATER_USE_DAMAGE = 3
+        const damage = {
+            hits: [full],
+            fullHpHits: [half],
+            firstUse: { hits: [full], fullHpHits: [hitOf(FIRST_USE_DAMAGE)] },
+            laterUses: [
+                { hits: [full], fullHpHits: [hitOf(LATER_USE_DAMAGE)] },
+            ],
+        }
+        const firstUseHp = FIRST_USE_DAMAGE + FULL_DAMAGE
+        expect(calculateKnockOut(damage, firstUseHp)).toStrictEqual(
+            certainAt(2),
+        )
+        expect(calculateKnockOut(damage, firstUseHp + 1)).toStrictEqual(
+            certainAt(3),
+        )
+        const behindSubstitute = { ...damage, substituteHp: SUBSTITUTE_HP }
+        const laterUseHp = LATER_USE_DAMAGE + FULL_DAMAGE
+        expect(calculateKnockOut(behindSubstitute, laterUseHp)).toStrictEqual(
+            certainAt(3),
+        )
+        expect(
+            calculateKnockOut(behindSubstitute, laterUseHp + 1),
+        ).toStrictEqual(certainAt(4))
+    })
+
+    const twoCombinations = toDamageDistribution([[1, 2]])
+    const negativeDamage = { outcomes: [{ damage: -1, count: 1n }], total: 1n }
+    it.each<[string, KnockOutDamage, string]>([
+        [
+            "fullHpHitsの発の数がhitsと違う",
+            { hits: [full], fullHpHits: [half, half] },
+            "Invalid fullHpHits length: 2",
+        ],
+        [
+            "fullHpHitsが配列でない",
+            { hits: [full], fullHpHits: half as never },
+            "Invalid fullHpHits: [object Object]",
+        ],
+        [
+            "fullHpHitsに穴がある",
+            { hits: [full], fullHpHits: new Array(1) },
+            "Invalid fullHpHits[0]: undefined",
+        ],
+        [
+            "fullHpHitsに負のダメージがある",
+            { hits: [full], fullHpHits: [negativeDamage] },
+            "Invalid damage: -1",
+        ],
+        [
+            "みがわりがあるのにfullHpHitsの合計がhitsと違う",
+            {
+                hits: [full],
+                fullHpHits: [twoCombinations],
+                substituteHp: SUBSTITUTE_HP,
+            },
+            "Invalid fullHpHits total: 2",
+        ],
+        [
+            "半減きのみがあるのにfullHpItemHitsが無い",
+            { hits: [full], fullHpHits: [half], item: resistBerry },
+            "Invalid fullHpItemHits: undefined",
+        ],
+        [
+            "fullHpItemHitsの発の数がhitsと違う",
+            {
+                hits: [full],
+                fullHpHits: [half],
+                fullHpItemHits: [],
+                item: resistBerry,
+            },
+            "Invalid fullHpItemHits length: 0",
+        ],
+        [
+            "fullHpItemHitsに穴がある",
+            {
+                hits: [full],
+                fullHpHits: [half],
+                fullHpItemHits: new Array(1),
+                item: resistBerry,
+            },
+            "Invalid fullHpItemHits[0]: undefined",
+        ],
+        [
+            "fullHpItemHitsの合計がhitsと違う",
+            {
+                hits: [full],
+                fullHpHits: [half],
+                fullHpItemHits: [twoCombinations],
+                item: resistBerry,
+            },
+            "Invalid fullHpItemHits total: 2",
+        ],
+        [
+            "firstUseにfullHpHitsが無い",
+            {
+                hits: [full],
+                fullHpHits: [half],
+                firstUse: { hits: [full] },
+            },
+            "Invalid firstUse fullHpHits: undefined",
+        ],
+        [
+            "laterUsesの要素にfullHpHitsが無い",
+            {
+                hits: [full],
+                fullHpHits: [half],
+                laterUses: [
+                    { hits: [full], fullHpHits: [half] },
+                    { hits: [full] },
+                ],
+            },
+            "Invalid laterUses[1] fullHpHits: undefined",
+        ],
+        [
+            "半減きのみがあるのにfirstUseにfullHpItemHitsが無い",
+            {
+                hits: [full],
+                fullHpHits: [half],
+                fullHpItemHits: [halfResisted],
+                item: resistBerry,
+                firstUse: {
+                    hits: [full],
+                    fullHpHits: [half],
+                    itemHits: [resisted],
+                },
+            },
+            "Invalid firstUse fullHpItemHits: undefined",
+        ],
+    ])("%sと例外になること", (_name, damage, message) => {
+        expect(() => calculateKnockOut(damage, MAX_HP)).toThrow(message)
     })
 })
 
