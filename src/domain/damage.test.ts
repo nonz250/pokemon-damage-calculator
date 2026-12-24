@@ -4748,6 +4748,24 @@ describe("じきゅうりょく", () => {
         })
     })
 
+    it.each([
+        { name: "みがわりが無い", defenderState: {} },
+        { name: "みがわりのある", defenderState: { substitute: true } },
+    ])("サイコフィールドで防がれるおやこあいの先制技は、$name相手のぼうぎょを上げず、どの発も0になること", ({
+        defenderState,
+    }) => {
+        const damage = calculateKnockOutDamage({
+            moveId: "Sucker-Punch",
+            attacker: asMegaKangaskhan(),
+            defender: stamina(),
+            defenderState,
+            terrainId: "Psychic-Terrain",
+        })
+        const noDamageHit = toDamageDistribution([NO_DAMAGE_ROLLS])
+        expect(damage.hits).toStrictEqual([noDamageHit, noDamageHit])
+        expect(damage).not.toHaveProperty("usesBySubstituteHits")
+    })
+
     it("最終防御は、発ごとに上がるときも1発目の値を返すこと", () => {
         expect(
             calculateDamageFactors({
@@ -6449,6 +6467,36 @@ describe("マルチスケイル: 本体が最初に受ける1発だけの半減"
         })
         expect(hitRangesOf(hits)?.[0]).toStrictEqual([76, 144])
         expect(hitRangesOf(fullHpHits)?.[0]).toStrictEqual([38, 72])
+    })
+
+    describe("サイコフィールドでの先制技", () => {
+        const extremeSpeed = (): CalculateDamageInput => ({
+            moveId: "Extreme-Speed",
+            attacker: garchomp(),
+            defender: dragonite(),
+            terrainId: "Psychic-Terrain",
+        })
+
+        it("じゅうりょくで接地して防がれるときは、どの発も0で、半減する発が無く倒せないこと", () => {
+            const input = { ...extremeSpeed(), isGravity: true }
+            const damage = calculateKnockOutDamage(input)
+            expect(hitRangesOf(damage.hits)).toStrictEqual([
+                [NO_DAMAGE, NO_DAMAGE],
+            ])
+            expect(damage).not.toHaveProperty("fullHpHits")
+            expect(knockOutOf(input)).toStrictEqual({
+                guaranteedHits: MAXIMUM_HIT_COUNT,
+                possibleHits: MAXIMUM_HIT_COUNT,
+                possibleHitsProbability: 0,
+            })
+        })
+
+        it("接地していなければ防がれず、最初の発だけが半減すること", () => {
+            // 基礎ダメージは 49 で 41〜49、半減すると 20〜24
+            const { hits, fullHpHits } = calculateKnockOutDamage(extremeSpeed())
+            expect(hitRangesOf(hits)).toStrictEqual([[41, 49]])
+            expect(hitRangesOf(fullHpHits)).toStrictEqual([[20, 24]])
+        })
     })
 
     it("フィルターは2発目以降にも掛かること", () => {
