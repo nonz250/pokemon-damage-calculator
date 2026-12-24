@@ -911,6 +911,10 @@ const SCREEN_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Psychic-Fangs",
     "Raging-Bull",
 ]
+const DEFENSE_RANK_IGNORING_MOVE_IDS: readonly MoveId[] = [
+    "Darkest-Lariat",
+    "Sacred-Sword",
+]
 const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Dig",
     "Final-Gambit",
@@ -1470,6 +1474,13 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.ignoresScreens === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(SCREEN_IGNORING_MOVE_IDS)
+    })
+
+    it("相手のぼうぎょランクを無視する技がせいなるつるぎとDDラリアットだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.ignoresDefenseRank === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(DEFENSE_RANK_IGNORING_MOVE_IDS)
     })
 
     it("残り HP の段階で威力が決まる技が出典どおりであること", () => {

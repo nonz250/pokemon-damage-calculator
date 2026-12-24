@@ -1301,6 +1301,33 @@ describe("runBatch", () => {
         )
     })
 
+    it("ぼうぎょが2段階上がった相手には、DDラリアットだけがランク0と同じダメージになること", () => {
+        const incineroar = {
+            pokemonId: "Incineroar",
+            natureId: "Adamant",
+            sp: "HA",
+            abilityId: "Intimidate",
+            moves: ["Darkest-Lariat", "Flare-Blitz"],
+        }
+        const gholdengo = {
+            pokemonId: "Gholdengo",
+            sp: "HB",
+            abilityId: "Good-as-Gold",
+        }
+
+        expect(
+            batchOf([incineroar], [gholdengo], { defenderRanks: "0,2,0,0,0" }),
+        ).toStrictEqual({
+            stdout: [
+                "attackers[0] ガオガエン → defenders[0] サーフゴー",
+                "DDラリアット: 120 - 144 (61.9% - 74.2%) 確定 2 発",
+                "フレアドライブ: 84 - 102 (43.3% - 52.6%) 確定 3 発 / 乱数 2 発 (12.9%)",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
     it("共有のオプションの読み取りの誤りは最初の組み合わせの位置で出すこと", () => {
         expect(
             batchOf([lumina], [hippowdon], { weather: "Unknown" }).stderr,
