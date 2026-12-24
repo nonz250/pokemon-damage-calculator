@@ -3773,6 +3773,12 @@
     "category": "status",
     "power": 0
   },
+  "Milk-Drink": {
+    "name": { "ja": "ミルクのみ", "en": "Milk Drink" },
+    "type": "Normal",
+    "category": "status",
+    "power": 0
+  },
   "Alluring-Voice": {
     "name": { "ja": "みわくのボイス", "en": "Alluring Voice" },
     "type": "Fairy",

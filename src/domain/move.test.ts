@@ -29,6 +29,8 @@ import { isPokemonId } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 import { TYPELESS, type TypeId } from "@/domain/type"
 
+const STATUS_MOVE_POWER = 0
+
 describe("Move", () => {
     it("分類を物理・特殊・変化の union で表すこと", () => {
         expectTypeOf<Move["category"]>().toEqualTypeOf<MoveCategory>()
@@ -62,6 +64,17 @@ describe("getMoves", () => {
     it("せいちょうはチャンピオンズの仕様のくさタイプの変化技であること", () => {
         expect(getMoves("Growth")?.type).toBe("Grass")
         expect(getMoves("Growth")?.category).toBe("status")
+    })
+
+    it("ミルクのみはノーマルタイプの変化技であること", () => {
+        const milkDrink = getMoves("Milk-Drink")
+        expect(milkDrink?.name).toStrictEqual({
+            ja: "ミルクのみ",
+            en: "Milk Drink",
+        })
+        expect(milkDrink?.type).toBe("Normal")
+        expect(milkDrink?.category).toBe("status")
+        expect(milkDrink?.power).toBe(STATUS_MOVE_POWER)
     })
 
     it("ナイトヘッドは固定ダメージの種別が level であること", () => {
@@ -763,9 +776,10 @@ describe("getMoveMatchup", () => {
 })
 
 // M-C 時点の情報源の技一覧の 510 件と、別の情報源の図鑑で M-D のポケモンだけが覚える 10 件と、
-// どのポケモンも習得せずに使うわるあがきの 1 件。
+// どのポケモンも習得せずに使うわるあがきの 1 件と、
+// M-C 時点の一覧に無く、別の情報源で収録を確かめたミルクのみの 1 件。
 // 英語版の一覧にだけある技は、チャンピオンズでどのポケモンも習得しないため投入していない
-const REGISTERED_MOVE_COUNT = 521
+const REGISTERED_MOVE_COUNT = 522
 const MIN_ACCURACY = 1
 const MAX_ACCURACY = 100
 const ALWAYS_HIT_MOVE_IDS = [
