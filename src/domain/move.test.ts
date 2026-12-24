@@ -379,6 +379,17 @@ describe("getMoves", () => {
         expect(getMoves("Misty-Explosion")?.range).toBe("all-adjacent")
     })
 
+    it("Gのちからはじゅうりょくで威力補正が1.5倍になり、技威力は90のままであること", () => {
+        const GRAV_APPLE_POWER = 90
+        const GRAVITY_POWER_MODIFIER = 1.5
+        expect(getMoves("Grav-Apple")?.power).toBe(GRAV_APPLE_POWER)
+        expect(getMoves("Grav-Apple")?.conditionalPower).toBeUndefined()
+        expect(getMoves("Grav-Apple")?.conditionalPowerModifier).toStrictEqual({
+            condition: "gravity-active",
+            modifier: GRAVITY_POWER_MODIFIER,
+        })
+    })
+
     it("グラススライダーはグラスフィールドの地面で優先度が1上がること", () => {
         expect(getMoves("Grassy-Glide")?.conditionalPriority).toStrictEqual({
             condition: "attacker-on-grassy-terrain",
@@ -1071,6 +1082,17 @@ describe("moves.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("じゅうりょくで威力が変わる技はGのちからだけであること", () => {
+        const boostedByGravity = Object.entries(moves)
+            .filter(([, move]) =>
+                [move.conditionalPower, move.conditionalPowerModifier].some(
+                    (rule) => rule?.condition === "gravity-active",
+                ),
+            )
+            .map(([id]) => id)
+        expect(boostedByGravity).toStrictEqual(["Grav-Apple"])
     })
 
     it("威力の条件は既知のものだけであること", () => {

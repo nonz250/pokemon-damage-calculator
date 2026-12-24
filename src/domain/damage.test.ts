@@ -277,6 +277,14 @@ const haExcadrill = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const asFlapple = () =>
+    pokemon({
+        pokemonId: "Flapple",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: "Hustle",
+    }) as PokemonReal
+
 const hbGarchomp = () =>
     pokemon({
         pokemonId: "Garchomp",
@@ -9249,6 +9257,41 @@ describe("getConditionalPowerModifier", () => {
             { terrainId: "Misty-Terrain", gravity: true },
         )
         expect(getConditionalPowerModifier(ctx)).toBe(1.5)
+    })
+
+    describe("じゅうりょく", () => {
+        const GRAVITY_POWER_MODIFIER = 1.5
+        const NO_POWER_MODIFIER = 1.0
+
+        it.each([
+            {
+                name: "じゅうりょくのGのちからは1.5であること",
+                moveId: "Grav-Apple",
+                state: { gravity: true },
+                expected: GRAVITY_POWER_MODIFIER,
+            },
+            {
+                name: "じゅうりょくがfalseのGのちからは1.0であること",
+                moveId: "Grav-Apple",
+                state: { gravity: false },
+                expected: NO_POWER_MODIFIER,
+            },
+            {
+                name: "じゅうりょくを省略したGのちからは1.0であること",
+                moveId: "Grav-Apple",
+                state: {},
+                expected: NO_POWER_MODIFIER,
+            },
+            {
+                name: "じゅうりょくでも条件を持たないエナジーボールは1.0であること",
+                moveId: "Energy-Ball",
+                state: { gravity: true },
+                expected: NO_POWER_MODIFIER,
+            },
+        ] as const)("$name", ({ moveId, state, expected }) => {
+            const ctx = contextOf(moveId, asFlapple(), hbGarchomp(), state)
+            expect(getConditionalPowerModifier(ctx)).toBe(expected)
+        })
     })
 
     it("でんじふゆうの相手へのライジングボルトにはエレキフィールドの倍率が掛からないこと", () => {
@@ -18547,6 +18590,48 @@ describe("calculateDamage: じゅうりょく・ねをはる・でんじふゆ�
         })
         const expected = [
             78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくならGのちからの威力が1.5倍になること", () => {
+        const actual = calculateDamage({
+            moveId: "Grav-Apple",
+            attacker: asFlapple(),
+            defender: hbGarchomp(),
+            isGravity: true,
+        })
+        const expected = [
+            138, 139, 141, 142, 145, 147, 148, 150, 151, 153, 154, 156, 157,
+            159, 160, 163,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("じゅうりょくでなければGのちからの威力が上がらないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Grav-Apple",
+            attacker: asFlapple(),
+            defender: hbGarchomp(),
+        })
+        const expected = [
+            93, 93, 94, 96, 96, 97, 99, 100, 100, 102, 103, 105, 105, 106, 108,
+            109,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("グラスフィールドとじゅうりょくが重なったGのちからは威力176になること", () => {
+        const actual = calculateDamage({
+            moveId: "Grav-Apple",
+            attacker: asFlapple(),
+            defender: hbGarchomp(),
+            terrainId: "Grassy-Terrain",
+            isGravity: true,
+        })
+        const expected = [
+            180, 183, 184, 186, 189, 190, 193, 195, 198, 199, 201, 204, 205,
+            208, 210, 213,
         ]
         expect(actual).toStrictEqual(expected)
     })

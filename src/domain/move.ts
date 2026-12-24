@@ -90,6 +90,7 @@ export const POWER_CONDITION_IDS = [
     "attacker-on-grassy-terrain",
     "terrain-changes-move-type",
     "terrain-exists",
+    "gravity-active",
     "attacker-has-move-type",
 ] as const
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]

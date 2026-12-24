@@ -13,6 +13,10 @@
     "category": "physical",
     "power": 90,
     "accuracy": 100,
+    "conditionalPowerModifier": {
+      "condition": "gravity-active",
+      "modifier": 1.5
+    },
     "sheerForceEligible": true
   },
   "High-Horsepower": {
