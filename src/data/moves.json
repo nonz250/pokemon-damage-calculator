@@ -619,7 +619,7 @@
     "type": "Normal",
     "category": "status",
     "power": 0,
-    "range": "all-adjacent"
+    "range": "all-pokemon"
   },
   "Will-O-Wisp": {
     "name": { "ja": "おにび", "en": "Will-O-Wisp" },
@@ -3182,7 +3182,7 @@
     "type": "Fairy",
     "category": "status",
     "power": 0,
-    "range": "all-adjacent"
+    "range": "all-pokemon"
   },
   "Dire-Claw": {
     "name": { "ja": "フェイタルクロー", "en": "Dire Claw" },
@@ -3563,7 +3563,7 @@
     "category": "status",
     "power": 0,
     "flags": ["sound"],
-    "range": "all-adjacent"
+    "range": "all-pokemon"
   },
   "Bone-Rush": {
     "name": { "ja": "ボーンラッシュ", "en": "Bone Rush" },

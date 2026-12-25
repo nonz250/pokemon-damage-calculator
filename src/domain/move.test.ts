@@ -14,6 +14,7 @@ import {
     HIT_POWER_FORMULA_IDS,
     isMoveCategory,
     MOVE_FLAGS,
+    MOVE_RANGES,
     type Move,
     type MoveCategory,
     type MoveFlag,
@@ -22,7 +23,6 @@ import {
     POWER_CONDITION_IDS,
     POWER_FORMULA_IDS,
     type PowerFormulaId,
-    SPREAD_RANGES,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
 import { isPokemonId } from "@/domain/pokemon"
@@ -139,6 +139,22 @@ describe("getMoves", () => {
 
     it("じしんは全体技であること", () => {
         expect(getMoves("Earthquake")?.range).toBe("all-adjacent")
+    })
+
+    it.each([
+        "Surf",
+        "Teeter-Dance",
+        "Corrosive-Gas",
+    ] as const)("%s の対象範囲は使ったポケモンを含まないこと", (moveId) => {
+        expect(getMoves(moveId)?.range).toBe("all-adjacent")
+    })
+
+    it.each([
+        "Perish-Song",
+        "Teatime",
+        "Fairy-Lock",
+    ] as const)("%s の対象範囲は使ったポケモンを含むこと", (moveId) => {
+        expect(getMoves(moveId)?.range).toBe("all-pokemon")
     })
 
     it("ハイパーボイスは相手全体技であること", () => {
@@ -822,7 +838,7 @@ const POWERLESS_ATTACK_MOVE_IDS = [
     "Mirror-Coat",
     "Metal-Burst",
 ]
-const SPREAD_STATUS_MOVE_IDS = [
+const STATUS_MOVE_IDS_WITH_RANGE = [
     "Sweet-Scent",
     "String-Shot",
     "Teatime",
@@ -1064,12 +1080,12 @@ describe("moves.json のデータ整合性", () => {
         expect(invalid).toStrictEqual([])
     })
 
-    it("対象範囲の値は複数対象を表す2種類だけであること", () => {
+    it("対象範囲の値は既知の範囲だけであること", () => {
         const invalid = Object.entries(moves)
             .filter(
                 ([, move]) =>
                     move.range !== undefined &&
-                    !SPREAD_RANGES.includes(move.range),
+                    !MOVE_RANGES.includes(move.range),
             )
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
@@ -1339,7 +1355,14 @@ describe("moves.json のデータ整合性", () => {
                     move.category === "status" && move.range !== undefined,
             )
             .map(([id]) => id)
-        expect(actual).toStrictEqual(SPREAD_STATUS_MOVE_IDS)
+        expect(actual).toStrictEqual(STATUS_MOVE_IDS_WITH_RANGE)
+    })
+
+    it("使ったポケモンを対象に含む技がおちゃかい・フェアリーロック・ほろびのうただけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.range === "all-pokemon")
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Teatime", "Fairy-Lock", "Perish-Song"])
     })
 
     const idsWithFlag = (flag: MoveFlag) =>
