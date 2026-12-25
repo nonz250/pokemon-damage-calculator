@@ -838,7 +838,7 @@ const POWERLESS_ATTACK_MOVE_IDS = [
     "Mirror-Coat",
     "Metal-Burst",
 ]
-const SPREAD_STATUS_MOVE_IDS = [
+const STATUS_MOVE_IDS_WITH_RANGE = [
     "Sweet-Scent",
     "String-Shot",
     "Teatime",
@@ -1355,7 +1355,7 @@ describe("moves.json のデータ整合性", () => {
                     move.category === "status" && move.range !== undefined,
             )
             .map(([id]) => id)
-        expect(actual).toStrictEqual(SPREAD_STATUS_MOVE_IDS)
+        expect(actual).toStrictEqual(STATUS_MOVE_IDS_WITH_RANGE)
     })
 
     it("使ったポケモンを対象に含む技がおちゃかい・フェアリーロック・ほろびのうただけであること", () => {
