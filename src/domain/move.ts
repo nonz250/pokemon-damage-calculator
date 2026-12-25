@@ -38,7 +38,7 @@ export const MOVE_FLAGS = [
     "explosive",
 ] as const
 export type MoveFlag = (typeof MOVE_FLAGS)[number]
-export const MOVE_RANGES = ["all-foes", "all-adjacent"] as const
+export const MOVE_RANGES = ["all-foes", "all-adjacent", "all-pokemon"] as const
 export type MoveRange = (typeof MOVE_RANGES)[number]
 export const COMBAT_SIDES = ["attacker", "defender"] as const
 export type CombatSide = (typeof COMBAT_SIDES)[number]
@@ -142,7 +142,10 @@ export interface Move {
     /** 力をためるときに 1 段階上がる自分の能力。上がったランクでダメージを計算する */
     readonly chargeRaisedStat?: CombatStatKey
     readonly flags?: readonly MoveFlag[]
-    /** 対象範囲。省略時は相手 1 体だけに当たる技として扱う */
+    /**
+     * 対象範囲。省略時は相手 1 体だけに当たる技として扱う。
+     * all-adjacent は使ったポケモンを含まず、all-pokemon は使ったポケモンを含む
+     */
     readonly range?: MoveRange
     /** 急所ランクの加算段階。3 以上で確定急所になる */
     readonly criticalStage?: number

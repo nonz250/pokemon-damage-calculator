@@ -9838,6 +9838,7 @@ describe("calculateDamage: メトロノーム", () => {
 describe("isSpreadHit", () => {
     const earthquake = getMoves("Earthquake") as Move
     const hyperVoice = getMoves("Hyper-Voice") as Move
+    const perishSong = getMoves("Perish-Song") as Move
     const luminaCrash = getMoves("Lumina-Crash") as Move
 
     it("対戦形式の省略時は複数対象にならないこと", () => {
@@ -9854,6 +9855,10 @@ describe("isSpreadHit", () => {
 
     it("ダブルの相手全体技は複数対象になること", () => {
         expect(isSpreadHit(hyperVoice, "doubles")).toBe(true)
+    })
+
+    it("ダブルでも使ったポケモンを含む全員が対象の技は複数対象にならないこと", () => {
+        expect(isSpreadHit(perishSong, "doubles")).toBe(false)
     })
 
     it("ダブルでも対象範囲を持たない技は複数対象にならないこと", () => {
