@@ -3,7 +3,13 @@ import { createCalcCommand } from "@/cli/calc"
 import { EXIT_USAGE_ERROR } from "@/cli/result"
 import { createSpCommand, runSp, type SpOptions } from "@/cli/sp"
 
+const premiseLine =
+    "前提: この技は使うたびにダメージが変わることがあるが、1 回目のダメージが 2 回目以降も続くものとして数える"
+
 describe("runSp", () => {
+    const PREMISE_ID = "first-use-repeats"
+    const englishPremiseLine =
+        "Assumption: this move's damage can change with each use, but later uses are counted with the damage of the first use"
     const baseOptions: SpOptions = {
         attacker: "Espathra",
         attackerNature: "Timid",
@@ -36,6 +42,7 @@ describe("runSp", () => {
                 "H 7 + D 3 = 10",
                 "H 10 + D 1 = 11",
                 "H 16 + D 0 = 16",
+                premiseLine,
             ].join("\n"),
             stderr: "",
             exitCode: 0,
@@ -111,6 +118,7 @@ describe("runSp", () => {
             "turns",
             "defenseStatKey",
             "statPoints",
+            "damagePremise",
         ])
         expect(parsed).toStrictEqual({
             goal: "survive",
@@ -123,6 +131,7 @@ describe("runSp", () => {
                 { h: 10, a: 0, b: 2, c: 0, d: 1, s: 0 },
                 { h: 16, a: 0, b: 2, c: 0, d: 0, s: 0 },
             ],
+            damagePremise: PREMISE_ID,
         })
     })
 
@@ -137,7 +146,9 @@ describe("runSp", () => {
                 },
                 "ja",
             ).stdout,
-        ).toBe("4 回の使用まで確定で耐える H と D の能力ポイント\nなし")
+        ).toBe(
+            `4 回の使用まで確定で耐える H と D の能力ポイント\nなし\n${premiseLine}`,
+        )
     })
 
     it("耐久調整で満たす組が無ければjsonの配分を空配列にすること", () => {
@@ -159,6 +170,7 @@ describe("runSp", () => {
             turns: 4,
             defenseStatKey: "d",
             statPoints: [],
+            damagePremise: PREMISE_ID,
         })
     })
 
@@ -348,6 +360,7 @@ describe("runSp", () => {
                 "H 7 + D 3 = 10",
                 "H 10 + D 1 = 11",
                 "H 16 + D 0 = 16",
+                englishPremiseLine,
             ].join("\n"),
         )
     })
@@ -469,6 +482,124 @@ describe("runSp", () => {
         })
     })
 
+    describe("確定数の前提", () => {
+        const dracoMeteorOnHippowdon: SpOptions = {
+            attacker: "カイリュー",
+            attackerNature: "ひかえめ",
+            attackerSp: "CS",
+            attackerAbility: "せいしんりょく",
+            defender: "カバルドン",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "すなおこし",
+            goal: "survive",
+            turns: "2",
+        }
+        const knockOutOptions: SpOptions = {
+            ...dracoMeteorOnHippowdon,
+            attackerSp: "0,0,0,0,0,0",
+            goal: "knock-out",
+        }
+        const noStatPoints = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+
+        it("いかりのまえばを耐える配分のあとに前提の行を出すこと", () => {
+            expect(
+                runSp(
+                    "いかりのまえば",
+                    {
+                        ...dracoMeteorOnHippowdon,
+                        attacker: "ホルード",
+                        attackerNature: "Hardy",
+                        attackerSp: "0,0,0,0,0,0",
+                        attackerAbility: "ものひろい",
+                        defender: "カイリュー",
+                        defenderAbility: "せいしんりょく",
+                    },
+                    "ja",
+                ).stdout,
+            ).toBe(
+                [
+                    "2 回の使用まで確定で耐える H と B の能力ポイント",
+                    "H 1 + B 0 = 1 (最小)",
+                    premiseLine,
+                ].join("\n"),
+            )
+        })
+
+        it("使用の回数が下限の1でも前提の行を最後に出すこと", () => {
+            expect(
+                runSp(
+                    "りゅうせいぐん",
+                    { ...dracoMeteorOnHippowdon, turns: "1" },
+                    "ja",
+                ).stdout,
+            ).toBe(
+                [
+                    "1 回の使用まで確定で耐える H と D の能力ポイント",
+                    "H 0 + D 0 = 0 (最小)",
+                    premiseLine,
+                ].join("\n"),
+            )
+        })
+
+        it.each<[string, string, typeof noStatPoints | null, string]>([
+            ["ある", "3", noStatPoints, "0"],
+            ["無い", "1", null, "なし"],
+        ])("火力調整は、満たす値が%sときも前提を出すこと", (_name, turns, statPoints, value) => {
+            expect(
+                runSp("りゅうせいぐん", { ...knockOutOptions, turns }, "ja")
+                    .stdout,
+            ).toBe(
+                `${turns} 回の使用までに確定で倒す C の能力ポイント: ${value}\n${premiseLine}`,
+            )
+            expect(
+                JSON.parse(
+                    runSp(
+                        "りゅうせいぐん",
+                        { ...knockOutOptions, turns, json: true },
+                        "ja",
+                    ).stdout,
+                ),
+            ).toStrictEqual({
+                goal: "knock-out",
+                turns: Number(turns),
+                attackStatKey: "c",
+                statPoints,
+                damagePremise: PREMISE_ID,
+            })
+        })
+
+        it("英語でもjsonの前提の値は日本語と同じであること", () => {
+            expect(
+                JSON.parse(
+                    runSp(
+                        "りゅうせいぐん",
+                        { ...dracoMeteorOnHippowdon, json: true },
+                        "en",
+                    ).stdout,
+                ).damagePremise,
+            ).toBe(PREMISE_ID)
+        })
+
+        it.each([
+            "survive",
+            "knock-out",
+        ])("じしんでは、目的が%sでもテキストとjsonに前提を出さないこと", (goal) => {
+            const options: SpOptions = {
+                ...dracoMeteorOnHippowdon,
+                attacker: "ガブリアス",
+                attackerAbility: "さめはだ",
+                goal,
+            }
+            expect(runSp("じしん", options, "ja").stdout).not.toContain("前提")
+            expect(
+                JSON.parse(
+                    runSp("じしん", { ...options, json: true }, "ja").stdout,
+                ),
+            ).not.toHaveProperty("damagePremise")
+        })
+    })
+
     it("英語では覚えない技の警告を英語の文で出すこと", () => {
         expect(runSp("Night-Slash", baseOptions, "en").stderr).toBe(
             "Warning: attacker (Espathra) does not learn Night Slash.",
@@ -551,6 +682,7 @@ describe("createSpCommand", () => {
                 "H 7 + D 3 = 10",
                 "H 10 + D 1 = 11",
                 "H 16 + D 0 = 16",
+                premiseLine,
             ].join("\n"),
         )
         expect(process.exitCode).toBe(0)
