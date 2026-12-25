@@ -780,6 +780,22 @@ describe("calculateKnockOutStatPoints", () => {
             statPoints: { h: 2, a: 0, b: 0, c: 0, d: 0, s: 32 },
         })
     })
+
+    it("おやこあいのダメおしは、2発目の威力が2倍になるので能力ポイント0で4回で倒せること", () => {
+        // こうげき 145 で 1 回 43〜52 を与え、4 回の最小 172 が HP 166 以上になる
+        const FOUR_USES = 4
+        expect(
+            knockOutOf(
+                "Assurance",
+                plainBuild("Mega-Kangaskhan", "Parental-Bond"),
+                plainBuild("Dragonite", "Inner-Focus"),
+                FOUR_USES,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        })
+    })
 })
 
 describe("calculateKnockOutStatPoints: 入力の検証", () => {

@@ -36,6 +36,7 @@ import type {
 } from "@/domain/combat-context"
 import {
     changeDefenderRank,
+    markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
     resolveCombatContext,
@@ -80,6 +81,7 @@ import {
 } from "@/domain/move"
 import type { PokemonId, PokemonReal } from "@/domain/pokemon"
 import {
+    changesPowerOnceDefenderDamaged,
     getConditionalPowerModifier,
     isPowerConditionMet,
     resolveHitPowers,
@@ -980,9 +982,14 @@ const resolveHitPlan = (
     if (isMultiHitMove || spreadHit || !hitsTwiceByParentalBond)
         return { ...formula, hits: plannedHits }
 
+    // basePower を使い回すと、1 発目を本体が受けて威力が上がるダメおしの 2 発目が等倍のままになる
+    const [secondHitPower = basePower] =
+        substituteHits < hitCount
+            ? resolveHitPowers(markDefenderDamaged(combatCtx), hitCount)
+            : hitPowers
     // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
     const secondHit = {
-        ...plannedHit(basePower, hitCount),
+        ...plannedHit(secondHitPower, hitCount),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
@@ -1129,7 +1136,7 @@ export interface DamageFormulaFactors {
     readonly attack: number
     /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくで発ごとに変わるときも 1 発目の値 */
     readonly defense: number
-    /** 1 回の使用の発ごとの値。おやこあいの 2 発目も 1 発目と同じ値で含み、その 1/4 は威力ではなくダメージに掛かる */
+    /** 1 回の使用の発ごとの値。おやこあいの 2 発目も含み、その 1/4 は威力ではなくダメージに掛かる。2 発目の威力は 1 発目と同じだが、ダメおしでは 1 発目のダメージで上がった値になる */
     readonly hits: readonly DamageHitFactors[]
 }
 
@@ -1345,9 +1352,11 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     const use = knockOutHitRollsOf(combatCtx, input, NO_SUBSTITUTE_HITS)
     const variesBySubstituteHits =
-        changesDefenseRankOnlyOnBodyHitByAbility(
+        (changesDefenseRankOnlyOnBodyHitByAbility(
             combatCtx.defender.abilityId,
-        ) && resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
+        ) ||
+            changesPowerOnceDefenderDamaged(combatCtx)) &&
+        resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>
               knockOutHitRollsOf(combatCtx, input, hitIndex + 1),

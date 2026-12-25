@@ -450,6 +450,10 @@ export const changeDefenderRank = (
     }),
 })
 
+export const markDefenderDamaged = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => ({ ...ctx, defenderDamagedThisTurn: true })
+
 export const replaceMoveWithType = (
     ctx: ResolvedCombatContext,
     typeId: TypeId,
