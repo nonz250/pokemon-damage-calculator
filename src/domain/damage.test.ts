@@ -404,7 +404,6 @@ const csMegaEelektross = () =>
         itemId: "Eelektrossite",
     }) as PokemonReal
 
-/** 能力ポイント 0・性格補正なし */
 const unboostedPokemon = (pokemonId: PokemonId, abilityId: AbilityId) =>
     pokemon({
         pokemonId,
@@ -413,7 +412,7 @@ const unboostedPokemon = (pokemonId: PokemonId, abilityId: AbilityId) =>
         abilityId,
     }) as PokemonReal
 
-/** 能力ポイント 0・性格補正なし。とくせいはふかしのこぶしになる */
+/** とくせいはふかしのこぶしになる */
 const megaGolurk = () =>
     megaPokemon({
         pokemonId: "Golurk",
