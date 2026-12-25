@@ -48,7 +48,7 @@ export type StatusPowerSide = CombatSide
 export const COMBAT_STAT_KEYS = ["a", "b", "c", "d"] as const
 export type CombatStatKey = (typeof COMBAT_STAT_KEYS)[number]
 /** ダブルバトルで複数対象補正の対象となる技の範囲。 */
-export const SPREAD_RANGES = MOVE_RANGES
+export const SPREAD_RANGES: readonly MoveRange[] = ["all-foes", "all-adjacent"]
 /** 基礎威力を計算する既知の式。 */
 export const POWER_FORMULA_IDS = [
     "remaining-hp-ratio",
