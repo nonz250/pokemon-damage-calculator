@@ -1389,6 +1389,27 @@ describe("runBatch", () => {
         })
     })
 
+    it("まもっている相手には、シャドーボールは倒せず、ゴーストダイブだけが当たること", () => {
+        const dragapult = {
+            pokemonId: "Dragapult",
+            abilityId: "Clear-Body",
+            moves: ["Phantom-Force", "Shadow-Ball"],
+        }
+        const dragonite = { pokemonId: "Dragonite", abilityId: "Inner-Focus" }
+
+        expect(
+            batchOf([dragapult], [dragonite], { defenderProtected: true }),
+        ).toStrictEqual({
+            stdout: [
+                "attackers[0] ドラパルト → defenders[0] カイリュー",
+                "ゴーストダイブ: 63 - 75 (38.0% - 45.2%) 確定 3 発",
+                "シャドーボール: 0 - 0 (0.0% - 0.0%) 倒せない",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
     it("共有のオプションの読み取りの誤りは最初の組み合わせの位置で出すこと", () => {
         expect(
             batchOf([lumina], [hippowdon], { weather: "Unknown" }).stderr,

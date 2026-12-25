@@ -385,7 +385,8 @@ export const resolveDefenderEffects = (
     defenderState: DefenderTransientState | undefined,
 ): ResolvedDefenderEffects => {
     const { attacker, move } = ctx
-    const protectedByMove = defenderState?.protected === true
+    const protectedByMove =
+        defenderState?.protected === true && move.ignoresProtect !== true
     if (protectedByMove && !piercesProtectByAbility(attacker.abilityId, ctx))
         return { kind: "blocked" }
 

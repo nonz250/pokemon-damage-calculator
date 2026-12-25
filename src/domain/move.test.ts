@@ -957,6 +957,11 @@ const DEFENSE_RANK_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Darkest-Lariat",
     "Sacred-Sword",
 ]
+const PROTECT_IGNORING_MOVE_IDS: readonly MoveId[] = [
+    "Phantom-Force",
+    "Feint",
+    "Future-Sight",
+]
 const PARENTAL_BOND_IGNORING_MOVE_IDS: readonly MoveId[] = [
     "Dig",
     "Final-Gambit",
@@ -1545,6 +1550,13 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.ignoresDefenseRank === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(DEFENSE_RANK_IGNORING_MOVE_IDS)
+    })
+
+    it("まもるの効果を受けない攻撃技がゴーストダイブとフェイントとみらいよちだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.ignoresProtect === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(PROTECT_IGNORING_MOVE_IDS)
     })
 
     it("残り HP の段階で威力が決まる技が出典どおりであること", () => {

@@ -420,6 +420,55 @@ describe("runSp", () => {
         })
     })
 
+    describe("まもるの効果を受けない技", () => {
+        // ドラパルトのこうげきは 140、カイリューは HP 166 + H、ぼうぎょ 115 + B になる
+        const phantomForceOnProtectedDragonite: SpOptions = {
+            attacker: "Dragapult",
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            attackerAbility: "Clear-Body",
+            defender: "Dragonite",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "Inner-Focus",
+            defenderProtected: true,
+            goal: "survive",
+            turns: "3",
+        }
+
+        it("耐久調整は、まもっている相手でもゴーストダイブを耐える組を出すこと", () => {
+            expect(
+                runSp("Phantom-Force", phantomForceOnProtectedDragonite, "ja"),
+            ).toStrictEqual({
+                stdout: [
+                    "3 回の使用まで確定で耐える H と B の能力ポイント",
+                    "H 9 + B 31 = 40 (最小)",
+                    "H 15 + B 28 = 43",
+                    "H 18 + B 24 = 42",
+                    "H 24 + B 21 = 45",
+                    "H 27 + B 18 = 45",
+                ].join("\n"),
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+
+        it("火力調整は、まもっている相手でもゴーストダイブで倒す能力ポイントを出すこと", () => {
+            // SP 0 のこうげき 140 でも、3 回の最小 63 × 3 = 189 で HP 166 を倒せる
+            expect(
+                runSp(
+                    "Phantom-Force",
+                    { ...phantomForceOnProtectedDragonite, goal: "knock-out" },
+                    "ja",
+                ),
+            ).toStrictEqual({
+                stdout: "3 回の使用までに確定で倒す A の能力ポイント: 0",
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+    })
+
     it("英語では覚えない技の警告を英語の文で出すこと", () => {
         expect(runSp("Night-Slash", baseOptions, "en").stderr).toBe(
             "Warning: attacker (Espathra) does not learn Night Slash.",
