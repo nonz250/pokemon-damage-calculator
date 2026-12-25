@@ -7734,6 +7734,112 @@ describe("おやこあいのダメおし", () => {
             input.defender.realStats.h,
         )
 
+    it("1発目が本体に当たると、2発目だけ威力が2倍になること", () => {
+        // 威力 60 の基礎ダメージは 35 で、1 発目は 29〜35。威力 120 の基礎ダメージは 68 で、2 発目は 1/4 の 14〜17
+        const expected = [
+            43, 44, 44, 44, 46, 46, 46, 47, 47, 47, 49, 49, 49, 50, 50, 52,
+        ]
+        expect(calculateDamage(assurance)).toStrictEqual(expected)
+    })
+
+    it("2回目以降の使用でも1発目は等倍、2発目は2倍で数え、確定4発になること", () => {
+        // 3 回の最大 52 × 3 = 156 は HP 166 に届かず、4 回の最小 43 × 4 = 172 で必ず倒れる
+        expect(knockOutOf(assurance)).toStrictEqual({
+            guaranteedHits: 4,
+            possibleHits: 4,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("2発目の威力だけが120になり、威力補正は変わらないこと", () => {
+        const BASE_POWER = 60
+        const DOUBLED_POWER = 120
+        const NO_POWER_MODIFIER = 1
+        expect(calculateDamageFactors(assurance)?.formula?.hits).toStrictEqual([
+            { power: BASE_POWER, powerModifier: NO_POWER_MODIFIER },
+            { power: DOUBLED_POWER, powerModifier: NO_POWER_MODIFIER },
+        ])
+    })
+
+    describe("みがわり", () => {
+        /** 張った直後のみがわりの残り HP。最大 HP 166 の 1/4 */
+        const FRESH_SUBSTITUTE_HP = 41
+        const ROLL_COMBINATIONS = ROLL_COUNT ** 2
+        /** 1 発目の最小 29 は乱数 16 個のうち 1 個、2 発目の最小 7 は 4 個 */
+        const SURVIVING_COMBINATIONS = 4
+        const behindSubstitute = (substituteHp: number) => ({
+            ...assurance,
+            defenderState: { substitute: true, substituteHp },
+        })
+
+        it.each([
+            {
+                // 1 回目に本体が受けるのは 7〜9 で、4 回の最大 9 + 52 × 3 = 165 は HP 166 に 1 足りず、5 回の最小 7 + 43 × 4 = 179 で必ず倒れる
+                name: "1発目で必ず壊れるみがわりなら、本体が受ける2発目は等倍になること",
+                substituteHp: 1,
+                guaranteedHits: 5,
+                possibleHits: 5,
+                probability: 1,
+            },
+            {
+                // 等倍の 2 発の最小は 29 + 7 = 36
+                name: "等倍の2発の最小と同じ残りHPのみがわりは、1回目の使用で必ず壊れること",
+                substituteHp: 36,
+                guaranteedHits: 5,
+                possibleHits: 5,
+                probability: 1,
+            },
+            {
+                // 1 回目に残るのは 2 発とも最小の組み合わせだけで、残った次の使用から数えると 5 回では倒れない
+                name: "等倍の2発の最小より残りHPが1多いみがわりは、1回目の使用で残ることがあること",
+                substituteHp: 37,
+                guaranteedHits: 6,
+                possibleHits: 5,
+                probability: 1 - SURVIVING_COMBINATIONS / ROLL_COMBINATIONS,
+            },
+            {
+                // 確率は、みがわりの残り HP・本体の残り HP・本体が 1 発目を受けたかを状態に持つ別の計算で求めた
+                name: "張った直後のみがわりなら、確定6発・乱数5発になること",
+                substituteHp: FRESH_SUBSTITUTE_HP,
+                guaranteedHits: 6,
+                possibleHits: 5,
+                probability: 0.33984375,
+            },
+        ])("$name", ({
+            substituteHp,
+            guaranteedHits,
+            possibleHits,
+            probability,
+        }) => {
+            const PROBABILITY_DIGITS = 12
+            const knockOut = knockOutOf(behindSubstitute(substituteHp))
+            expect(knockOut.guaranteedHits).toBe(guaranteedHits)
+            expect(knockOut.possibleHits).toBe(possibleHits)
+            expect(knockOut.possibleHitsProbability).toBeCloseTo(
+                probability,
+                PROBABILITY_DIGITS,
+            )
+        })
+
+        it("みがわりがあるときだけ、みがわりが受けた発の数で分布を分けること", () => {
+            expect(
+                calculateKnockOutDamage(behindSubstitute(FRESH_SUBSTITUTE_HP)),
+            ).toHaveProperty("usesBySubstituteHits")
+            expect(calculateKnockOutDamage(assurance)).not.toHaveProperty(
+                "usesBySubstituteHits",
+            )
+        })
+
+        it("相手がすでにダメージを受けていれば、みがわりがあっても分布を分けないこと", () => {
+            expect(
+                calculateKnockOutDamage({
+                    ...behindSubstitute(FRESH_SUBSTITUTE_HP),
+                    isDefenderDamagedThisTurn: true,
+                }),
+            ).not.toHaveProperty("usesBySubstituteHits")
+        })
+    })
+
     it("相手がすでにダメージを受けていれば、1発目も2発目も威力が2倍になること", () => {
         // 威力 120 の基礎ダメージは 68 で、1 発目は 57〜68、2 発目は 1/4 の 14〜17。
         // 2 回の最大 170 は HP 166 に届き、3 回の最小 213 で必ず倒れる
@@ -14124,6 +14230,34 @@ describe("calculateKnockOutDamage: ばけのかわ", () => {
         ).toStrictEqual({
             guaranteedHits: 1,
             possibleHits: 1,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("ばけのかわに防がれた1発目もダメージに数え、おやこあいのダメおしの2発目は威力が2倍になること", () => {
+        // 1 回目は皮の消費 16 と 2 発目の 16〜19 で 32〜35、2 回目からは 50〜59 を受ける。
+        // 2 回の最大 94 は HP 130 に届かず、3 回の最小 132 で必ず倒れる
+        const noStatPoints = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+        const mimikyu = pokemon({
+            pokemonId: "Mimikyu",
+            sp: noStatPoints,
+            natureId: "Hardy",
+            abilityId: "Disguise",
+        }) as PokemonReal
+        const attacker = pokemon({
+            pokemonId: "Mega-Kangaskhan",
+            sp: noStatPoints,
+            natureId: "Hardy",
+            abilityId: "Parental-Bond",
+        }) as PokemonReal
+        expect(
+            knockOutOf(
+                { moveId: "Assurance", attacker, defender: mimikyu },
+                mimikyu.realStats.h,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
             possibleHitsProbability: 1,
         })
     })

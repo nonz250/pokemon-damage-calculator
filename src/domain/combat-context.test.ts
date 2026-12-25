@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import {
     changeDefenderRank,
+    markDefenderDamaged,
     rankMultiplier,
     resolveCombatContext,
     resolveConsecutiveUses,
@@ -918,6 +919,29 @@ describe("changeDefenderRank", () => {
         const ctx = contextWithDefenderRanks(0)
         changeDefenderRank(ctx, "b", -1)
         expect(ctx.defender.ranks.b).toBe(0)
+    })
+})
+
+describe("markDefenderDamaged", () => {
+    const undamagedContext = () =>
+        resolveCombatContext({
+            moveId: "Assurance",
+            attacker: espathra(),
+            defender: espathra(),
+        })
+
+    it("防御側がこのターンにダメージを受けた状態だけを変えること", () => {
+        const ctx = undamagedContext()
+        expect(markDefenderDamaged(ctx)).toStrictEqual({
+            ...ctx,
+            defenderDamagedThisTurn: true,
+        })
+    })
+
+    it("元の戦闘状態は書き換えないこと", () => {
+        const ctx = undamagedContext()
+        markDefenderDamaged(ctx)
+        expect(ctx.defenderDamagedThisTurn).not.toBe(true)
     })
 })
 

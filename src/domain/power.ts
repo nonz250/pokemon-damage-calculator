@@ -1,6 +1,7 @@
-import type {
-    ResolvedCombatContext,
-    ResolvedRanks,
+import {
+    markDefenderDamaged,
+    type ResolvedCombatContext,
+    type ResolvedRanks,
 } from "@/domain/combat-context"
 import { roundHalfDown } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
@@ -312,6 +313,10 @@ export const resolvePower = (ctx: ResolvedCombatContext): Power => {
         ? base * rule.modifier
         : base
 }
+
+export const changesPowerOnceDefenderDamaged = (
+    ctx: ResolvedCombatContext,
+): boolean => resolvePower(ctx) !== resolvePower(markDefenderDamaged(ctx))
 
 /** 条件を満たすと【1】の威力補正として掛かる倍率を取得する。 */
 export const getConditionalPowerModifier = (
