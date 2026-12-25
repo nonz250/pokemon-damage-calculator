@@ -100,7 +100,8 @@
 
 | 技 | 事実 | 確かさ | テスト |
 |---|---|---|---|
-| りゅうせいぐん・オーバーヒート・リーフストーム・ゴールドラッシュ | 当てると自分のとくこうが必ず 2 段階下がる。次に使うとダメージが減る | 本家の仕様で判断 | move.test.ts の「moves.json のデータ整合性」「assumesRepeatedFirstUseDamage」 |
+| りゅうせいぐん・オーバーヒート・リーフストーム | 当てると自分のとくこうが必ず 2 段階下がる。次に使うとダメージが減る | 本家の仕様で判断 | move.test.ts の「moves.json のデータ整合性」「assumesRepeatedFirstUseDamage」 |
+| ゴールドラッシュ | 当てると自分のとくこうが必ず 2 段階下がる。次に使うとダメージが減る。本家では 1 段階だけ下がる | チャンピオンズの情報で確認 | move.test.ts の「moves.json のデータ整合性」「assumesRepeatedFirstUseDamage」 |
 | ばかぢから | 当てると自分のこうげきとぼうぎょが必ず 1 段階下がる。次に使うとダメージが減る | 本家の仕様で判断 | move.test.ts の「moves.json のデータ整合性」「assumesRepeatedFirstUseDamage」 |
 | フレアソング | 当てると自分のとくこうが必ず 1 段階上がる。次に使うとダメージが増える | 本家の仕様で判断 | move.test.ts の「moves.json のデータ整合性」「assumesRepeatedFirstUseDamage」 |
 | Gのちから・ほのおのムチ | 当てると相手のぼうぎょが必ず 1 段階下がる。どちらも物理技なので、次に使うとダメージが増える | 本家の仕様で判断 | move.test.ts の「moves.json のデータ整合性」「assumesRepeatedFirstUseDamage」 |

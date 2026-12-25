@@ -1043,7 +1043,7 @@ const SELF_RANK_RAISING_MOVE_IDS: readonly MoveId[] = [
     "Psyshield-Bash",
     "Torch-Song",
 ]
-// 能力の変わり方は本家の仕様で判断した。チャンピオンズの実機では確かめていない
+// ゴールドラッシュはチャンピオンズの情報で確かめ、ほかの技は本家の仕様で判断した。どの技も実機では確かめていない
 const RANK_CHANGING_MOVES: Readonly<
     Partial<Record<MoveId, readonly CombatStatRef[]>>
 > = {
