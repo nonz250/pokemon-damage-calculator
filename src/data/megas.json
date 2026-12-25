@@ -487,6 +487,11 @@
       "pokemonId": "Greninja",
       "megaPokemonId": "Mega-Greninja",
       "abilityId": "Protean"
+    },
+    {
+      "pokemonId": "Greninja-Battle-Bond",
+      "megaPokemonId": "Mega-Greninja",
+      "abilityId": "Protean"
     }
   ],
   "Pyroarite": [

@@ -46,6 +46,23 @@ const femaleMeowsticWithMeowsticite: Build = {
     itemId: "Meowsticite",
 }
 
+const greninjaWithGreninjite: Build = {
+    pokemonId: "Greninja",
+    sp: { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 },
+    natureId: "Timid",
+    abilityId: "Torrent",
+    itemId: "Greninjite",
+}
+
+// 種族値 142 に 20 と能力ポイント 32 を足した 194 の 1.1 倍。メガシンカ前なら 191 になる
+const MEGA_GRENINJA_SPEED = 213
+
+const battleBondGreninjaWithGreninjite: Build = {
+    ...greninjaWithGreninjite,
+    pokemonId: "Greninja-Battle-Bond",
+    abilityId: "Battle-Bond",
+}
+
 describe("Megas", () => {
     it("もちもの ID を鍵にし、メガストーンでないもちものの鍵を省けること", () => {
         expectTypeOf<Megas>().toEqualTypeOf<
@@ -111,6 +128,10 @@ describe("isOwnMegaStone", () => {
         expect(isOwnMegaStone("Meowsticite", pokemonId)).toBe(true)
     })
 
+    it("ゲッコウガナイトはゲッコウガ(きずなへんげ)が持っても true であること", () => {
+        expect(isOwnMegaStone("Greninjite", "Greninja-Battle-Bond")).toBe(true)
+    })
+
     it("対応しない種がメガストーンを持てば false であること", () => {
         expect(isOwnMegaStone("Salamencite", "Garchomp")).toBe(false)
     })
@@ -166,6 +187,19 @@ describe("megaPokemon", () => {
         expect(actual?.abilityId).toBe("Trace")
     })
 
+    it("ゲッコウガナイトを持たせたゲッコウガ(きずなへんげ)が通常のゲッコウガと同じメガゲッコウガになること", () => {
+        const actual = megaPokemon(battleBondGreninjaWithGreninjite)
+        expect(actual?.pokemonId).toBe("Mega-Greninja")
+        expect(actual?.abilityId).toBe("Protean")
+        expect(actual?.realStats.s).toBe(MEGA_GRENINJA_SPEED)
+        expect(actual).toStrictEqual(megaPokemon(greninjaWithGreninjite))
+    })
+
+    it("ゲッコウガ(きずなへんげ)もメガストーンを持っていなければ undefined であること", () => {
+        const { itemId: _, ...withoutItem } = battleBondGreninjaWithGreninjite
+        expect(megaPokemon(withoutItem)).toBe(undefined)
+    })
+
     it("メガストーンを持っていなければ undefined であること", () => {
         expect(megaPokemon(kangaskhanBuild())).toBe(undefined)
     })
@@ -198,10 +232,11 @@ describe("megaPokemon", () => {
 })
 
 // メガストーンは 85 個、メガシンカ後の姿は 86 種。ニャオニクスナイトは雌雄で
-// 別のメガになり、カエンジシナイトは雌雄が、シャリタツナイトは 3 つのすがたが
-// 同じメガになるため、「メガストーンと元のポケモンの組」だけが 89 になる
+// 別のメガになり、カエンジシナイトは雌雄が、シャリタツナイトは 3 つのすがたが、
+// ゲッコウガナイトは通常のゲッコウガときずなへんげが同じメガになるため、
+// 「メガストーンと元のポケモンの組」だけが 90 になる
 const REGISTERED_MEGA_STONE_COUNT = 85
-const REGISTERED_MEGA_COUNT = 89
+const REGISTERED_MEGA_COUNT = 90
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MEGA_STONE_FLING_POWER = 80
 // メガストーンと同じなげつける威力 80 を持つが、石ではないもちもの。
@@ -349,6 +384,21 @@ describe("megas.json のデータ整合性", () => {
                 pokemonId: "Tatsugiri-Stretchy-Form",
                 megaPokemonId: "Mega-Tatsugiri",
                 abilityId: "Special-Order",
+            },
+        ])
+    })
+
+    it("ゲッコウガナイトは通常のゲッコウガときずなへんげのどちらからでも同じメガゲッコウガになること", () => {
+        expect(getMega("Greninjite")).toStrictEqual([
+            {
+                pokemonId: "Greninja",
+                megaPokemonId: "Mega-Greninja",
+                abilityId: "Protean",
+            },
+            {
+                pokemonId: "Greninja-Battle-Bond",
+                megaPokemonId: "Mega-Greninja",
+                abilityId: "Protean",
             },
         ])
     })
