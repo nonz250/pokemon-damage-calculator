@@ -500,6 +500,115 @@ describe("runCalc", () => {
         ])
     })
 
+    describe("ゲッコウガ(きずなへんげ)のメガシンカ", () => {
+        const battleBondGreninja = "ゲッコウガ(きずなへんげ)"
+        const megaGreninjaSpeed = 213
+        // HP 166 に 2 発で届くのは、16 個の乱数の組のうち 82 と 84、84 と 82、84 と 84 の 3 通り
+        const twoHitKnockOutProbability = 3 / 16 ** 2
+        const damageRangeBeforeMega = { minDamage: 58, maxDamage: 70 }
+        const battleBondGreninjaAttacksDragonite: CalcOptions = {
+            attacker: battleBondGreninja,
+            attackerNature: "おくびょう",
+            attackerSp: "CS",
+            attackerItem: "ゲッコウガナイト",
+            defender: "カイリュー",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "せいしんりょく",
+            json: true,
+        }
+        const jolteonAttacksBattleBondGreninja: CalcOptions = {
+            attacker: "サンダース",
+            attackerNature: "Hardy",
+            attackerSp: "CS",
+            attackerAbility: "ちくでん",
+            defender: battleBondGreninja,
+            defenderNature: "おくびょう",
+            defenderSp: "CS",
+            defenderItem: "ゲッコウガナイト",
+            defenderMove: "あくのはどう",
+            json: true,
+        }
+
+        it("ゲッコウガナイトを持たせた攻撃側がメガゲッコウガの能力で計算されること", () => {
+            const parsed = JSON.parse(
+                runCalc(
+                    "あくのはどう",
+                    battleBondGreninjaAttacksDragonite,
+                    "ja",
+                ).stdout,
+            )
+
+            expect(parsed.rolls).toStrictEqual([
+                70, 72, 72, 73, 73, 75, 75, 76, 78, 78, 79, 79, 81, 81, 82, 84,
+            ])
+            expect(parsed.knockOut).toStrictEqual({
+                guaranteedHits: 3,
+                possibleHits: 2,
+                possibleHitsProbability: twoHitKnockOutProbability,
+            })
+        })
+
+        it("攻撃側の計算結果と行動順が通常のゲッコウガと一致すること", () => {
+            const options: CalcOptions = {
+                ...battleBondGreninjaAttacksDragonite,
+                defenderMove: "りゅうのまい",
+            }
+
+            const actual = runCalc("あくのはどう", options, "ja")
+
+            expect(actual.stdout).toBe(
+                runCalc(
+                    "あくのはどう",
+                    { ...options, attacker: "ゲッコウガ" },
+                    "ja",
+                ).stdout,
+            )
+            expect(JSON.parse(actual.stdout).turnOrder.attackerSpeed).toBe(
+                megaGreninjaSpeed,
+            )
+        })
+
+        it("防御側の計算結果と行動順が通常のゲッコウガと一致すること", () => {
+            const actual = runCalc(
+                "10まんボルト",
+                jolteonAttacksBattleBondGreninja,
+                "ja",
+            )
+
+            expect(actual.stdout).toBe(
+                runCalc(
+                    "10まんボルト",
+                    {
+                        ...jolteonAttacksBattleBondGreninja,
+                        defender: "ゲッコウガ",
+                    },
+                    "ja",
+                ).stdout,
+            )
+            const parsed = JSON.parse(actual.stdout)
+            expect(parsed.defender.pokemonId).toBe("Mega-Greninja")
+            expect(parsed.turnOrder.defenderSpeed).toBe(megaGreninjaSpeed)
+        })
+
+        it("ゲッコウガナイトを持たせなければメガシンカ前の能力で計算されること", () => {
+            const { attackerItem: _, ...withoutItem } =
+                battleBondGreninjaAttacksDragonite
+
+            const parsed = JSON.parse(
+                runCalc("あくのはどう", withoutItem, "ja").stdout,
+            )
+
+            expect(parsed.attacker.pokemonId).toBe("Greninja-Battle-Bond")
+            expect(parsed.summary).toMatchObject(damageRangeBeforeMega)
+            expect(parsed.knockOut).toStrictEqual({
+                guaranteedHits: 3,
+                possibleHits: 3,
+                possibleHitsProbability: 1,
+            })
+        })
+    })
+
     it("ほのお威力アップ状態を指定するとメガシンカ後でもほのお技の特攻が1.5倍になること", () => {
         const houndoomWithHoundoominite: CalcOptions = {
             attacker: "Houndoom",
