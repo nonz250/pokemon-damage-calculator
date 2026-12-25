@@ -8,13 +8,6 @@ argument-hint: "[X.Y.Z]"
 
 版とタグの決まりは docs/release.md の「版とタグ」に従う。npm に出した版は取り消せないので、Release を公開する前に必ずユーザーの確認を取る。
 
-始める前に、npm に package があり、GitHub に Release が 1 つ以上あることを確かめる。`npm view` が 404 になるなら npm にまだ package が無く、publish.yml では出せない。Release が無いなら最初の公開が終わっていない。どちらのときもこのスキルの手順は使わず、docs/release.md の「最初の公開」をユーザーに示して止める。npm への公開と Trusted Publisher の設定はユーザーが行う。
-
-```bash
-npm view @nonz250/pokemon-damage-calculator version
-gh release list --exclude-drafts --limit 1
-```
-
 ## 1. 上げる版を決める
 
 上げる版はユーザーが決める。引数で渡された版は `$ARGUMENTS` で、これを使う。空なら、今の版と前のタグからマージされた PR を見せて聞く。上げ幅を提案しない。
@@ -109,8 +102,8 @@ npm trust list @nonz250/pokemon-damage-calculator
 
 このコマンドは repo・workflow のファイル・environment しか出さず、失効した設定も一覧に残る。失効していないことと `npm publish` を許可していることは、npm の package の設定画面で見てもらう。そのうえで、設定の状態ごとに次のように進める。
 
-- 設定が無いとき。最初の公開の途中なので、docs/release.md の「4. Trusted Publisher を設定する」で新しく作ってもらい、2 日のうちにこの手順の公開まで進める
-- 設定はあるが、まだ 1 回も公開に使っておらず、作ってから 2 日を過ぎたとき。失効しているので、docs/release.md の 4 にある設定し直す手順で、古い設定を消してから作り直してもらう。npm は 1 つの package に設定を 1 つしか持てないので、消さずに作るとエラーになる
+- 設定が無いとき。docs/release.md の「Trusted Publisher を設定し直す」の手順で新しく作ってもらい、2 日のうちにこの手順の公開まで進める
+- 設定はあるが、まだ 1 回も公開に使っておらず、作ってから 2 日を過ぎたとき。失効しているので、docs/release.md の「Trusted Publisher を設定し直す」の手順で、古い設定を消してから作り直してもらう。npm は 1 つの package に設定を 1 つしか持てないので、消さずに作るとエラーになる
 - 一度でも Trusted Publisher で公開できた設定。失効しないので触らない
 
 設定し直すときのコマンドは次のとおり。
