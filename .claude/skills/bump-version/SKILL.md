@@ -6,7 +6,7 @@ argument-hint: "[X.Y.Z]"
 
 # 版上げとリリース
 
-版とタグの決まりは docs/release.md の「版とタグ」に従う。npm に出した版は取り消せないので、Release を公開する前に必ずユーザーの確認を取る。
+版とタグの決まりは docs/release.md の「版とタグ」に従う。npm に出した版は取り消せないので、Release を公開する前に必ずユーザーの確認を取る。Trusted Publisher の設定と削除はユーザーが行う。
 
 ## 1. 上げる版を決める
 
