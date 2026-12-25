@@ -104,9 +104,10 @@ npm trust list @nonz250/pokemon-damage-calculator
 
 - 設定が無いとき。docs/release.md の「Trusted Publisher を設定し直す」の手順で新しく作ってもらい、2 日のうちにこの手順の公開まで進める
 - 設定はあるが、まだ 1 回も公開に使っておらず、作ってから 2 日を過ぎたとき。失効しているので、docs/release.md の「Trusted Publisher を設定し直す」の手順で、古い設定を消してから作り直してもらう。npm は 1 つの package に設定を 1 つしか持てないので、消さずに作るとエラーになる
-- 一度でも Trusted Publisher で公開できた設定。失効しないので触らない
+- 設定にある workflow のファイル名か environment が、今の publish の workflow と違うとき。公開の job が認証で失敗するので、docs/release.md の「Trusted Publisher を設定し直す」の手順で、古い設定を消してから今の名前で作り直してもらい、2 日のうちにこの手順の公開まで進める
+- 一度でも Trusted Publisher で公開でき、workflow のファイル名と environment も今と同じ設定。失効しないので触らない
 
-設定し直すときのコマンドは次のとおり。
+設定し直すときのコマンドは次のとおり。workflow のファイル名や environment を変えたときは、`--file` と `--env` を変更後の名前に読み替える。
 
 ```bash
 npm trust list @nonz250/pokemon-damage-calculator
