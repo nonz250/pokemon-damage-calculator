@@ -4,7 +4,7 @@ import { createBatchCommand } from "@/cli/batch"
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
 import type { Language } from "@/cli/language"
-import { EXIT_USAGE_ERROR } from "@/cli/result"
+import { EXIT_INPUT_ERROR, EXIT_USAGE_ERROR } from "@/cli/result"
 import { createSpCommand } from "@/cli/sp"
 
 describe("runCalc", () => {
@@ -26,6 +26,11 @@ describe("runCalc", () => {
     }
     const luminaCrashRolls = "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54"
     const luminaCrashRange = "45 - 54 (20.9% - 25.1%)"
+    const TURN_ORDER_LINES_FROM_END = -3
+    const premiseLine =
+        "前提: この技は使うたびにダメージが変わることがあるが、1 回目のダメージが 2 回目以降も続くものとして数える"
+    const englishPremiseLine =
+        "Assumption: this move's damage can change with each use, but later uses are counted with the damage of the first use"
     // ルミナコリジョンは急所ランクを上げず、両者のとくせいも急所に関わらない
     const luminaCrashCriticalHit = "急所率: 1/24（ランク 0）"
 
@@ -35,6 +40,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                premiseLine,
                 luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
@@ -58,6 +64,7 @@ describe("runCalc", () => {
                 "51 52 53 54 54 54 55 56 57 57 57 58 59 60 60 61",
                 "51 - 61 (25.2% - 30.2%)",
                 "確定 4 発",
+                premiseLine,
                 // --critical で急所に当てても、構成から導いた急所率は変わらない
                 luminaCrashCriticalHit,
             ].join("\n"),
@@ -81,6 +88,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 3 発 / 乱数 2 発 (36.7%)",
+                premiseLine,
                 luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
@@ -106,6 +114,7 @@ describe("runCalc", () => {
                 "0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0",
                 "0 - 0 (0.0% - 0.0%)",
                 "効果なし",
+                premiseLine,
                 luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
@@ -387,6 +396,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (15.2%)",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
@@ -408,6 +418,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 4 発",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: なし",
                 "1〜4 回目の使用のあとの定数ダメージ: バインド -26",
@@ -438,6 +449,7 @@ describe("runCalc", () => {
             "rolls",
             "summary",
             "knockOut",
+            "damagePremise",
             "critical",
             "residualDamage",
         ])
@@ -1370,6 +1382,7 @@ describe("runCalc", () => {
             "rolls",
             "summary",
             "knockOut",
+            "damagePremise",
             "critical",
         ])
         expect(result.stderr).toBe("")
@@ -1518,9 +1531,10 @@ describe("runCalc", () => {
     })
 
     describe("急所率の行", () => {
-        /** 確定数の行の次にある急所率の行を取り出す */
         const criticalLineOf = (moveId: string, options: CalcOptions) =>
-            runCalc(moveId, options, "ja").stdout.split("\n")[3]
+            runCalc(moveId, options, "ja")
+                .stdout.split("\n")
+                .find((line) => line.startsWith("急所率: "))
 
         it("技の急所ランク+1は1/8とランク+1を出すこと", () => {
             expect(criticalLineOf("Psycho-Cut", baseOptions)).toBe(
@@ -1572,6 +1586,274 @@ describe("runCalc", () => {
             expect(
                 runCalc("Protect", baseOptions, "ja").stdout.split("\n"),
             ).toHaveLength(3)
+        })
+    })
+
+    describe("確定数の前提", () => {
+        const PREMISE_ID = "first-use-repeats"
+        const FIXED_DAMAGE_CRITICAL_LINE =
+            "急所率: 急所に当たらない（固定ダメージ）"
+        const CHANCE_CRITICAL_LINE = "急所率: 1/24（ランク 0）"
+        const unspecifiedBuilds = {
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+        }
+        const dragonite: Pick<CalcOptions, "defender" | "defenderAbility"> = {
+            defender: "カイリュー",
+            defenderAbility: "せいしんりょく",
+        }
+        const dracoMeteorOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "カイリュー",
+            attackerAbility: "せいしんりょく",
+            attackerNature: "ひかえめ",
+            attackerSp: "CS",
+            defender: "カバルドン",
+            defenderAbility: "すなおこし",
+            defenderSp: "HD",
+        }
+        const earthquakeOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ガブリアス",
+            attackerAbility: "さめはだ",
+            defender: "メタグロス",
+            defenderAbility: "クリアボディ",
+        }
+        const linesOf = (moveId: string, options: CalcOptions) =>
+            runCalc(moveId, options, "ja").stdout.split("\n")
+        const jsonOf = (
+            moveId: string,
+            options: CalcOptions,
+            language: Language = "ja",
+        ) =>
+            JSON.parse(
+                runCalc(moveId, { ...options, json: true }, language).stdout,
+            )
+
+        const targetCalculations: [
+            string,
+            CalcOptions,
+            string[],
+            Record<string, number>,
+        ][] = [
+            [
+                "いかりのまえば",
+                {
+                    ...unspecifiedBuilds,
+                    attacker: "ホルード",
+                    attackerAbility: "ものひろい",
+                    ...dragonite,
+                },
+                [
+                    "83 83 83 83 83 83 83 83 83 83 83 83 83 83 83 83",
+                    "83 - 83 (50.0% - 50.0%)",
+                    "確定 2 発",
+                    premiseLine,
+                    FIXED_DAMAGE_CRITICAL_LINE,
+                ],
+                {
+                    guaranteedHits: 2,
+                    possibleHits: 2,
+                    possibleHitsProbability: 1,
+                },
+            ],
+            [
+                "がむしゃら",
+                {
+                    ...unspecifiedBuilds,
+                    attacker: "デカヌチャン",
+                    attackerAbility: "マイペース",
+                    attackerCurrentHp: "1",
+                    ...dragonite,
+                },
+                [
+                    "165 165 165 165 165 165 165 165 165 165 165 165 165 165 165 165",
+                    "165 - 165 (99.4% - 99.4%)",
+                    "確定 2 発",
+                    premiseLine,
+                    FIXED_DAMAGE_CRITICAL_LINE,
+                ],
+                {
+                    guaranteedHits: 2,
+                    possibleHits: 2,
+                    possibleHitsProbability: 1,
+                },
+            ],
+            [
+                "ハードプレス",
+                {
+                    ...unspecifiedBuilds,
+                    attacker: "デカヌチャン",
+                    attackerAbility: "マイペース",
+                    defender: "ピクシー",
+                    defenderAbility: "マジックガード",
+                },
+                [
+                    "116 116 120 120 120 122 122 126 126 128 128 132 132 134 134 138",
+                    "116 - 138 (68.2% - 81.2%)",
+                    "確定 2 発",
+                    premiseLine,
+                    CHANCE_CRITICAL_LINE,
+                ],
+                {
+                    guaranteedHits: 2,
+                    possibleHits: 2,
+                    possibleHitsProbability: 1,
+                },
+            ],
+            [
+                "りゅうせいぐん",
+                dracoMeteorOptions,
+                [
+                    "100 100 102 103 105 106 106 108 109 111 112 112 114 115 117 118",
+                    "100 - 118 (46.5% - 54.9%)",
+                    "確定 3 発 / 乱数 2 発 (62.1%)",
+                    premiseLine,
+                    CHANCE_CRITICAL_LINE,
+                ],
+                {
+                    guaranteedHits: 3,
+                    possibleHits: 2,
+                    possibleHitsProbability: 159 / 256,
+                },
+            ],
+        ]
+
+        it.each(
+            targetCalculations,
+        )("%sは、乱数と確定数を変えずに前提の行を1つ出すこと", (moveId, options, expected) => {
+            expect(runCalc(moveId, options, "ja")).toStrictEqual({
+                stdout: expected.join("\n"),
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+
+        it.each(
+            targetCalculations,
+        )("%sのjsonは、乱数と確定数を変えずにdamagePremiseを足すこと", (moveId, options, [
+            rolls,
+        ], knockOut) => {
+            const parsed = jsonOf(moveId, options)
+            expect(Object.keys(parsed)).toStrictEqual([
+                "attacker",
+                "defender",
+                "typeEffectiveness",
+                "rolls",
+                "summary",
+                "knockOut",
+                "damagePremise",
+                "critical",
+            ])
+            expect(parsed.damagePremise).toBe(PREMISE_ID)
+            expect(parsed.rolls.join(" ")).toBe(rolls)
+            expect(parsed.knockOut).toStrictEqual(knockOut)
+        })
+
+        it.each<[string, string, CalcOptions]>([
+            ["ダメージが変わらない", "じしん", earthquakeOptions],
+            [
+                "とくこうの上昇を数えている",
+                "メテオビーム",
+                {
+                    ...unspecifiedBuilds,
+                    attacker: "ブリジュラス",
+                    attackerAbility: "じきゅうりょく",
+                    defender: "カバルドン",
+                    defenderAbility: "すなおこし",
+                },
+            ],
+            [
+                "とくこうの上昇を数えている",
+                "エレクトロビーム",
+                {
+                    ...unspecifiedBuilds,
+                    attacker: "ブリジュラス",
+                    attackerAbility: "じきゅうりょく",
+                    defender: "カビゴン",
+                    defenderAbility: "めんえき",
+                },
+            ],
+            [
+                "確率で相手のとくぼうが下がる",
+                "シャドーボール",
+                {
+                    ...unspecifiedBuilds,
+                    attacker: "ゲンガー",
+                    attackerAbility: "のろわれボディ",
+                    defender: "カバルドン",
+                    defenderAbility: "すなおこし",
+                },
+            ],
+        ])("%s%sは、テキストにもjsonにも前提を出さないこと", (_reason, moveId, options) => {
+            expect(runCalc(moveId, options, "ja").stdout).not.toContain("前提")
+            expect(jsonOf(moveId, options)).not.toHaveProperty("damagePremise")
+        })
+
+        it("英語では英語の文を出し、jsonの値は日本語と同じであること", () => {
+            const { stdout } = runCalc(
+                "りゅうせいぐん",
+                dracoMeteorOptions,
+                "en",
+            )
+            expect(stdout.split("\n")).toContain(englishPremiseLine)
+            expect(stdout).not.toContain(premiseLine)
+            expect(
+                jsonOf("りゅうせいぐん", dracoMeteorOptions, "en")
+                    .damagePremise,
+            ).toBe(PREMISE_ID)
+        })
+
+        it("急所を含めた確定数を出しても、使用の回数までに倒せる確率の行のすぐあとに1つだけ出すこと", () => {
+            const lines = linesOf("りゅうせいぐん", {
+                ...dracoMeteorOptions,
+                turns: "2",
+                criticalByChance: true,
+            })
+            const turnsLine = lines.find((line) =>
+                line.startsWith("2 回の使用までに倒せる確率: "),
+            )
+            expect(lines.join("\n")).toContain(`${turnsLine}\n${premiseLine}`)
+            expect(lines.filter((line) => line === premiseLine)).toStrictEqual([
+                premiseLine,
+            ])
+        })
+
+        it("確定1発でも前提の行を出すこと", () => {
+            const lines = linesOf("りゅうせいぐん", {
+                ...dracoMeteorOptions,
+                defenderCurrentHp: "1",
+            })
+            expect(lines).toContain("確定 1 発")
+            expect(lines).toContain(premiseLine)
+        })
+
+        it("能力の変化が逆になるあまのじゃくでも同じ前提の行を出すこと", () => {
+            expect(
+                linesOf("リーフストーム", {
+                    ...unspecifiedBuilds,
+                    attacker: "ジャローダ",
+                    attackerAbility: "あまのじゃく",
+                    defender: "カバルドン",
+                    defenderAbility: "すなおこし",
+                }),
+            ).toContain(premiseLine)
+        })
+
+        it("未登録のポケモンを渡すと前提の行を出さずに終了コード2になること", () => {
+            expect(
+                runCalc(
+                    "りゅうせいぐん",
+                    { ...dracoMeteorOptions, attacker: "Unknown" },
+                    "ja",
+                ),
+            ).toStrictEqual({
+                stdout: "",
+                stderr: "ポケモンが見つからない: Unknown",
+                exitCode: EXIT_INPUT_ERROR,
+            })
         })
     })
 
@@ -1829,6 +2111,7 @@ describe("runCalc", () => {
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
                 "1 回の使用までに倒せる確率: 0.0%",
+                premiseLine,
                 luminaCrashCriticalHit,
             ].join("\n"),
             stderr: "",
@@ -1853,6 +2136,7 @@ describe("runCalc", () => {
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (15.2%)",
                 "2 回の使用までに倒せる確率: 0.0%",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
@@ -1882,6 +2166,7 @@ describe("runCalc", () => {
             "summary",
             "knockOut",
             "knockOutWithinTurns",
+            "damagePremise",
             "critical",
             "residualDamage",
         ])
@@ -1979,6 +2264,7 @@ describe("runCalc", () => {
                 "34 35 35 36 36 36 37 37 38 38 39 39 39 39 40 41",
                 "34 - 41 (16.8% - 20.3%)",
                 "確定 3 発",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "急所を含めた確定数: 確定 3 発 / 乱数 2 発 (0.5%)",
             ].join("\n"),
@@ -2007,6 +2293,7 @@ describe("runCalc", () => {
                 "34 - 41 (16.8% - 20.3%)",
                 "確定 3 発 / 乱数 2 発 (55.5%)",
                 "2 回の使用までに倒せる確率: 55.5%",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "急所を含めた確定数: 確定 3 発 / 乱数 2 発 (59.1%)",
                 "急所を含めた 2 回の使用までに倒せる確率: 59.1%",
@@ -2040,6 +2327,7 @@ describe("runCalc", () => {
             "summary",
             "knockOut",
             "knockOutWithinTurns",
+            "damagePremise",
             "critical",
             "criticalByChance",
             "residualDamage",
@@ -2111,6 +2399,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "優先度: 攻撃側 0 / 防御側 0",
                 "素早さ: 攻撃側 144 / 防御側 67",
@@ -2137,6 +2426,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "確定 5 発 / 乱数 4 発 (15.2%)",
+                premiseLine,
                 luminaCrashCriticalHit,
                 "1 回目の使用の前の定数ダメージ: ステルスロック -13",
                 "1 回目以降の使用のあとの定数ダメージ: なし",
@@ -2167,6 +2457,7 @@ describe("runCalc", () => {
             "rolls",
             "summary",
             "knockOut",
+            "damagePremise",
             "critical",
             "residualDamage",
             "turnOrder",
@@ -2213,7 +2504,7 @@ describe("runCalc", () => {
                 "ja",
             )
                 .stdout.split("\n")
-                .slice(4),
+                .slice(TURN_ORDER_LINES_FROM_END),
         ).toStrictEqual([
             "優先度: 攻撃側 0 / 防御側 0",
             "素早さ: 攻撃側 144 / 防御側 134",
@@ -2234,7 +2525,7 @@ describe("runCalc", () => {
                 "ja",
             )
                 .stdout.split("\n")
-                .slice(4),
+                .slice(TURN_ORDER_LINES_FROM_END),
         ).toStrictEqual([
             "優先度: 攻撃側 0 / 防御側 0",
             "素早さ: 攻撃側 144 / 防御側 144",
@@ -2300,6 +2591,7 @@ describe("runCalc", () => {
                 luminaCrashRolls,
                 luminaCrashRange,
                 "guaranteed 5HKO / under 0.1% chance to 4HKO",
+                englishPremiseLine,
                 "Critical hit chance: 1/24 (stage 0)",
             ].join("\n"),
         )
@@ -2405,8 +2697,8 @@ describe("runCalc", () => {
                     criticalByChance: true,
                 },
                 "en",
-            ).stdout.split("\n")[4],
-        ).toBe(
+            ).stdout.split("\n"),
+        ).toContain(
             "With critical hits by chance: guaranteed 3HKO / 0.5% chance to 2HKO",
         )
     })
@@ -2419,7 +2711,7 @@ describe("runCalc", () => {
                 "en",
             )
                 .stdout.split("\n")
-                .slice(4),
+                .slice(TURN_ORDER_LINES_FROM_END),
         ).toStrictEqual([
             "Priority: attacker 0 / defender 0",
             "Speed: attacker 144 / defender 67",
@@ -2446,6 +2738,7 @@ describe("runCalc", () => {
         ).toStrictEqual([
             "guaranteed 3HKO / 55.5% chance to 2HKO",
             "Chance to knock out within 2 uses: 55.5%",
+            englishPremiseLine,
             "Critical hit chance: 1/24 (stage 0)",
             "With critical hits by chance: guaranteed 3HKO / 59.1% chance to 2HKO",
             "Chance to knock out within 2 uses with critical hits by chance: 59.1%",
@@ -2658,6 +2951,7 @@ describe("createCalcCommand", () => {
                 "45 45 46 46 48 48 48 49 49 49 51 51 51 52 52 54",
                 "45 - 54 (20.9% - 25.1%)",
                 "確定 5 発 / 乱数 4 発 (0.1% 未満)",
+                "前提: この技は使うたびにダメージが変わることがあるが、1 回目のダメージが 2 回目以降も続くものとして数える",
                 "急所率: 1/24（ランク 0）",
             ].join("\n"),
         )
@@ -3023,6 +3317,7 @@ describe("createCalcCommand", () => {
             "rolls",
             "summary",
             "knockOut",
+            "damagePremise",
             "critical",
         ])
         expect(parsed.rolls).toHaveLength(16)

@@ -120,6 +120,8 @@ export interface Messages {
             turns: number,
             probability: string,
         ) => string
+        /** 使うたびにダメージが変わる技で、確定数や能力ポイントの前提を示す行 */
+        readonly repeatedFirstUseDamage: string
         /** value は急所率の値、cause はその値になった要因 */
         readonly criticalHit: (value: string, cause: string) => string
         readonly criticalHitAlways: string
