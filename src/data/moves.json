@@ -1245,7 +1245,8 @@
     "power": 90,
     "accuracy": 100,
     "flags": ["contact"],
-    "ignoresParentalBond": true
+    "ignoresParentalBond": true,
+    "ignoresProtect": true
   },
   "Coaching": {
     "name": { "ja": "コーチング", "en": "Coaching" },
@@ -3199,7 +3200,8 @@
     "category": "physical",
     "power": 30,
     "accuracy": 100,
-    "priority": 2
+    "priority": 2,
+    "ignoresProtect": true
   },
   "Feather-Dance": {
     "name": { "ja": "フェザーダンス", "en": "Feather Dance" },
@@ -3756,7 +3758,8 @@
     "category": "special",
     "power": 120,
     "accuracy": 100,
-    "ignoresParentalBond": true
+    "ignoresParentalBond": true,
+    "ignoresProtect": true
   },
   "Mirror-Coat": {
     "name": { "ja": "ミラーコート", "en": "Mirror Coat" },

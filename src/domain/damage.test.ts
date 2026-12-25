@@ -404,6 +404,25 @@ const csMegaEelektross = () =>
         itemId: "Eelektrossite",
     }) as PokemonReal
 
+/** 能力ポイント 0・性格補正なし */
+const unboostedPokemon = (pokemonId: PokemonId, abilityId: AbilityId) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId,
+    }) as PokemonReal
+
+/** 能力ポイント 0・性格補正なし。とくせいはふかしのこぶしになる */
+const megaGolurk = () =>
+    megaPokemon({
+        pokemonId: "Golurk",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: NO_ABILITY_ID,
+        itemId: "Golurkite",
+    }) as PokemonReal
+
 describe("calculateSingleHitRolls", () => {
     const baseInput = {
         power: 80,
@@ -1116,6 +1135,28 @@ describe("resolveDefenderEffects", () => {
             hitsMinimized: false,
             protection: "pierced",
         })
+    })
+
+    it.each([
+        "Feint",
+        "Phantom-Force",
+        "Future-Sight",
+    ] as const)("%s は、ふかしのこぶしの有無に関わらず、まもり状態の相手にまもるの補正なしで当たること", (moveId) => {
+        for (const attacker of [
+            myTyranitar(),
+            myTyranitar({ abilityId: "Unseen-Fist" }),
+        ])
+            expect(
+                resolveDefenderEffects(
+                    resolveCombatContext({ ...contactCtx, moveId, attacker }),
+                    { protected: true },
+                ),
+            ).toStrictEqual({
+                kind: "damage",
+                isDefenseless: false,
+                hitsMinimized: false,
+                protection: "none",
+            })
     })
 
     it("ちいさくなる・無防備の補正を技とともに解決すること", () => {
@@ -7238,6 +7279,77 @@ describe("calculateDamage: まもり状態", () => {
         expect(actual).toStrictEqual([
             34, 34, 34, 35, 35, 35, 36, 36, 37, 37, 37, 38, 38, 38, 39, 40,
         ])
+    })
+
+    it.each([
+        {
+            name: "ルカリオのフェイント",
+            moveId: "Feint",
+            attacker: unboostedPokemon("Lucario", "Steadfast"),
+            expected: [
+                13, 13, 13, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 15, 15, 16,
+            ],
+        },
+        {
+            name: "ドラパルトのゴーストダイブ",
+            moveId: "Phantom-Force",
+            attacker: unboostedPokemon("Dragapult", "Clear-Body"),
+            expected: [
+                63, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75,
+            ],
+        },
+        {
+            name: "サーナイトのみらいよち",
+            moveId: "Future-Sight",
+            attacker: unboostedPokemon("Gardevoir", "Synchronize"),
+            expected: [
+                82, 82, 84, 85, 85, 87, 88, 88, 90, 91, 91, 93, 94, 94, 96, 97,
+            ],
+        },
+        {
+            name: "ふかしのこぶしのメガゴルーグのゴーストダイブ",
+            moveId: "Phantom-Force",
+            attacker: megaGolurk(),
+            expected: [
+                79, 81, 81, 82, 84, 84, 85, 85, 87, 88, 88, 90, 91, 91, 93, 94,
+            ],
+        },
+    ] as const)("$name は、まもり状態の相手にもまもっていない相手と同じダメージになること", ({
+        moveId,
+        attacker,
+        expected,
+    }) => {
+        const input = {
+            moveId,
+            attacker,
+            defender: unboostedPokemon("Dragonite", "Inner-Focus"),
+        }
+        expect(
+            calculateDamage({ ...input, defenderState: { protected: true } }),
+        ).toStrictEqual(expected)
+        expect(calculateDamage(input)).toStrictEqual(expected)
+    })
+
+    it("ふかしのこぶしのメガゴルーグのシャドーパンチは、まもり状態の相手に1/4になること", () => {
+        const actual = calculateDamage({
+            moveId: "Shadow-Punch",
+            attacker: megaGolurk(),
+            defender: unboostedPokemon("Dragonite", "Inner-Focus"),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual([
+            13, 13, 14, 14, 14, 14, 14, 14, 14, 15, 15, 15, 15, 16, 16, 16,
+        ])
+    })
+
+    it("まもり状態のノーマルタイプにゴーストダイブは効かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Phantom-Force",
+            attacker: unboostedPokemon("Dragapult", "Clear-Body"),
+            defender: unboostedPokemon("Snorlax", "Immunity"),
+            defenderState: { protected: true },
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
     })
 
     it("まもり状態でも範囲外の回数は例外になること", () => {
@@ -13618,6 +13730,52 @@ describe("calculateKnockOutDamage: 交代で出てきた相手", () => {
 
     it("交代で出てきていない相手では1回目の使用だけ違う分布を持たないこと", () => {
         expect(calculateKnockOutDamage(input).firstUse).toBeUndefined()
+    })
+})
+
+describe("calculateKnockOutDamage: まもるの効果を受けない技", () => {
+    const DRAGONITE_MAX_HP = 166
+    const knockOutProtectedDragonite = (
+        input: Pick<CalculateDamageInput, "moveId" | "attacker">,
+    ) =>
+        calculateKnockOut(
+            calculateKnockOutDamage({
+                ...input,
+                defender: unboostedPokemon("Dragonite", "Inner-Focus"),
+                defenderState: { protected: true },
+            }),
+            DRAGONITE_MAX_HP,
+        )
+
+    it("まもり状態の相手へのゴーストダイブは確定3発になること", () => {
+        // 63〜75 なので、2 回の最大 150 では倒せず、3 回の最小 189 で倒せる
+        expect(
+            knockOutProtectedDragonite({
+                moveId: "Phantom-Force",
+                attacker: unboostedPokemon("Dragapult", "Clear-Body"),
+            }),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+
+    it("まもり状態の相手へのみらいよちは確定3発、乱数2発になること", () => {
+        // 82〜97 の 2 回の組み合わせ 256 通りのうち、合計が 165 以下で倒せないのは 82 + 82 の 4 通り
+        const ROLL_PAIR_COUNT = ROLL_COUNT ** 2
+        const SURVIVING_PAIR_COUNT = 4
+        expect(
+            knockOutProtectedDragonite({
+                moveId: "Future-Sight",
+                attacker: unboostedPokemon("Gardevoir", "Synchronize"),
+            }),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 2,
+            possibleHitsProbability:
+                (ROLL_PAIR_COUNT - SURVIVING_PAIR_COUNT) / ROLL_PAIR_COUNT,
+        })
     })
 })
 

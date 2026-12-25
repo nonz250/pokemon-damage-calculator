@@ -164,6 +164,8 @@ export interface Move {
     readonly ignoresScreens?: boolean
     /** 急所と違い、相手の下がったランクも無視する */
     readonly ignoresDefenseRank?: boolean
+    /** まもるの効果を受けない攻撃技。特性による貫通と違い、1/4 の補正は掛けない。ダメージの無い変化技には付けない */
+    readonly ignoresProtect?: boolean
     /** おやこあいの 2 発目が乗らない。 */
     readonly ignoresParentalBond?: boolean
     /**
