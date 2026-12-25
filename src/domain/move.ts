@@ -287,3 +287,38 @@ export const getDefenseStatKey = (move: Move): CombatStatKey => {
         throw new Error(`Invalid defenseStat: ${key}`)
     return key
 }
+
+// target-remaining-hp を入れないのは、一撃必殺が当たれば残り HP をすべて減らし、
+// 1 回目のダメージが続くものとして数えても確定数がずれないため
+const REMAINING_HP_FIXED_DAMAGE_IDS: readonly FixedDamageId[] = [
+    "half-remaining-hp",
+    "hp-difference",
+]
+const TARGET_REMAINING_HP_POWER_FORMULA_IDS: readonly PowerFormulaId[] = [
+    "target-remaining-hp-ratio",
+    "target-remaining-hp-ratio-120",
+]
+
+/**
+ * ja: 使うたびにダメージが変わるのに、確定数では 1 回目のダメージが続くものとして数える技かを返します。技だけで決め、特性や持ち物で変化が起きない場合も true になります。
+ * en: Tells whether KO counts repeat the first use's damage although the move's damage changes with each use. Decided by the move alone, so it stays true when an ability or item prevents the change.
+ */
+export const assumesRepeatedFirstUseDamage = (move: Move): boolean => {
+    if (
+        move.fixedDamage !== undefined &&
+        REMAINING_HP_FIXED_DAMAGE_IDS.includes(move.fixedDamage)
+    )
+        return true
+    if (
+        move.powerFormula !== undefined &&
+        TARGET_REMAINING_HP_POWER_FORMULA_IDS.includes(move.powerFormula)
+    )
+        return true
+    const attackStat = getAttackStatRef(move)
+    const defenseStatKey = getDefenseStatKey(move)
+    return (move.changedRanks ?? []).some(
+        ({ side, key }) =>
+            (side === attackStat.side && key === attackStat.key) ||
+            (side === "defender" && key === defenseStatKey),
+    )
+}

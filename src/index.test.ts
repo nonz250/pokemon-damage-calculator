@@ -39,6 +39,7 @@ describe("公開 API", () => {
             "STATUS_CONDITIONS",
             "STAT_KEYS",
             "TYPELESS",
+            "assumesRepeatedFirstUseDamage",
             "calculateConfusionSelfDamage",
             "calculateCriticalHit",
             "calculateDamage",

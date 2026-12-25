@@ -3,6 +3,7 @@ import expeteds from "@/data/moves.json"
 import typesJson from "@/data/types.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
+    assumesRepeatedFirstUseDamage,
     COMBAT_SIDES,
     COMBAT_STAT_KEYS,
     type CombatStatKey,
@@ -1894,5 +1895,95 @@ describe("getAttackStatRef / getDefenseStatKey", () => {
             defenseStat: uncheckedId<CombatStatKey>("h"),
         }
         expect(() => getDefenseStatKey(move)).toThrow("Invalid defenseStat: h")
+    })
+})
+
+describe("assumesRepeatedFirstUseDamage", () => {
+    it("登録済みの技のうち、使うたびにダメージが必ず変わる15個だけが当てはまること", () => {
+        const actual = Object.keys(expeteds).filter((id) =>
+            assumesRepeatedFirstUseDamage(getMoves(id as MoveId) as Move),
+        )
+        const expected: readonly MoveId[] = [
+            "Super-Fang",
+            "Endeavor",
+            "Hard-Press",
+            "Crush-Grip",
+            "Draco-Meteor",
+            "Overheat",
+            "Leaf-Storm",
+            "Make-It-Rain",
+            "Superpower",
+            "Torch-Song",
+            "Grav-Apple",
+            "Fire-Lash",
+            "Apple-Acid",
+            "Acid-Spray",
+            "Lumina-Crash",
+        ]
+        expect(actual.toSorted()).toStrictEqual(expected.toSorted())
+    })
+
+    it.each<[string, MoveId]>([
+        ["自分のぼうぎょととくぼうだけが下がるインファイト", "Close-Combat"],
+        ["相手のこうげきだけが下がるとびかかる", "Lunge"],
+        ["確率で相手のとくぼうが下がるシャドーボール", "Shadow-Ball"],
+        ["確率で自分のとくこうが上がるチャージビーム", "Charge-Beam"],
+        ["2 回目以降の上昇を確定数が数えているメテオビーム", "Meteor-Beam"],
+        [
+            "2 回目以降の上昇を確定数が数えているエレクトロビーム",
+            "Electro-Shot",
+        ],
+        ["当たれば相手の残り HP をすべて減らすじわれ", "Fissure"],
+        ["使うとひんしになるいのちがけ", "Final-Gambit"],
+        ["自分の残り HP で威力が決まるふんか", "Eruption"],
+    ])("%sは当てはまらないこと", (_name, moveId) => {
+        expect(assumesRepeatedFirstUseDamage(getMoves(moveId) as Move)).toBe(
+            false,
+        )
+    })
+
+    it.each<[string, MoveId, CombatStatRef, boolean]>([
+        [
+            "ボディプレスで自分のぼうぎょが変わる",
+            "Body-Press",
+            { side: "attacker", key: "b" },
+            true,
+        ],
+        [
+            "ボディプレスで自分のこうげきが変わる",
+            "Body-Press",
+            { side: "attacker", key: "a" },
+            false,
+        ],
+        [
+            "イカサマで相手のこうげきが変わる",
+            "Foul-Play",
+            { side: "defender", key: "a" },
+            true,
+        ],
+        [
+            "イカサマで自分のこうげきが変わる",
+            "Foul-Play",
+            { side: "attacker", key: "a" },
+            false,
+        ],
+        [
+            "サイコショックで相手のぼうぎょが変わる",
+            "Psyshock",
+            { side: "defender", key: "b" },
+            true,
+        ],
+        [
+            "サイコショックで相手のとくぼうが変わる",
+            "Psyshock",
+            { side: "defender", key: "d" },
+            false,
+        ],
+    ])("分類と違う能力値を使う技は、%sとき、使う能力値かどうかで決まること", (_name, moveId, changedRank, expected) => {
+        const move: Move = {
+            ...(getMoves(moveId) as Move),
+            changedRanks: [changedRank],
+        }
+        expect(assumesRepeatedFirstUseDamage(move)).toBe(expected)
     })
 })
