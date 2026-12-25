@@ -7707,6 +7707,64 @@ describe("calculateDamage: このターンの状況で威力が2倍になる技"
     })
 })
 
+describe("おやこあいのダメおし", () => {
+    /** 能力ポイント 0・がんばりやのメガガルーラ。こうげき 145 */
+    const megaKangaskhan = (abilityId: AbilityId) =>
+        pokemon({
+            pokemonId: "Mega-Kangaskhan",
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    /** 能力ポイント 0・がんばりやのカイリュー。HP 166・ぼうぎょ 115 */
+    const dragonite = pokemon({
+        pokemonId: "Dragonite",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Inner-Focus",
+    }) as PokemonReal
+    const assurance = {
+        moveId: "Assurance",
+        attacker: megaKangaskhan("Parental-Bond"),
+        defender: dragonite,
+    } as const
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        )
+
+    it("相手がすでにダメージを受けていれば、1発目も2発目も威力が2倍になること", () => {
+        // 威力 120 の基礎ダメージは 68 で、1 発目は 57〜68、2 発目は 1/4 の 14〜17。
+        // 2 回の最大 170 は HP 166 に届き、3 回の最小 213 で必ず倒れる
+        const input = { ...assurance, isDefenderDamagedThisTurn: true }
+        const expected = [
+            71, 72, 73, 73, 75, 76, 76, 77, 78, 78, 80, 81, 81, 82, 83, 85,
+        ]
+        expect(calculateDamage(input)).toStrictEqual(expected)
+        expect(knockOutOf(input)).toMatchObject({
+            guaranteedHits: 3,
+            possibleHits: 2,
+        })
+    })
+
+    it("おやこあい以外のとくせいなら、威力60の1発だけになり、みがわりが受けた発の数で分布を分けないこと", () => {
+        // 威力 60 の基礎ダメージは 35
+        const input = {
+            ...assurance,
+            attacker: megaKangaskhan("Scrappy"),
+            defenderState: { substitute: true },
+        }
+        const expected = [
+            29, 30, 30, 30, 31, 31, 31, 32, 32, 32, 33, 33, 33, 34, 34, 35,
+        ]
+        expect(calculateDamage(input)).toStrictEqual(expected)
+        expect(calculateKnockOutDamage(input)).not.toHaveProperty(
+            "usesBySubstituteHits",
+        )
+    })
+})
+
 describe("calculateDamage: うっぷんばらしの接触", () => {
     // 能力ポイント 0・がんばりやのガブリアス（A150）が、能力ポイント 0・がんばりやのカビゴン（B85）に撃つ。
     // タイプ一致でも抜群でもない
