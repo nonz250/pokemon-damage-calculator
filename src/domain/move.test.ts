@@ -6,6 +6,7 @@ import {
     COMBAT_SIDES,
     COMBAT_STAT_KEYS,
     type CombatStatKey,
+    type CombatStatRef,
     FIXED_DAMAGE_IDS,
     getAttackStatRef,
     getDefenseStatKey,
@@ -1041,6 +1042,50 @@ const SELF_RANK_RAISING_MOVE_IDS: readonly MoveId[] = [
     "Psyshield-Bash",
     "Torch-Song",
 ]
+// 能力の変わり方は本家の仕様で判断した。チャンピオンズの実機では確かめていない
+const RANK_CHANGING_MOVES: Readonly<
+    Partial<Record<MoveId, readonly CombatStatRef[]>>
+> = {
+    "Draco-Meteor": [{ side: "attacker", key: "c" }],
+    Overheat: [{ side: "attacker", key: "c" }],
+    "Leaf-Storm": [{ side: "attacker", key: "c" }],
+    "Make-It-Rain": [{ side: "attacker", key: "c" }],
+    "Torch-Song": [{ side: "attacker", key: "c" }],
+    Superpower: [
+        { side: "attacker", key: "a" },
+        { side: "attacker", key: "b" },
+    ],
+    "Close-Combat": [
+        { side: "attacker", key: "b" },
+        { side: "attacker", key: "d" },
+    ],
+    "Armor-Cannon": [
+        { side: "attacker", key: "b" },
+        { side: "attacker", key: "d" },
+    ],
+    "Headlong-Rush": [
+        { side: "attacker", key: "b" },
+        { side: "attacker", key: "d" },
+    ],
+    "Clanging-Scales": [{ side: "attacker", key: "b" }],
+    "Scale-Shot": [{ side: "attacker", key: "b" }],
+    "Psyshield-Bash": [{ side: "attacker", key: "b" }],
+    Lunge: [{ side: "defender", key: "a" }],
+    "Trop-Kick": [{ side: "defender", key: "a" }],
+    "Breaking-Swipe": [{ side: "defender", key: "a" }],
+    "Chilling-Water": [{ side: "defender", key: "a" }],
+    "Bitter-Malice": [{ side: "defender", key: "a" }],
+    "Skitter-Smack": [{ side: "defender", key: "c" }],
+    Snarl: [{ side: "defender", key: "c" }],
+    "Mystical-Fire": [{ side: "defender", key: "c" }],
+    "Struggle-Bug": [{ side: "defender", key: "c" }],
+    "Spirit-Break": [{ side: "defender", key: "c" }],
+    "Grav-Apple": [{ side: "defender", key: "b" }],
+    "Fire-Lash": [{ side: "defender", key: "b" }],
+    "Acid-Spray": [{ side: "defender", key: "d" }],
+    "Apple-Acid": [{ side: "defender", key: "d" }],
+    "Lumina-Crash": [{ side: "defender", key: "d" }],
+}
 const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
     "Self-Destruct",
     "Explosion",
@@ -1713,6 +1758,36 @@ describe("moves.json のデータ整合性", () => {
             ["Electro-Shot", "c"],
             ["Meteor-Beam", "c"],
         ])
+    })
+
+    it("当てると必ずランクが変わる技と能力が出典どおりであること", () => {
+        const actual = Object.fromEntries(
+            Object.entries(moves)
+                .filter(([, move]) => move.changedRanks !== undefined)
+                .map(([id, move]) => [id, move.changedRanks]),
+        )
+        expect(actual).toStrictEqual(RANK_CHANGING_MOVES)
+    })
+
+    it("ランクが変わる能力は、側と能力値が既知のもので、空や重複が無いこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, { changedRanks }]) => {
+                if (changedRanks === undefined) return false
+                const refs = new Set(
+                    changedRanks.map(({ side, key }) => `${side}.${key}`),
+                )
+                return (
+                    refs.size === 0 ||
+                    refs.size !== changedRanks.length ||
+                    changedRanks.some(
+                        ({ side, key }) =>
+                            !COMBAT_SIDES.includes(side) ||
+                            !COMBAT_STAT_KEYS.includes(key),
+                    )
+                )
+            })
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
     })
 
     it("ぼうぎょに使う能力値を宣言する技が出典どおりであること", () => {

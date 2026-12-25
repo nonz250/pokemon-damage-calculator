@@ -141,6 +141,11 @@ export interface Move {
     readonly defenseStat?: CombatStatKey
     /** 力をためるときに 1 段階上がる自分の能力。上がったランクでダメージを計算する */
     readonly chargeRaisedStat?: CombatStatKey
+    /**
+     * 当てると必ずランクが変わる能力。確率や条件で変わる能力、素早さ、命中率は含めない。
+     * 力をためるときに上がる能力は、当てる前に変わるので chargeRaisedStat で持つ
+     */
+    readonly changedRanks?: readonly CombatStatRef[]
     readonly flags?: readonly MoveFlag[]
     /**
      * 対象範囲。省略時は相手 1 体だけに当たる技として扱う。
