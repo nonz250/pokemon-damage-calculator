@@ -2,21 +2,23 @@ import { NO_ABILITY_ID } from "@/cli/build"
 import { displayNameOf } from "@/cli/id"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
-import type {
-    Build,
-    CriticalHit,
-    DamageSummary,
-    KnockOut,
-    KnockOutStatPoints,
-    MoveId,
-    PokemonId,
-    PokemonReal,
-    ResidualDamage,
-    ResidualHpChange,
-    StatPoints,
-    StatsValues,
-    SurvivalStatPoints,
-    TurnOrder,
+import {
+    assumesRepeatedFirstUseDamage,
+    type Build,
+    type CriticalHit,
+    type DamageSummary,
+    getMoves,
+    type KnockOut,
+    type KnockOutStatPoints,
+    type MoveId,
+    type PokemonId,
+    type PokemonReal,
+    type ResidualDamage,
+    type ResidualHpChange,
+    type StatPoints,
+    type StatsValues,
+    type SurvivalStatPoints,
+    type TurnOrder,
 } from "@/index"
 
 /**
@@ -418,4 +420,17 @@ export const formatBatch = (
         previous = result
     }
     return lines.join("\n")
+}
+
+type DamagePremise = "first-use-repeats"
+
+/**
+ * ja: 確定数や能力ポイントが置いている前提の ID を返します。前提を示す必要の無い技では undefined を返します。
+ * en: Returns the ID of the premise behind KO counts and stat points, or undefined when the move needs none.
+ */
+export const damagePremiseOf = (moveId: MoveId): DamagePremise | undefined => {
+    const move = getMoves(moveId)
+    return move !== undefined && assumesRepeatedFirstUseDamage(move)
+        ? "first-use-repeats"
+        : undefined
 }

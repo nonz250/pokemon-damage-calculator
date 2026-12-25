@@ -32,7 +32,13 @@ export { GENDERS, type Gender } from "@/domain/gender"
 export { getItem, type ItemId, isItemId } from "@/domain/item"
 export { getLearnset } from "@/domain/learnset"
 export { getMega, type Mega, megaPokemon } from "@/domain/mega"
-export { getMoves, isMoveId, type Move, type MoveId } from "@/domain/move"
+export {
+    assumesRepeatedFirstUseDamage,
+    getMoves,
+    isMoveId,
+    type Move,
+    type MoveId,
+} from "@/domain/move"
 export {
     getNatureModifiers,
     isNatureId,

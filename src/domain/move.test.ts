@@ -3,9 +3,11 @@ import expeteds from "@/data/moves.json"
 import typesJson from "@/data/types.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
+    assumesRepeatedFirstUseDamage,
     COMBAT_SIDES,
     COMBAT_STAT_KEYS,
     type CombatStatKey,
+    type CombatStatRef,
     FIXED_DAMAGE_IDS,
     getAttackStatRef,
     getDefenseStatKey,
@@ -1041,6 +1043,50 @@ const SELF_RANK_RAISING_MOVE_IDS: readonly MoveId[] = [
     "Psyshield-Bash",
     "Torch-Song",
 ]
+// ゴールドラッシュはチャンピオンズの情報で確かめ、ほかの技は本家の仕様で判断した。どの技も実機では確かめていない
+const RANK_CHANGING_MOVES: Readonly<
+    Partial<Record<MoveId, readonly CombatStatRef[]>>
+> = {
+    "Draco-Meteor": [{ side: "attacker", key: "c" }],
+    Overheat: [{ side: "attacker", key: "c" }],
+    "Leaf-Storm": [{ side: "attacker", key: "c" }],
+    "Make-It-Rain": [{ side: "attacker", key: "c" }],
+    "Torch-Song": [{ side: "attacker", key: "c" }],
+    Superpower: [
+        { side: "attacker", key: "a" },
+        { side: "attacker", key: "b" },
+    ],
+    "Close-Combat": [
+        { side: "attacker", key: "b" },
+        { side: "attacker", key: "d" },
+    ],
+    "Armor-Cannon": [
+        { side: "attacker", key: "b" },
+        { side: "attacker", key: "d" },
+    ],
+    "Headlong-Rush": [
+        { side: "attacker", key: "b" },
+        { side: "attacker", key: "d" },
+    ],
+    "Clanging-Scales": [{ side: "attacker", key: "b" }],
+    "Scale-Shot": [{ side: "attacker", key: "b" }],
+    "Psyshield-Bash": [{ side: "attacker", key: "b" }],
+    Lunge: [{ side: "defender", key: "a" }],
+    "Trop-Kick": [{ side: "defender", key: "a" }],
+    "Breaking-Swipe": [{ side: "defender", key: "a" }],
+    "Chilling-Water": [{ side: "defender", key: "a" }],
+    "Bitter-Malice": [{ side: "defender", key: "a" }],
+    "Skitter-Smack": [{ side: "defender", key: "c" }],
+    Snarl: [{ side: "defender", key: "c" }],
+    "Mystical-Fire": [{ side: "defender", key: "c" }],
+    "Struggle-Bug": [{ side: "defender", key: "c" }],
+    "Spirit-Break": [{ side: "defender", key: "c" }],
+    "Grav-Apple": [{ side: "defender", key: "b" }],
+    "Fire-Lash": [{ side: "defender", key: "b" }],
+    "Acid-Spray": [{ side: "defender", key: "d" }],
+    "Apple-Acid": [{ side: "defender", key: "d" }],
+    "Lumina-Crash": [{ side: "defender", key: "d" }],
+}
 const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
     "Self-Destruct",
     "Explosion",
@@ -1715,6 +1761,36 @@ describe("moves.json のデータ整合性", () => {
         ])
     })
 
+    it("当てると必ずランクが変わる技と能力が出典どおりであること", () => {
+        const actual = Object.fromEntries(
+            Object.entries(moves)
+                .filter(([, move]) => move.changedRanks !== undefined)
+                .map(([id, move]) => [id, move.changedRanks]),
+        )
+        expect(actual).toStrictEqual(RANK_CHANGING_MOVES)
+    })
+
+    it("ランクが変わる能力は、側と能力値が既知のもので、空や重複が無いこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, { changedRanks }]) => {
+                if (changedRanks === undefined) return false
+                const refs = new Set(
+                    changedRanks.map(({ side, key }) => `${side}.${key}`),
+                )
+                return (
+                    refs.size === 0 ||
+                    refs.size !== changedRanks.length ||
+                    changedRanks.some(
+                        ({ side, key }) =>
+                            !COMBAT_SIDES.includes(side) ||
+                            !COMBAT_STAT_KEYS.includes(key),
+                    )
+                )
+            })
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
     it("ぼうぎょに使う能力値を宣言する技が出典どおりであること", () => {
         const actual = Object.entries(moves)
             .filter(([, move]) => move.defenseStat !== undefined)
@@ -1819,5 +1895,95 @@ describe("getAttackStatRef / getDefenseStatKey", () => {
             defenseStat: uncheckedId<CombatStatKey>("h"),
         }
         expect(() => getDefenseStatKey(move)).toThrow("Invalid defenseStat: h")
+    })
+})
+
+describe("assumesRepeatedFirstUseDamage", () => {
+    it("登録済みの技のうち、使うたびにダメージが必ず変わる15個だけが当てはまること", () => {
+        const actual = Object.keys(expeteds).filter((id) =>
+            assumesRepeatedFirstUseDamage(getMoves(id as MoveId) as Move),
+        )
+        const expected: readonly MoveId[] = [
+            "Super-Fang",
+            "Endeavor",
+            "Hard-Press",
+            "Crush-Grip",
+            "Draco-Meteor",
+            "Overheat",
+            "Leaf-Storm",
+            "Make-It-Rain",
+            "Superpower",
+            "Torch-Song",
+            "Grav-Apple",
+            "Fire-Lash",
+            "Apple-Acid",
+            "Acid-Spray",
+            "Lumina-Crash",
+        ]
+        expect(actual.toSorted()).toStrictEqual(expected.toSorted())
+    })
+
+    it.each<[string, MoveId]>([
+        ["自分のぼうぎょととくぼうだけが下がるインファイト", "Close-Combat"],
+        ["相手のこうげきだけが下がるとびかかる", "Lunge"],
+        ["確率で相手のとくぼうが下がるシャドーボール", "Shadow-Ball"],
+        ["確率で自分のとくこうが上がるチャージビーム", "Charge-Beam"],
+        ["2 回目以降の上昇を確定数が数えているメテオビーム", "Meteor-Beam"],
+        [
+            "2 回目以降の上昇を確定数が数えているエレクトロビーム",
+            "Electro-Shot",
+        ],
+        ["当たれば相手の残り HP をすべて減らすじわれ", "Fissure"],
+        ["使うとひんしになるいのちがけ", "Final-Gambit"],
+        ["自分の残り HP で威力が決まるふんか", "Eruption"],
+    ])("%sは当てはまらないこと", (_name, moveId) => {
+        expect(assumesRepeatedFirstUseDamage(getMoves(moveId) as Move)).toBe(
+            false,
+        )
+    })
+
+    it.each<[string, MoveId, CombatStatRef, boolean]>([
+        [
+            "ボディプレスで自分のぼうぎょが変わる",
+            "Body-Press",
+            { side: "attacker", key: "b" },
+            true,
+        ],
+        [
+            "ボディプレスで自分のこうげきが変わる",
+            "Body-Press",
+            { side: "attacker", key: "a" },
+            false,
+        ],
+        [
+            "イカサマで相手のこうげきが変わる",
+            "Foul-Play",
+            { side: "defender", key: "a" },
+            true,
+        ],
+        [
+            "イカサマで自分のこうげきが変わる",
+            "Foul-Play",
+            { side: "attacker", key: "a" },
+            false,
+        ],
+        [
+            "サイコショックで相手のぼうぎょが変わる",
+            "Psyshock",
+            { side: "defender", key: "b" },
+            true,
+        ],
+        [
+            "サイコショックで相手のとくぼうが変わる",
+            "Psyshock",
+            { side: "defender", key: "d" },
+            false,
+        ],
+    ])("分類と違う能力値を使う技は、%sとき、使う能力値かどうかで決まること", (_name, moveId, changedRank, expected) => {
+        const move: Move = {
+            ...(getMoves(moveId) as Move),
+            changedRanks: [changedRank],
+        }
+        expect(assumesRepeatedFirstUseDamage(move)).toBe(expected)
     })
 })

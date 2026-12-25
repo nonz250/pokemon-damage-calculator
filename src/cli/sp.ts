@@ -14,6 +14,7 @@ import {
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
+    damagePremiseOf,
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
@@ -105,6 +106,12 @@ export const runSp = (
             language,
         )
         const turns = parseTurns(options.turns)
+        const damagePremise = damagePremiseOf(input.moveId)
+        const premiseJson = damagePremise !== undefined && { damagePremise }
+        const premiseLines =
+            damagePremise === undefined
+                ? []
+                : [messagesOf(language).output.repeatedFirstUseDamage]
         if (goal === "survive") {
             const survival = calculateSurvivalStatPoints(
                 input,
@@ -114,8 +121,20 @@ export const runSp = (
             return {
                 stdout:
                     options.json === true
-                        ? JSON.stringify({ goal, turns, ...survival })
-                        : formatSurvivalStatPoints(turns, survival, language),
+                        ? JSON.stringify({
+                              goal,
+                              turns,
+                              ...survival,
+                              ...premiseJson,
+                          })
+                        : [
+                              formatSurvivalStatPoints(
+                                  turns,
+                                  survival,
+                                  language,
+                              ),
+                              ...premiseLines,
+                          ].join("\n"),
                 stderr,
                 exitCode: EXIT_SUCCESS,
             }
@@ -131,12 +150,16 @@ export const runSp = (
             turns,
             ...knockOut,
             statPoints: knockOut.statPoints ?? null,
+            ...premiseJson,
         }
         return {
             stdout:
                 options.json === true
                     ? JSON.stringify(json)
-                    : formatKnockOutStatPoints(turns, knockOut, language),
+                    : [
+                          formatKnockOutStatPoints(turns, knockOut, language),
+                          ...premiseLines,
+                      ].join("\n"),
             stderr,
             exitCode: EXIT_SUCCESS,
         }
