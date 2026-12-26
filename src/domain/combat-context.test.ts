@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import type { AbilityId } from "@/domain/ability"
 import {
     changeDefenderRank,
     markDefenderDamaged,
@@ -7,8 +8,10 @@ import {
     resolveConsecutiveUses,
     resolveCurrentHp,
 } from "@/domain/combat-context"
-import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
+import type { TypeId } from "@/domain/type"
+import type { WeatherId } from "@/domain/weather"
 
 const espathra = (): PokemonReal =>
     pokemon({
@@ -1302,5 +1305,161 @@ describe("resolveCombatContext: シード", () => {
             d: -1,
             s: 0,
         })
+    })
+})
+
+describe("resolveCombatContext: てんきや", () => {
+    const NO_ABILITY_ID: AbilityId = uncheckedId("")
+    const castform = (
+        pokemonId: PokemonId = "Castform",
+        abilityId: AbilityId = "Forecast",
+    ): PokemonReal =>
+        pokemon({
+            pokemonId,
+            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const typesOf = (
+        input: Partial<Parameters<typeof resolveCombatContext>[0]>,
+    ) => {
+        const { attacker, defender } = resolveCombatContext({
+            moveId: "Weather-Ball",
+            attacker: espathra(),
+            defender: espathra(),
+            ...input,
+        })
+        return { attacker: attacker.types, defender: defender.types }
+    }
+    const WEATHER_FORM_TYPES: readonly (readonly [WeatherId, TypeId])[] = [
+        ["Sunny", "Fire"],
+        ["Rain", "Water"],
+        ["Snow", "Ice"],
+    ]
+    const ALL_WEATHER_IDS: readonly (WeatherId | undefined)[] = [
+        undefined,
+        "Sunny",
+        "Rain",
+        "Sandstorm",
+        "Snow",
+    ]
+    const NORMAL: readonly TypeId[] = ["Normal"]
+
+    it.each(
+        WEATHER_FORM_TYPES,
+    )("天候が%sなら攻守のポワルンは%sの1タイプになること", (weatherId, typeId) => {
+        expect(
+            typesOf({
+                attacker: castform(),
+                defender: castform(),
+                weatherId,
+            }),
+        ).toStrictEqual({ attacker: [typeId], defender: [typeId] })
+    })
+
+    it.each([
+        undefined,
+        "Sandstorm",
+    ] as const)("天候が%sなら攻守のポワルンはノーマルタイプのままであること", (weatherId) => {
+        expect(
+            typesOf({ attacker: castform(), defender: castform(), weatherId }),
+        ).toStrictEqual({ attacker: NORMAL, defender: NORMAL })
+    })
+
+    it.each(
+        WEATHER_FORM_TYPES,
+    )("天候%sの効果が場のほかのポケモンに消されていれば攻守ともノーマルタイプのままであること", (weatherId) => {
+        expect(
+            typesOf({
+                attacker: castform(),
+                defender: castform(),
+                weatherId,
+                weatherEffectsNegated: true,
+            }),
+        ).toStrictEqual({ attacker: NORMAL, defender: NORMAL })
+    })
+
+    it("攻撃側がノーてんきなら晴れでも防御側のポワルンはノーマルタイプのままであること", () => {
+        expect(
+            typesOf({
+                attacker: { ...espathra(), abilityId: "Cloud-Nine" },
+                defender: castform(),
+                weatherId: "Sunny",
+            }).defender,
+        ).toStrictEqual(NORMAL)
+    })
+
+    it("防御側がノーてんきなら晴れでも攻撃側のポワルンはノーマルタイプのままであること", () => {
+        expect(
+            typesOf({
+                attacker: castform(),
+                defender: { ...espathra(), abilityId: "Cloud-Nine" },
+                weatherId: "Sunny",
+            }).attacker,
+        ).toStrictEqual(NORMAL)
+    })
+
+    it.each<[WeatherId | undefined, TypeId]>([
+        [undefined, "Normal"],
+        ["Rain", "Water"],
+    ])("攻撃側がメガソーラーでも場の天候%sで防御側のポワルンのタイプが決まること", (weatherId, typeId) => {
+        expect(
+            typesOf({
+                attacker: { ...espathra(), abilityId: "Mega-Sol" },
+                defender: castform(),
+                weatherId,
+            }).defender,
+        ).toStrictEqual([typeId])
+    })
+
+    it("かたやぶりの技を受けても防御側のポワルンは天候の姿のタイプのままであること", () => {
+        expect(
+            typesOf({
+                attacker: { ...espathra(), abilityId: "Mold-Breaker" },
+                defender: castform(),
+                weatherId: "Rain",
+            }).defender,
+        ).toStrictEqual(["Water"])
+    })
+
+    it.each<AbilityId>([
+        "Speed-Boost",
+        NO_ABILITY_ID,
+    ])("とくせいが%sのポワルンは晴れでもノーマルタイプのままであること", (abilityId) => {
+        const withoutForecast = castform("Castform", abilityId)
+        expect(
+            typesOf({
+                attacker: withoutForecast,
+                defender: withoutForecast,
+                weatherId: "Sunny",
+            }),
+        ).toStrictEqual({ attacker: NORMAL, defender: NORMAL })
+    })
+
+    it("てんきやを持つ別のポケモンは晴れでも元のタイプのままであること", () => {
+        const espathraWithForecast: PokemonReal = {
+            ...espathra(),
+            abilityId: "Forecast",
+        }
+        expect(
+            typesOf({
+                attacker: espathraWithForecast,
+                defender: espathraWithForecast,
+                weatherId: "Sunny",
+            }),
+        ).toStrictEqual({ attacker: ["Psychic"], defender: ["Psychic"] })
+    })
+
+    it.each<[PokemonId, TypeId]>([
+        ["Sunny-Castform", "Fire"],
+        ["Rainy-Castform", "Water"],
+        ["Snowy-Castform", "Ice"],
+    ])("%sと指定したポワルンはどの天候でも%sタイプのままであること", (pokemonId, typeId) => {
+        const form = castform(pokemonId)
+        for (const weatherId of ALL_WEATHER_IDS) {
+            expect(
+                typesOf({ attacker: form, defender: form, weatherId }),
+            ).toStrictEqual({ attacker: [typeId], defender: [typeId] })
+        }
     })
 })

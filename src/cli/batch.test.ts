@@ -1296,6 +1296,23 @@ describe("runBatch", () => {
         ).toBe(0)
     })
 
+    it("雨のポワルンはあまみずのすがたと同じダメージと確定数になること", () => {
+        const [castform, rainyCastform] = rowsOf(
+            batchOf(
+                [{ pokemonId: "Samurott", moves: ["Hydro-Cannon"] }],
+                [{ pokemonId: "Castform" }, { pokemonId: "Rainy-Castform" }],
+                { weather: "Rain", json: true },
+            ),
+        )
+        expect(castform?.summary).toMatchObject({
+            minDamage: 90,
+            maxDamage: 106,
+        })
+        expect(summaryAndKnockOut(castform)).toStrictEqual(
+            summaryAndKnockOut(rainyCastform),
+        )
+    })
+
     it("攻撃側の誤りを防御側の誤りより先に出すこと", () => {
         expect(
             batchOf([{ pokemonId: "Unknown" }], [{ pokemonId: "Unknown" }])

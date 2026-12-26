@@ -5,6 +5,7 @@ import {
     getAttackerMoveTypeChange,
     getAttackerTypes,
     getAttackerWeatherOverride,
+    getWeatherFormIdByAbility,
     ignoresAbilitiesByAbility,
     invertsRankChangesByAbility,
     negatesWeatherByAbility,
@@ -26,6 +27,7 @@ import {
     type MoveRange,
 } from "@/domain/move"
 import {
+    getPokemonTypes,
     isPokemonId,
     type PokemonId,
     type PokemonReal,
@@ -592,6 +594,19 @@ const resolveEffectiveMove = (
     }
 }
 
+const resolveWeatherFormTypes = (
+    pokemon: ResolvedBattlePokemon,
+    fieldWeatherId: WeatherId | undefined,
+): readonly TypeId[] => {
+    const formId = getWeatherFormIdByAbility(
+        pokemon.abilityId,
+        pokemon.pokemonId,
+        fieldWeatherId,
+    )
+    if (formId === undefined) return pokemon.types
+    return getPokemonTypes(formId) ?? pokemon.types
+}
+
 /**
  * 戦闘コンテキストと各ポケモンの現在状態を検証し、省略された値を既定値で補う。
  * 入力は複製も凍結もしない。計算中に共有するマスターデータ（技・種族）は読み込み時に凍結している。
@@ -614,6 +629,7 @@ export const resolveCombatContext = (
     const weatherId = weatherNegated
         ? undefined
         : (getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId)
+    const fieldWeatherId = weatherNegated ? undefined : ctx.weatherId
     const weatherContext = { ...ctx, weatherId }
 
     const attacker = applyChargeRankBoost(
@@ -647,7 +663,7 @@ export const resolveCombatContext = (
 
     return {
         ...weatherContext,
-        fieldWeatherId: weatherNegated ? undefined : ctx.weatherId,
+        fieldWeatherId,
         baseMove,
         move,
         moveTypeChangedByWeather,
@@ -677,20 +693,22 @@ export const resolveCombatContext = (
             effectiveDefenderAbilityId,
             defender.weightHg,
         ),
+        // メガソーラーは場の天候を変えないので、姿は weatherId ではなく fieldWeatherId で決める
         attacker: {
             ...attacker,
             types: applyTerrainTypesByAbility(
                 attacker.abilityId,
-                attackerTypes ?? attacker.types,
+                attackerTypes ??
+                    resolveWeatherFormTypes(attacker, fieldWeatherId),
                 ctx.terrainId,
             ),
         },
         defender: {
             ...defender,
-            // ぎたいは技を受ける前にタイプが変わっているので、かたやぶりの技でも元のタイプに戻らない
+            // ぎたいとてんきやは技を受ける前にタイプが変わっているので、かたやぶりの技でも元のタイプに戻らない
             types: applyTerrainTypesByAbility(
                 defender.abilityId,
-                defender.types,
+                resolveWeatherFormTypes(defender, fieldWeatherId),
                 ctx.terrainId,
             ),
         },

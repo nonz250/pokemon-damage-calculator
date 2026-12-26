@@ -1029,6 +1029,49 @@ describe("runCalc", () => {
         ).toBe("")
     })
 
+    describe("天候で姿が変わるポワルン", () => {
+        const rangeLineOf = (move: string, options: CalcOptions) =>
+            runCalc(move, options, "ja").stdout.split("\n")[1]
+        const weatherBallByCastform: CalcOptions = {
+            attacker: "ポワルン",
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            defender: "ガブリアス",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            weather: "にほんばれ",
+        }
+
+        it("晴れのウェザーボールはほのおタイプのタイプ一致の範囲になること", () => {
+            expect(
+                rangeLineOf("ウェザーボール", weatherBallByCastform),
+            ).toMatch(/^36 - 43 /)
+        })
+
+        it("天候の効果を消すと晴れでもノーマルタイプのままの範囲になること", () => {
+            expect(
+                rangeLineOf("ウェザーボール", {
+                    ...weatherBallByCastform,
+                    weatherNegated: true,
+                }),
+            ).toMatch(/^25 - 30 /)
+        })
+
+        it("雨のハイドロカノンをみずタイプとして半減で受ける範囲になること", () => {
+            expect(
+                rangeLineOf("ハイドロカノン", {
+                    attacker: "ダイケンキ",
+                    attackerNature: "Hardy",
+                    attackerSp: "0,0,0,0,0,0",
+                    defender: "ポワルン",
+                    defenderNature: "おだやか",
+                    defenderSp: "d2",
+                    weather: "あめ",
+                }),
+            ).toMatch(/^80 - 95 /)
+        })
+    })
+
     describe("イッカネズミの2つのすがた", () => {
         const zeroSp = "0,0,0,0,0,0"
         const heavySlamRollsOf = (defender: string, language: Language) =>

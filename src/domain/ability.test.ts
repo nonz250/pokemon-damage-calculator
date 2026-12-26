@@ -35,6 +35,7 @@ import {
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
     getStatusHpChangeByAbility,
+    getWeatherFormIdByAbility,
     getWeatherHpChangeByAbility,
     guaranteesCriticalByAbility,
     ignoresAbilitiesByAbility,
@@ -1204,6 +1205,47 @@ describe("applyTerrainTypesByAbility", () => {
                 "Electric-Terrain",
             ),
         ).toStrictEqual(["Ground"])
+    })
+})
+
+describe("getWeatherFormIdByAbility", () => {
+    it.each([
+        ["Sunny", "Sunny-Castform"],
+        ["Rain", "Rainy-Castform"],
+        ["Snow", "Snowy-Castform"],
+    ] as const)("てんきやのポワルンは天候が%sなら%sになること", (weatherId, formId) => {
+        expect(
+            getWeatherFormIdByAbility("Forecast", "Castform", weatherId),
+        ).toBe(formId)
+    })
+
+    it.each([
+        "Sandstorm",
+        undefined,
+    ] as const)("てんきやのポワルンは天候が%sなら姿を変えないこと", (weatherId) => {
+        expect(
+            getWeatherFormIdByAbility("Forecast", "Castform", weatherId),
+        ).toBe(undefined)
+    })
+
+    it.each<[string, AbilityId | undefined]>([
+        ["てんきやでないとくせい", "Speed-Boost"],
+        ["とくせいなし", undefined],
+        ["未登録のとくせい", uncheckedId("Unknown")],
+    ])("%sのポワルンは晴れでも姿を変えないこと", (_name, abilityId) => {
+        expect(getWeatherFormIdByAbility(abilityId, "Castform", "Sunny")).toBe(
+            undefined,
+        )
+    })
+
+    it.each<[string, PokemonId]>([
+        ["ポワルンでないポケモン", "Espathra"],
+        ["天候の姿の名前で指定したポワルン", "Rainy-Castform"],
+        ["プロトタイプ由来のキー", uncheckedId("constructor")],
+    ])("%sはてんきやを持っていても晴れで姿を変えないこと", (_name, pokemonId) => {
+        expect(getWeatherFormIdByAbility("Forecast", pokemonId, "Sunny")).toBe(
+            undefined,
+        )
     })
 })
 

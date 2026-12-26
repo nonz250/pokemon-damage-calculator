@@ -19979,6 +19979,180 @@ describe("calculateDamage: ぎたい", () => {
     })
 })
 
+describe("calculateDamage: てんきや", () => {
+    const NO_STAT_POINTS: StatsValues = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const CASTFORM_MAX_HP = 145
+    const plain = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: NO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const castform = (pokemonId: PokemonId = "Castform") =>
+        plain(pokemonId, "Forecast")
+    const garchomp = () => plain("Garchomp", "Rough-Skin")
+    const samurott = () => plain("Samurott", "Torrent")
+    const calmD2Castform = () =>
+        pokemon({
+            pokemonId: "Castform",
+            sp: { ...NO_STAT_POINTS, d: 2 },
+            natureId: "Calm",
+            abilityId: "Forecast",
+        }) as PokemonReal
+    const resultOf = (input: CalculateDamageInput) => ({
+        rolls: calculateDamage(input),
+        typeEffectiveness: calculateTypeEffectiveness(input),
+        factors: calculateDamageFactors(input),
+        knockOut: calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        ),
+    })
+    const WEATHER_FORMS: readonly (readonly [WeatherId, PokemonId])[] = [
+        ["Sunny", "Sunny-Castform"],
+        ["Rain", "Rainy-Castform"],
+        ["Snow", "Snowy-Castform"],
+    ]
+    const weatherBallWithoutWeather = [
+        25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28, 28, 28, 28, 28, 30,
+    ]
+
+    it("晴れのポワルンのウェザーボールはほのおタイプのタイプ一致でガブリアスに当たること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+                weatherId: "Sunny",
+            }),
+        ).toStrictEqual([
+            36, 36, 37, 38, 38, 39, 39, 39, 39, 40, 41, 41, 42, 42, 42, 43,
+        ])
+    })
+
+    it("雨のポワルンはハイドロカノンをみずタイプとして半減で受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hydro-Cannon",
+                attacker: samurott(),
+                defender: castform(),
+                weatherId: "Rain",
+            }),
+        ).toStrictEqual([
+            90, 91, 92, 93, 94, 95, 96, 97, 99, 99, 100, 102, 102, 104, 105,
+            106,
+        ])
+    })
+
+    it("おだやかでとくぼうに2振った雨のポワルンもハイドロカノンを半減で受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hydro-Cannon",
+                attacker: samurott(),
+                defender: calmD2Castform(),
+                weatherId: "Rain",
+            }),
+        ).toStrictEqual([
+            80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 90, 92, 93, 93, 95,
+        ])
+    })
+
+    it.each(
+        WEATHER_FORMS,
+    )("天候が%sのポワルンの攻撃は%sと指定した計算と一致すること", (weatherId, formId) => {
+        const attackBy = (pokemonId: PokemonId) =>
+            resultOf({
+                moveId: "Weather-Ball",
+                attacker: castform(pokemonId),
+                defender: garchomp(),
+                weatherId,
+            })
+        expect(attackBy("Castform")).toStrictEqual(attackBy(formId))
+    })
+
+    it.each(
+        WEATHER_FORMS.flatMap(([weatherId, formId]) =>
+            (["Hydro-Cannon", "Rock-Slide"] as const).map(
+                (moveId) => [weatherId, moveId, formId] as const,
+            ),
+        ),
+    )("天候が%sのポワルンが受ける%sは%sと指定した計算と一致すること", (weatherId, moveId, formId) => {
+        const receivedBy = (pokemonId: PokemonId) =>
+            resultOf({
+                moveId,
+                attacker: samurott(),
+                defender: castform(pokemonId),
+                weatherId,
+            })
+        expect(receivedBy("Castform")).toStrictEqual(receivedBy(formId))
+    })
+
+    it("雪のポワルンはこおりタイプとしてぼうぎょが1.5倍になること", () => {
+        const CASTFORM_DEFENSE = 90
+        const SNOW_DEFENSE_MODIFIER = 1.5
+        expect(
+            calculateDamageFactors({
+                moveId: "Rock-Slide",
+                attacker: samurott(),
+                defender: castform(),
+                weatherId: "Snow",
+            })?.formula?.defense,
+        ).toBe(CASTFORM_DEFENSE * SNOW_DEFENSE_MODIFIER)
+    })
+
+    it("天候が無ければウェザーボールはノーマルタイプのタイプ一致のままであること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+            }),
+        ).toStrictEqual(weatherBallWithoutWeather)
+    })
+
+    it("天候の効果が消えていれば晴れでも天候が無いときのダメージになること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+                weatherId: "Sunny",
+                isWeatherNegated: true,
+            }),
+        ).toStrictEqual(weatherBallWithoutWeather)
+    })
+
+    it("すなあらしのウェザーボールはいわタイプになり、ポワルンとタイプが一致しないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+                weatherId: "Sandstorm",
+            }),
+        ).toStrictEqual([
+            16, 16, 16, 17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19,
+        ])
+    })
+
+    it("晴れで交代で出たポワルンはステルスロックをノーマルタイプとして受けること", () => {
+        const defender = castform()
+        expect(defender.realStats.h).toBe(CASTFORM_MAX_HP)
+        // ノーマルタイプにいわは等倍なので最大 HP の 1/8。ほのおタイプなら 1/4 の 36 になる
+        expect(
+            calculateResidualDamage({
+                moveId: "Hydro-Cannon",
+                attacker: samurott(),
+                defender,
+                weatherId: "Sunny",
+                isDefenderSwitchedIn: true,
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -18 }])
+    })
+})
+
 describe("calculateDamage: リベロ・へんげんじざいの 1 回制限", () => {
     const grassKnotStab = [
         72, 72, 74, 74, 74, 78, 78, 78, 78, 80, 80, 80, 84, 84, 84, 86,
