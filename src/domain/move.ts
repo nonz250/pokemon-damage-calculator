@@ -71,6 +71,13 @@ export const HIT_POWER_FORMULA_IDS = [
     "party-base-attack",
 ] as const
 export type HitPowerFormulaId = (typeof HIT_POWER_FORMULA_IDS)[number]
+/** 技を当てると無くなる既知の状態。 */
+export const REMOVED_ON_HIT_IDS = [
+    "defender-item",
+    "defender-ranks",
+    "terrain",
+] as const
+export type RemovedOnHitId = (typeof REMOVED_ON_HIT_IDS)[number]
 /** 条件付きの威力・優先度の変化と技の成否を判定する既知の条件。 */
 export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
@@ -196,6 +203,13 @@ export interface Move {
     readonly hitsAllFoesOnPsychicTerrain?: boolean
     /** 条件を満たさないと失敗する。成否だけを決め、威力には効かない */
     readonly failsUnless?: PowerConditionId
+    /**
+     * 続けて使うと、1 回目を使ったことが原因で 2 回目が必ず失敗する。間を空ければ成功する技と、使ったポケモンがひんしになる技には付けない。
+     * failsUnless から導かないのは、ポルターガイストのように条件を持っていても続けて使える技があるため
+     */
+    readonly failsWhenRepeated?: boolean
+    /** 当てると必ず無くなる、この技自身のダメージを変える状態。壁のように、当てる前に無くなる状態は含めない */
+    readonly removesOnHit?: RemovedOnHitId
     /**
      * 物理技として計算した値が特殊技として計算した値より大きければ、物理技として相手に接触する。
      * 実機では 2 つの値が等しいと分類がランダムに決まるが、計算を 1 通りに決めるため category のままにする

@@ -3,14 +3,19 @@ import {
     burnsAttackerOnBodyHitByAbility,
     preventsBurnByAbility,
 } from "@/domain/ability"
-import type { ResolvedCombatContext } from "@/domain/combat-context"
+import {
+    burnAttacker,
+    consumeAttackerItem,
+    type ResolvedCombatContext,
+} from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
+import { curesBurnByItem } from "@/domain/item"
 
 /**
  * 技を本体が受けたときに、防御側のとくせいで攻撃側がやけどになるか判定する。
  * きのみですぐ治る場合も、やけどにはなるので true を返す
  */
-export const isAttackerBurnedOnBodyHit = ({
+const isAttackerBurnedOnBodyHit = ({
     attacker,
     defender,
     terrainId,
@@ -25,3 +30,13 @@ export const isAttackerBurnedOnBodyHit = ({
         terrainId === "Misty-Terrain" &&
         isGrounded(attacker, attacker.abilityId, gravity === true)
     )
+
+/** 技を本体が受けたあとの、とくせいによる攻撃側のやけどを反映した戦闘状態。やけどにならなければ同じ参照を返す */
+export const changeBurnAfterBodyHit = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
+    return curesBurnByItem(ctx.attacker.effectiveItemId)
+        ? consumeAttackerItem(ctx)
+        : burnAttacker(ctx)
+}

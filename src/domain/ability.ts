@@ -226,6 +226,12 @@ interface AbilityHooks {
      * ノーてんきと違いかたやぶりで消えるので、防御側は実効とくせいを読む
      */
     blocksExplosiveMoves?: boolean
+    /**
+     * 技の効果でもちものを失わない。自分で食べるきのみは無くなる。
+     * かたやぶりで消えるのに DefenderHooks に置かないのは、受けるタイプの倍率に関わる特性とみなされ、倍率の計算が遅くなるため。
+     * 防御側は実効とくせいを読む
+     */
+    preventsItemRemoval?: boolean
     /** 相手のきのみを発動させない。効くのは相手側だけなので、どちらのとくせいを渡すかは読む側が決める */
     negatesOpponentBerries?: boolean
     /** 場の全員の技に掛かる【1】威力補正。攻守のどちらで持っても場全体に効くので側のフックに分けない */
@@ -285,6 +291,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     negatesItem: false,
     doublesBerryEffect: false,
     blocksExplosiveMoves: false,
+    preventsItemRemoval: false,
     negatesOpponentBerries: false,
     fieldPowerModifier: true,
     terrainTypes: false,
@@ -955,6 +962,9 @@ const abilityHooks = {
     Damp: {
         blocksExplosiveMoves: true,
     },
+    "Sticky-Hold": {
+        preventsItemRemoval: true,
+    },
     "Armor-Tail": {
         defender: { blocksPriorityMoves: true },
     },
@@ -1501,6 +1511,13 @@ export const blocksPriorityMovesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.defender?.blocksPriorityMoves === true
+}
+
+export const preventsItemRemovalByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.preventsItemRemoval === true
 }
 
 /** とくせいが相手のきのみの発動を止めるか判定する。 */

@@ -14,7 +14,6 @@ import {
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
-    damagePremiseOf,
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
@@ -32,6 +31,8 @@ import {
 import {
     calculateKnockOutStatPoints,
     calculateSurvivalStatPoints,
+    type DamagePremise,
+    getDamagePremise,
 } from "@/index"
 
 /** sp が受けるオプション。calc だけのオプション（急所率で混ぜる指定・防御側の技）は登録しないので、型でも受けない */
@@ -55,6 +56,14 @@ const parseGoal = (raw: string): Goal => {
         })
     return goal
 }
+
+const premiseLinesOf = (
+    damagePremise: DamagePremise | undefined,
+    language: Language,
+): string[] =>
+    damagePremise === undefined
+        ? []
+        : [messagesOf(language).output.damagePremises[damagePremise]]
 
 /**
  * ja: sp の処理です。例外は投げず、出力と終了コードにして返します。
@@ -106,18 +115,13 @@ export const runSp = (
             language,
         )
         const turns = parseTurns(options.turns)
-        const damagePremise = damagePremiseOf(input.moveId)
-        const premiseJson = damagePremise !== undefined && { damagePremise }
-        const premiseLines =
-            damagePremise === undefined
-                ? []
-                : [messagesOf(language).output.repeatedFirstUseDamage]
         if (goal === "survive") {
             const survival = calculateSurvivalStatPoints(
                 input,
                 defenderBuild,
                 turns,
             )
+            const damagePremise = getDamagePremise(input)
             return {
                 stdout:
                     options.json === true
@@ -125,7 +129,9 @@ export const runSp = (
                               goal,
                               turns,
                               ...survival,
-                              ...premiseJson,
+                              ...(damagePremise !== undefined && {
+                                  damagePremise,
+                              }),
                           })
                         : [
                               formatSurvivalStatPoints(
@@ -133,7 +139,7 @@ export const runSp = (
                                   survival,
                                   language,
                               ),
-                              ...premiseLines,
+                              ...premiseLinesOf(damagePremise, language),
                           ].join("\n"),
                 stderr,
                 exitCode: EXIT_SUCCESS,
@@ -144,13 +150,14 @@ export const runSp = (
             attackerBuild,
             turns,
         )
+        const damagePremise = getDamagePremise(input)
         // JSON に undefined は無く、キーを落とすと「無い」と「出していない」が区別できないので、無い配分は null にする
         const json = {
             goal,
             turns,
             ...knockOut,
             statPoints: knockOut.statPoints ?? null,
-            ...premiseJson,
+            ...(damagePremise !== undefined && { damagePremise }),
         }
         return {
             stdout:
@@ -158,7 +165,7 @@ export const runSp = (
                     ? JSON.stringify(json)
                     : [
                           formatKnockOutStatPoints(turns, knockOut, language),
-                          ...premiseLines,
+                          ...premiseLinesOf(damagePremise, language),
                       ].join("\n"),
             stderr,
             exitCode: EXIT_SUCCESS,

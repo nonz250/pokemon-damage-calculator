@@ -30,7 +30,7 @@ import {
     type Survival,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
-import { isAttackerBurnedOnBodyHit } from "@/domain/burn"
+import { changeBurnAfterBodyHit } from "@/domain/burn"
 import type {
     BattlePokemon,
     CombatContext,
@@ -38,10 +38,8 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
-    burnAttacker,
     changeAbilitiesOnContact,
     changeDefenderRank,
-    consumeAttackerItem,
     markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
@@ -67,7 +65,6 @@ import {
 } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
-    curesBurnByItem,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -90,7 +87,7 @@ import type { PokemonId, PokemonReal } from "@/domain/pokemon"
 import {
     changesPowerOnceDefenderDamaged,
     getConditionalPowerModifier,
-    isPowerConditionMet,
+    meetsSuccessCondition,
     resolveHitPowers,
 } from "@/domain/power"
 import {
@@ -893,10 +890,7 @@ const changeStateAfterBodyHit = (
         ctx.move.flags?.includes("contact") === true
     )
         return changeAbilitiesOnContact(ctx, abilityChange)
-    if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
-    return curesBurnByItem(ctx.attacker.effectiveItemId)
-        ? consumeAttackerItem(ctx)
-        : burnAttacker(ctx)
+    return changeBurnAfterBodyHit(ctx)
 }
 
 const contextAfterHit = (
@@ -955,11 +949,7 @@ const resolveHitPlan = (
         isParentalBond(attacker.abilityId) && move.ignoresParentalBond !== true
 
     // 成否は技のカテゴリーに依らないため、変化技の判定より前に一度だけ評価する
-    if (
-        move.failsUnless !== undefined &&
-        !isPowerConditionMet(move.failsUnless, combatCtx)
-    )
-        return NO_DAMAGE_PLAN
+    if (!meetsSuccessCondition(combatCtx)) return NO_DAMAGE_PLAN
 
     if (isExplosiveMoveBlocked(combatCtx)) return NO_DAMAGE_PLAN
 
@@ -1386,6 +1376,19 @@ const hitRollsByBodyStateOf = (
     }
 }
 
+/** 本体には 1 発だけ掛かる効果をすべて使い終えたあとの、1 回の使用の発ごとの乱数。 */
+export const calculateHitRollsAfterOneHitEffects = (
+    input: CalculateDamageInput,
+): number[][] =>
+    hitRollsOf(
+        resolveHitPlan(
+            resolveCombatContext(toCombatContext(input)),
+            input,
+            NO_SUBSTITUTE_HITS,
+        ),
+        { item: "no-hit", ability: "no-hit" },
+    )
+
 /**
  * 発ごとの乱数を分布にする。急所を混ぜるときは、同じ番号の発の急所に当たる乱数を急所率の組み合わせ数の重みで 1 つにまとめる
  * @throws 急所に当たる乱数と当たらない乱数で 1 回の使用の発の数が違う場合。
@@ -1602,7 +1605,7 @@ const isSameRollsByBodyState = (
     isSameRolls(a.fullHpHeldItem, b.fullHpHeldItem)
 
 /** 発ごとの乱数が、発の数も含めてすべて同じか。 */
-const isSameRolls = (
+export const isSameRolls = (
     a: readonly (readonly number[])[],
     b: readonly (readonly number[])[],
 ): boolean =>

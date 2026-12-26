@@ -1,0 +1,138 @@
+import { preventsItemRemovalByAbility } from "@/domain/ability"
+import { changeBurnAfterBodyHit } from "@/domain/burn"
+import {
+    type BattlePokemon,
+    consumeAttackerItem,
+    loseItem,
+    type ResolvedCombatContext,
+    resolveBattlePokemonWithTerrain,
+    resolveCombatContext,
+} from "@/domain/combat-context"
+import {
+    type CalculateDamageInput,
+    calculateHitRollsAfterOneHitEffects,
+    isSameRolls,
+    toCombatContext,
+} from "@/domain/damage"
+import {
+    isConsumedByDamageModifier,
+    isConsumedByPowerModifier,
+} from "@/domain/item"
+import { assumesRepeatedFirstUseDamage } from "@/domain/move"
+import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
+
+/**
+ * ja: 確定数や能力ポイントが置いている前提の ID です。
+ * en: The ID of the premise behind KO counts and stat points.
+ */
+export type DamagePremise =
+    | "first-use-repeats"
+    | "first-use-state-repeats"
+    | "later-uses-succeed"
+
+const NO_DAMAGE = 0
+
+/**
+ * シードを発動させ、交代で出てきた扱いを外した入力。
+ * シードを発動前のままにすると、フィールドや持ち物を外したときに、シードで上がったランクまで消える
+ */
+const settleInput = (input: CalculateDamageInput): CalculateDamageInput => ({
+    ...input,
+    attacker: resolveBattlePokemonWithTerrain(
+        "attacker",
+        input.attacker,
+        input.terrainId,
+    ),
+    defender: resolveBattlePokemonWithTerrain(
+        "defender",
+        input.defender,
+        input.terrainId,
+    ),
+    isDefenderSwitchedIn: false,
+})
+
+const attackerAfterUse = (
+    { attacker }: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+    hitCount: number,
+): BattlePokemon => {
+    let current = isConsumedByPowerModifier(ctx.attacker.effectiveItemId, ctx)
+        ? consumeAttackerItem(ctx)
+        : ctx
+    for (let hitIndex = 0; hitIndex < hitCount; hitIndex++)
+        current = changeBurnAfterBodyHit(current)
+    const { status, itemId } = current.attacker
+    // current.attacker をそのまま返さないのは、力をためる技で上がったランクが次の使用でもう一度上がるため
+    return {
+        ...(itemId === undefined ? loseItem(attacker) : attacker),
+        status,
+    }
+}
+
+const defenderAfterUse = (
+    { defender }: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+): BattlePokemon => {
+    if (ctx.move.removesOnHit === "defender-ranks")
+        return { ...defender, ranks: {} }
+    const isItemRemoved =
+        ctx.move.removesOnHit === "defender-item" &&
+        isPowerConditionMet("defender-has-removable-item", ctx) &&
+        !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
+    const eatsBerry = isConsumedByDamageModifier(
+        ctx.defender.effectiveItemId,
+        ctx,
+        getFinalTypeEffectiveness(ctx),
+    )
+    return isItemRemoved || eatsBerry ? loseItem(defender) : defender
+}
+
+const inputAfterUse = (
+    input: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+    hitCount: number,
+): CalculateDamageInput => {
+    const { terrainId: _removedTerrainId, ...withoutTerrain } = input
+    return {
+        ...(ctx.move.removesOnHit === "terrain" ? withoutTerrain : input),
+        attacker: attackerAfterUse(input, ctx, hitCount),
+        defender: defenderAfterUse(input, ctx),
+        // じゅうでん状態が終わるのはでんき技だけだが、ほかのタイプの技のダメージには関わらないので、技のタイプを見ない
+        isAttackerCharged: false,
+        isAttackerMoveFailedLastTurn: false,
+    }
+}
+
+const getPremiseAfterFirstUse = (
+    input: CalculateDamageInput,
+): DamagePremise | undefined => {
+    const settled = settleInput(input)
+    // calculateDamage の乱数で比べないのは、マルチスケイルと半減きのみが 1 発目だけに掛かることを確定数がすでに数えているため
+    const rolls = calculateHitRollsAfterOneHitEffects(settled)
+    if (rolls.flat().every((roll) => roll === NO_DAMAGE)) return undefined
+    const ctx = resolveCombatContext(toCombatContext(settled))
+    const nextInput = inputAfterUse(settled, ctx, rolls.length)
+    if (
+        !meetsSuccessCondition(resolveCombatContext(toCombatContext(nextInput)))
+    )
+        return "later-uses-succeed"
+    return isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(nextInput))
+        ? undefined
+        : "first-use-state-repeats"
+}
+
+/**
+ * ja: 確定数や能力ポイントが置いている前提の ID を返します。前提を示す必要の無い計算では undefined を返します。
+ * en: Returns the ID of the premise behind KO counts and stat points, or undefined when the calculation needs none.
+ */
+export const getDamagePremise = (
+    input: CalculateDamageInput,
+): DamagePremise | undefined => {
+    const { baseMove } = resolveCombatContext(toCombatContext(input))
+    if (baseMove.failsWhenRepeated === true) return "later-uses-succeed"
+    if (assumesRepeatedFirstUseDamage(baseMove)) return "first-use-repeats"
+    // 1 回目のあとの状態を比べないのは、使ったポケモンがひんしになり、2 回目の使用が無いため
+    if (baseMove.flags?.includes("explosive") === true) return undefined
+    return getPremiseAfterFirstUse(input)
+}
