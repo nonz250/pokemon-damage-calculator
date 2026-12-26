@@ -2,6 +2,7 @@ import {
     type AbilityId,
     applyTerrainTypesByAbility,
     applyWeightHgByAbility,
+    type ContactAbilityChange,
     getAttackerMoveTypeChange,
     getAttackerTypes,
     getAttackerWeatherOverride,
@@ -478,6 +479,58 @@ export const changeDefenderRank = (
         },
     }),
 })
+
+export const burnAttacker = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => ({
+    ...ctx,
+    attacker: resolveBattlePokemon("attacker", {
+        ...ctx.attacker,
+        status: "burn",
+    }),
+})
+
+/**
+ * 解決済みの戦闘状態から、接触で攻撃側のとくせいが変わった状態を返す。変わらなければ同じ参照を返す。
+ * resolveCombatContext からやり直すと、スキン系のとくせいで変わった技のタイプまで戻り、2 発目がゴーストタイプに効かなくなる
+ */
+export const changeAbilitiesOnContact = (
+    ctx: ResolvedCombatContext,
+    change: ContactAbilityChange,
+): ResolvedCombatContext => {
+    const { attacker, defender } = ctx
+    const attackerAbilityId = defender.abilityId
+    if (attackerAbilityId === attacker.abilityId) return ctx
+    const defenderAbilityId =
+        change === "swap" ? attacker.abilityId : defender.abilityId
+    return {
+        ...ctx,
+        attacker: resolveBattlePokemon("attacker", {
+            ...attacker,
+            abilityId: attackerAbilityId,
+        }),
+        defender: resolveBattlePokemon("defender", {
+            ...defender,
+            abilityId: defenderAbilityId,
+        }),
+        effectiveDefenderAbilityId: ignoresAbilitiesByAbility(attackerAbilityId)
+            ? undefined
+            : defenderAbilityId,
+    }
+}
+
+export const consumeAttackerItem = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    const { itemId: _consumedItemId, ...withoutItem } = ctx.attacker
+    return {
+        ...ctx,
+        attacker: resolveBattlePokemon("attacker", {
+            ...withoutItem,
+            consumedItem: true,
+        }),
+    }
+}
 
 export const markDefenderDamaged = (
     ctx: ResolvedCombatContext,
