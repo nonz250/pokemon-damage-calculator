@@ -117,6 +117,13 @@ type StatusHpChangeHook = (
 ) => number | undefined
 type ContactHpChangeHook = (contactorMaxHp: number) => number
 type BerryHpRecoveryHook = (maxHp: number) => number
+export interface BurnPreventionInput {
+    /** ノーてんきの打ち消しを反映した場の天候。 */
+    readonly fieldWeatherId: WeatherId | undefined
+}
+type BurnPreventionHook = (input: BurnPreventionInput) => boolean
+/** 接触した攻撃側のとくせいの変え方。overwrite は持ち主と同じとくせいにし、swap は持ち主と入れ替える */
+export type ContactAbilityChange = "overwrite" | "swap"
 type HitRankChangeHook = (category: MoveCategory) => number
 
 /** 素早さの解決段階で とくせい が読む、場とポケモンの状態。 */
@@ -242,6 +249,15 @@ interface AbilityHooks {
     defenseRankChangeOnHit?: HitRankChangeHook
     /** defenseRankChangeOnHit の段階数を、みがわりが受けた発では変えず、本体が受けた発でだけ変える。 */
     changesDefenseRankOnlyOnBodyHit?: boolean
+    /** 本体が技を受けた発で、攻撃側をやけどにする。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
+    burnsAttackerOnBodyHit?: boolean
+    /**
+     * 本体が接触する技を受けた発で、攻撃側のとくせいを変える。かたやぶりで消えない扱いなので、DefenderHooks に置かない。
+     * ばけのかわのように変わらないとくせいを区別しないのは、どれも攻撃側で持つときの補正が無く、変えてもダメージが同じになるため
+     */
+    contactAbilityChange?: ContactAbilityChange
+    /** 持ち主がやけどになるのを防ぐ。相手のとくせいによるやけども防ぐので側のフックに分けない */
+    preventsBurn?: BurnPreventionHook
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -436,6 +452,8 @@ const typeAttackModifier =
     (typeId: TypeId, modifier: number): DefenderModifierHook =>
     ({ move }) =>
         move.type === typeId ? modifier : 1.0
+
+const alwaysPreventsBurn: BurnPreventionHook = () => true
 
 const abilityHooks = {
     "Speed-Boost": {},
@@ -741,6 +759,7 @@ const abilityHooks = {
         defender: {
             attackModifier: typeAttackModifier("Ghost", ATTACK_MODIFIER_HALF),
         },
+        preventsBurn: alwaysPreventsBurn,
     },
     "Water-Bubble": {
         attacker: {
@@ -749,6 +768,7 @@ const abilityHooks = {
         defender: {
             attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
         },
+        preventsBurn: alwaysPreventsBurn,
     },
     Plus: { attacker: { attackModifier: alliedSpecialAttack } },
     Minus: { attacker: { attackModifier: alliedSpecialAttack } },
@@ -941,6 +961,25 @@ const abilityHooks = {
     Stamina: {
         defenseRankChangeOnHit: () => STAMINA_DEFENSE_RANK_CHANGE,
         changesDefenseRankOnlyOnBodyHit: true,
+    },
+    "Spicy-Spray": {
+        burnsAttackerOnBodyHit: true,
+    },
+    Mummy: {
+        contactAbilityChange: "overwrite",
+    },
+    "Wandering-Spirit": {
+        contactAbilityChange: "swap",
+    },
+    "Water-Veil": {
+        preventsBurn: alwaysPreventsBurn,
+    },
+    "Thermal-Exchange": {
+        preventsBurn: alwaysPreventsBurn,
+    },
+    "Leaf-Guard": {
+        // 実効天候で見ると、技を使うときだけ晴れとして扱うメガソーラーでも防いでしまう
+        preventsBurn: ({ fieldWeatherId }) => fieldWeatherId === "Sunny",
     },
     "Magic-Guard": {
         blocksIndirectDamage: true,
@@ -1460,6 +1499,28 @@ export const changesDefenseRankOnlyOnBodyHitByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.changesDefenseRankOnlyOnBodyHit === true
+}
+
+export const burnsAttackerOnBodyHitByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.burnsAttackerOnBodyHit === true
+}
+
+export const getContactAbilityChangeByAbility = (
+    abilityId: AbilityId | undefined,
+): ContactAbilityChange | undefined =>
+    abilityId === undefined
+        ? undefined
+        : getAbilityHooks(abilityId)?.contactAbilityChange
+
+export const preventsBurnByAbility = (
+    abilityId: AbilityId | undefined,
+    input: BurnPreventionInput,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.preventsBurn?.(input) ?? false
 }
 
 /** とくせいが技以外のダメージを受けないか判定する。 */

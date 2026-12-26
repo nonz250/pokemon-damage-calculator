@@ -9,6 +9,7 @@ import {
     getAttackerDamageModifier,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getContactAbilityChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -29,6 +30,7 @@ import {
     type Survival,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
+import { isAttackerBurnedOnBodyHit } from "@/domain/burn"
 import type {
     BattlePokemon,
     CombatContext,
@@ -36,7 +38,10 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
+    burnAttacker,
+    changeAbilitiesOnContact,
     changeDefenderRank,
+    consumeAttackerItem,
     markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
@@ -62,6 +67,7 @@ import {
 } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
+    curesBurnByItem,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -834,9 +840,11 @@ const FIRST_HIT_EFFECTS: OneHitEffects = {
 }
 
 interface PlannedHit {
+    readonly combatCtx: ResolvedCombatContext
     readonly power: Power
-    readonly powerModifiers: PowerModifiers
+    readonly attack: number
     readonly defense: number
+    readonly modifiers: ResolvedDamageModifiers
     readonly hitIndex: number
     readonly parentalBondModifier: number
 }
@@ -849,7 +857,6 @@ type HitPlan =
           readonly attack: number
           readonly defense: number
           readonly typeEffectiveness: number
-          readonly modifiers: ResolvedDamageModifiers
           readonly hits: readonly PlannedHit[]
       }
 
@@ -858,8 +865,62 @@ const NO_DAMAGE_PLAN: HitPlan = { kind: "no-damage" }
 /** 1 回の使用のすべての発を本体が受けるときの、みがわりが受ける発の数。 */
 const NO_SUBSTITUTE_HITS = 0
 
-/** ぼうぎょの変化に数える発が無いこと。 */
-const NO_COUNTED_HITS = 0
+const changeDefenseRankAfterHit = (
+    ctx: ResolvedCombatContext,
+    hitsBody: boolean,
+): ResolvedCombatContext => {
+    const { abilityId } = ctx.defender
+    const stages = getDefenseRankChangeOnHitByAbility(
+        abilityId,
+        ctx.move.category,
+    )
+    if (stages === NO_DEFENSE_RANK_CHANGE) return ctx
+    // くだけるよろいは、みがわりが受けた発でもぼうぎょを下げる（feature-coverage の 3-22）
+    if (!hitsBody && changesDefenseRankOnlyOnBodyHitByAbility(abilityId))
+        return ctx
+    return changeDefenderRank(ctx, "b", stages)
+}
+
+/** 本体が 1 発を受けたあとの、やけどと特性の変化を反映した戦闘状態。変わらなければ同じ参照を返す */
+const changeStateAfterBodyHit = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    const abilityChange = getContactAbilityChangeByAbility(
+        ctx.defender.abilityId,
+    )
+    if (
+        abilityChange !== undefined &&
+        ctx.move.flags?.includes("contact") === true
+    )
+        return changeAbilitiesOnContact(ctx, abilityChange)
+    if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
+    return curesBurnByItem(ctx.attacker.effectiveItemId)
+        ? consumeAttackerItem(ctx)
+        : burnAttacker(ctx)
+}
+
+const contextAfterHit = (
+    ctx: ResolvedCombatContext,
+    hitsBody: boolean,
+): ResolvedCombatContext => {
+    const ranked = changeDefenseRankAfterHit(ctx, hitsBody)
+    return hitsBody ? changeStateAfterBodyHit(ranked) : ranked
+}
+
+/** 1 回の使用の発ごとの、その発を受ける時点の戦闘状態。先頭の substituteHits 発はみがわりが受ける */
+const contextsByHit = (
+    combatCtx: ResolvedCombatContext,
+    hitCount: number,
+    substituteHits: number,
+): readonly ResolvedCombatContext[] => {
+    const contexts = [combatCtx]
+    let current = combatCtx
+    for (let hitIndex = 0; hitIndex < hitCount - 1; hitIndex++) {
+        current = contextAfterHit(current, hitIndex >= substituteHits)
+        contexts.push(current)
+    }
+    return contexts
+}
 
 /**
  * 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。
@@ -955,59 +1016,81 @@ const resolveHitPlan = (
         combatCtx,
         modifierInput,
     )
+    // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
+    const isMultiHitMove = move.hits !== undefined
+    const hasSecondHit =
+        !isMultiHitMove && !spreadHit && hitsTwiceByParentalBond
+    const contexts = contextsByHit(
+        combatCtx,
+        hasSecondHit ? hitPowers.length + 1 : hitPowers.length,
+        substituteHits,
+    )
+    const contextOnHit = (hitIndex: number) => contexts[hitIndex] ?? combatCtx
+    // 耐久調整は候補ごとにこの計画を作るので、戦闘状態が前の発と同じ発まで求め直すと探索が遅くなる
+    const factorsByContext = new Map([
+        [combatCtx, { attack, defense, modifiers }],
+    ])
+    const factorsOn = (hitCtx: ResolvedCombatContext) => {
+        const known = factorsByContext.get(hitCtx)
+        if (known !== undefined) return known
+        const { modifiers: changed } = resolveDamageModifiers(
+            hitCtx,
+            modifierInput,
+        )
+        const factors = {
+            ...resolveCombatStats(hitCtx, { isCriticalHit }),
+            modifiers: {
+                ...changed,
+                finalDamage: {
+                    ...changed.finalDamage,
+                    // 壁とフレンドガードを無視するかは技を使う時点で決まるので、すりぬけやかたやぶりが途中で無くなっても掛からない
+                    screen: modifiers.finalDamage.screen,
+                    friendGuard: modifiers.finalDamage.friendGuard,
+                },
+            },
+        }
+        factorsByContext.set(hitCtx, factors)
+        return factors
+    }
+    const plannedHit = (power: Power, hitIndex: number) => {
+        const hitCtx = contextOnHit(hitIndex)
+        const factors = factorsOn(hitCtx)
+        return {
+            ...factors,
+            combatCtx: hitCtx,
+            power,
+            modifiers: {
+                ...factors.modifiers,
+                power: resolvePowerModifiers(hitCtx, {
+                    ...modifierInput,
+                    power,
+                }),
+            },
+            hitIndex,
+        }
+    }
     const formula = {
         kind: "formula",
         attack,
         defense,
         typeEffectiveness,
-        modifiers,
     } as const
-    const defenseRankChangePerHit = getDefenseRankChangeOnHitByAbility(
-        combatCtx.defender.abilityId,
-        move.category,
-    )
-    // くだけるよろいは、みがわりが受けた発でもぼうぎょを下げる（feature-coverage の 3-22）
-    const uncountedHits = changesDefenseRankOnlyOnBodyHitByAbility(
-        combatCtx.defender.abilityId,
-    )
-        ? substituteHits
-        : NO_SUBSTITUTE_HITS
-    // hitIndex は連続技でもおやこあいの 2 発目でも、その発より前に当たった発の数になる
-    const defenseOnHit = (hitIndex: number) => {
-        const countedHits = Math.max(hitIndex - uncountedHits, NO_COUNTED_HITS)
-        const stages = defenseRankChangePerHit * countedHits
-        if (stages === NO_DEFENSE_RANK_CHANGE) return defense
-        return resolveCombatStats(changeDefenderRank(combatCtx, "b", stages), {
-            isCriticalHit,
-        }).defense
-    }
-    const plannedHit = (power: Power, hitIndex: number) => ({
-        power,
-        powerModifiers: resolvePowerModifiers(combatCtx, {
-            ...modifierInput,
-            power,
-        }),
-        defense: defenseOnHit(hitIndex),
-        hitIndex,
-    })
     const plannedHits = hitPowers.map((power, hitIndex) => ({
         ...plannedHit(power, hitIndex),
         parentalBondModifier: 1.0,
     }))
-
-    // 回数ではなく技の性質で判定する。ネズミざんが1回しか当たらなくても おやこあい は乗らない
-    const isMultiHitMove = move.hits !== undefined
-    if (isMultiHitMove || spreadHit || !hitsTwiceByParentalBond)
-        return { ...formula, hits: plannedHits }
+    if (!hasSecondHit) return { ...formula, hits: plannedHits }
 
     // basePower を使い回すと、1 発目を本体が受けて威力が上がるダメおしの 2 発目が等倍のままになる
     const [secondHitPower = basePower] =
         substituteHits < hitCount
-            ? resolveHitPowers(markDefenderDamaged(combatCtx), hitCount)
+            ? resolveHitPowers(
+                  markDefenderDamaged(contextOnHit(plannedHits.length)),
+                  hitCount,
+              )
             : hitPowers
-    // 連続技でないので 1 発目の次、つまり hitCount 番目の発になる
     const secondHit = {
-        ...plannedHit(secondHitPower, hitCount),
+        ...plannedHit(secondHitPower, plannedHits.length),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
@@ -1040,17 +1123,21 @@ const defenderAbilityModifierOf = (
 }
 
 /** 計画の発ごとの乱数を合算せずに返す。calculateDamage と calculateDamageDistribution が用途に応じて合算・畳み込みを行う。 */
-const hitRollsOf = (
-    combatCtx: ResolvedCombatContext,
-    plan: HitPlan,
-    effects: OneHitEffects,
-): number[][] => {
+const hitRollsOf = (plan: HitPlan, effects: OneHitEffects): number[][] => {
     if (plan.kind === "no-damage") return [uniformRolls(0)]
     if (plan.kind === "fixed") return plan.damages.map(uniformRolls)
 
-    const { attack, typeEffectiveness, modifiers } = plan
+    const { typeEffectiveness } = plan
     return plan.hits.map(
-        ({ power, powerModifiers, defense, hitIndex, parentalBondModifier }) =>
+        ({
+            combatCtx,
+            power,
+            attack,
+            defense,
+            modifiers,
+            hitIndex,
+            parentalBondModifier,
+        }) =>
             calculateSingleHitRolls({
                 power,
                 attack,
@@ -1058,7 +1145,6 @@ const hitRollsOf = (
                 parentalBondModifier,
                 modifiers: {
                     ...modifiers,
-                    power: powerModifiers,
                     finalDamage: {
                         ...modifiers.finalDamage,
                         // 掛からない発の補正を 1.0 に置き換えると、フィルターのようにどの発にも掛かるとくせいの補正まで消える
@@ -1084,7 +1170,6 @@ const hitRollsOf = (
 const resolveHits = (input: CalculateDamageInput): number[][] => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     return hitRollsOf(
-        combatCtx,
         resolveHitPlan(combatCtx, input, NO_SUBSTITUTE_HITS),
         FIRST_HIT_EFFECTS,
     )
@@ -1150,11 +1235,11 @@ export interface DamageHitFactors {
 
 /** ダメージ式に入れた値。 */
 export interface DamageFormulaFactors {
-    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
+    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。とびだすハバネロやミイラなどで発ごとに変わるときも 1 発目の値 */
     readonly attack: number
-    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくで発ごとに変わるときも 1 発目の値 */
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくなどで発ごとに変わるときも 1 発目の値 */
     readonly defense: number
-    /** 1 回の使用の発ごとの値。おやこあいの 2 発目も含み、その 1/4 は威力ではなくダメージに掛かる。2 発目の威力は 1 発目と同じだが、ダメおしでは 1 発目のダメージで上がった値になる */
+    /** 1 回の使用の発ごとの値。おやこあいの 2 発目も含み、その 1/4 は威力ではなくダメージに掛かる。2 発目の威力は 1 発目と同じだが、ダメおしでは 1 発目のダメージで上がった値になり、アクロバットでは 1 発目のやけどをきのみで治すと 2 倍になる */
     readonly hits: readonly DamageHitFactors[]
 }
 
@@ -1166,7 +1251,7 @@ export interface DamageFactors {
     readonly moveCategory: Exclude<MoveCategory, "status">
     /** リベロ・へんげんじざい・ぎたい・てんきやで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
-    /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
+    /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない。ミイラなどで発ごとに変わるときも 1 発目の値 */
     readonly stab: number
     /** 技に使った天候。攻撃側がメガソーラーなら、ノーてんきがいてもにほんばれ。ほかの攻撃では、ノーてんきなどで消えていれば undefined */
     readonly weatherId: WeatherId | undefined
@@ -1201,9 +1286,9 @@ export const calculateDamageFactors = (
                 ? {
                       attack: plan.attack,
                       defense: plan.defense,
-                      hits: plan.hits.map(({ power, powerModifiers }) => ({
+                      hits: plan.hits.map(({ power, modifiers }) => ({
                           power,
-                          powerModifier: combinePowerModifiers(powerModifiers),
+                          powerModifier: combinePowerModifiers(modifiers.power),
                       })),
                   }
                 : undefined,
@@ -1278,7 +1363,7 @@ const hitRollsByBodyStateOf = (
 ): HitRollsByBodyState => {
     const plan = resolveHitPlan(combatCtx, input, substituteHits)
     const rollsWith = (item: OneHitEffectOn, ability: OneHitEffectOn) =>
-        hitRollsOf(combatCtx, plan, { item, ability })
+        hitRollsOf(plan, { item, ability })
     const plain = rollsWith("no-hit", "no-hit")
     const heldItem = rollsWith("every-hit", "no-hit")
     const abilityModifierOf = (effectOn: OneHitEffectOn) =>
@@ -1373,7 +1458,8 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
         (changesDefenseRankOnlyOnBodyHitByAbility(
             combatCtx.defender.abilityId,
         ) ||
-            changesPowerOnceDefenderDamaged(combatCtx)) &&
+            changesPowerOnceDefenderDamaged(combatCtx) ||
+            changeStateAfterBodyHit(combatCtx) !== combatCtx) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>

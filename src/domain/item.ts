@@ -85,6 +85,8 @@ interface ItemHooks {
     attackHpChange?: (maxHp: number) => number
     /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
     contactHpChange?: (contactorMaxHp: number) => number
+    /** 持ち主がやけどになるとすぐに治し、消費される。 */
+    curesBurn?: boolean
 }
 
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
@@ -352,6 +354,12 @@ const itemHooks = {
     "Misty-Seed": {
         terrainRankBoost: { terrainId: "Misty-Terrain", rankKey: "d" },
     },
+    "Lum-Berry": {
+        curesBurn: true,
+    },
+    "Rawst-Berry": {
+        curesBurn: true,
+    },
     Leftovers: {
         endOfTurnHpChange: (maxHp) =>
             Math.floor(maxHp / LEFTOVERS_HEAL_DENOMINATOR),
@@ -617,4 +625,9 @@ export const getContactHpChangeByItem = (
 ): number => {
     if (itemId === undefined) return 0
     return getItemHooks(itemId)?.contactHpChange?.(contactorMaxHp) ?? 0
+}
+
+export const curesBurnByItem = (itemId: ItemId | undefined): boolean => {
+    if (itemId === undefined) return false
+    return getItemHooks(itemId)?.curesBurn === true
 }

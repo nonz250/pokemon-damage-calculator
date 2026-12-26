@@ -303,6 +303,72 @@ describe("runCalc", () => {
         expect(knockOut).toBe("確定 5 発 / 乱数 4 発 (66.3%)")
     })
 
+    describe("連続技の途中で攻撃側の状態や特性が変わる相手", () => {
+        const natures = {
+            attackerNature: "いじっぱり",
+            defenderNature: "がんばりや",
+        }
+        const scovillain = {
+            ...natures,
+            defender: "メガスコヴィラン",
+            defenderSp: "h32",
+        }
+        const technicianScizor = {
+            ...natures,
+            defenderSp: "0,0,0,0,0,0",
+            attacker: "ハッサム",
+            attackerAbility: "テクニシャン",
+            attackerSp: "HA",
+        }
+
+        it.each<[string, string, CalcOptions, string, string]>([
+            [
+                "とびだすハバネロの相手へのダブルウイング",
+                "ダブルウイング",
+                {
+                    ...scovillain,
+                    attacker: "プテラ",
+                    attackerAbility: "プレッシャー",
+                    attackerSp: "AS",
+                },
+                "111 - 135",
+                "確定 2 発",
+            ],
+            [
+                "とびだすハバネロの相手へのスケイルショット3発",
+                "スケイルショット",
+                {
+                    ...scovillain,
+                    attacker: "ガブリアス",
+                    attackerSp: "AS",
+                    hits: "3",
+                },
+                "53 - 65",
+                "確定 4 発 / 乱数 3 発 (90.5%)",
+            ],
+            [
+                "ミイラの相手へのダブルウイング",
+                "ダブルウイング",
+                { ...technicianScizor, defender: "デスカーン" },
+                "47 - 57",
+                "確定 3 発",
+            ],
+            [
+                "さまようたましいの相手へのダブルウイング",
+                "ダブルウイング",
+                { ...technicianScizor, defender: "デスバーン" },
+                "47 - 57",
+                "確定 3 発",
+            ],
+        ])("%sは、2発目からの変化を反映した範囲と確定数を出すこと", (_name, moveId, options, expectedRange, expectedKnockOut) => {
+            const { stdout, exitCode } = runCalc(moveId, options, "ja")
+            const [, range, knockOut] = stdout.split("\n")
+            expect(range?.startsWith(`${expectedRange} (`)).toBe(true)
+            expect(knockOut).toBe(expectedKnockOut)
+            expect(exitCode).toBe(0)
+        })
+    })
+
     it("がんじょうの防御側は確定数が1発増えること", () => {
         const parsed = JSON.parse(
             runCalc(
