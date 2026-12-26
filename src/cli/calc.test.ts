@@ -2149,6 +2149,25 @@ describe("runCalc", () => {
             defender: "ミロカロス",
             defenderAbility: "ふしぎなうろこ",
         }
+        const nuzzleOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ピカチュウ",
+            attackerAbility: "せいでんき",
+            attackerItem: "でんきだま",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+        }
+        const mortalSpinOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "キラフロル",
+            attackerAbility: "どくげしょう",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+        }
 
         const laterUsesDifferCalculations: [
             string,
@@ -2208,6 +2227,26 @@ describe("runCalc", () => {
                     "204 204 206 210 212 216 216 218 222 224 228 228 230 234 236 240",
                     "204 - 240 (120.0% - 141.2%)",
                     "確定 1 発",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "ほっぺすりすり",
+                nuzzleOptions,
+                [
+                    "54 54 56 56 56 56 60 60 60 60 60 62 62 62 62 66",
+                    "54 - 66 (31.8% - 38.8%)",
+                    "確定 4 発 / 乱数 3 発 (93.3%)",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "キラースピン",
+                mortalSpinOptions,
+                [
+                    "21 21 21 21 22 22 22 22 22 22 24 24 24 24 24 25",
+                    "21 - 25 (12.4% - 14.7%)",
+                    "確定 9 発 / 乱数 7 発 (0.1% 未満)",
                 ],
                 FIRST_USE_STATE_REPEATS,
             ],
@@ -2315,6 +2354,21 @@ describe("runCalc", () => {
                 "前提",
             )
             expect(jsonOf("オーラぐるま", input)).not.toHaveProperty(
+                "damagePremise",
+            )
+        })
+
+        it.each<[string, Partial<CalcOptions>]>([
+            ["すでにまひの相手への", { defenderStatus: "paralysis" }],
+            ["ラムのみを持つ相手への", { defenderItem: "ラムのみ" }],
+            ["ミストフィールドにいる相手への", { terrain: "ミストフィールド" }],
+            ["ふしぎなうろこでない相手への", { defenderAbility: "かちき" }],
+        ])("%sほっぺすりすりは、テキストにもjsonにも前提を出さないこと", (_reason, options) => {
+            const input = { ...nuzzleOptions, ...options }
+            expect(runCalc("ほっぺすりすり", input, "ja").stdout).not.toContain(
+                "前提",
+            )
+            expect(jsonOf("ほっぺすりすり", input)).not.toHaveProperty(
                 "damagePremise",
             )
         })

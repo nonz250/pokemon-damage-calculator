@@ -1798,6 +1798,20 @@ describe("moves.json のデータ整合性", () => {
         })
     })
 
+    it("追加効果で必ず状態異常にする技と状態異常が出典どおりであること", () => {
+        const actual = Object.fromEntries(
+            Object.entries(moves)
+                .filter(([, move]) => move.inflictedStatus !== undefined)
+                .map(([id, move]) => [id, move.inflictedStatus]),
+        )
+        expect(actual).toStrictEqual({
+            Nuzzle: "paralysis",
+            "Zap-Cannon": "paralysis",
+            "Mortal-Spin": "poison",
+            Inferno: "burn",
+        })
+    })
+
     it("当てると必ずランクが変わる技と能力が出典どおりであること", () => {
         const actual = Object.fromEntries(
             Object.entries(moves)

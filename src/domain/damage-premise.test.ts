@@ -8,6 +8,7 @@ import {
     type PokemonReal,
     pokemon,
 } from "@/domain/pokemon"
+import { STATUS_CONDITIONS } from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
 
 const real = (
@@ -532,6 +533,142 @@ describe("getDamagePremise", () => {
                     { defender: milotic, party: ["Morpeko", "Garchomp"] },
                     "Beat-Up",
                 ),
+            ).toBeUndefined()
+        })
+    })
+
+    describe("状態異常にする技の、ふしぎなうろこの相手への攻撃", () => {
+        const pikachu = real("Pikachu", "Static")
+        const glimmora = real("Glimmora", "Toxic-Debris")
+        const miloticWith = (itemId?: Build["itemId"]) =>
+            real("Milotic", "Marvel-Scale", itemId)
+        const milotic = miloticWith()
+        const premiseOnMilotic = (
+            moveId: MoveId,
+            input: Partial<Omit<CalculateDamageInput, "moveId">> = {},
+        ) =>
+            premiseOf(moveId, {
+                attacker: pikachu,
+                defender: milotic,
+                ...input,
+            })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            ["まひにするほっぺすりすり", "Nuzzle", {}],
+            ["どくにするキラースピン", "Mortal-Spin", { attacker: glimmora }],
+            [
+                "ソクノのみが働く相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Wacan-Berry") },
+            ],
+            [
+                "まひを治さないモモンのみを持つ相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Pecha-Berry") },
+            ],
+            [
+                "きんちょうかんの攻撃側の、ラムのみを食べられない相手へのほっぺすりすり",
+                "Nuzzle",
+                {
+                    attacker: real("Pikachu", "Unnerve"),
+                    defender: miloticWith("Lum-Berry"),
+                },
+            ],
+            [
+                "みがわりのある相手へのほっぺすりすり",
+                "Nuzzle",
+                { defenderState: { substitute: true } },
+            ],
+            [
+                "ミストフィールドで接地していない相手へのほっぺすりすり",
+                "Nuzzle",
+                {
+                    defender: { ...milotic, magnetRisen: true },
+                    terrainId: "Misty-Terrain",
+                },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, moveId, input) => {
+            expect(premiseOnMilotic(moveId, input)).toBe(
+                "first-use-state-repeats",
+            )
+        })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            [
+                "ラムのみでまひがすぐ治る相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Lum-Berry") },
+            ],
+            [
+                "クラボのみでまひがすぐ治る相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Cheri-Berry") },
+            ],
+            [
+                "モモンのみでどくがすぐ治る相手へのキラースピン",
+                "Mortal-Spin",
+                { attacker: glimmora, defender: miloticWith("Pecha-Berry") },
+            ],
+            [
+                "ぼうぎょの変わらないかちきの相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: real("Milotic", "Competitive") },
+            ],
+            [
+                "まひにならないでんきタイプの相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: real("Raichu", "Marvel-Scale") },
+            ],
+            [
+                "どくにならないどくタイプの相手へのキラースピン",
+                "Mortal-Spin",
+                {
+                    attacker: glimmora,
+                    defender: real("Toxapex", "Marvel-Scale"),
+                },
+            ],
+            [
+                "ミストフィールドで接地している相手へのほっぺすりすり",
+                "Nuzzle",
+                { terrainId: "Misty-Terrain" },
+            ],
+            [
+                "追加効果が無くなるちからずくの攻撃側のほっぺすりすり",
+                "Nuzzle",
+                { attacker: real("Pikachu", "Sheer-Force") },
+            ],
+            [
+                "ふしぎなうろこを無視するかたやぶりの攻撃側のほっぺすりすり",
+                "Nuzzle",
+                { attacker: real("Pikachu", "Mold-Breaker") },
+            ],
+            ["とくぼうで受けるでんじほう", "Zap-Cannon", {}],
+            ["とくぼうで受けるれんごく", "Inferno", {}],
+            [
+                "ひとでなしの攻撃側の、かちきの相手へのキラースピン",
+                "Mortal-Spin",
+                {
+                    attacker: real("Glimmora", "Merciless"),
+                    defender: real("Milotic", "Competitive"),
+                },
+            ],
+            [
+                "まもるで防がれるほっぺすりすり",
+                "Nuzzle",
+                { defenderState: { protected: true } },
+            ],
+            ["必ずは状態異常にしない10まんボルト", "Thunderbolt", {}],
+        ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOnMilotic(moveId, input)).toBeUndefined()
+        })
+
+        it.each(
+            STATUS_CONDITIONS,
+        )("すでに状態異常が%sの相手では undefined を返すこと", (status) => {
+            expect(
+                premiseOnMilotic("Nuzzle", {
+                    defender: { ...milotic, status },
+                }),
             ).toBeUndefined()
         })
     })

@@ -1,5 +1,6 @@
 import {
     getAlternateFormIdByAbility,
+    negatesOpponentBerriesByAbility,
     preventsItemRemovalByAbility,
 } from "@/domain/ability"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
@@ -18,12 +19,14 @@ import {
     toCombatContext,
 } from "@/domain/damage"
 import {
+    curesStatusByItem,
     isConsumedByDamageModifier,
     isConsumedByPowerModifier,
 } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
+import { getDefenseChangingInflictedStatus } from "@/domain/status-infliction"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
@@ -89,7 +92,18 @@ const defenderAfterUse = (
         ctx,
         getFinalTypeEffectiveness(ctx),
     )
-    return isItemRemoved || eatsBerry ? loseItem(defender) : defender
+    const status = getDefenseChangingInflictedStatus(ctx)
+    const isCuredByBerry =
+        status !== undefined &&
+        curesStatusByItem(ctx.defender.effectiveItemId, status) &&
+        !negatesOpponentBerriesByAbility(ctx.attacker.abilityId)
+    const nextDefender =
+        isItemRemoved || eatsBerry || isCuredByBerry
+            ? loseItem(defender)
+            : defender
+    return status === undefined || isCuredByBerry
+        ? nextDefender
+        : { ...nextDefender, status }
 }
 
 const inputAfterUse = (
