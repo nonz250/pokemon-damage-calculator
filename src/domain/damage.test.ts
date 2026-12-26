@@ -6078,6 +6078,725 @@ describe("ミイラ・さまようたましい", () => {
     })
 })
 
+describe("連続技とおやこあいの途中で変わる状態", () => {
+    // 期待値はどれもダメージ計算式から求めた
+    const ONE_HIT = 1
+    const THREE_HITS = 3
+    const AS = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
+    const CS = { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 }
+
+    type DamageRange = { readonly min: number; readonly max: number }
+    type AttackCase = readonly [
+        name: string,
+        input: CalculateDamageInput,
+        total: DamageRange,
+        hits: readonly DamageRange[],
+    ]
+
+    const physicalAttacker = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+    ): BattlePokemon =>
+        pokemon({
+            pokemonId,
+            sp: AS,
+            natureId: "Adamant",
+            abilityId,
+        }) as PokemonReal
+    const specialAttacker = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+    ): BattlePokemon =>
+        pokemon({
+            pokemonId,
+            sp: CS,
+            natureId: "Modest",
+            abilityId,
+        }) as PokemonReal
+
+    const rangeOf = (rolls: readonly number[]): DamageRange => ({
+        min: Math.min(...rolls),
+        max: Math.max(...rolls),
+    })
+    const rangeOn = (input: CalculateDamageInput) =>
+        rangeOf(calculateDamage(input))
+    const toRanges = (hits: readonly DamageDistribution[]) =>
+        hits.map(({ outcomes }) =>
+            rangeOf(outcomes.map(({ damage }) => damage)),
+        )
+    const hitRangesOn = (input: CalculateDamageInput) =>
+        toRanges(calculateKnockOutDamage(input).hits)
+
+    const FRAGILE_SUBSTITUTE_HP = 1
+    /** 残り HP 1 のみがわりが 1 発目を受けたあとの、本体が受ける発の範囲 */
+    const bodyHitRangesBehindSubstitute = (input: CalculateDamageInput) => {
+        const [afterOneSubstituteHit] =
+            calculateKnockOutDamage({
+                ...input,
+                defenderState: {
+                    substitute: true,
+                    substituteHp: FRAGILE_SUBSTITUTE_HP,
+                },
+            }).usesBySubstituteHits ?? []
+        const [, ...bodyHits] = afterOneSubstituteHit?.hits ?? []
+        return toRanges(bodyHits)
+    }
+
+    const waterShuriken: CalculateDamageInput = {
+        moveId: "Water-Shuriken",
+        attacker: specialAttacker("Greninja", "Torrent"),
+        defender: unboostedPokemon("Sandaconda", "Sand-Spit"),
+        weatherId: "Rain",
+        hits: THREE_HITS,
+    }
+    const rockBlast: CalculateDamageInput = {
+        moveId: "Rock-Blast",
+        attacker: physicalAttacker("Excadrill", "Sand-Force"),
+        defender: unboostedPokemon("Sandaconda", "Sand-Spit"),
+        hits: THREE_HITS,
+    }
+    const bulletSeed: CalculateDamageInput = {
+        moveId: "Bullet-Seed",
+        attacker: physicalAttacker("Roserade", "Natural-Cure"),
+        defender: unboostedPokemon("Arboliva", "Seed-Sower"),
+        hits: THREE_HITS,
+    }
+    const earthquake: CalculateDamageInput = {
+        moveId: "Earthquake",
+        attacker: physicalAttacker("Mega-Kangaskhan", "Parental-Bond"),
+        defender: unboostedPokemon("Arboliva", "Seed-Sower"),
+    }
+
+    describe("天候とフィールド", () => {
+        it.each<AttackCase>([
+            [
+                "すなはきで、あめのみずしゅりけんは2発目からあめの1.5倍が無くなる",
+                waterShuriken,
+                { min: 114, max: 146 },
+                [
+                    { min: 50, max: 62 },
+                    { min: 32, max: 42 },
+                    { min: 32, max: 42 },
+                ],
+            ],
+            [
+                "すなはきで、すなのちからのロックブラストは2発目から1.3倍になる",
+                rockBlast,
+                { min: 25, max: 30 },
+                [
+                    { min: 7, max: 8 },
+                    { min: 9, max: 11 },
+                    { min: 9, max: 11 },
+                ],
+            ],
+            [
+                "こぼれダネで、タネマシンガンは2発目からグラスフィールドの1.3倍になる",
+                bulletSeed,
+                { min: 33, max: 39 },
+                [
+                    { min: 9, max: 11 },
+                    { min: 12, max: 14 },
+                    { min: 12, max: 14 },
+                ],
+            ],
+            [
+                "こぼれダネで、おやこあいのじしんは2発目がグラスフィールドで半減する",
+                earthquake,
+                { min: 37, max: 44 },
+                [
+                    { min: 33, max: 39 },
+                    { min: 4, max: 5 },
+                ],
+            ],
+            [
+                "こぼれダネでグラスシードが発動し、2発目から上がったぼうぎょで受ける",
+                {
+                    ...bulletSeed,
+                    defender: {
+                        ...bulletSeed.defender,
+                        itemId: "Grassy-Seed",
+                    },
+                },
+                { min: 25, max: 29 },
+                [
+                    { min: 9, max: 11 },
+                    { min: 8, max: 9 },
+                    { min: 8, max: 9 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it("天候の効果が消えていれば、すなはきが発動しても乱数が変わらないこと", () => {
+            expect(
+                rangeOn({ ...rockBlast, isWeatherNegated: true }),
+            ).toStrictEqual({ min: 21, max: 24 })
+        })
+
+        it.each<[string, CalculateDamageInput, readonly DamageRange[]]>([
+            [
+                "すなはき",
+                waterShuriken,
+                [
+                    { min: 50, max: 62 },
+                    { min: 32, max: 42 },
+                ],
+            ],
+            [
+                "こぼれダネ",
+                bulletSeed,
+                [
+                    { min: 9, max: 11 },
+                    { min: 12, max: 14 },
+                ],
+            ],
+        ])("%sは、みがわりが受けた発では発動しないこと", (_name, input, bodyHits) => {
+            expect(bodyHitRangesBehindSubstitute(input)).toStrictEqual(bodyHits)
+        })
+    })
+
+    const gooeyGoodra = unboostedPokemon("Goodra", "Gooey")
+    const dualWingbeat: CalculateDamageInput = {
+        moveId: "Dual-Wingbeat",
+        attacker: physicalAttacker("Farfetchd", "Defiant"),
+        defender: gooeyGoodra,
+    }
+
+    describe("能力ランク", () => {
+        const LOWEST_RANK = -6
+
+        it.each<AttackCase>([
+            [
+                "ぬめぬめで素早さが下がるとまけんきが発動し、ダブルウイングの2発目が上がる",
+                dualWingbeat,
+                { min: 119, max: 142 },
+                [
+                    { min: 40, max: 48 },
+                    { min: 79, max: 94 },
+                ],
+            ],
+            [
+                "まけんきは、ぬめぬめで素早さが下がるたびに発動する",
+                {
+                    moveId: "Triple-Axel",
+                    attacker: physicalAttacker("Gallade", "Defiant"),
+                    defender: gooeyGoodra,
+                    hits: THREE_HITS,
+                },
+                { min: 456, max: 538 },
+                [
+                    { min: 34, max: 40 },
+                    { min: 130, max: 154 },
+                    { min: 292, max: 344 },
+                ],
+            ],
+            [
+                "まけんきでない攻撃側は、ぬめぬめで素早さが下がってもこうげきが上がらない",
+                {
+                    ...dualWingbeat,
+                    attacker: physicalAttacker("Farfetchd", "Inner-Focus"),
+                },
+                { min: 80, max: 96 },
+                [
+                    { min: 40, max: 48 },
+                    { min: 40, max: 48 },
+                ],
+            ],
+            [
+                "素早さが-6で下がらなければ、まけんきが発動しない",
+                {
+                    ...dualWingbeat,
+                    attacker: {
+                        ...dualWingbeat.attacker,
+                        ranks: { s: LOWEST_RANK },
+                    },
+                },
+                { min: 80, max: 96 },
+                [
+                    { min: 40, max: 48 },
+                    { min: 40, max: 48 },
+                ],
+            ],
+            [
+                "さまようたましいで移ったいかくが、ダブルウイングの2発目を下げる",
+                {
+                    moveId: "Dual-Wingbeat",
+                    attacker: physicalAttacker("Salamence", "Intimidate"),
+                    defender: unboostedPokemon("Runerigus", "Wandering-Spirit"),
+                },
+                { min: 47, max: 58 },
+                [
+                    { min: 28, max: 34 },
+                    { min: 19, max: 24 },
+                ],
+            ],
+            [
+                "さまようたましいで移ったいかくは、1回だけ発動する",
+                {
+                    moveId: "Triple-Axel",
+                    attacker: physicalAttacker("Salamence", "Intimidate"),
+                    defender: unboostedPokemon("Runerigus", "Wandering-Spirit"),
+                    hits: THREE_HITS,
+                },
+                { min: 84, max: 102 },
+                [
+                    { min: 20, max: 24 },
+                    { min: 26, max: 32 },
+                    { min: 38, max: 46 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it("接触しないふくろだたきでは、ぬめぬめが発動せず、発の順番に合う参加者の威力を使うこと", () => {
+            const PARTY_POWERS = [15, 18, 11]
+            const input: CalculateDamageInput = {
+                moveId: "Beat-Up",
+                attacker: physicalAttacker("Falinks", "Defiant"),
+                defender: gooeyGoodra,
+                party: ["Falinks", "Garchomp", "Gardevoir"],
+            }
+            expect(rangeOn(input)).toStrictEqual({ min: 32, max: 40 })
+            expect(
+                calculateDamageFactors(input)?.formula?.hits.map(
+                    ({ power }) => power,
+                ),
+            ).toStrictEqual(PARTY_POWERS)
+        })
+
+        it("ぬめぬめは、みがわりが受けた発では発動しないこと", () => {
+            expect(bodyHitRangesBehindSubstitute(dualWingbeat)).toStrictEqual([
+                { min: 40, max: 48 },
+            ])
+        })
+    })
+
+    const balloonHeatran: BattlePokemon = {
+        ...unboostedPokemon("Heatran", "Flash-Fire"),
+        itemId: "Air-Balloon",
+    }
+    const scaleShot: CalculateDamageInput = {
+        moveId: "Scale-Shot",
+        attacker: physicalAttacker("Garchomp", "Sand-Veil"),
+        defender: balloonHeatran,
+        terrainId: "Misty-Terrain",
+        hits: THREE_HITS,
+    }
+
+    describe("ふうせん", () => {
+        it.each<AttackCase>([
+            [
+                "割れると接地し、スケイルショットは2発目からミストフィールドで半減する",
+                scaleShot,
+                { min: 24, max: 28 },
+                [
+                    { min: 12, max: 14 },
+                    { min: 6, max: 7 },
+                    { min: 6, max: 7 },
+                ],
+            ],
+            [
+                "ぶきようの持ち主ははじめから接地しているので、どの発も半減する",
+                {
+                    ...scaleShot,
+                    defender: { ...balloonHeatran, abilityId: "Klutz" },
+                },
+                { min: 18, max: 21 },
+                [
+                    { min: 6, max: 7 },
+                    { min: 6, max: 7 },
+                    { min: 6, max: 7 },
+                ],
+            ],
+            [
+                "割れて接地しても、サイコフィールドの先制の連続技は2発目からも当たる",
+                {
+                    moveId: "Water-Shuriken",
+                    attacker: specialAttacker("Greninja", "Torrent"),
+                    defender: balloonHeatran,
+                    terrainId: "Psychic-Terrain",
+                    hits: THREE_HITS,
+                },
+                { min: 72, max: 90 },
+                [
+                    { min: 24, max: 30 },
+                    { min: 24, max: 30 },
+                    { min: 24, max: 30 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it.each<[string, CalculateDamageInput]>([
+            ["おやこあいのじしん", { ...earthquake, defender: balloonHeatran }],
+            [
+                "ボーンラッシュ3発",
+                {
+                    moveId: "Bone-Rush",
+                    attacker: physicalAttacker("Lucario", "Inner-Focus"),
+                    defender: balloonHeatran,
+                    hits: THREE_HITS,
+                },
+            ],
+        ])("%sは効果が無いままで、計算に使った値も接地していないときの補正のままであること", (_name, input) => {
+            const NO_MODIFIER = 1
+            const grassyInput: CalculateDamageInput = {
+                ...input,
+                terrainId: "Grassy-Terrain",
+            }
+            expect(calculateDamage(input)).toStrictEqual(NO_DAMAGE_ROLLS)
+            const hits = calculateDamageFactors(grassyInput)?.formula?.hits
+            expect(hits?.length).toBeGreaterThan(1)
+            expect(
+                hits?.every(
+                    ({ powerModifier }) => powerModifier === NO_MODIFIER,
+                ),
+            ).toBe(true)
+        })
+
+        it("みがわりが受けた発でも割れるので、みがわりが受けた発の数で変わる分布を渡さないこと", () => {
+            expect(
+                calculateKnockOutDamage({
+                    ...scaleShot,
+                    defenderState: {
+                        substitute: true,
+                        substituteHp: FRAGILE_SUBSTITUTE_HP,
+                    },
+                }),
+            ).not.toHaveProperty("usesBySubstituteHits")
+        })
+    })
+
+    const reversal = (
+        currentHp: number,
+        defender: BattlePokemon,
+    ): CalculateDamageInput => ({
+        moveId: "Reversal",
+        attacker: {
+            ...physicalAttacker("Mega-Kangaskhan", "Parental-Bond"),
+            currentHp,
+        },
+        defender,
+    })
+    const helmetCorviknight: BattlePokemon = {
+        ...unboostedPokemon("Corviknight", "Pressure"),
+        itemId: "Rocky-Helmet",
+    }
+
+    describe("攻撃側の残りHP", () => {
+        const garchomp = unboostedPokemon("Garchomp", "Rough-Skin")
+        const MIDDLE_POWER = 40
+        const HIGH_POWER = 80
+        const HIGHER_POWER = 100
+
+        it.each<
+            [
+                name: string,
+                input: CalculateDamageInput,
+                total: DamageRange,
+                powers: readonly number[],
+            ]
+        >([
+            [
+                "ゴツゴツメットで威力の段をまたぐと、2発目の威力が上がる",
+                reversal(90, helmetCorviknight),
+                { min: 35, max: 43 },
+                [MIDDLE_POWER, HIGH_POWER],
+            ],
+            [
+                "さめはだで減っても威力の段をまたがなければ、威力は変わらない",
+                reversal(90, garchomp),
+                { min: 32, max: 39 },
+                [MIDDLE_POWER, MIDDLE_POWER],
+            ],
+            [
+                "さめはだで威力の段をまたぐと、2発目の威力が上がる",
+                reversal(70, garchomp),
+                { min: 38, max: 46 },
+                [MIDDLE_POWER, HIGH_POWER],
+            ],
+            [
+                "さめはだとゴツゴツメットの両方で減った残りHPで、2発目の威力が決まる",
+                reversal(110, { ...garchomp, itemId: "Rocky-Helmet" }),
+                { min: 38, max: 46 },
+                [MIDDLE_POWER, HIGH_POWER],
+            ],
+            [
+                "反撃で倒れる残りHPでは、威力も当たる回数も変わらない",
+                reversal(20, garchomp),
+                { min: 80, max: 95 },
+                [HIGHER_POWER, HIGHER_POWER],
+            ],
+        ])("きしかいせいは、%sこと", (_name, input, total, powers) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(
+                calculateDamageFactors(input)?.formula?.hits.map(
+                    ({ power }) => power,
+                ),
+            ).toStrictEqual(powers)
+        })
+
+        it("ゴツゴツメットの相手へのきしかいせいは、1発目が24〜29、2発目が11〜14になること", () => {
+            expect(hitRangesOn(reversal(90, helmetCorviknight))).toStrictEqual([
+                { min: 24, max: 29 },
+                { min: 11, max: 14 },
+            ])
+        })
+
+        it("ゴツゴツメットは、みがわりが受けた発では発動しないこと", () => {
+            expect(
+                bodyHitRangesBehindSubstitute(reversal(90, helmetCorviknight)),
+            ).toStrictEqual([{ min: 5, max: 7 }])
+        })
+    })
+
+    describe("おやこあいの1発目で技が起こす変化", () => {
+        const gardevoirWithBerry: BattlePokemon = {
+            ...unboostedPokemon("Gardevoir", "Trace"),
+            itemId: "Sitrus-Berry",
+        }
+
+        it.each<AttackCase>([
+            [
+                "はたきおとすは、2発目に1.5倍が掛からない",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: gardevoirWithBerry,
+                },
+                { min: 137, max: 163 },
+                [
+                    { min: 118, max: 139 },
+                    { min: 19, max: 24 },
+                ],
+            ],
+            [
+                "りゅうせいぐんは、2発目をとくこうが2段階下がった状態で計算する",
+                {
+                    moveId: "Draco-Meteor",
+                    attacker: specialAttacker("Hydreigon", "Parental-Bond"),
+                    defender: unboostedPokemon("Goodra", "Sap-Sipper"),
+                },
+                { min: 186, max: 224 },
+                [
+                    { min: 168, max: 200 },
+                    { min: 18, max: 24 },
+                ],
+            ],
+            [
+                "Gのちからは、2発目をぼうぎょが1段階下がった状態で計算する",
+                {
+                    moveId: "Grav-Apple",
+                    attacker: physicalAttacker("Flapple", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 252, max: 298 },
+                [
+                    { min: 186, max: 218 },
+                    { min: 66, max: 80 },
+                ],
+            ],
+            [
+                "あまのじゃくの相手へのGのちからは、2発目をぼうぎょが1段階上がった状態で計算する",
+                {
+                    moveId: "Grav-Apple",
+                    attacker: physicalAttacker("Flapple", "Parental-Bond"),
+                    defender: unboostedPokemon("Malamar", "Contrary"),
+                },
+                { min: 97, max: 116 },
+                [
+                    { min: 84, max: 100 },
+                    { min: 13, max: 16 },
+                ],
+            ],
+            [
+                "りんごさんは、2発目をとくぼうが1段階下がった状態で計算する",
+                {
+                    moveId: "Apple-Acid",
+                    attacker: specialAttacker("Appletun", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 158, max: 190 },
+                [
+                    { min: 116, max: 140 },
+                    { min: 42, max: 50 },
+                ],
+            ],
+            [
+                "アシッドボムは、2発目をとくぼうが2段階下がった状態で計算する",
+                {
+                    moveId: "Acid-Spray",
+                    attacker: specialAttacker("Dragalge", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 37, max: 46 },
+                [
+                    { min: 25, max: 31 },
+                    { min: 12, max: 15 },
+                ],
+            ],
+            [
+                "フレアソングは、2発目をとくこうが1段階上がった状態で計算する",
+                {
+                    moveId: "Torch-Song",
+                    attacker: specialAttacker("Skeledirge", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 37, max: 45 },
+                [
+                    { min: 28, max: 33 },
+                    { min: 9, max: 12 },
+                ],
+            ],
+            [
+                "クリアスモッグは、2発目を相手のとくぼうのランクが0の状態で計算する",
+                {
+                    moveId: "Clear-Smog",
+                    attacker: specialAttacker("Glimmora", "Parental-Bond"),
+                    defender: {
+                        ...unboostedPokemon("Milotic", "Marvel-Scale"),
+                        ranks: { d: 2 },
+                    },
+                },
+                { min: 30, max: 37 },
+                [
+                    { min: 21, max: 25 },
+                    { min: 9, max: 12 },
+                ],
+            ],
+            [
+                "アイススピナーは、2発目をフィールドが無い状態で計算する",
+                {
+                    moveId: "Ice-Spinner",
+                    attacker: physicalAttacker("Weavile", "Parental-Bond"),
+                    defender: unboostedPokemon("Gogoat", "Grass-Pelt"),
+                    terrainId: "Grassy-Terrain",
+                },
+                { min: 190, max: 230 },
+                [
+                    { min: 140, max: 168 },
+                    { min: 50, max: 62 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it.each<[string, CalculateDamageInput, DamageRange]>([
+            [
+                "持ち物の無い相手へのはたきおとす",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: unboostedPokemon("Gardevoir", "Trace"),
+                },
+                { min: 98, max: 118 },
+            ],
+            [
+                "ねんちゃくの相手へのはたきおとす",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: {
+                        ...unboostedPokemon("Hydrapple", "Sticky-Hold"),
+                        itemId: "Sitrus-Berry",
+                    },
+                },
+                { min: 96, max: 115 },
+            ],
+            [
+                "クリアボディの相手へのGのちから",
+                {
+                    moveId: "Grav-Apple",
+                    attacker: physicalAttacker("Flapple", "Parental-Bond"),
+                    defender: unboostedPokemon("Regice", "Clear-Body"),
+                },
+                { min: 94, max: 112 },
+            ],
+        ])("%sは、2発目も1発目と同じ補正で計算すること", (_name, input, total) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+        })
+
+        it("はたきおとすの持ち物は、みがわりが受けた発では無くならないこと", () => {
+            expect(
+                bodyHitRangesBehindSubstitute({
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: gardevoirWithBerry,
+                }),
+            ).toStrictEqual([{ min: 28, max: 34 }])
+        })
+    })
+
+    it("途中で天候が変わっても、ふくろだたきは発の順番に合う参加者の威力を使うこと", () => {
+        const PARTY_POWERS = [15, 18, 11]
+        const factors = calculateDamageFactors({
+            moveId: "Beat-Up",
+            attacker: physicalAttacker("Falinks", "Defiant"),
+            defender: unboostedPokemon("Sandaconda", "Sand-Spit"),
+            party: ["Falinks", "Garchomp", "Gardevoir"],
+        })
+        expect(factors?.formula?.hits.map(({ power }) => power)).toStrictEqual(
+            PARTY_POWERS,
+        )
+    })
+
+    // ダメージに関わる効果を持たないとくせいに替え、発のあとに何も変わらない計算の比較相手にする
+    const withStench = (defender: BattlePokemon): BattlePokemon => ({
+        ...defender,
+        abilityId: "Stench",
+    })
+
+    it.each<[string, CalculateDamageInput, BattlePokemon]>([
+        [
+            "すなはき",
+            { ...waterShuriken, moveId: "Surf", hits: ONE_HIT },
+            withStench(waterShuriken.defender),
+        ],
+        [
+            "こぼれダネ",
+            { ...bulletSeed, moveId: "Seed-Bomb", hits: ONE_HIT },
+            withStench(bulletSeed.defender),
+        ],
+        [
+            "ぬめぬめ",
+            { ...dualWingbeat, moveId: "Close-Combat" },
+            withStench(gooeyGoodra),
+        ],
+        [
+            // でんじふゆうは、技を受けても接地しないままになる
+            "ふうせん",
+            { ...scaleShot, moveId: "Dragon-Claw", hits: ONE_HIT },
+            {
+                ...unboostedPokemon("Heatran", "Flash-Fire"),
+                magnetRisen: true,
+            },
+        ],
+        [
+            "ゴツゴツメット",
+            {
+                ...reversal(90, helmetCorviknight),
+                attacker: {
+                    ...physicalAttacker("Lucario", "Inner-Focus"),
+                    currentHp: 60,
+                },
+            },
+            unboostedPokemon("Corviknight", "Pressure"),
+        ],
+    ])("%sの相手でも、1発だけの技の乱数は変わらないこと", (_name, input, unchangedDefender) => {
+        expect(calculateDamage(input)).toStrictEqual(
+            calculateDamage({ ...input, defender: unchangedDefender }),
+        )
+    })
+})
+
 describe("calculateDamage: ふくろだたき", () => {
     const soloHippowdon = [
         12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16,

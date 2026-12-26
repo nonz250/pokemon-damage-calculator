@@ -21,9 +21,11 @@ import {
     getAttackerMoveTypeChange,
     getAttackerPowerModifier,
     getAttackerPriorityBonus,
+    getAttackerSpeedRankChangeOnContactByAbility,
     getAttackerStabValue,
     getAttackerTypes,
     getAttackerWeatherOverride,
+    getAttackRankChangeOnLoweredByAbility,
     getBerryHpRecoveryByAbility,
     getContactAbilityChangeByAbility,
     getContactHpChangeByAbility,
@@ -34,9 +36,12 @@ import {
     getDefenderSurvival,
     getDefenseRankChangeOnHitByAbility,
     getFieldPowerModifier,
+    getOpponentAttackRankChangeOnGainByAbility,
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
     getStatusHpChangeByAbility,
+    getTerrainAfterBodyHitByAbility,
+    getWeatherAfterBodyHitByAbility,
     getWeatherFormIdByAbility,
     getWeatherHpChangeByAbility,
     guaranteesCriticalByAbility,
@@ -56,6 +61,7 @@ import {
     negatesWeatherByAbility,
     piercesProtectByAbility,
     preventsBurnByAbility,
+    preventsRankLoweringByAbility,
     removesAddedEffectsByAbility,
     removesContactByAbility,
     survivesAtFullHpByAbility,
@@ -1479,6 +1485,150 @@ describe("burnsAttackerOnBodyHitByAbility", () => {
 
     it("未登録のabilityIdはfalseを返すこと", () => {
         expect(burnsAttackerOnBodyHitByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
+    })
+})
+
+describe("getWeatherAfterBodyHitByAbility", () => {
+    it("すなはきは、本体が受けた発で天候をすなあらしにすること", () => {
+        expect(getWeatherAfterBodyHitByAbility("Sand-Spit")).toBe("Sandstorm")
+    })
+
+    it("天候を変えないとくせいはundefinedを返すこと", () => {
+        expect(getWeatherAfterBodyHitByAbility("Stench")).toBeUndefined()
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getWeatherAfterBodyHitByAbility(undefined)).toBeUndefined()
+    })
+
+    it("未登録のabilityIdはundefinedを返すこと", () => {
+        expect(
+            getWeatherAfterBodyHitByAbility(uncheckedId("Unknown")),
+        ).toBeUndefined()
+    })
+})
+
+describe("getTerrainAfterBodyHitByAbility", () => {
+    it("こぼれダネは、本体が受けた発でグラスフィールドにすること", () => {
+        expect(getTerrainAfterBodyHitByAbility("Seed-Sower")).toBe(
+            "Grassy-Terrain",
+        )
+    })
+
+    it("フィールドを変えないとくせいはundefinedを返すこと", () => {
+        expect(getTerrainAfterBodyHitByAbility("Stench")).toBeUndefined()
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getTerrainAfterBodyHitByAbility(undefined)).toBeUndefined()
+    })
+
+    it("未登録のabilityIdはundefinedを返すこと", () => {
+        expect(
+            getTerrainAfterBodyHitByAbility(uncheckedId("Unknown")),
+        ).toBeUndefined()
+    })
+})
+
+describe("getAttackerSpeedRankChangeOnContactByAbility", () => {
+    it("ぬめぬめは、接触した攻撃側の素早さを1段階下げること", () => {
+        expect(getAttackerSpeedRankChangeOnContactByAbility("Gooey")).toBe(-1)
+    })
+
+    it("接触した攻撃側の素早さを変えないとくせいは0を返すこと", () => {
+        expect(getAttackerSpeedRankChangeOnContactByAbility("Stench")).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは0を返すこと", () => {
+        expect(getAttackerSpeedRankChangeOnContactByAbility(undefined)).toBe(0)
+    })
+
+    it("未登録のabilityIdは0を返すこと", () => {
+        expect(
+            getAttackerSpeedRankChangeOnContactByAbility(
+                uncheckedId("Unknown"),
+            ),
+        ).toBe(0)
+    })
+})
+
+describe("getOpponentAttackRankChangeOnGainByAbility", () => {
+    it("いかくは、得た時点で相手のこうげきを1段階下げること", () => {
+        expect(getOpponentAttackRankChangeOnGainByAbility("Intimidate")).toBe(
+            -1,
+        )
+    })
+
+    it("相手のこうげきを変えないとくせいは0を返すこと", () => {
+        expect(getOpponentAttackRankChangeOnGainByAbility("Stench")).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは0を返すこと", () => {
+        expect(getOpponentAttackRankChangeOnGainByAbility(undefined)).toBe(0)
+    })
+
+    it("未登録のabilityIdは0を返すこと", () => {
+        expect(
+            getOpponentAttackRankChangeOnGainByAbility(uncheckedId("Unknown")),
+        ).toBe(0)
+    })
+})
+
+describe("getAttackRankChangeOnLoweredByAbility", () => {
+    it("まけんきは、能力を下げられるたびにこうげきを2段階上げること", () => {
+        expect(getAttackRankChangeOnLoweredByAbility("Defiant")).toBe(2)
+    })
+
+    it("能力を下げられてもこうげきが変わらないとくせいは0を返すこと", () => {
+        expect(getAttackRankChangeOnLoweredByAbility("Stench")).toBe(0)
+    })
+
+    it("abilityIdがundefinedのときは0を返すこと", () => {
+        expect(getAttackRankChangeOnLoweredByAbility(undefined)).toBe(0)
+    })
+
+    it("未登録のabilityIdは0を返すこと", () => {
+        expect(
+            getAttackRankChangeOnLoweredByAbility(uncheckedId("Unknown")),
+        ).toBe(0)
+    })
+})
+
+describe("preventsRankLoweringByAbility", () => {
+    it.each<AbilityId>([
+        "Clear-Body",
+        "White-Smoke",
+        "Mirror-Armor",
+        "Shield-Dust",
+    ])("%sは、どの能力も下がらないこと", (abilityId) => {
+        for (const rankKey of ["a", "b", "c", "d", "s"] as const)
+            expect(preventsRankLoweringByAbility(abilityId, rankKey)).toBe(true)
+    })
+
+    it.each([
+        ["b", true],
+        ["a", false],
+        ["c", false],
+        ["d", false],
+        ["s", false],
+    ] as const)("はとむねが%sの低下を防ぐかは%sであること", (rankKey, expected) => {
+        expect(preventsRankLoweringByAbility("Big-Pecks", rankKey)).toBe(
+            expected,
+        )
+    })
+
+    it("能力の低下を防がないとくせいはfalseを返すこと", () => {
+        expect(preventsRankLoweringByAbility("Stench", "b")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(preventsRankLoweringByAbility(undefined, "b")).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(preventsRankLoweringByAbility(uncheckedId("Unknown"), "b")).toBe(
             false,
         )
     })

@@ -19,7 +19,7 @@
       "modifier": 1.5
     },
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "b" }]
+    "changedRanks": [{ "side": "defender", "key": "b", "stages": -1 }]
   },
   "High-Horsepower": {
     "name": { "ja": "10まんばりき", "en": "High Horsepower" },
@@ -196,7 +196,7 @@
     "accuracy": 100,
     "flags": ["bullet"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "d" }]
+    "changedRanks": [{ "side": "defender", "key": "d", "stages": -2 }]
   },
   "Dig": {
     "name": { "ja": "あなをほる", "en": "Dig" },
@@ -263,8 +263,8 @@
     "power": 120,
     "accuracy": 100,
     "changedRanks": [
-      { "side": "attacker", "key": "b" },
-      { "side": "attacker", "key": "d" }
+      { "side": "attacker", "key": "b", "stages": -1 },
+      { "side": "attacker", "key": "d", "stages": -1 }
     ]
   },
   "Hammer-Arm": {
@@ -412,8 +412,8 @@
     "accuracy": 100,
     "flags": ["contact"],
     "changedRanks": [
-      { "side": "attacker", "key": "b" },
-      { "side": "attacker", "key": "d" }
+      { "side": "attacker", "key": "b", "stages": -1 },
+      { "side": "attacker", "key": "d", "stages": -1 }
     ]
   },
   "Weather-Ball": {
@@ -525,7 +525,7 @@
     "power": 75,
     "accuracy": 100,
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "a" }]
+    "changedRanks": [{ "side": "defender", "key": "a", "stages": -1 }]
   },
   "Air-Cutter": {
     "name": { "ja": "エアカッター", "en": "Air Cutter" },
@@ -665,7 +665,7 @@
     "category": "special",
     "power": 130,
     "accuracy": 90,
-    "changedRanks": [{ "side": "attacker", "key": "c" }]
+    "changedRanks": [{ "side": "attacker", "key": "c", "stages": -2 }]
   },
   "Aura-Wheel": {
     "name": { "ja": "オーラぐるま", "en": "Aura Wheel" },
@@ -1284,7 +1284,7 @@
     "power": 120,
     "accuracy": 95,
     "range": "all-foes",
-    "changedRanks": [{ "side": "attacker", "key": "c" }]
+    "changedRanks": [{ "side": "attacker", "key": "c", "stages": -2 }]
   },
   "Revival-Blessing": {
     "name": { "ja": "さいきのいのり", "en": "Revival Blessing" },
@@ -1709,7 +1709,7 @@
     "power": 25,
     "accuracy": 90,
     "hits": { "min": 2, "max": 5 },
-    "changedRanks": [{ "side": "attacker", "key": "b" }]
+    "changedRanks": [{ "side": "attacker", "key": "b", "stages": -1 }]
   },
   "Clanging-Scales": {
     "name": { "ja": "スケイルノイズ", "en": "Clanging Scales" },
@@ -1719,7 +1719,7 @@
     "accuracy": 100,
     "flags": ["sound"],
     "range": "all-foes",
-    "changedRanks": [{ "side": "attacker", "key": "b" }]
+    "changedRanks": [{ "side": "attacker", "key": "b", "stages": -1 }]
   },
   "Meteor-Assault": {
     "name": { "ja": "スターアサルト", "en": "Meteor Assault" },
@@ -1830,7 +1830,7 @@
     "accuracy": 100,
     "flags": ["contact"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "c" }]
+    "changedRanks": [{ "side": "defender", "key": "c", "stages": -1 }]
   },
   "Clangorous-Soul": {
     "name": { "ja": "ソウルビート", "en": "Clangorous Soul" },
@@ -2286,7 +2286,7 @@
     "accuracy": 100,
     "flags": ["contact"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "a" }]
+    "changedRanks": [{ "side": "defender", "key": "a", "stages": -1 }]
   },
   "Pounce": {
     "name": { "ja": "とびつく", "en": "Pounce" },
@@ -2379,7 +2379,7 @@
     "accuracy": 100,
     "flags": ["contact"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "a" }]
+    "changedRanks": [{ "side": "defender", "key": "a", "stages": -1 }]
   },
   "Quick-Attack": {
     "name": { "ja": "でんこうせっか", "en": "Quick Attack" },
@@ -2863,7 +2863,7 @@
     "accuracy": 90,
     "flags": ["contact"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "c" }]
+    "changedRanks": [{ "side": "defender", "key": "c", "stages": -1 }]
   },
   "Hyper-Beam": {
     "name": { "ja": "はかいこうせん", "en": "Hyper Beam" },
@@ -2880,8 +2880,8 @@
     "accuracy": 100,
     "flags": ["contact"],
     "changedRanks": [
-      { "side": "attacker", "key": "a" },
-      { "side": "attacker", "key": "b" }
+      { "side": "attacker", "key": "a", "stages": -1 },
+      { "side": "attacker", "key": "b", "stages": -1 }
     ]
   },
   "Steel-Wing": {
@@ -3032,7 +3032,7 @@
     "accuracy": 90,
     "flags": ["contact"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "attacker", "key": "b" }]
+    "changedRanks": [{ "side": "attacker", "key": "b", "stages": 1 }]
   },
   "Bullet-Punch": {
     "name": { "ja": "バレットパンチ", "en": "Bullet Punch" },
@@ -3092,7 +3092,7 @@
     "flags": ["sound"],
     "range": "all-foes",
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "c" }]
+    "changedRanks": [{ "side": "defender", "key": "c", "stages": -1 }]
   },
   "Frenzy-Plant": {
     "name": { "ja": "ハードプラント", "en": "Frenzy Plant" },
@@ -3158,7 +3158,7 @@
     "power": 50,
     "accuracy": 100,
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "a" }]
+    "changedRanks": [{ "side": "defender", "key": "a", "stages": -1 }]
   },
   "Mountain-Gale": {
     "name": { "ja": "ひょうざんおろし", "en": "Mountain Gale" },
@@ -3288,8 +3288,8 @@
     "accuracy": 100,
     "flags": ["contact", "punch"],
     "changedRanks": [
-      { "side": "attacker", "key": "b" },
-      { "side": "attacker", "key": "d" }
+      { "side": "attacker", "key": "b", "stages": -1 },
+      { "side": "attacker", "key": "d", "stages": -1 }
     ]
   },
   "Blizzard": {
@@ -3342,7 +3342,7 @@
     "accuracy": 100,
     "flags": ["sound"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "attacker", "key": "c" }]
+    "changedRanks": [{ "side": "attacker", "key": "c", "stages": 1 }]
   },
   "Flare-Blitz": {
     "name": { "ja": "フレアドライブ", "en": "Flare Blitz" },
@@ -3576,7 +3576,7 @@
     "accuracy": 100,
     "flags": ["contact"],
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "b" }]
+    "changedRanks": [{ "side": "defender", "key": "b", "stages": -1 }]
   },
   "Poltergeist": {
     "name": { "ja": "ポルターガイスト", "en": "Poltergeist" },
@@ -3654,7 +3654,7 @@
     "power": 75,
     "accuracy": 100,
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "c" }]
+    "changedRanks": [{ "side": "defender", "key": "c", "stages": -1 }]
   },
   "Magic-Room": {
     "name": { "ja": "マジックルーム", "en": "Magic Room" },
@@ -3860,7 +3860,7 @@
     "accuracy": 100,
     "range": "all-foes",
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "c" }]
+    "changedRanks": [{ "side": "defender", "key": "c", "stages": -1 }]
   },
   "Bitter-Blade": {
     "name": { "ja": "むねんのつるぎ", "en": "Bitter Blade" },
@@ -4040,7 +4040,7 @@
     "category": "special",
     "power": 130,
     "accuracy": 90,
-    "changedRanks": [{ "side": "attacker", "key": "c" }]
+    "changedRanks": [{ "side": "attacker", "key": "c", "stages": -2 }]
   },
   "Dragon-Pulse": {
     "name": { "ja": "りゅうのはどう", "en": "Dragon Pulse" },
@@ -4063,7 +4063,7 @@
     "power": 90,
     "accuracy": 100,
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "d" }]
+    "changedRanks": [{ "side": "defender", "key": "d", "stages": -1 }]
   },
   "Round": {
     "name": { "ja": "りんしょう", "en": "Round" },
@@ -4083,7 +4083,7 @@
     "category": "special",
     "power": 130,
     "accuracy": 90,
-    "changedRanks": [{ "side": "attacker", "key": "c" }]
+    "changedRanks": [{ "side": "attacker", "key": "c", "stages": -2 }]
   },
   "Leaf-Blade": {
     "name": { "ja": "リーフブレード", "en": "Leaf Blade" },
@@ -4101,7 +4101,7 @@
     "power": 80,
     "accuracy": 100,
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "d" }]
+    "changedRanks": [{ "side": "defender", "key": "d", "stages": -2 }]
   },
   "Raging-Bull": {
     "name": { "ja": "レイジングブル", "en": "Raging Bull" },
@@ -4200,7 +4200,7 @@
     "flags": ["contact"],
     "range": "all-foes",
     "sheerForceEligible": true,
-    "changedRanks": [{ "side": "defender", "key": "a" }]
+    "changedRanks": [{ "side": "defender", "key": "a", "stages": -1 }]
   },
   "Wild-Charge": {
     "name": { "ja": "ワイルドボルト", "en": "Wild Charge" },

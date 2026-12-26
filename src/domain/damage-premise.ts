@@ -1,4 +1,4 @@
-import { preventsItemRemovalByAbility } from "@/domain/ability"
+import { isDefenderItemRemovedByMove } from "@/domain/after-hit"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
@@ -19,7 +19,7 @@ import {
     isConsumedByPowerModifier,
 } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
-import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
+import { meetsSuccessCondition } from "@/domain/power"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
@@ -76,16 +76,14 @@ const defenderAfterUse = (
 ): BattlePokemon => {
     if (ctx.move.removesOnHit === "defender-ranks")
         return { ...defender, ranks: {} }
-    const isItemRemoved =
-        ctx.move.removesOnHit === "defender-item" &&
-        isPowerConditionMet("defender-has-removable-item", ctx) &&
-        !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
     const eatsBerry = isConsumedByDamageModifier(
         ctx.defender.effectiveItemId,
         ctx,
         getFinalTypeEffectiveness(ctx),
     )
-    return isItemRemoved || eatsBerry ? loseItem(defender) : defender
+    return isDefenderItemRemovedByMove(ctx) || eatsBerry
+        ? loseItem(defender)
+        : defender
 }
 
 const inputAfterUse = (
