@@ -96,6 +96,10 @@ describe("getDamagePremise", () => {
             ],
             ["半減きのみを持つ", real("Gengar", "Cursed-Body", "Colbur-Berry")],
             [
+                "ねんちゃくでも食べて無くなる半減きのみを持つ",
+                real("Gengar", "Sticky-Hold", "Colbur-Berry"),
+            ],
+            [
                 "ぶきようでたべのこしを持つ",
                 real("Dragonite", "Klutz", "Leftovers"),
             ],
@@ -442,6 +446,41 @@ describe("getDamagePremise", () => {
             ],
         ])("%sでは undefined を返すこと", (_name, moveId, input) => {
             expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+    })
+
+    describe("防御側の持ち物が無くなると失敗するポルターガイスト", () => {
+        const gengar = (itemId: Build["itemId"]) =>
+            real("Gengar", "Cursed-Body", itemId)
+
+        it("半減きのみが働く相手では first-use-state-repeats を返すこと", () => {
+            expect(
+                premiseOf("Poltergeist", { defender: gengar("Kasib-Berry") }),
+            ).toBe("first-use-state-repeats")
+        })
+
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            ["無くならない持ち物を持つ相手", { defender: gengar("Leftovers") }],
+            [
+                "タイプの合わない半減きのみを持つ相手",
+                { defender: gengar("Occa-Berry") },
+            ],
+            [
+                "効果抜群にならず半減きのみが働かない相手",
+                {
+                    defender: real("Dragonite", "Inner-Focus", "Kasib-Berry"),
+                },
+            ],
+            [
+                "攻撃側のきんちょうかんで半減きのみが働かない相手",
+                {
+                    attacker: real("Garchomp", "Unnerve"),
+                    defender: gengar("Kasib-Berry"),
+                },
+            ],
+            ["持ち物が無くて1回目から失敗する相手", {}],
+        ])("%sでは undefined を返すこと", (_name, input) => {
+            expect(premiseOf("Poltergeist", input)).toBeUndefined()
         })
     })
 

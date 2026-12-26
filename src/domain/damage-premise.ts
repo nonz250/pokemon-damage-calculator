@@ -14,9 +14,13 @@ import {
     isSameRolls,
     toCombatContext,
 } from "@/domain/damage"
-import { isConsumedByPowerModifier } from "@/domain/item"
+import {
+    isConsumedByDamageModifier,
+    isConsumedByPowerModifier,
+} from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
  * ja: 確定数や能力ポイントが置いている前提の ID です。
@@ -72,11 +76,16 @@ const defenderAfterUse = (
 ): BattlePokemon => {
     if (ctx.move.removesOnHit === "defender-ranks")
         return { ...defender, ranks: {} }
-    const losesItem =
+    const isItemRemoved =
         ctx.move.removesOnHit === "defender-item" &&
         isPowerConditionMet("defender-has-removable-item", ctx) &&
         !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
-    return losesItem ? loseItem(defender) : defender
+    const eatsBerry = isConsumedByDamageModifier(
+        ctx.defender.effectiveItemId,
+        ctx,
+        getFinalTypeEffectiveness(ctx),
+    )
+    return isItemRemoved || eatsBerry ? loseItem(defender) : defender
 }
 
 const inputAfterUse = (
