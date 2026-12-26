@@ -156,6 +156,8 @@ export interface Move {
     readonly criticalStage?: number
     /** 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う */
     readonly hits?: { readonly min: number; readonly max: number }
+    /** ダブルで相手が 2 匹いると、発を 1 匹に 1 発ずつ分けて当てる */
+    readonly splitsHitsAmongFoes?: boolean
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
     readonly powerIncrement?: Power
     readonly statusPower?: StatusPower

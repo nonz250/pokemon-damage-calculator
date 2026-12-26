@@ -4152,6 +4152,180 @@ describe("calculateDamage: 連続技", () => {
     })
 })
 
+describe("ダブルのドラゴンアロー", () => {
+    const NO_HIT = 0
+    const ONE_HIT = 1
+    const TWO_HITS = 2
+    const THREE_HITS = 3
+    const ONE_USE = 1
+    const TWO_USES = 2
+    const THREE_USES = 3
+    const SKILL_LINK_ICICLE_SPEAR_HITS = 5
+    // 無振りのガブリアス（HP 183、ぼうぎょ 115）への基本ダメージは 38。
+    // 1 発の両端は 32 × 1.5 × 2 と 38 × 1.5 × 2 になる
+    const ONE_HIT_RANGE = { min: 96, max: 114 }
+    const TWO_HIT_RANGE = { min: 192, max: 228 }
+
+    /** 能力ポイント AS・いじっぱりのドラパルト。こうげき 189 */
+    const dragapult = (abilityId: AbilityId = "Clear-Body") =>
+        pokemon({
+            pokemonId: "Dragapult",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Adamant",
+            abilityId,
+        }) as PokemonReal
+    const garchomp = unboostedPokemon("Garchomp", "Rough-Skin")
+    const singles: CalculateDamageInput = {
+        moveId: "Dragon-Darts",
+        attacker: dragapult(),
+        defender: garchomp,
+    }
+    const doubles: CalculateDamageInput = {
+        ...singles,
+        battleFormat: "doubles",
+    }
+    const loneTarget: CalculateDamageInput = { ...doubles, isLoneTarget: true }
+
+    const rangeOf = (input: CalculateDamageInput) => {
+        const rolls = calculateDamage(input)
+        return { min: Math.min(...rolls), max: Math.max(...rolls) }
+    }
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        )
+    const guaranteedIn = (uses: number) => ({
+        guaranteedHits: uses,
+        possibleHits: uses,
+        possibleHitsProbability: 1,
+    })
+
+    it.each([
+        ["hitsの省略", {}],
+        ["hits1", { hits: ONE_HIT }],
+    ])("%sでは1発だけ当たり、0.75倍が掛からず、確定2発になること", (_, hits) => {
+        const input = { ...doubles, ...hits }
+        expect(rangeOf(input)).toStrictEqual(ONE_HIT_RANGE)
+        expect(knockOutOf(input)).toStrictEqual(guaranteedIn(TWO_USES))
+    })
+
+    it("hits2では2発とも同じ相手に当たり、確定1発になること", () => {
+        const input = { ...doubles, hits: TWO_HITS }
+        expect(rangeOf(input)).toStrictEqual(TWO_HIT_RANGE)
+        expect(knockOutOf(input)).toStrictEqual(guaranteedIn(ONE_USE))
+    })
+
+    it("1回の使用の分布と計算の途中の値も1発になること", () => {
+        const damages = calculateDamageDistribution(doubles)?.outcomes.map(
+            ({ damage }) => damage,
+        )
+        expect(damages?.at(0)).toBe(ONE_HIT_RANGE.min)
+        expect(damages?.at(-1)).toBe(ONE_HIT_RANGE.max)
+        expect(calculateDamageFactors(doubles)?.formula?.hits).toHaveLength(
+            ONE_HIT,
+        )
+    })
+
+    it.each([NO_HIT, THREE_HITS])("hits%iは例外になること", (hits) => {
+        expect(() => calculateDamage({ ...doubles, hits })).toThrow(
+            `Invalid hits: ${hits}`,
+        )
+    })
+
+    it.each([
+        ["対戦形式の省略", singles],
+        ["シングル", { ...singles, battleFormat: "singles" }],
+        ["ダブルで対象が場に1体だけ", loneTarget],
+    ] as const)("%sでは2発当たり、hits1は例外になること", (_, input) => {
+        expect(rangeOf(input)).toStrictEqual(TWO_HIT_RANGE)
+        expect(rangeOf({ ...input, hits: TWO_HITS })).toStrictEqual(
+            TWO_HIT_RANGE,
+        )
+        expect(() => calculateDamage({ ...input, hits: ONE_HIT })).toThrow(
+            `Invalid hits: ${ONE_HIT}`,
+        )
+    })
+
+    it.each([
+        ["hitsの省略", {}],
+        ["hits1", { hits: ONE_HIT }],
+        ["hits2", { hits: TWO_HITS }],
+    ])("フェアリータイプの相手には%sで0になること", (_, hits) => {
+        expect(
+            calculateDamage({
+                ...doubles,
+                ...hits,
+                defender: unboostedPokemon("Sylveon", "Cute-Charm"),
+            }),
+        ).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it.each<AbilityId>([
+        "Skill-Link",
+        "Parental-Bond",
+    ])("攻撃側のとくせいが%sでも、省略なら1発、hits2なら2発になること", (abilityId) => {
+        const input = { ...doubles, attacker: dragapult(abilityId) }
+        expect(rangeOf(input)).toStrictEqual(ONE_HIT_RANGE)
+        expect(rangeOf({ ...input, hits: TWO_HITS })).toStrictEqual(
+            TWO_HIT_RANGE,
+        )
+    })
+
+    it("マルチスケイルの相手には、省略なら1発を、hits2なら最初の1発だけを半減すること", () => {
+        // カイリューのぼうぎょは 115 で弱点なので、半減しない 1 発はガブリアスと同じ 96〜114 になる
+        const HALVED_HIT_RANGE = { min: 48, max: 57 }
+        const HALVED_AND_FULL_HIT_RANGE = { min: 48 + 96, max: 57 + 114 }
+        const input = {
+            ...doubles,
+            defender: unboostedPokemon("Dragonite", "Multiscale"),
+        }
+        expect(rangeOf(input)).toStrictEqual(HALVED_HIT_RANGE)
+        expect(rangeOf({ ...input, hits: TWO_HITS })).toStrictEqual(
+            HALVED_AND_FULL_HIT_RANGE,
+        )
+    })
+
+    it("じきゅうりょくの相手には、hits2の2発目だけが上がったぼうぎょで計算されること", () => {
+        // ブリジュラスには等倍。基本ダメージは、ぼうぎょ 150 で 29、1 段階上がった 225 で 20 になる。
+        // 1.5 倍のあと、1 発目は 36〜43、2 発目は 25〜30 になる
+        const FIRST_HIT_RANGE = { min: 36, max: 43 }
+        const BOTH_HITS_RANGE = { min: 36 + 25, max: 43 + 30 }
+        const input = {
+            ...doubles,
+            defender: unboostedPokemon("Archaludon", "Stamina"),
+        }
+        expect(rangeOf(input)).toStrictEqual(FIRST_HIT_RANGE)
+        expect(rangeOf({ ...input, hits: TWO_HITS })).toStrictEqual(
+            BOTH_HITS_RANGE,
+        )
+    })
+
+    it("みがわりの相手には、省略なら1回目が本体に当たらず、hits2なら2発目が本体に当たること", () => {
+        const input = { ...doubles, defenderState: { substitute: true } }
+        expect(knockOutOf(input)).toStrictEqual(guaranteedIn(THREE_USES))
+        expect(knockOutOf({ ...input, hits: TWO_HITS })).toStrictEqual(
+            guaranteedIn(TWO_USES),
+        )
+    })
+
+    it("2発固定のダブルウイングは、ダブルでも2発のままでhits1は例外になること", () => {
+        const ctx = contextOf("Dual-Wingbeat", asMetagross())
+        expect(resolveHitCount(ctx, undefined, "doubles")).toBe(TWO_HITS)
+        expect(() => resolveHitCount(ctx, ONE_HIT, "doubles")).toThrow(
+            `Invalid hits: ${ONE_HIT}`,
+        )
+    })
+
+    it.each<[AbilityId, number]>([
+        ["Clear-Body", TWO_HITS],
+        ["Skill-Link", SKILL_LINK_ICICLE_SPEAR_HITS],
+    ])("ダブルのつららばりは、攻撃側のとくせいが%sなら%i発になること", (abilityId, expected) => {
+        const ctx = contextOf("Icicle-Spear", asMetagross({ abilityId }))
+        expect(resolveHitCount(ctx, undefined, "doubles")).toBe(expected)
+    })
+})
+
 describe("くだけるよろい", () => {
     const garbodor = (abilityId: AbilityId, b: number): BattlePokemon => ({
         ...(pokemon({

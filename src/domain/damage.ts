@@ -246,7 +246,10 @@ export interface CalculateDamageInput {
     isAttackerFireBoosted?: boolean
     /** 攻撃側のリベロ・へんげんじざいがこの登場で発動済みの状態。省略時は未発動。前に使った技のタイプのまま戦っている状態は、attacker.types を差し替えて表すのが呼び出し側の責務 */
     isAttackerLiberoOrProteanUsed?: boolean
-    /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
+    /**
+     * 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数。
+     * ダブルのドラゴンアローは 1 か 2 で、とくせいによらず省略時は 1 回。もう片方の相手に当たらず 2 発とも防御側に当たるときは 2 を渡す。isLoneTarget のときは 2 回だけになる
+     */
     hits?: number
     /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
     consecutiveUses?: number
@@ -869,7 +872,12 @@ const resolveHitPlan = (
     substituteHits: number,
 ): HitPlan => {
     const { move, attacker } = combatCtx
-    const hitCount = resolveHitCount(combatCtx, hits)
+    const hitCount = resolveHitCount(
+        combatCtx,
+        hits,
+        battleFormat,
+        isLoneTarget,
+    )
     // 変化技・固定ダメージの技・まもるでも入力の誤りで throw させるため、早期 return より前に見る
     validateCriticalStage(criticalStage)
     const hitsTwiceByParentalBond =
@@ -1627,19 +1635,27 @@ export const calculateAD = (
     }
 }
 
-/** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */
+/** 技・指定回数・攻撃側特性・対戦形式から、防御側に当たる回数を決定する。 */
 export const resolveHitCount = (
     ctx: ResolvedCombatContext,
     hits?: number,
+    battleFormat?: BattleFormat,
+    isLoneTarget?: boolean,
 ): number => {
-    const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    const splitsHits =
+        ctx.move.splitsHitsAmongFoes === true &&
+        hasSeveralTargetsInDoubles(battleFormat, isLoneTarget)
+    const { min: minByMove, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    const min = splitsHits ? SINGLE_HIT_RANGE.min : minByMove
     if (
         hits !== undefined &&
         (!Number.isInteger(hits) || hits < min || hits > max)
     )
         throw new Error(`Invalid hits: ${hits}`)
     // スキルリンクは入力の hits より優先する。確定急所が isCritical を無視するのと同じ扱い
-    if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
+    // 発を分けるときに最高回数にしないのは、スキルリンクが発の総数を決めるだけで、相手ごとの割り振りを変えないため
+    if (!splitsHits && forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx))
+        return max
     return hits ?? min
 }
 
