@@ -475,6 +475,18 @@ export interface ResolvedDamageState {
     isSpreadHit: boolean
 }
 
+/**
+ * 補正を並び順に固定小数点数へ掛け、補正ごとに四捨五入する。
+ * 威力やダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
+ */
+const combineModifiers = (orderedModifiers: readonly number[]): number => {
+    const combined = orderedModifiers.reduce((modifier, value) => {
+        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
+        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
+    }, MODIFIER_SCALE)
+    return combined / MODIFIER_SCALE
+}
+
 /** 威力補正を既存の順序どおりに掛け合わせる。 */
 const combinePowerModifiers = (power: PowerModifiers): number =>
     power.attackerAbility *
@@ -545,14 +557,10 @@ export const resolvePowerModifiers = (
     }
 }
 
-/**
- * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
- * 最終ダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
- */
 const combineFinalDamageModifiers = (
     finalDamage: FinalDamageModifiers,
-): number => {
-    const orderedModifiers = [
+): number =>
+    combineModifiers([
         finalDamage.screen,
         finalDamage.attackerAbility,
         finalDamage.sniperCritical,
@@ -563,13 +571,7 @@ const combineFinalDamageModifiers = (
         finalDamage.minimize,
         // 連鎖の中のほかの補正との前後は実機で確かめていないので、末尾に置く
         finalDamage.protectPierce,
-    ]
-    const combined = orderedModifiers.reduce((modifier, value) => {
-        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
-        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
-    }, MODIFIER_SCALE)
-    return combined / MODIFIER_SCALE
-}
+    ])
 
 /**
  * 技・場・ポケモンの状態から、ダメージ式の各段階で用いる補正値を解決する。
