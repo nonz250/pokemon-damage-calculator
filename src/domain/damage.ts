@@ -19,6 +19,7 @@ import {
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
+    ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
     ignoresScreensByAbility,
@@ -252,7 +253,10 @@ export interface CalculateDamageInput {
     isAttackerFireBoosted?: boolean
     /** 攻撃側のリベロ・へんげんじざいがこの登場で発動済みの状態。省略時は未発動。前に使った技のタイプのまま戦っている状態は、attacker.types を差し替えて表すのが呼び出し側の責務 */
     isAttackerLiberoOrProteanUsed?: boolean
-    /** 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数 */
+    /**
+     * 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数。
+     * ダブルのドラゴンアローは 1 か 2 で、とくせいによらず省略時は 1 回。もう片方の相手に当たらず 2 発とも防御側に当たるときは 2 を渡す。isLoneTarget のときは 2 回だけになる
+     */
     hits?: number
     /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
     consecutiveUses?: number
@@ -481,19 +485,34 @@ export interface ResolvedDamageState {
     isSpreadHit: boolean
 }
 
-/** 威力補正を既存の順序どおりに掛け合わせる。 */
+/**
+ * 補正を並び順に固定小数点数へ掛け、補正ごとに四捨五入する。
+ * 威力やダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
+ */
+const combineModifiers = (orderedModifiers: readonly number[]): number => {
+    const combined = orderedModifiers.reduce((modifier, value) => {
+        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
+        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
+    }, MODIFIER_SCALE)
+    return combined / MODIFIER_SCALE
+}
+
 const combinePowerModifiers = (power: PowerModifiers): number =>
-    power.attackerAbility *
-    power.allyAbility *
-    (power.fieldAbility ?? 1.0) *
-    power.defenderAbility *
-    power.attackerItem *
-    power.attackerTerrain *
-    power.defenderTerrain *
-    (power.helpingHand ?? 1.0) *
-    (power.statusPower ?? 1.0) *
-    (power.conditionalPower ?? 1.0) *
-    (power.charged ?? 1.0)
+    combineModifiers([
+        power.attackerAbility,
+        power.allyAbility,
+        power.fieldAbility ?? 1.0,
+        power.defenderAbility,
+        power.attackerItem,
+        power.helpingHand ?? 1.0,
+        power.charged ?? 1.0,
+        power.statusPower ?? 1.0,
+        power.defenderTerrain,
+        power.attackerTerrain,
+        // ライジングボルトの 2 倍は仕様では元の威力に掛かる。途中で掛けると、後の補正の丸めが変わる
+        // ソーラービーム・ソーラーブレード・Gのちから・ワイドフォースの補正の順番は、実機で確かめていない
+        power.conditionalPower ?? 1.0,
+    ])
 
 /** 発ごとの技威力と場の状態から、【1】威力補正だけを解決する。 */
 export const resolvePowerModifiers = (
@@ -551,14 +570,10 @@ export const resolvePowerModifiers = (
     }
 }
 
-/**
- * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
- * 最終ダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
- */
 const combineFinalDamageModifiers = (
     finalDamage: FinalDamageModifiers,
-): number => {
-    const orderedModifiers = [
+): number =>
+    combineModifiers([
         finalDamage.screen,
         finalDamage.attackerAbility,
         finalDamage.sniperCritical,
@@ -569,13 +584,7 @@ const combineFinalDamageModifiers = (
         finalDamage.minimize,
         // 連鎖の中のほかの補正との前後は実機で確かめていないので、末尾に置く
         finalDamage.protectPierce,
-    ]
-    const combined = orderedModifiers.reduce((modifier, value) => {
-        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
-        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
-    }, MODIFIER_SCALE)
-    return combined / MODIFIER_SCALE
-}
+    ])
 
 /**
  * 技・場・ポケモンの状態から、ダメージ式の各段階で用いる補正値を解決する。
@@ -622,7 +631,11 @@ export const resolveDamageModifiers = (
         ignoresScreensByAbility(attacker.abilityId, ctx)
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
-    const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
+    const friendGuard =
+        isFriendGuarded === true &&
+        !ignoresAbilitiesByAbility(attacker.abilityId)
+            ? FRIEND_GUARD_MODIFIER
+            : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: resolvePowerModifiers(ctx, {
@@ -931,7 +944,12 @@ const resolveHitPlan = (
     substituteHits: number,
 ): HitPlan => {
     const { move, attacker } = combatCtx
-    const hitCount = resolveHitCount(combatCtx, hits)
+    const hitCount = resolveHitCount(
+        combatCtx,
+        hits,
+        battleFormat,
+        isLoneTarget,
+    )
     // 変化技・固定ダメージの技・まもるでも入力の誤りで throw させるため、早期 return より前に見る
     validateCriticalStage(criticalStage)
     const hitsTwiceByParentalBond =
@@ -1211,7 +1229,7 @@ export const calculateCriticalHit = (
 export interface DamageHitFactors {
     /** 威力の式と、ウェザーボール・だいちのはどうの 2 倍など条件付きの威力を反映した威力。 */
     readonly power: number
-    /** 【1】威力補正の積。最終威力へ丸める前の値で、浮動小数点の誤差を含む */
+    /** 【1】威力補正を、掛けるたびに 4096 分率へ四捨五入して合成した値。最終威力へ丸める前の値で、4096 を掛けると整数になる */
     readonly powerModifier: number
 }
 
@@ -1235,7 +1253,7 @@ export interface DamageFactors {
     readonly isStab: boolean
     /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない。ミイラなどで発ごとに変わるときも 1 発目の値 */
     readonly stab: number
-    /** 技に使った天候。ノーてんきなどで消えていれば undefined、攻撃側のメガソーラーならにほんばれ */
+    /** 技に使った天候。攻撃側がメガソーラーなら、ノーてんきがいてもにほんばれ。ほかの攻撃では、ノーてんきなどで消えていれば undefined */
     readonly weatherId: WeatherId | undefined
     /** 場のフィールド。攻守が接地しているかは見ないので、フィールドの効果を受けない技でも返す */
     readonly terrainId: TerrainId | undefined
@@ -1713,19 +1731,27 @@ export const calculateAD = (
     }
 }
 
-/** 技・指定回数・攻撃側特性から実際の攻撃回数を決定する。 */
+/** 技・指定回数・攻撃側特性・対戦形式から、防御側に当たる回数を決定する。 */
 export const resolveHitCount = (
     ctx: ResolvedCombatContext,
     hits?: number,
+    battleFormat?: BattleFormat,
+    isLoneTarget?: boolean,
 ): number => {
-    const { min, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    const splitsHits =
+        ctx.move.splitsHitsAmongFoes === true &&
+        hasSeveralTargetsInDoubles(battleFormat, isLoneTarget)
+    const { min: minByMove, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    const min = splitsHits ? SINGLE_HIT_RANGE.min : minByMove
     if (
         hits !== undefined &&
         (!Number.isInteger(hits) || hits < min || hits > max)
     )
         throw new Error(`Invalid hits: ${hits}`)
     // スキルリンクは入力の hits より優先する。確定急所が isCritical を無視するのと同じ扱い
-    if (forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx)) return max
+    // 発を分けるときに最高回数にしないのは、スキルリンクが発の総数を決めるだけで、相手ごとの割り振りを変えないため
+    if (!splitsHits && forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx))
+        return max
     return hits ?? min
 }
 
@@ -1735,16 +1761,20 @@ const isExplosiveMoveBlocked = (ctx: ResolvedCombatContext): boolean =>
     (blocksExplosiveMovesByAbility(ctx.attacker.abilityId) ||
         blocksExplosiveMovesByAbility(ctx.effectiveDefenderAbilityId))
 
+const hasSeveralTargetsInDoubles = (
+    battleFormat?: BattleFormat,
+    isLoneTarget?: boolean,
+): boolean => battleFormat === "doubles" && isLoneTarget !== true
+
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
     move: Move,
     battleFormat?: BattleFormat,
     isLoneTarget?: boolean,
-): boolean => {
-    if (battleFormat !== "doubles") return false
-    if (isLoneTarget === true) return false
-    return move.range !== undefined && SPREAD_RANGES.includes(move.range)
-}
+): boolean =>
+    hasSeveralTargetsInDoubles(battleFormat, isLoneTarget) &&
+    move.range !== undefined &&
+    SPREAD_RANGES.includes(move.range)
 
 /** 技の状態依存威力補正を取得する。 */
 export const getStatusPowerModifier = (

@@ -433,6 +433,40 @@ describe("runSp", () => {
         })
     })
 
+    // 1 発を 2 回当てて HP 183 を倒すには、こうげき 183 が要る。A 27 で 183、A 26 で 182 になる
+    const ATTACK_POINTS_FOR_ONE_HIT = 27
+    const ATTACK_POINTS_FOR_TWO_HITS = 0
+
+    it.each([
+        ["--hitsを省くと1発で数えて27", {}, ATTACK_POINTS_FOR_ONE_HIT],
+        ["--hits 2なら2発で数えて0", { hits: "2" }, ATTACK_POINTS_FOR_TWO_HITS],
+    ])("ダブルのドラゴンアローの火力調整は、%sになること", (_, hits, statPoints) => {
+        expect(
+            runSp(
+                "Dragon-Darts",
+                {
+                    attacker: "Dragapult",
+                    attackerNature: "Adamant",
+                    attackerSp: "AS",
+                    attackerAbility: "Clear-Body",
+                    defender: "Garchomp",
+                    defenderNature: "Hardy",
+                    defenderSp: "0,0,0,0,0,0",
+                    defenderAbility: "Rough-Skin",
+                    battleFormat: "doubles",
+                    goal: "knock-out",
+                    turns: "2",
+                    ...hits,
+                },
+                "ja",
+            ),
+        ).toStrictEqual({
+            stdout: `2 回の使用までに確定で倒す A の能力ポイント: ${statPoints}`,
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
     describe("まもるの効果を受けない技", () => {
         // ドラパルトのこうげきは 140、カイリューは HP 166 + H、ぼうぎょ 115 + B になる
         const phantomForceOnProtectedDragonite: SpOptions = {

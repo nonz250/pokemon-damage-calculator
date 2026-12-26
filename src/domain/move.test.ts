@@ -857,8 +857,9 @@ const GUARANTEED_CRITICAL_STAGE = 3
 // 確率つきの効果 74 件と、命中時に必ず相手へ起きる効果 57 件から、効果を別の項目で
 // 表す 4 件と ちからずく の対象外 13 件を除き、対象に入れた 9 件（うち 7 件は推定）を足したもの。
 // 対象外のメテオビームとエレクトロビームは、もとの 74 件と 57 件に入っていないので引かない。
-// M-D で増えた技からは、追加効果で能力を下げるミストボールとラスターパージの 2 件を足した
-const SHEER_FORCE_MOVE_COUNT = 125
+// M-D で増えた技からは、追加効果で能力を下げるミストボールとラスターパージの 2 件を足した。
+// 当てたときに自分の能力が上がるいっちょうあがりは、本家の仕様で判断して足した
+const SHEER_FORCE_MOVE_COUNT = 126
 const HIT_POWER_FORMULA_MOVE_IDS: readonly MoveId[] = [
     "Fling",
     "Spit-Up",
@@ -1646,6 +1647,13 @@ describe("moves.json のデータ整合性", () => {
             .filter(([, move]) => move.hitsAllFoesOnPsychicTerrain === true)
             .map(([id]) => id)
         expect(actual).toStrictEqual(["Expanding-Force"])
+    })
+
+    it("相手が2匹いると発を1匹ずつに分ける技がドラゴンアローだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.splitsHitsAmongFoes === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Dragon-Darts"])
     })
 
     it("条件を満たさないと失敗する技が出典どおりであること", () => {

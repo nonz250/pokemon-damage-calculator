@@ -755,8 +755,7 @@ const abilityHooks = {
     },
     "Water-Bubble": {
         attacker: {
-            powerModifier: ({ move }) =>
-                move.type === "Water" ? POWER_MODIFIER_2X : 1.0,
+            attackModifier: typeAttackModifier("Water", ATTACK_MODIFIER_2X),
         },
         defender: {
             attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),

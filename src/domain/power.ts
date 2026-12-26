@@ -123,9 +123,10 @@ const MINIMUM_WEIGHT_RATIO_POWER = 40
 const sumRaisedRanks = (ranks: ResolvedRanks): number =>
     Object.values(ranks).reduce((total, rank) => total + Math.max(rank, 0), 0)
 
+// メガソーラーの晴れは自分の技だけに掛かるので、素早さには晴れを含む ctx.weatherId を使わない
 const attackerSpeedOf = (ctx: ResolvedCombatContext): number =>
     resolveSpeed(ctx.attacker, ctx.attacker.abilityId, {
-        weatherId: ctx.weatherId,
+        weatherId: ctx.fieldWeatherId,
         terrainId: ctx.terrainId,
         tailwind: ctx.attackerTailwind === true,
     })
@@ -133,7 +134,7 @@ const attackerSpeedOf = (ctx: ResolvedCombatContext): number =>
 // 素早さを変えるとくせいはかたやぶりの対象外なので、effectiveDefenderAbilityId ではなく素のとくせいを読む
 const defenderSpeedOf = (ctx: ResolvedCombatContext): number =>
     resolveSpeed(ctx.defender, ctx.defender.abilityId, {
-        weatherId: ctx.weatherId,
+        weatherId: ctx.fieldWeatherId,
         terrainId: ctx.terrainId,
         tailwind: ctx.defenderTailwind === true,
     })
