@@ -1,7 +1,6 @@
 import {
     type AbilityId,
     blocksExplosiveMovesByAbility,
-    changesDefenseRankOnlyOnBodyHitByAbility,
     forcesMaxHitsByAbility,
     getAllyPowerModifier,
     getAttackerAttackFloorModifier,
@@ -9,13 +8,11 @@ import {
     getAttackerDamageModifier,
     getAttackerPowerModifier,
     getAttackerStabValue,
-    getContactAbilityChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
     getDefenderPowerModifier,
     getDefenderSurvival,
-    getDefenseRankChangeOnHitByAbility,
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
@@ -25,12 +22,11 @@ import {
     ignoresScreensByAbility,
     ignoresSubstituteByAbility,
     isParentalBond,
-    NO_DEFENSE_RANK_CHANGE,
     piercesProtectByAbility,
     type Survival,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
-import { changeBurnAfterBodyHit } from "@/domain/burn"
+import { contextAfterHit } from "@/domain/after-hit"
 import type {
     BattlePokemon,
     CombatContext,
@@ -38,8 +34,6 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
-    changeAbilitiesOnContact,
-    changeDefenderRank,
     markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
@@ -862,45 +856,6 @@ const NO_DAMAGE_PLAN: HitPlan = { kind: "no-damage" }
 /** 1 回の使用のすべての発を本体が受けるときの、みがわりが受ける発の数。 */
 const NO_SUBSTITUTE_HITS = 0
 
-const changeDefenseRankAfterHit = (
-    ctx: ResolvedCombatContext,
-    hitsBody: boolean,
-): ResolvedCombatContext => {
-    const { abilityId } = ctx.defender
-    const stages = getDefenseRankChangeOnHitByAbility(
-        abilityId,
-        ctx.move.category,
-    )
-    if (stages === NO_DEFENSE_RANK_CHANGE) return ctx
-    // くだけるよろいは、みがわりが受けた発でもぼうぎょを下げる（feature-coverage の 3-22）
-    if (!hitsBody && changesDefenseRankOnlyOnBodyHitByAbility(abilityId))
-        return ctx
-    return changeDefenderRank(ctx, "b", stages)
-}
-
-/** 本体が 1 発を受けたあとの、やけどと特性の変化を反映した戦闘状態。変わらなければ同じ参照を返す */
-const changeStateAfterBodyHit = (
-    ctx: ResolvedCombatContext,
-): ResolvedCombatContext => {
-    const abilityChange = getContactAbilityChangeByAbility(
-        ctx.defender.abilityId,
-    )
-    if (
-        abilityChange !== undefined &&
-        ctx.move.flags?.includes("contact") === true
-    )
-        return changeAbilitiesOnContact(ctx, abilityChange)
-    return changeBurnAfterBodyHit(ctx)
-}
-
-const contextAfterHit = (
-    ctx: ResolvedCombatContext,
-    hitsBody: boolean,
-): ResolvedCombatContext => {
-    const ranked = changeDefenseRankAfterHit(ctx, hitsBody)
-    return hitsBody ? changeStateAfterBodyHit(ranked) : ranked
-}
-
 /** 1 回の使用の発ごとの、その発を受ける時点の戦闘状態。先頭の substituteHits 発はみがわりが受ける */
 const contextsByHit = (
     combatCtx: ResolvedCombatContext,
@@ -923,7 +878,6 @@ const contextsByHit = (
 const resolveHitPlan = (
     combatCtx: ResolvedCombatContext,
     {
-        terrainId,
         battleFormat,
         isLoneTarget,
         screens,
@@ -992,7 +946,7 @@ const resolveHitPlan = (
     })
     const modifierInput = {
         power: basePower,
-        terrainId,
+        terrainId: combatCtx.terrainId,
         battleFormat,
         isLoneTarget,
         screens,
@@ -1023,10 +977,10 @@ const resolveHitPlan = (
     const factorsOn = (hitCtx: ResolvedCombatContext) => {
         const known = factorsByContext.get(hitCtx)
         if (known !== undefined) return known
-        const { modifiers: changed } = resolveDamageModifiers(
-            hitCtx,
-            modifierInput,
-        )
+        const { modifiers: changed } = resolveDamageModifiers(hitCtx, {
+            ...modifierInput,
+            terrainId: hitCtx.terrainId,
+        })
         const factors = {
             ...resolveCombatStats(hitCtx, { isCriticalHit }),
             modifiers: {
@@ -1052,8 +1006,9 @@ const resolveHitPlan = (
             modifiers: {
                 ...factors.modifiers,
                 power: resolvePowerModifiers(hitCtx, {
-                    ...modifierInput,
                     power,
+                    terrainId: hitCtx.terrainId,
+                    isHelpingHand,
                 }),
             },
             hitIndex,
@@ -1458,11 +1413,8 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     const use = knockOutHitRollsOf(combatCtx, input, NO_SUBSTITUTE_HITS)
     const variesBySubstituteHits =
-        (changesDefenseRankOnlyOnBodyHitByAbility(
-            combatCtx.defender.abilityId,
-        ) ||
-            changesPowerOnceDefenderDamaged(combatCtx) ||
-            changeStateAfterBodyHit(combatCtx) !== combatCtx) &&
+        (changesPowerOnceDefenderDamaged(combatCtx) ||
+            contextAfterHit(combatCtx, true) !== combatCtx) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>
