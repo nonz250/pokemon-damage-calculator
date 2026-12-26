@@ -182,6 +182,15 @@ const adamantMegaKangaskhan = () =>
         abilityId: "Parental-Bond",
     }) as PokemonReal
 
+/** 能力ポイント AS・いじっぱりのポケモン */
+const adamantAttacker = (pokemonId: PokemonId, abilityId: AbilityId) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId,
+    }) as PokemonReal
+
 const flashFireChandelure = () =>
     pokemon({
         pokemonId: "Chandelure",
@@ -2377,6 +2386,37 @@ describe("calculateDamageFactors", () => {
                 party: ["Mega-Kangaskhan", "Garchomp", "Dragonite"],
             })
             expect(attack).toBe(MEGA_KANGASKHAN_ATTACK)
+        })
+
+        it.each<{
+            name: string
+            pokemonId: PokemonId
+            abilityId: AbilityId
+            expected: number
+        }>([
+            {
+                name: "イルカマン(マイティ)",
+                pokemonId: "Hero-Form-Palafin",
+                abilityId: "Zero-to-Hero",
+                expected: 233,
+            },
+            {
+                name: "ギルガルド(ブレードフォルム)",
+                pokemonId: "Blade-Aegislash",
+                abilityId: "Stance-Change",
+                expected: 211,
+            },
+        ])("ふくろだたきは変化後の姿の$nameのこうげきの実数値を使うこと", ({
+            pokemonId,
+            abilityId,
+            expected,
+        }) => {
+            const { attack } = formulaOf({
+                moveId: "Beat-Up",
+                attacker: adamantAttacker(pokemonId, abilityId),
+                defender: flashFireChandelure(),
+            })
+            expect(attack).toBe(expected)
         })
 
         it("能力ランクを掛けた攻撃・防御を返すこと", () => {
@@ -6129,6 +6169,38 @@ describe("calculateDamage: ふくろだたき", () => {
         expect(actual).toStrictEqual(expected)
     })
 
+    it.each<{
+        name: string
+        pokemonId: PokemonId
+        expected: readonly number[]
+    }>([
+        {
+            name: "イルカマン(マイティ)",
+            pokemonId: "Hero-Form-Palafin",
+            expected: [
+                62, 62, 62, 62, 64, 65, 65, 65, 67, 67, 70, 70, 70, 70, 70, 74,
+            ],
+        },
+        {
+            name: "ギルガルド(ブレードフォルム)",
+            pokemonId: "Blade-Aegislash",
+            expected: [
+                59, 59, 59, 59, 61, 62, 64, 64, 64, 64, 67, 67, 67, 67, 67, 71,
+            ],
+        },
+    ])("$nameが加わったふくろだたきは場に出たときの姿の種族値ぶんの威力が足されること", ({
+        pokemonId,
+        expected,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: adamantAttacker("Weavile", "Pressure"),
+            defender: zeroSpBuild("Gardevoir", "Synchronize"),
+            party: ["Weavile", pokemonId, "Garchomp"],
+        })
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("ふくろだたきにhitsを指定すると例外になること", () => {
         expect(() =>
             calculateDamage({
@@ -6515,6 +6587,65 @@ describe("resolveHitPowers", () => {
             power,
         }) => {
             expect(beatUpPowers(pokemonId)).toStrictEqual([power])
+        })
+
+        it.each<{
+            name: string
+            pokemonIds: readonly PokemonId[]
+            power: number
+        }>([
+            {
+                name: "ギルガルド",
+                pokemonIds: ["Aegislash-Shield-Forme", "Blade-Aegislash"],
+                power: 10,
+            },
+            {
+                name: "イルカマン",
+                pokemonIds: ["Palafin-Zero-Form", "Hero-Form-Palafin"],
+                power: 12,
+            },
+            {
+                name: "モルペコ",
+                pokemonIds: ["Morpeko", "Morpeko-Hangry-Mode"],
+                power: 14,
+            },
+            {
+                name: "ポワルン",
+                pokemonIds: [
+                    "Castform",
+                    "Sunny-Castform",
+                    "Rainy-Castform",
+                    "Snowy-Castform",
+                ],
+                power: 12,
+            },
+        ])("$nameの威力はどの姿でも場に出たときの姿の種族値で決まること", ({
+            pokemonIds,
+            power,
+        }) => {
+            expect(
+                pokemonIds.map((pokemonId) => beatUpPowers(pokemonId)),
+            ).toStrictEqual(pokemonIds.map(() => [power]))
+        })
+
+        it("使用者以外の参加者が変化後の姿でも、場に出たときの姿の種族値の威力を参加者の順に返すこと", () => {
+            const HIPPOWDON_POWER = 16
+            const HERO_FORM_PALAFIN_POWER = 12
+            const BLADE_AEGISLASH_POWER = 10
+            const MEGA_KANGASKHAN_POWER = 14
+            expect(
+                beatUpPowers("Hippowdon", [
+                    "Hippowdon",
+                    "Hero-Form-Palafin",
+                    "Blade-Aegislash",
+                    "Mega-Kangaskhan",
+                ]),
+            ).toStrictEqual([
+                HIPPOWDON_POWER,
+                HERO_FORM_PALAFIN_POWER,
+                BLADE_AEGISLASH_POWER,
+                MEGA_KANGASKHAN_POWER,
+            ])
         })
 
         it("使用者以外の参加者がメガシンカ後の姿でも、メガシンカ前の種族値の威力を参加者の順に返すこと", () => {

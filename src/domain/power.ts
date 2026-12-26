@@ -1,3 +1,4 @@
+import { getBattleStartFormId } from "@/domain/battle-form"
 import {
     markDefenderDamaged,
     type ResolvedCombatContext,
@@ -335,9 +336,8 @@ export const getConditionalPowerModifier = (
 
 /** ふくろだたきの、参加者 1 匹ぶんの威力。 */
 const partyHitPower = (pokemonId: PokemonId): Power => {
-    const baseStats = getBaseStats(
-        getMegaSource(pokemonId)?.pokemonId ?? pokemonId,
-    )
+    const preMegaFormId = getMegaSource(pokemonId)?.pokemonId ?? pokemonId
+    const baseStats = getBaseStats(getBattleStartFormId(preMegaFormId))
     if (baseStats === undefined) throw new Error(`Invalid party: ${pokemonId}`)
     return (
         Math.floor(baseStats.a / PARTY_BASE_ATTACK_DIVISOR) +
