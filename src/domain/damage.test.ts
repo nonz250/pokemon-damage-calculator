@@ -6487,6 +6487,36 @@ describe("resolveHitPowers", () => {
             expect(beatUpPowers(pokemonId)).toStrictEqual([power])
         })
 
+        it.each<{ name: string; pokemonId: PokemonId; power: number }>([
+            { name: "ヤドラン", pokemonId: "Slowbro", power: 12 },
+            {
+                name: "ガラルヤドラン",
+                pokemonId: "Galarian-Slowbro",
+                power: 15,
+            },
+            { name: "イダイトウ(オス)", pokemonId: "Basculegion", power: 16 },
+            {
+                name: "イダイトウ(メス)",
+                pokemonId: "Female-Basculegion",
+                power: 14,
+            },
+            {
+                name: "パンプジン(こだましゅ)",
+                pokemonId: "Gourgeist-Small-Size",
+                power: 13,
+            },
+            {
+                name: "パンプジン(ギガだましゅ)",
+                pokemonId: "Gourgeist-Super-Size",
+                power: 15,
+            },
+        ])("対戦中に姿が変わらない$nameの威力はその姿の種族値で決まること", ({
+            pokemonId,
+            power,
+        }) => {
+            expect(beatUpPowers(pokemonId)).toStrictEqual([power])
+        })
+
         it("使用者以外の参加者がメガシンカ後の姿でも、メガシンカ前の種族値の威力を参加者の順に返すこと", () => {
             const HIPPOWDON_POWER = 16
             const MEGA_KANGASKHAN_POWER = 14
