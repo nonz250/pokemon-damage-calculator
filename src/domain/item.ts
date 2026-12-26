@@ -108,15 +108,15 @@ const NO_DAMAGE_MODIFIER = 1.0
 const RESIST_BERRY_MODIFIER = 2048 / 4096
 /** じゅくせいが効いた半減きのみのダメージ補正。効果 2 倍は半減の重ねがけではなく受けるダメージ 1/4 */
 const RIPENED_RESIST_BERRY_MODIFIER = 1024 / 4096
-// ダメージ計算式の【1】威力補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
-const METRONOME_POWER_MODIFIERS: readonly number[] = [
+// ダメージ計算式の【7】ダメージ補正の表の値。添字が連続使用回数 - 1。表の範囲外（6 回目以降）は上限で頭打ち
+const METRONOME_DAMAGE_MODIFIERS: readonly number[] = [
     4096 / 4096,
     4915 / 4096,
     5734 / 4096,
     6553 / 4096,
     7372 / 4096,
 ]
-const METRONOME_MAX_POWER_MODIFIER = 8192 / 4096
+const METRONOME_MAX_DAMAGE_MODIFIER = 8192 / 4096
 /** ピントレンズが急所ランクに加える補正値。 */
 const SCOPE_LENS_CRITICAL_STAGE = 1
 /** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
@@ -342,9 +342,9 @@ const itemHooks = {
     },
     Metronome: {
         attacker: {
-            powerModifier: ({ attackerConsecutiveUses }) =>
-                METRONOME_POWER_MODIFIERS[attackerConsecutiveUses - 1] ??
-                METRONOME_MAX_POWER_MODIFIER,
+            damageModifier: ({ attackerConsecutiveUses }) =>
+                METRONOME_DAMAGE_MODIFIERS[attackerConsecutiveUses - 1] ??
+                METRONOME_MAX_DAMAGE_MODIFIER,
         },
     },
     "Electric-Seed": {

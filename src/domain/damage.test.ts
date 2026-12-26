@@ -2550,11 +2550,9 @@ describe("calculateDamageFactors", () => {
         const THUNDER_FANG_MODIFIER = 22844
         const HYPER_VOICE_MODIFIER = 11766
         const FLAMETHROWER_POWER = 90
-        const FLAMETHROWER_MODIFIER = 13439
+        const FLAMETHROWER_MODIFIER = 6335
         const FACADE_POWER = 70
         const FACADE_MODIFIER = 14746
-        /** メトロノームの補正が 5734 になる回数。 */
-        const THIRD_CONSECUTIVE_USE = 3
 
         const attackerOf = (
             pokemonId: PokemonId,
@@ -2707,20 +2705,19 @@ describe("calculateDamageFactors", () => {
         })
 
         it("防御側のかんそうはだを、持ち物とてだすけより先に掛けること", () => {
-            // 5120 → 6400 → 8959.38 → 8959 → 13438.5 → 13439
+            // 3072 → 3840 → 4223.4 → 4223 → 6334.5 → 6335
             expectHit(
                 {
                     moveId: "Flamethrower",
                     attacker: {
                         ...unboostedPokemon("Pyroar-Male", "Rivalry"),
-                        itemId: "Metronome",
+                        itemId: "Wise-Glasses",
                         gender: "male",
                     },
                     defender: {
                         ...unboostedPokemon("Heliolisk", "Dry-Skin"),
-                        gender: "male",
+                        gender: "female",
                     },
-                    consecutiveUses: THIRD_CONSECUTIVE_USE,
                     isHelpingHand: true,
                 },
                 FLAMETHROWER_POWER,
@@ -11682,11 +11679,31 @@ describe("calculateDamage: ホズのみ", () => {
 })
 
 describe("calculateDamage: メトロノーム", () => {
+    // 期待値は、最終ダメージの補正を掛けるたびに四捨五入し、ダメージへ掛けるときに五捨五超入する仕様から手で計算した
+    const SECOND_CONSECUTIVE_USE = 2
+    const THIRD_CONSECUTIVE_USE = 3
+    /** 能力ポイント AS・いじっぱりのガブリアス。こうげき 200 */
+    const metronomeGarchomp = () =>
+        pokemon({
+            pokemonId: "Garchomp",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Adamant",
+            abilityId: "Sand-Veil",
+            itemId: "Metronome",
+        }) as PokemonReal
+    const thirdDragonClaw = (
+        dragoniteAbilityId: AbilityId = "Inner-Focus",
+    ): CalculateDamageInput => ({
+        moveId: "Dragon-Claw",
+        attacker: metronomeGarchomp(),
+        defender: unboostedPokemon("Dragonite", dragoniteAbilityId),
+        consecutiveUses: THIRD_CONSECUTIVE_USE,
+    })
     const baseRolls = [
         39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
     ]
     const sixthUseRolls = [
-        78, 79, 80, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92,
+        78, 80, 80, 82, 82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94,
     ]
     const metronomeDragonClaw = (consecutiveUses?: number) =>
         calculateDamage({
@@ -11696,7 +11713,7 @@ describe("calculateDamage: メトロノーム", () => {
             ...(consecutiveUses !== undefined && { consecutiveUses }),
         })
 
-    it("1回目は素の威力であること", () => {
+    it("1回目はメトロノームを持たないときと同じダメージであること", () => {
         expect(metronomeDragonClaw(1)).toStrictEqual(baseRolls)
     })
 
@@ -11706,25 +11723,25 @@ describe("calculateDamage: メトロノーム", () => {
 
     it("2回目は4915/4096倍になること", () => {
         expect(metronomeDragonClaw(2)).toStrictEqual([
-            47, 48, 48, 49, 49, 50, 50, 51, 52, 52, 53, 53, 54, 54, 55, 56,
+            47, 48, 48, 49, 49, 50, 50, 52, 52, 53, 53, 54, 54, 55, 55, 56,
         ])
     })
 
     it("3回目は5734/4096倍になること", () => {
         expect(metronomeDragonClaw(3)).toStrictEqual([
-            55, 55, 56, 57, 57, 58, 59, 59, 60, 61, 61, 62, 63, 63, 64, 65,
+            55, 56, 56, 57, 57, 59, 59, 60, 60, 62, 62, 63, 63, 64, 64, 66,
         ])
     })
 
     it("4回目は6553/4096倍になること", () => {
         expect(metronomeDragonClaw(4)).toStrictEqual([
-            62, 63, 64, 65, 65, 66, 67, 68, 68, 69, 70, 71, 71, 72, 73, 74,
+            62, 64, 64, 66, 66, 67, 67, 69, 69, 70, 70, 72, 72, 74, 74, 75,
         ])
     })
 
     it("5回目は7372/4096倍になること", () => {
         expect(metronomeDragonClaw(5)).toStrictEqual([
-            70, 71, 72, 73, 73, 74, 75, 76, 77, 78, 78, 79, 80, 81, 82, 83,
+            70, 72, 72, 74, 74, 76, 76, 77, 77, 79, 79, 81, 81, 83, 83, 85,
         ])
     })
 
@@ -11736,7 +11753,7 @@ describe("calculateDamage: メトロノーム", () => {
         expect(metronomeDragonClaw(7)).toStrictEqual(sixthUseRolls)
     })
 
-    it("メトロノームを持たなければ連続使用回数で威力が変わらないこと", () => {
+    it("メトロノームを持たなければ連続使用回数でダメージが変わらないこと", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
@@ -11744,6 +11761,98 @@ describe("calculateDamage: メトロノーム", () => {
             consecutiveUses: 6,
         })
         expect(actual).toStrictEqual(baseRolls)
+    })
+
+    it("2回目のじしんは、威力ではなく最終ダメージが4915/4096倍になること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Earthquake",
+                attacker: metronomeGarchomp(),
+                defender: unboostedPokemon("Tyranitar", "Sand-Stream"),
+                consecutiveUses: SECOND_CONSECUTIVE_USE,
+            }),
+        ).toStrictEqual([
+            209, 211, 216, 216, 218, 223, 223, 226, 230, 230, 233, 238, 238,
+            240, 245, 247,
+        ])
+    })
+
+    it("3回目のドラゴンクローは、威力ではなく最終ダメージが5734/4096倍になること", () => {
+        expect(calculateDamage(thirdDragonClaw())).toStrictEqual([
+            221, 227, 227, 230, 235, 235, 238, 238, 244, 246, 246, 252, 255,
+            255, 260, 263,
+        ])
+    })
+
+    it("リフレクターの半減と合成した補正が掛かること", () => {
+        // 2048 → 2867
+        expect(
+            calculateDamage({
+                ...thirdDragonClaw(),
+                screens: { isReflect: true },
+            }),
+        ).toStrictEqual([
+            111, 113, 113, 115, 118, 118, 119, 119, 122, 123, 123, 126, 127,
+            127, 130, 132,
+        ])
+    })
+
+    it("半減きのみより先に掛けること", () => {
+        const input = thirdDragonClaw()
+        // 3072 → 4300.5 → 4301 → 2150.5 → 2151
+        expect(
+            calculateDamage({
+                ...input,
+                defender: { ...input.defender, itemId: "Haban-Berry" },
+                isFriendGuarded: true,
+            }),
+        ).toStrictEqual([
+            83, 85, 85, 86, 88, 88, 89, 89, 91, 92, 92, 95, 96, 96, 98, 99,
+        ])
+    })
+
+    it("フレンドガードより後に掛けること", () => {
+        // 2048 → 1536 → 1843.1 → 1843
+        expect(
+            calculateDamage({
+                ...thirdDragonClaw(),
+                consecutiveUses: SECOND_CONSECUTIVE_USE,
+                screens: { isReflect: true },
+                isFriendGuarded: true,
+            }),
+        ).toStrictEqual([
+            71, 73, 73, 74, 76, 76, 76, 76, 78, 79, 79, 81, 82, 82, 84, 85,
+        ])
+    })
+
+    it("マルチスケイルより後に掛けること", () => {
+        // 3072 → 1536 → 2150.25 → 2150
+        expect(
+            calculateDamage({
+                ...thirdDragonClaw("Multiscale"),
+                isFriendGuarded: true,
+            }),
+        ).toStrictEqual([
+            83, 85, 85, 86, 88, 88, 89, 89, 91, 92, 92, 94, 96, 96, 98, 99,
+        ])
+    })
+
+    it("威力60の技は、メトロノームで1.2倍になる2回目もテクニシャンの対象であること", () => {
+        const BUG_BITE_POWER = 60
+        const TECHNICIAN_MODIFIER = 1.5
+        const input: CalculateDamageInput = {
+            moveId: "Bug-Bite",
+            attacker: asScizor({ itemId: "Metronome" }),
+            defender: unboostedPokemon("Garchomp", "Rough-Skin"),
+            consecutiveUses: SECOND_CONSECUTIVE_USE,
+        }
+        expect(calculateDamageFactors(input)?.formula?.hits).toStrictEqual([
+            { power: BUG_BITE_POWER, powerModifier: TECHNICIAN_MODIFIER },
+        ])
+        expect(calculateDamage(input)).toStrictEqual([
+            106, 108, 108, 109, 112, 113, 113, 115, 116, 116, 119, 120, 120,
+            122, 124, 126,
+        ])
     })
 
     it("連続使用回数は連続技の回数と別に扱われること", () => {
@@ -11755,7 +11864,7 @@ describe("calculateDamage: メトロノーム", () => {
             consecutiveUses: 2,
         })
         const expected = [
-            51, 54, 54, 54, 54, 54, 57, 57, 57, 57, 57, 60, 60, 60, 60, 63,
+            54, 54, 54, 54, 57, 57, 57, 57, 57, 57, 60, 60, 60, 60, 60, 66,
         ]
         expect(actual).toStrictEqual(expected)
     })
