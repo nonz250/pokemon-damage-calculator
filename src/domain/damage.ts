@@ -479,19 +479,34 @@ export interface ResolvedDamageState {
     isSpreadHit: boolean
 }
 
-/** 威力補正を既存の順序どおりに掛け合わせる。 */
+/**
+ * 補正を並び順に固定小数点数へ掛け、補正ごとに四捨五入する。
+ * 威力やダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
+ */
+const combineModifiers = (orderedModifiers: readonly number[]): number => {
+    const combined = orderedModifiers.reduce((modifier, value) => {
+        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
+        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
+    }, MODIFIER_SCALE)
+    return combined / MODIFIER_SCALE
+}
+
 const combinePowerModifiers = (power: PowerModifiers): number =>
-    power.attackerAbility *
-    power.allyAbility *
-    (power.fieldAbility ?? 1.0) *
-    power.defenderAbility *
-    power.attackerItem *
-    power.attackerTerrain *
-    power.defenderTerrain *
-    (power.helpingHand ?? 1.0) *
-    (power.statusPower ?? 1.0) *
-    (power.conditionalPower ?? 1.0) *
-    (power.charged ?? 1.0)
+    combineModifiers([
+        power.attackerAbility,
+        power.allyAbility,
+        power.fieldAbility ?? 1.0,
+        power.defenderAbility,
+        power.attackerItem,
+        power.helpingHand ?? 1.0,
+        power.charged ?? 1.0,
+        power.statusPower ?? 1.0,
+        power.defenderTerrain,
+        power.attackerTerrain,
+        // ライジングボルトの 2 倍は仕様では元の威力に掛かる。途中で掛けると、後の補正の丸めが変わる
+        // ソーラービーム・ソーラーブレード・Gのちから・ワイドフォースの補正の順番は、実機で確かめていない
+        power.conditionalPower ?? 1.0,
+    ])
 
 /** 発ごとの技威力と場の状態から、【1】威力補正だけを解決する。 */
 export const resolvePowerModifiers = (
@@ -549,14 +564,10 @@ export const resolvePowerModifiers = (
     }
 }
 
-/**
- * 最終ダメージ補正を仕様上の順序で固定小数点数へ掛け、補正ごとに四捨五入する。
- * 最終ダメージへ掛ける際の五捨五超入とは丸め規則が異なる。
- */
 const combineFinalDamageModifiers = (
     finalDamage: FinalDamageModifiers,
-): number => {
-    const orderedModifiers = [
+): number =>
+    combineModifiers([
         finalDamage.screen,
         finalDamage.attackerAbility,
         finalDamage.sniperCritical,
@@ -567,13 +578,7 @@ const combineFinalDamageModifiers = (
         finalDamage.minimize,
         // 連鎖の中のほかの補正との前後は実機で確かめていないので、末尾に置く
         finalDamage.protectPierce,
-    ]
-    const combined = orderedModifiers.reduce((modifier, value) => {
-        const fixedPointValue = Math.round(value * MODIFIER_SCALE)
-        return Math.round((modifier * fixedPointValue) / MODIFIER_SCALE)
-    }, MODIFIER_SCALE)
-    return combined / MODIFIER_SCALE
-}
+    ])
 
 /**
  * 技・場・ポケモンの状態から、ダメージ式の各段階で用いる補正値を解決する。
@@ -1139,7 +1144,7 @@ export const calculateCriticalHit = (
 export interface DamageHitFactors {
     /** 威力の式と、ウェザーボール・だいちのはどうの 2 倍など条件付きの威力を反映した威力。 */
     readonly power: number
-    /** 【1】威力補正の積。最終威力へ丸める前の値で、浮動小数点の誤差を含む */
+    /** 【1】威力補正を、掛けるたびに 4096 分率へ四捨五入して合成した値。最終威力へ丸める前の値で、4096 を掛けると整数になる */
     readonly powerModifier: number
 }
 
