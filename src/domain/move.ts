@@ -78,6 +78,10 @@ export const REMOVED_ON_HIT_IDS = [
     "terrain",
 ] as const
 export type RemovedOnHitId = (typeof REMOVED_ON_HIT_IDS)[number]
+export type InflictedStatus = Extract<
+    StatusCondition,
+    "burn" | "paralysis" | "poison"
+>
 /** 条件付きの威力・優先度の変化と技の成否を判定する既知の条件。 */
 export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
