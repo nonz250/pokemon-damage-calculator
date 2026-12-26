@@ -5525,6 +5525,8 @@ describe("とびだすハバネロ", () => {
     })
 
     it("おやこあいのアクロバットは、1発目のやけどをラムのみで治すと2発目の威力が2倍になること", () => {
+        const ACROBATICS_POWER = 55
+        const NO_ITEM_POWER_RATIO = 2
         const factors = calculateDamageFactors({
             moveId: "Acrobatics",
             attacker: adamant(
@@ -5536,7 +5538,8 @@ describe("とびだすハバネロ", () => {
             defender: spicySpray,
         })
         expect(factors?.formula?.hits.map(({ power }) => power)).toStrictEqual([
-            55, 110,
+            ACROBATICS_POWER,
+            ACROBATICS_POWER * NO_ITEM_POWER_RATIO,
         ])
     })
 
@@ -5650,15 +5653,21 @@ describe("とびだすハバネロ", () => {
     })
 
     it("確定数は、使用ごとに1発目をやけどの無い状態から数え直すこと", () => {
+        const GUARANTEED_USES = 4
+        const POSSIBLE_USES = 3
+        const POSSIBLE_USES_PROBABILITY = 0.905
         const PROBABILITY_DIGITS = 3
         const { guaranteedHits, possibleHits, possibleHitsProbability } =
             calculateKnockOut(
                 calculateKnockOutDamage({ ...scaleShot, defender: spicySpray }),
                 SCOVILLAIN_MAX_HP,
             )
-        expect(guaranteedHits).toBe(4)
-        expect(possibleHits).toBe(3)
-        expect(possibleHitsProbability).toBeCloseTo(0.905, PROBABILITY_DIGITS)
+        expect(guaranteedHits).toBe(GUARANTEED_USES)
+        expect(possibleHits).toBe(POSSIBLE_USES)
+        expect(possibleHitsProbability).toBeCloseTo(
+            POSSIBLE_USES_PROBABILITY,
+            PROBABILITY_DIGITS,
+        )
     })
 
     describe("みがわり", () => {
@@ -5903,11 +5912,14 @@ describe("ミイラ・さまようたましい", () => {
     })
 
     it("おやこあいは、とくせいが変わっても2発目が1/4のダメージで当たること", () => {
+        const PARENTAL_BOND_HIT_COUNT = 2
         const input = {
             moveId: "Crunch",
             attacker: adamant("Mega-Kangaskhan", "Parental-Bond", AS),
         } as const
-        expect(hitRangesOn(input, cofagrigus)).toHaveLength(2)
+        expect(hitRangesOn(input, cofagrigus)).toHaveLength(
+            PARENTAL_BOND_HIT_COUNT,
+        )
         expect(rangeOn(input, cofagrigus)).toStrictEqual({ min: 90, max: 108 })
         expectSameAsStench(input, cofagrigus)
     })
