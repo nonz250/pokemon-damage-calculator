@@ -298,6 +298,10 @@ export const isPowerConditionMet = (
     return rule(ctx)
 }
 
+export const meetsSuccessCondition = (ctx: ResolvedCombatContext): boolean =>
+    ctx.move.failsUnless === undefined ||
+    isPowerConditionMet(ctx.move.failsUnless, ctx)
+
 /**
  * 基礎威力の式と条件付き変化を反映した、技の基礎威力を取得する。
  * @throws 未定義の威力式または威力条件が指定された場合。

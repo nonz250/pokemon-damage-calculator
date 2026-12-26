@@ -87,7 +87,7 @@ import type { PokemonId, PokemonReal } from "@/domain/pokemon"
 import {
     changesPowerOnceDefenderDamaged,
     getConditionalPowerModifier,
-    isPowerConditionMet,
+    meetsSuccessCondition,
     resolveHitPowers,
 } from "@/domain/power"
 import {
@@ -949,11 +949,7 @@ const resolveHitPlan = (
         isParentalBond(attacker.abilityId) && move.ignoresParentalBond !== true
 
     // 成否は技のカテゴリーに依らないため、変化技の判定より前に一度だけ評価する
-    if (
-        move.failsUnless !== undefined &&
-        !isPowerConditionMet(move.failsUnless, combatCtx)
-    )
-        return NO_DAMAGE_PLAN
+    if (!meetsSuccessCondition(combatCtx)) return NO_DAMAGE_PLAN
 
     if (isExplosiveMoveBlocked(combatCtx)) return NO_DAMAGE_PLAN
 
