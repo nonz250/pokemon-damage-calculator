@@ -21,6 +21,7 @@ import {
     getTerrainBoostedRankKeyByItem,
     type ItemId,
     isGroundedByItem,
+    isLostOnHitByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
     resolveEffectiveItemId,
@@ -1131,6 +1132,27 @@ describe("getAttackHpChangeByItem", () => {
 
     it("未登録のitemIdは増減しないこと", () => {
         expect(getAttackHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("isLostOnHitByItem", () => {
+    it("ふうせんは、技を受けると無くなること", () => {
+        expect(isLostOnHitByItem("Air-Balloon")).toBe(true)
+    })
+
+    it.each<ItemId>([
+        "Leftovers",
+        "Occa-Berry",
+    ])("%sはfalseを返すこと", (itemId) => {
+        expect(isLostOnHitByItem(itemId)).toBe(false)
+    })
+
+    it("itemIdがundefinedのときはfalseを返すこと", () => {
+        expect(isLostOnHitByItem(undefined)).toBe(false)
+    })
+
+    it("未登録のitemIdはfalseを返すこと", () => {
+        expect(isLostOnHitByItem(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

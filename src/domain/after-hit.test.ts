@@ -206,6 +206,41 @@ describe("contextAfterHit", () => {
         })
     })
 
+    describe("ふうせん", () => {
+        const balloonHeatran = (abilityId: AbilityId = "Flash-Fire") => ({
+            ...pokemonWith("Heatran", abilityId),
+            itemId: "Air-Balloon" as const,
+        })
+
+        it.each([
+            ["本体", true],
+            ["みがわり", false],
+        ])("%sが受けると、割れて無くなること", (_name, hitsBody) => {
+            const { defender } = contextAfterHit(
+                contextOf({ defender: balloonHeatran() }),
+                hitsBody,
+            )
+            expect(defender.itemId).toBeUndefined()
+            expect(defender.effectiveItemId).toBeUndefined()
+            expect(defender.consumedItem).toBe(true)
+        })
+
+        it("ぶきようの持ち主のふうせんは割れず、渡した状態をそのまま返すこと", () => {
+            const ctx = contextOf({ defender: balloonHeatran("Klutz") })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it("攻撃側のふうせんは割れず、渡した状態をそのまま返すこと", () => {
+            const ctx = contextOf({
+                attacker: {
+                    ...pokemonWith("Excadrill", "Stench"),
+                    itemId: "Air-Balloon",
+                },
+            })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+    })
+
     describe("さまようたましいで移ったいかく", () => {
         const swapped = () =>
             contextAfterHit(

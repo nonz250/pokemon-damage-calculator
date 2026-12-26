@@ -6040,6 +6040,7 @@ describe("ミイラ・さまようたましい", () => {
 
 describe("連続技とおやこあいの途中で変わる状態", () => {
     // 期待値はどれもダメージ計算式から求めた
+    const ONE_HIT = 1
     const THREE_HITS = 3
     const AS = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
     const CS = { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 }
@@ -6334,19 +6335,138 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
         })
     })
 
-    it.each<[string, CalculateDamageInput]>([
-        ["すなはき", { ...waterShuriken, moveId: "Surf" }],
-        ["こぼれダネ", { ...bulletSeed, moveId: "Seed-Bomb" }],
-        ["ぬめぬめ", { ...dualWingbeat, moveId: "Close-Combat" }],
-    ])("%sの相手でも、1発だけの技の乱数は変わらないこと", (_name, {
-        hits: _hits,
-        ...input
-    }) => {
-        expect(calculateDamage(input)).toStrictEqual(
-            calculateDamage({
+    const balloonHeatran: BattlePokemon = {
+        ...unboostedPokemon("Heatran", "Flash-Fire"),
+        itemId: "Air-Balloon",
+    }
+    const scaleShot: CalculateDamageInput = {
+        moveId: "Scale-Shot",
+        attacker: physicalAttacker("Garchomp", "Sand-Veil"),
+        defender: balloonHeatran,
+        terrainId: "Misty-Terrain",
+        hits: THREE_HITS,
+    }
+
+    describe("ふうせん", () => {
+        it.each<AttackCase>([
+            [
+                "割れると接地し、スケイルショットは2発目からミストフィールドで半減する",
+                scaleShot,
+                { min: 24, max: 28 },
+                [
+                    { min: 12, max: 14 },
+                    { min: 6, max: 7 },
+                    { min: 6, max: 7 },
+                ],
+            ],
+            [
+                "ぶきようの持ち主ははじめから接地しているので、どの発も半減する",
+                {
+                    ...scaleShot,
+                    defender: { ...balloonHeatran, abilityId: "Klutz" },
+                },
+                { min: 18, max: 21 },
+                [
+                    { min: 6, max: 7 },
+                    { min: 6, max: 7 },
+                    { min: 6, max: 7 },
+                ],
+            ],
+            [
+                "割れて接地しても、サイコフィールドの先制の連続技は2発目からも当たる",
+                {
+                    moveId: "Water-Shuriken",
+                    attacker: specialAttacker("Greninja", "Torrent"),
+                    defender: balloonHeatran,
+                    terrainId: "Psychic-Terrain",
+                    hits: THREE_HITS,
+                },
+                { min: 72, max: 90 },
+                [
+                    { min: 24, max: 30 },
+                    { min: 24, max: 30 },
+                    { min: 24, max: 30 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it.each<[string, CalculateDamageInput]>([
+            ["おやこあいのじしん", { ...earthquake, defender: balloonHeatran }],
+            [
+                "ボーンラッシュ3発",
+                {
+                    moveId: "Bone-Rush",
+                    attacker: physicalAttacker("Lucario", "Inner-Focus"),
+                    defender: balloonHeatran,
+                    hits: THREE_HITS,
+                },
+            ],
+        ])("%sは効果が無いままで、計算に使った値も接地していないときの補正のままであること", (_name, input) => {
+            const NO_MODIFIER = 1
+            const grassyInput: CalculateDamageInput = {
                 ...input,
-                defender: { ...input.defender, abilityId: "Stench" },
-            }),
+                terrainId: "Grassy-Terrain",
+            }
+            expect(calculateDamage(input)).toStrictEqual(NO_DAMAGE_ROLLS)
+            const hits = calculateDamageFactors(grassyInput)?.formula?.hits
+            expect(hits?.length).toBeGreaterThan(1)
+            expect(
+                hits?.every(
+                    ({ powerModifier }) => powerModifier === NO_MODIFIER,
+                ),
+            ).toBe(true)
+        })
+
+        it("みがわりが受けた発でも割れるので、みがわりが受けた発の数で変わる分布を渡さないこと", () => {
+            expect(
+                calculateKnockOutDamage({
+                    ...scaleShot,
+                    defenderState: {
+                        substitute: true,
+                        substituteHp: FRAGILE_SUBSTITUTE_HP,
+                    },
+                }),
+            ).not.toHaveProperty("usesBySubstituteHits")
+        })
+    })
+
+    // ダメージに関わる効果を持たないとくせいに替え、発のあとに何も変わらない計算の比較相手にする
+    const withStench = (defender: BattlePokemon): BattlePokemon => ({
+        ...defender,
+        abilityId: "Stench",
+    })
+
+    it.each<[string, CalculateDamageInput, BattlePokemon]>([
+        [
+            "すなはき",
+            { ...waterShuriken, moveId: "Surf", hits: ONE_HIT },
+            withStench(waterShuriken.defender),
+        ],
+        [
+            "こぼれダネ",
+            { ...bulletSeed, moveId: "Seed-Bomb", hits: ONE_HIT },
+            withStench(bulletSeed.defender),
+        ],
+        [
+            "ぬめぬめ",
+            { ...dualWingbeat, moveId: "Close-Combat" },
+            withStench(gooeyGoodra),
+        ],
+        [
+            // でんじふゆうは、技を受けても接地しないままになる
+            "ふうせん",
+            { ...scaleShot, moveId: "Dragon-Claw", hits: ONE_HIT },
+            {
+                ...unboostedPokemon("Heatran", "Flash-Fire"),
+                magnetRisen: true,
+            },
+        ],
+    ])("%sの相手でも、1発だけの技の乱数は変わらないこと", (_name, input, unchangedDefender) => {
+        expect(calculateDamage(input)).toStrictEqual(
+            calculateDamage({ ...input, defender: unchangedDefender }),
         )
     })
 })

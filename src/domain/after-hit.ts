@@ -14,9 +14,11 @@ import {
     changeRank,
     changeTerrain,
     changeWeather,
+    loseDefenderItem,
     type Ranks,
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
+import { isLostOnHitByItem } from "@/domain/item"
 
 const isContactMove = ({ move }: ResolvedCombatContext): boolean =>
     move.flags?.includes("contact") === true
@@ -81,6 +83,13 @@ const lowerAttackerSpeedOnContact = (
           )
         : ctx
 
+const loseItemLostOnHit = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext =>
+    isLostOnHitByItem(ctx.defender.effectiveItemId)
+        ? loseDefenderItem(ctx)
+        : ctx
+
 const changeAbilities = (ctx: ResolvedCombatContext): ResolvedCombatContext => {
     const change = getContactAbilityChangeByAbility(ctx.defender.abilityId)
     if (change === undefined || !isContactMove(ctx)) return ctx
@@ -102,13 +111,15 @@ export const contextAfterHit = (
     hitsBody: boolean,
 ): ResolvedCombatContext => {
     const ranked = changeDefenseRank(ctx, hitsBody)
-    if (!hitsBody) return ranked
+    // ふうせんは、みがわりが受けた発でも割れる
+    if (!hitsBody) return loseItemLostOnHit(ranked)
     // とくせいの変化を最後にしないと、ほかの変化が当たった時点のとくせいで決まらない
     return [
         changeWeatherByAbility,
         changeTerrainByAbility,
         lowerAttackerSpeedOnContact,
         changeBurnAfterBodyHit,
+        loseItemLostOnHit,
         changeAbilities,
     ].reduce((current, change) => change(current), ranked)
 }

@@ -1031,13 +1031,13 @@ const resolveHitPlan = (
     if (!hasSecondHit) return { ...formula, hits: plannedHits }
 
     // basePower を使い回すと、1 発目を本体が受けて威力が上がるダメおしの 2 発目が等倍のままになる
-    const [secondHitPower = basePower] =
+    const secondHitCtx = contextOnHit(plannedHits.length)
+    const [secondHitPower = basePower] = resolveHitPowers(
         substituteHits < hitCount
-            ? resolveHitPowers(
-                  markDefenderDamaged(contextOnHit(plannedHits.length)),
-                  hitCount,
-              )
-            : hitPowers
+            ? markDefenderDamaged(secondHitCtx)
+            : secondHitCtx,
+        hitCount,
+    )
     const secondHit = {
         ...plannedHit(secondHitPower, plannedHits.length),
         parentalBondModifier: getParentalBondSecondHitModifier(

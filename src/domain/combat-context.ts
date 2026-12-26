@@ -574,6 +574,13 @@ export const changeTerrain = (
               ),
           }
 
+export const loseDefenderItem = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => ({
+    ...ctx,
+    defender: resolveBattlePokemon("defender", loseItem(ctx.defender)),
+})
+
 export const markDefenderDamaged = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => ({ ...ctx, defenderDamagedThisTurn: true })

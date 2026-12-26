@@ -67,6 +67,8 @@ interface ItemHooks {
      * じめん技が当たらないのは接地していない結果なので、接地判定に任せる
      */
     ungrounded?: boolean
+    /** 防御側が持っていて技を受けると無くなる。半減きのみのように補正を掛けて無くなるもちものは damageModifier で表し、ここには書かない */
+    lostOnHit?: boolean
     /** 接地しない理由があっても地面にいる扱いになる。攻守どちらの側でも成り立つ性質なのでフックにしない */
     grounded?: boolean
     /** 素早さに掛ける倍率。攻守のどちらで持っても同じに効くので側のフックに分けない */
@@ -271,6 +273,7 @@ const itemHooks = {
     },
     "Air-Balloon": {
         ungrounded: true,
+        lostOnHit: true,
     },
     "Iron-Ball": {
         grounded: true,
@@ -589,6 +592,11 @@ export const getAttackerItemFirstInPriorityChance = (
 export const isUngroundedByItem = (itemId: ItemId | undefined): boolean => {
     if (itemId === undefined) return false
     return getItemHooks(itemId)?.ungrounded === true
+}
+
+export const isLostOnHitByItem = (itemId: ItemId | undefined): boolean => {
+    if (itemId === undefined) return false
+    return getItemHooks(itemId)?.lostOnHit === true
 }
 
 export const isGroundedByItem = (itemId: ItemId | undefined): boolean => {
