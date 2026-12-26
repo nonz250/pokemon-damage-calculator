@@ -294,6 +294,157 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("1回目で無くなる補正や状態", () => {
+        const raisedSpDef = 1
+        const loweredSpDef = -1
+        const raisedDefense = 1
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            [
+                "前のターンに失敗したじだんだ",
+                "Stomping-Tantrum",
+                {
+                    defender: real("Tyranitar", "Sand-Stream"),
+                    isAttackerMoveFailedLastTurn: true,
+                },
+            ],
+            [
+                "前のターンに失敗したやけっぱち",
+                "Temper-Flare",
+                { isAttackerMoveFailedLastTurn: true },
+            ],
+            [
+                "じゅうでん状態のでんき技",
+                "Thunderbolt",
+                { isAttackerCharged: true },
+            ],
+            [
+                "ノーマルジュエルを持つノーマル技",
+                "Body-Slam",
+                { attacker: real("Garchomp", "Rough-Skin", "Normal-Gem") },
+            ],
+            [
+                "とくぼうが上がった相手へのクリアスモッグ",
+                "Clear-Smog",
+                { defender: { ...dragonite, ranks: { d: raisedSpDef } } },
+            ],
+            [
+                "とくぼうが下がった相手へのクリアスモッグ",
+                "Clear-Smog",
+                { defender: { ...dragonite, ranks: { d: loweredSpDef } } },
+            ],
+            [
+                "サイコシードでとくぼうが上がった相手へのクリアスモッグ",
+                "Clear-Smog",
+                {
+                    defender: real("Dragonite", "Inner-Focus", "Psychic-Seed"),
+                    terrainId: "Psychic-Terrain",
+                },
+            ],
+            [
+                "くさのけがわが働く相手へのアイススピナー",
+                "Ice-Spinner",
+                {
+                    defender: real("Dragonite", "Grass-Pelt"),
+                    terrainId: "Grassy-Terrain",
+                },
+            ],
+            [
+                "ぎたいで相性が変わった相手へのアイススピナー",
+                "Ice-Spinner",
+                {
+                    defender: real("Dragonite", "Mimicry"),
+                    terrainId: "Misty-Terrain",
+                },
+            ],
+            [
+                "ぎたいでタイプ一致が変わった攻撃側のアイススピナー",
+                "Ice-Spinner",
+                {
+                    attacker: real("Glaceon", "Mimicry"),
+                    terrainId: "Grassy-Terrain",
+                },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, input)).toBe("first-use-state-repeats")
+        })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            [
+                "前のターンに失敗していないじだんだ",
+                "Stomping-Tantrum",
+                { defender: real("Tyranitar", "Sand-Stream") },
+            ],
+            ["前のターンに失敗していないやけっぱち", "Temper-Flare", {}],
+            [
+                "前のターンに失敗したほかの技",
+                "Dragon-Claw",
+                { isAttackerMoveFailedLastTurn: true },
+            ],
+            ["じゅうでん状態でないでんき技", "Thunderbolt", {}],
+            [
+                "じゅうでん状態のでんきタイプでない技",
+                "Dragon-Claw",
+                { isAttackerCharged: true },
+            ],
+            [
+                "ノーマルジュエルを持つほかのタイプの技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Rough-Skin", "Normal-Gem") },
+            ],
+            [
+                "ぶきようでノーマルジュエルを持つノーマル技",
+                "Body-Slam",
+                { attacker: real("Garchomp", "Klutz", "Normal-Gem") },
+            ],
+            [
+                "シルクのスカーフを持つノーマル技",
+                "Body-Slam",
+                { attacker: real("Garchomp", "Rough-Skin", "Silk-Scarf") },
+            ],
+            ["ランクが変わっていない相手へのクリアスモッグ", "Clear-Smog", {}],
+            [
+                "ぼうぎょだけが上がった相手へのクリアスモッグ",
+                "Clear-Smog",
+                { defender: { ...dragonite, ranks: { b: raisedDefense } } },
+            ],
+            [
+                "てんねんの攻撃側のクリアスモッグ",
+                "Clear-Smog",
+                {
+                    attacker: real("Garchomp", "Unaware"),
+                    defender: { ...dragonite, ranks: { d: raisedSpDef } },
+                },
+            ],
+            [
+                "はがねタイプの相手へのクリアスモッグ",
+                "Clear-Smog",
+                {
+                    defender: {
+                        ...real("Metagross", "Clear-Body"),
+                        ranks: { d: raisedSpDef },
+                    },
+                },
+            ],
+            ["フィールドが無いときのアイススピナー", "Ice-Spinner", {}],
+            [
+                "フィールドで補正が変わらない相手へのアイススピナー",
+                "Ice-Spinner",
+                { terrainId: "Grassy-Terrain" },
+            ],
+            [
+                "グラスシードが発動した相手へのアイススピナー",
+                "Ice-Spinner",
+                {
+                    defender: real("Dragonite", "Inner-Focus", "Grassy-Seed"),
+                    terrainId: "Grassy-Terrain",
+                },
+            ],
+        ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+    })
+
     describe("確定数が1回目だけに数えている効果", () => {
         it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
             [

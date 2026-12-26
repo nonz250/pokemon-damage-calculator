@@ -47,6 +47,8 @@ interface AttackerItemHooks {
     criticalStage?: StageHook
     /** 同じ優先度の中で最初に行動する確率。 */
     firstInPriorityChance?: FirstInPriorityChanceHook
+    /** powerModifier を掛けた技で無くなる。 */
+    consumedByPowerModifier?: boolean
 }
 
 interface DefenderItemHooks {
@@ -97,6 +99,7 @@ const LIFE_ORB_MODIFIER = 5324 / 4096
 const LIGHT_BALL_MODIFIER = 2.0
 /** ちからのハチマキが物理技に掛ける威力補正。 */
 const CATEGORY_BOOST_ITEM_MODIFIER = 4505 / 4096
+const NO_POWER_MODIFIER = 1.0
 // ダメージ計算式の【1】威力補正の表の値。分数は 1.2 のような小数と一致しない
 const TYPE_BOOST_ITEM_MODIFIER = 4915 / 4096
 const NORMAL_GEM_MODIFIER = 5325 / 4096
@@ -307,6 +310,7 @@ const itemHooks = {
         attacker: {
             powerModifier: ({ move }) =>
                 move.type === "Normal" ? NORMAL_GEM_MODIFIER : 1.0,
+            consumedByPowerModifier: true,
         },
     },
     "Occa-Berry": resistBerryHooks("Fire"),
@@ -485,6 +489,18 @@ export const getAttackerItemPowerModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.attacker?.powerModifier, ctx)
+
+/** 攻撃側のもちものが、技威力を補正して無くなるか判定する。 */
+export const isConsumedByPowerModifier = (
+    itemId: ItemId | undefined,
+    ctx: ItemContext,
+): boolean => {
+    if (itemId === undefined) return false
+    return (
+        getItemHooks(itemId)?.attacker?.consumedByPowerModifier === true &&
+        getAttackerItemPowerModifier(itemId, ctx) !== NO_POWER_MODIFIER
+    )
+}
 
 /** 攻撃側のもちものによる攻撃・特攻の補正値を取得する。 */
 export const getAttackerItemAttackModifier = (

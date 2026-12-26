@@ -2187,6 +2187,15 @@ describe("runCalc", () => {
             ).toStrictEqual([premiseLine])
         })
 
+        it("当てて補正が変わる攻撃は、効果なしなら前提の行を出さないこと", () => {
+            const lines = linesOf("クリアスモッグ", {
+                ...earthquakeOptions,
+                defenderRanks: "0,0,0,1,0",
+            })
+            expect(lines).toContain("効果なし")
+            expect(lines.join("\n")).not.toContain("前提")
+        })
+
         it("当てて補正が変わる攻撃は、まもるで防がれると前提の行を出さないこと", () => {
             const lines = linesOf("はたきおとす", {
                 ...knockOffOptions,

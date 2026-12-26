@@ -72,7 +72,11 @@ export const HIT_POWER_FORMULA_IDS = [
 ] as const
 export type HitPowerFormulaId = (typeof HIT_POWER_FORMULA_IDS)[number]
 /** 技を当てると無くなる既知の状態。 */
-export const REMOVED_ON_HIT_IDS = ["defender-item"] as const
+export const REMOVED_ON_HIT_IDS = [
+    "defender-item",
+    "defender-ranks",
+    "terrain",
+] as const
 export type RemovedOnHitId = (typeof REMOVED_ON_HIT_IDS)[number]
 /** 条件付きの威力・優先度の変化と技の成否を判定する既知の条件。 */
 export const POWER_CONDITION_IDS = [

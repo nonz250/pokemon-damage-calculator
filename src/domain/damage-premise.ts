@@ -2,6 +2,7 @@ import { preventsItemRemovalByAbility } from "@/domain/ability"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
+    consumeAttackerItem,
     loseItem,
     type ResolvedCombatContext,
     resolveBattlePokemonWithTerrain,
@@ -13,6 +14,7 @@ import {
     isSameRolls,
     toCombatContext,
 } from "@/domain/damage"
+import { isConsumedByPowerModifier } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
 
@@ -51,10 +53,11 @@ const attackerAfterUse = (
     ctx: ResolvedCombatContext,
     hitCount: number,
 ): BattlePokemon => {
-    let current = ctx
+    let current = isConsumedByPowerModifier(ctx.attacker.effectiveItemId, ctx)
+        ? consumeAttackerItem(ctx)
+        : ctx
     for (let hitIndex = 0; hitIndex < hitCount; hitIndex++)
         current = changeBurnAfterBodyHit(current)
-    if (current === ctx) return attacker
     const { status, itemId } = current.attacker
     // current.attacker をそのまま返さないのは、力をためる技で上がったランクが次の使用でもう一度上がるため
     return {
@@ -67,6 +70,8 @@ const defenderAfterUse = (
     { defender }: CalculateDamageInput,
     ctx: ResolvedCombatContext,
 ): BattlePokemon => {
+    if (ctx.move.removesOnHit === "defender-ranks")
+        return { ...defender, ranks: {} }
     const losesItem =
         ctx.move.removesOnHit === "defender-item" &&
         isPowerConditionMet("defender-has-removable-item", ctx) &&
@@ -78,11 +83,17 @@ const inputAfterUse = (
     input: CalculateDamageInput,
     ctx: ResolvedCombatContext,
     hitCount: number,
-): CalculateDamageInput => ({
-    ...input,
-    attacker: attackerAfterUse(input, ctx, hitCount),
-    defender: defenderAfterUse(input, ctx),
-})
+): CalculateDamageInput => {
+    const { terrainId: _removedTerrainId, ...withoutTerrain } = input
+    return {
+        ...(ctx.move.removesOnHit === "terrain" ? withoutTerrain : input),
+        attacker: attackerAfterUse(input, ctx, hitCount),
+        defender: defenderAfterUse(input, ctx),
+        // じゅうでん状態が終わるのはでんき技だけだが、ほかのタイプの技のダメージには関わらないので、技のタイプを見ない
+        isAttackerCharged: false,
+        isAttackerMoveFailedLastTurn: false,
+    }
+}
 
 const changesDamageAfterFirstUse = (input: CalculateDamageInput): boolean => {
     const settled = settleInput(input)

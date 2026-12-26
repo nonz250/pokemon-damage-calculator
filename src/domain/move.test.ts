@@ -1791,7 +1791,11 @@ describe("moves.json のデータ整合性", () => {
                 .filter(([, move]) => move.removesOnHit !== undefined)
                 .map(([id, move]) => [id, move.removesOnHit]),
         )
-        expect(actual).toStrictEqual({ "Knock-Off": "defender-item" })
+        expect(actual).toStrictEqual({
+            "Knock-Off": "defender-item",
+            "Clear-Smog": "defender-ranks",
+            "Ice-Spinner": "terrain",
+        })
     })
 
     it("当てると必ずランクが変わる技と能力が出典どおりであること", () => {

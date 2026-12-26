@@ -80,7 +80,8 @@
     "category": "physical",
     "power": 80,
     "accuracy": 100,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "removesOnHit": "terrain"
   },
   "Ice-Hammer": {
     "name": { "ja": "アイスハンマー", "en": "Ice Hammer" },
@@ -1080,7 +1081,8 @@
     "name": { "ja": "クリアスモッグ", "en": "Clear Smog" },
     "type": "Poison",
     "category": "special",
-    "power": 50
+    "power": 50,
+    "removesOnHit": "defender-ranks"
   },
   "Haze": {
     "name": { "ja": "くろいきり", "en": "Haze" },
