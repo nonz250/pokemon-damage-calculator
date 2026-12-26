@@ -10,6 +10,7 @@ import {
     describe,
     expect,
     it,
+    onTestFinished,
     vi,
 } from "vitest"
 import {
@@ -21,7 +22,17 @@ import {
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
 import type { BatchResult } from "@/cli/format"
-import { type CommandResult, EXIT_USAGE_ERROR } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_INPUT_ERROR,
+    EXIT_USAGE_ERROR,
+} from "@/cli/result"
+import { getLearnset } from "@/index"
+
+vi.mock("@/index", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/index")>()
+    return { ...actual, getLearnset: vi.fn(actual.getLearnset) }
+})
 
 let dir = ""
 let fileCount = 0
@@ -1274,6 +1285,23 @@ describe("runBatch", () => {
             stdout: "",
             stderr: message,
             exitCode: 2,
+        })
+    })
+
+    it("技を省いた攻撃側に習得技のデータが無ければ位置つきの誤りにすること", () => {
+        const learnset = vi.mocked(getLearnset)
+        onTestFinished(() => {
+            learnset.mockReset()
+        })
+        learnset.mockImplementation((pokemonId) =>
+            pokemonId === "Hippowdon" ? undefined : ["Lumina-Crash"],
+        )
+        expect(
+            batchOf([espathra, { pokemonId: "Hippowdon" }], [hippowdon]),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "attackers[1] の値が正しくない: カバルドン の習得技のデータが無い",
+            exitCode: EXIT_INPUT_ERROR,
         })
     })
 
