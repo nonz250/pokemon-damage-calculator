@@ -9157,6 +9157,41 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     })
 })
 
+describe("calculateDamage: ちからずくのいっちょうあがり", () => {
+    // こうげき 120 → ぼうぎょ 115。どの計算もドラゴン → ドラゴン・じめんの 2 倍
+    const orderUp = (abilityId: AbilityId, itemId?: ItemId) =>
+        calculateDamage({
+            moveId: "Order-Up",
+            attacker: {
+                ...zeroSpBuild("Dondozo", abilityId),
+                ...(itemId !== undefined && { itemId }),
+            },
+            defender: zeroSpBuild("Garchomp", "Rough-Skin"),
+        })
+
+    it("ちからずくのいっちょうあがりは威力が1.3倍になること", () => {
+        // 威力 80 × 1.3 = 104。22 × 104 × 120 / 115 / 50 + 2 = 49
+        expect(orderUp("Sheer-Force")).toStrictEqual([
+            82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94, 94, 96, 96, 98,
+        ])
+    })
+
+    it("ちからずくのいっちょうあがりには、いのちのたまの1.3倍も重ねて掛かること", () => {
+        // 上の値の 5324/4096 倍
+        expect(orderUp("Sheer-Force", "Life-Orb")).toStrictEqual([
+            107, 109, 109, 112, 112, 114, 114, 117, 117, 120, 120, 122, 122,
+            125, 125, 127,
+        ])
+    })
+
+    it("ちからずくでなければ、いのちのたまの1.3倍だけが掛かること", () => {
+        // 威力 80 で 22 × 80 × 120 / 115 / 50 + 2 = 38。2 倍の 64〜76 に 5324/4096 を掛ける
+        expect(orderUp("Unaware", "Life-Orb")).toStrictEqual([
+            83, 83, 86, 86, 86, 88, 88, 88, 91, 91, 94, 94, 94, 96, 96, 99,
+        ])
+    })
+})
+
 describe("calculateDamage: ちからずくの対象外の技", () => {
     // 能力ポイント 0・がんばりやのガブリアス（A150 C100）が、
     // 能力ポイント 0・がんばりやのカビゴン（B85 D130）に撃つ。どちらの技もタイプ一致でも抜群でもない
