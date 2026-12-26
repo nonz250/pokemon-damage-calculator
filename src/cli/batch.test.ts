@@ -800,6 +800,52 @@ describe("runBatch", () => {
         )
     })
 
+    // 1 発は 96〜114 で、ガブリアスの HP は 183
+    const ONE_HIT_SUMMARY = { minDamage: 96, maxDamage: 114, guaranteedHits: 2 }
+    const TWO_HIT_SUMMARY = {
+        minDamage: 192,
+        maxDamage: 228,
+        guaranteedHits: 1,
+    }
+
+    it.each([
+        ["--hitsを省くと1発", {}, ONE_HIT_SUMMARY],
+        ["--hits 2なら2発", { hits: "2" }, TWO_HIT_SUMMARY],
+    ])("ダブルのドラゴンアローは%sで、calcと同じ範囲と確定数を出すこと", (_, hits, {
+        guaranteedHits,
+        ...range
+    }) => {
+        const dragapult = {
+            pokemonId: "Dragapult",
+            natureId: "Adamant",
+            sp: "2,32,0,0,0,32",
+            abilityId: "Clear-Body",
+            moves: ["Dragon-Darts"],
+        }
+        const garchomp = { pokemonId: "Garchomp", abilityId: "Rough-Skin" }
+        const options = { battleFormat: "doubles", ...hits }
+        const [row] = rowsOf(
+            batchOf([dragapult], [garchomp], { json: true, ...options }),
+        )
+        expect(row?.summary).toMatchObject(range)
+        expect(row?.knockOut).toMatchObject({ guaranteedHits })
+        expect(summaryAndKnockOut(row)).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Dragon-Darts", {
+                    attacker: dragapult.pokemonId,
+                    attackerNature: dragapult.natureId,
+                    attackerSp: dragapult.sp,
+                    attackerAbility: dragapult.abilityId,
+                    defender: garchomp.pokemonId,
+                    defenderNature: "Hardy",
+                    defenderSp: "0,0,0,0,0,0",
+                    defenderAbility: garchomp.abilityId,
+                    ...options,
+                }),
+            ),
+        )
+    })
+
     it("攻撃側を含む参加者は組み合わせに反映されること", () => {
         expect(
             summaryAndKnockOut(

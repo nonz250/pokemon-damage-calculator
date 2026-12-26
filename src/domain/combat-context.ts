@@ -170,7 +170,7 @@ export interface ResolvedCombatContext extends CombatContext {
     readonly defender: ResolvedBattlePokemon
     /** この技から見える防御側のとくせい。かたやぶりなら undefined。場全体に効くとくせいは defender.abilityId で判定する */
     readonly effectiveDefenderAbilityId: AbilityId | undefined
-    /** メガソーラーの上書きとノーてんきの打ち消しを反映した天候。入力の weatherId と違うことがある */
+    /** 技に使う天候。攻撃側がメガソーラーならノーてんきがいてもにほんばれで、ほかの攻撃では fieldWeatherId と同じになる。入力の weatherId と違うことがある */
     readonly weatherId?: WeatherId | undefined
     /** ノーてんきの打ち消しだけを反映した場の天候。メガソーラーは技を使うときだけ晴れとして扱うので反映しない */
     readonly fieldWeatherId: WeatherId | undefined
@@ -561,9 +561,10 @@ const resolveEffectiveMove = (
         ? { ...weatherMove, type: terrainTypeId }
         : weatherMove
     // 使用者のすがた・天候・フィールドでノーマル以外になった技にはスキン系特性を適用しない。
-    // ウェザーボールは天候が無くてノーマルタイプのままでも、とくせいではタイプを変えない
+    // ウェザーボールとだいちのはどうは、天候やフィールドが無くてノーマルタイプのままでも、とくせいではタイプを変えない
     const abilityChange =
-        baseMove.changesTypeByWeather === true
+        baseMove.changesTypeByWeather === true ||
+        baseMove.changesTypeByTerrain === true
             ? undefined
             : getAttackerMoveTypeChange(ctx.attacker.abilityId, terrainMove)
     const moveTypeChangedByAbility = abilityChange !== undefined
@@ -626,10 +627,9 @@ export const resolveCombatContext = (
         ctx.weatherEffectsNegated === true ||
         negatesWeatherByAbility(ctx.attacker.abilityId) ||
         negatesWeatherByAbility(ctx.defender.abilityId)
-    const weatherId = weatherNegated
-        ? undefined
-        : (getAttackerWeatherOverride(ctx.attacker.abilityId) ?? ctx.weatherId)
     const fieldWeatherId = weatherNegated ? undefined : ctx.weatherId
+    const weatherId =
+        getAttackerWeatherOverride(ctx.attacker.abilityId) ?? fieldWeatherId
     const weatherContext = { ...ctx, weatherId }
 
     const attacker = applyChargeRankBoost(
