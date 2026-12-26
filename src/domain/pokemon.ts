@@ -91,6 +91,12 @@ export const getBaseStats = (pokemonId: PokemonId): StatsValues | undefined =>
     // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
     isPokemonId(pokemonId) ? pokemons[pokemonId].baseStats : undefined
 
+export const getPokemonTypes = (
+    pokemonId: PokemonId,
+): readonly TypeId[] | undefined =>
+    // "constructor" のような Object.prototype 由来のキーをポケモンとして拾わないため
+    isPokemonId(pokemonId) ? pokemons[pokemonId].types : undefined
+
 /**
  * ja: ポケモンが持てる特性を、データの並びのまま返します。隠れ特性があれば最後に並びます。
  * en: Returns the abilities the Pokémon can have, in the order of the data, with the hidden ability last.
