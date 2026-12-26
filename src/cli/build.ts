@@ -8,6 +8,7 @@ import {
     type AbilityId,
     type Build,
     createBuild,
+    getAttackForm,
     getPokemonAbilities,
     isAbilityId,
     isItemId,
@@ -15,6 +16,7 @@ import {
     isPokemonId,
     MAXIMUM_STAT_POINT,
     MAXIMUM_TOTAL_STAT_POINTS,
+    type MoveId,
     type PokemonReal,
     STAT_KEYS,
     type StatPoints,
@@ -67,6 +69,30 @@ export const defaultAbilityInfosOf = (
             pokemonId: real.pokemonId,
             abilityId: real.abilityId,
             abilities,
+        },
+    ]
+}
+
+/**
+ * ja: 姿が変わって攻撃するものとして計算したことの情報を返します。moveIds のどれを使っても姿が変わらなければ出しません。
+ * en: Tells that the attacker was calculated in the form it changes into when attacking, unless none of the moves change it.
+ */
+export const attackFormInfosOf = (
+    who: Who,
+    attacker: PokemonReal,
+    moveIds: readonly MoveId[],
+): readonly CliInfo[] => {
+    const attackForm = moveIds
+        .map((moveId) => getAttackForm(attacker, moveId))
+        .find((form) => form !== undefined)
+    if (attackForm === undefined) return []
+    return [
+        {
+            kind: "attackForm",
+            who,
+            pokemonId: attacker.pokemonId,
+            abilityId: attacker.abilityId,
+            attackFormId: attackForm.pokemonId,
         },
     ]
 }

@@ -184,6 +184,13 @@ export interface Messages {
             ability: string,
             abilities: readonly string[],
         ) => string
+        /** 特性で姿が変わって攻撃するものとして計算した。attackForm は攻撃するときの姿の名前 */
+        readonly attackForm: (
+            who: Who,
+            pokemon: string,
+            ability: string,
+            attackForm: string,
+        ) => string
     }
     readonly warnings: {
         /** 警告の行の頭に付ける語 */

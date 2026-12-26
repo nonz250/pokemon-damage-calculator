@@ -1,5 +1,6 @@
 import { Command } from "commander"
 import {
+    attackFormInfosOf,
     defaultAbilityInfosOf,
     parseBuild,
     unownedAbilityWarningsOf,
@@ -86,6 +87,9 @@ export const runSp = (
                     attackerBuildOptions(options),
                     input.attacker,
                 ),
+                ...attackFormInfosOf("attacker", input.attacker, [
+                    input.moveId,
+                ]),
                 ...defaultAbilityInfosOf(
                     "defender",
                     defenderBuildOptions(options),
