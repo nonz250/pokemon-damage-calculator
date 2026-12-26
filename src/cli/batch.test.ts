@@ -364,6 +364,52 @@ describe("runBatch", () => {
         )
     })
 
+    describe("バトルスイッチのギルガルド", () => {
+        const modestAegislash = (pokemonId: string) => ({
+            pokemonId,
+            natureId: "Modest",
+            sp: "HC",
+        })
+        const shield = modestAegislash("Aegislash-Shield-Forme")
+        const blade = modestAegislash("Blade-Aegislash")
+        const attackFormInfo =
+            "情報: attackers[0] のギルガルド(シールドフォルム)は、バトルスイッチでギルガルド(ブレードフォルム)に変わって攻撃するものとして計算した。"
+
+        it("技を省いたシールドフォルムは、ブレードフォルムと技の並びもダメージも確定数も同じになること", () => {
+            const rows = rowsOf(
+                batchOf([shield, blade], [hippowdon], { json: true }),
+            )
+            const outcomesOf = (index: number) =>
+                rows
+                    .filter(({ attacker }) => attacker.index === index)
+                    .map(({ attacker: _, ...outcome }) => outcome)
+            expect(outcomesOf(0)).not.toHaveLength(0)
+            expect(outcomesOf(0)).toStrictEqual(outcomesOf(1))
+        })
+
+        it("技と防御側がいくつあっても、姿が変わった情報を攻撃側の要素ごとに1行だけ出すこと", () => {
+            expect(
+                batchOf([shield, blade], [hippowdon, metagross]).stderr,
+            ).toBe(attackFormInfo)
+        })
+
+        it("変化技と攻撃技を並べた要素には、姿が変わった情報を出すこと", () => {
+            expect(
+                batchOf(
+                    [{ ...shield, moves: ["Kings-Shield", "Shadow-Ball"] }],
+                    [hippowdon],
+                ).stderr,
+            ).toBe(attackFormInfo)
+        })
+
+        it("変化技だけの要素と防御側のシールドフォルムには、姿が変わった情報を出さないこと", () => {
+            expect(
+                batchOf([{ ...shield, moves: ["Kings-Shield"] }], [shield])
+                    .stderr,
+            ).toBe("")
+        })
+    })
+
     it("要素に持てない特性を書くと位置を付けた警告を出し、すべての組み合わせを計算すること", () => {
         const result = batchOf(
             [lumina],

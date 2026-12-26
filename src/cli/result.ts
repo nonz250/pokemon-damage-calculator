@@ -191,23 +191,43 @@ export const formatWarnings = (
 }
 
 /** 警告ではない、何で計算したかの情報。文にするのは表示の直前 */
-export interface CliInfo {
-    readonly kind: "defaultAbility"
-    readonly who: Who
-    readonly pokemonId: PokemonId
-    readonly abilityId: AbilityId
-    readonly abilities: readonly AbilityId[]
-}
+export type CliInfo =
+    | {
+          readonly kind: "defaultAbility"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly abilityId: AbilityId
+          readonly abilities: readonly AbilityId[]
+      }
+    | {
+          readonly kind: "attackForm"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly abilityId: AbilityId
+          readonly attackFormId: PokemonId
+      }
 
-const infoMessage = (info: CliInfo, language: Language): string =>
-    messagesOf(language).infos.defaultAbility(
-        info.who,
-        displayNameOf("pokemon", info.pokemonId, language),
-        displayNameOf("ability", info.abilityId, language),
-        info.abilities.map((abilityId) =>
-            displayNameOf("ability", abilityId, language),
-        ),
-    )
+const infoMessage = (info: CliInfo, language: Language): string => {
+    const { infos } = messagesOf(language)
+    switch (info.kind) {
+        case "defaultAbility":
+            return infos.defaultAbility(
+                info.who,
+                displayNameOf("pokemon", info.pokemonId, language),
+                displayNameOf("ability", info.abilityId, language),
+                info.abilities.map((abilityId) =>
+                    displayNameOf("ability", abilityId, language),
+                ),
+            )
+        case "attackForm":
+            return infos.attackForm(
+                info.who,
+                displayNameOf("pokemon", info.pokemonId, language),
+                displayNameOf("ability", info.abilityId, language),
+                displayNameOf("pokemon", info.attackFormId, language),
+            )
+    }
+}
 
 /**
  * ja: 情報と警告を表示の言語で標準エラーの形にします。情報を先、警告を後に並べ、json のときはそれぞれ JSON 1 行にします。

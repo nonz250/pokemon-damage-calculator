@@ -12,6 +12,7 @@ import {
     negatesWeatherByAbility,
     removesContactByAbility,
 } from "@/domain/ability"
+import { getAttackForm } from "@/domain/attack-form"
 import { BASE_DAMAGE_DIVISOR, LEVEL_FACTOR } from "@/domain/foundation"
 import { type Gender, isGender } from "@/domain/gender"
 import { isGrounded } from "@/domain/grounded"
@@ -684,10 +685,14 @@ export const resolveCombatContext = (
         getAttackerWeatherOverride(ctx.attacker.abilityId) ?? fieldWeatherId
     const weatherContext = { ...ctx, weatherId }
 
+    const attackForm = getAttackForm(ctx.attacker, ctx.moveId)
     const attacker = applyChargeRankBoost(
         resolveBattlePokemonWithTerrain(
             "attacker",
-            ctx.attacker,
+            // pokemonId まで変えると、ふくろだたきの参加者に書いた元の姿が使用者と認められなくなる
+            attackForm === undefined
+                ? ctx.attacker
+                : { ...ctx.attacker, realStats: attackForm.realStats },
             ctx.terrainId,
         ),
         baseMove,

@@ -69,6 +69,8 @@ interface PokemonBase extends Pokemon {
     baseStats: BaseStats
     /** 持てる特性。メガシンカ後の姿は持たず、megas.json の特性を使う */
     abilities?: readonly AbilityId[]
+    /** これを持っていても、特性と技によっては姿が変わらない */
+    attackFormId?: PokemonId
 }
 type BasePokemons = Record<PokemonId, PokemonBase>
 const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
@@ -110,12 +112,19 @@ export const getPokemonAbilities = (
     return pokemons[pokemonId].abilities ?? megaAbilities.get(pokemonId)
 }
 
+export interface AttackForm {
+    readonly pokemonId: PokemonId
+    readonly realStats: Readonly<StatsValues>
+}
+
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId
     weightHg: WeightHg
     realStats: RealStats
     abilityId: AbilityId
     itemId?: ItemId
+    /** 攻撃するときに姿が変わるポケモンだけが持つ。realStats を書き換えても変わらないので、能力ポイントや性格を変えるときは pokemon() で作り直す */
+    attackForm?: AttackForm
 }
 
 export const MINIMUM_STAT_POINT = 0
@@ -179,6 +188,19 @@ export const createBuild = (input: BuildInput): Build => {
 export const toWeightHg = (kilograms: number): WeightHg =>
     Math.round(kilograms * HECTOGRAMS_PER_KILOGRAM)
 
+const calculateRealStats = (
+    baseStats: BaseStats,
+    sp: StatPoints,
+    natures: Record<StatKey, NatureModifier>,
+): RealStats => ({
+    h: calculateRealHP(baseStats.h, sp.h),
+    a: calculateRealABCDS(baseStats.a, sp.a, natures.a),
+    b: calculateRealABCDS(baseStats.b, sp.b, natures.b),
+    c: calculateRealABCDS(baseStats.c, sp.c, natures.c),
+    d: calculateRealABCDS(baseStats.d, sp.d, natures.d),
+    s: calculateRealABCDS(baseStats.s, sp.s, natures.s),
+})
+
 /**
  * ja: 育成内容から実際のポケモン（実数値・タイプ・とくせい）を返します。
  * en: Returns the actual Pokémon (real stats, types, ability) from the build.
@@ -192,20 +214,25 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
     if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)
     if (natures === undefined) return undefined
+    const { attackFormId } = pokemon
     return {
         pokemonId: build.pokemonId,
         types: pokemon.types,
         weightHg: toWeightHg(pokemon.weight),
-        realStats: {
-            h: calculateRealHP(pokemon.baseStats.h, build.sp.h),
-            a: calculateRealABCDS(pokemon.baseStats.a, build.sp.a, natures.a),
-            b: calculateRealABCDS(pokemon.baseStats.b, build.sp.b, natures.b),
-            c: calculateRealABCDS(pokemon.baseStats.c, build.sp.c, natures.c),
-            d: calculateRealABCDS(pokemon.baseStats.d, build.sp.d, natures.d),
-            s: calculateRealABCDS(pokemon.baseStats.s, build.sp.s, natures.s),
-        },
+        realStats: calculateRealStats(pokemon.baseStats, build.sp, natures),
         abilityId: build.abilityId,
         ...(build.itemId !== undefined && { itemId: build.itemId }),
+        // 実数値からは性格と能力ポイントが決まらず、ダメージ計算の中では求められないので、ここで求めておく
+        ...(attackFormId !== undefined && {
+            attackForm: {
+                pokemonId: attackFormId,
+                realStats: calculateRealStats(
+                    pokemons[attackFormId].baseStats,
+                    build.sp,
+                    natures,
+                ),
+            },
+        }),
     }
 }
 

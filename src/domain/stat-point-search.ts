@@ -70,7 +70,7 @@ const statPointsReplacerOf = (
     side: BattlePokemon,
     { sp, natureId }: Pick<Build, "sp" | "natureId">,
 ): ((candidate: StatPoints) => BattlePokemon) => {
-    const realStatsOf = (candidate: StatPoints) => {
+    const statsOf = (candidate: StatPoints) => {
         const real = pokemon({
             pokemonId: side.pokemonId,
             sp: candidate,
@@ -83,15 +83,16 @@ const statPointsReplacerOf = (
                     ? `Invalid pokemonId: ${side.pokemonId}`
                     : `Invalid natureId: ${natureId}`,
             )
-        return real.realStats
+        const { realStats, attackForm } = real
+        return { realStats, ...(attackForm !== undefined && { attackForm }) }
     }
-    const realStats = realStatsOf(sp)
+    const { realStats } = statsOf(sp)
     const mismatched = STAT_KEYS.find(
         (key) => realStats[key] !== side.realStats[key],
     )
     if (mismatched !== undefined)
         throw new Error(`Invalid build: realStats.${mismatched}`)
-    return (candidate) => ({ ...side, realStats: realStatsOf(candidate) })
+    return (candidate) => ({ ...side, ...statsOf(candidate) })
 }
 
 /** 入力の状態で決まる分類を反映した技。探す能力ポイントで分類が変わっても、探す能力は変えない */

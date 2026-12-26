@@ -451,6 +451,25 @@ describe("formatNotices", () => {
         )
     })
 
+    it("攻撃するときに姿が変わった情報を表示の言語の名前で出すこと", () => {
+        const attackForm: readonly CliInfo[] = [
+            {
+                kind: "attackForm",
+                who: { position: "attackers[0]" },
+                pokemonId: "Aegislash-Shield-Forme",
+                abilityId: "Stance-Change",
+                attackFormId: "Blade-Aegislash",
+            },
+        ]
+
+        expect(formatNotices(attackForm, [], false, "ja")).toBe(
+            "情報: attackers[0] のギルガルド(シールドフォルム)は、バトルスイッチでギルガルド(ブレードフォルム)に変わって攻撃するものとして計算した。",
+        )
+        expect(formatNotices(attackForm, [], false, "en")).toBe(
+            "Info: attackers[0] (Aegislash (Shield Forme)) was calculated as attacking in the form of Blade Aegislash because of Stance Change.",
+        )
+    })
+
     it("jsonのときは情報をinfo、警告をwarningの1行のJSONにすること", () => {
         expect(
             formatNotices(infos, warnings, true, "ja")

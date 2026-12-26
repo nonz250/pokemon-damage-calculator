@@ -516,6 +516,63 @@ describe("runSp", () => {
         })
     })
 
+    describe("バトルスイッチのギルガルド", () => {
+        const shieldOnGardevoir: SpOptions = {
+            attacker: "ギルガルド(シールドフォルム)",
+            attackerNature: "ひかえめ",
+            attackerSp: "h32",
+            defender: "サーナイト",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "シンクロ",
+            goal: "knock-out",
+            turns: "1",
+        }
+        const attackFormInfo =
+            "情報: 攻撃側のギルガルド(シールドフォルム)は、バトルスイッチでギルガルド(ブレードフォルム)に変わって攻撃するものとして計算した。"
+
+        it("シールドフォルムの火力調整はブレードフォルムと同じ答えになり、姿が変わった情報を出すこと", () => {
+            const shield = runSp("シャドーボール", shieldOnGardevoir, "ja")
+            expect(shield).toStrictEqual({
+                stdout: "1 回の使用までに確定で倒す C の能力ポイント: 32",
+                stderr: attackFormInfo,
+                exitCode: 0,
+            })
+            expect(
+                runSp(
+                    "シャドーボール",
+                    {
+                        ...shieldOnGardevoir,
+                        attacker: "ギルガルド(ブレードフォルム)",
+                    },
+                    "ja",
+                ),
+            ).toStrictEqual({ ...shield, stderr: "" })
+        })
+
+        it("シールドフォルムの技を受ける耐久調整でも、姿が変わった情報を出すこと", () => {
+            expect(
+                runSp(
+                    "シャドーボール",
+                    { ...shieldOnGardevoir, goal: "survive" },
+                    "ja",
+                ).stderr,
+            ).toBe(attackFormInfo)
+        })
+
+        it("特性なしのシールドフォルムの火力調整は、1回で倒せる能力ポイントが無く、情報も出さないこと", () => {
+            const result = runSp(
+                "シャドーボール",
+                { ...shieldOnGardevoir, attackerAbility: "none", json: true },
+                "ja",
+            )
+            expect(JSON.parse(result.stdout)).toMatchObject({
+                statPoints: null,
+            })
+            expect(result.stderr).toBe("")
+        })
+    })
+
     describe("確定数の前提", () => {
         const dracoMeteorOnHippowdon: SpOptions = {
             attacker: "カイリュー",
