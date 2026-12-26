@@ -30,7 +30,7 @@ import {
     type Survival,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
-import { isAttackerBurnedOnBodyHit } from "@/domain/burn"
+import { changeBurnAfterBodyHit } from "@/domain/burn"
 import type {
     BattlePokemon,
     CombatContext,
@@ -38,10 +38,8 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
-    burnAttacker,
     changeAbilitiesOnContact,
     changeDefenderRank,
-    consumeAttackerItem,
     markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
@@ -67,7 +65,6 @@ import {
 } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
-    curesBurnByItem,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -893,10 +890,7 @@ const changeStateAfterBodyHit = (
         ctx.move.flags?.includes("contact") === true
     )
         return changeAbilitiesOnContact(ctx, abilityChange)
-    if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
-    return curesBurnByItem(ctx.attacker.effectiveItemId)
-        ? consumeAttackerItem(ctx)
-        : burnAttacker(ctx)
+    return changeBurnAfterBodyHit(ctx)
 }
 
 const contextAfterHit = (
