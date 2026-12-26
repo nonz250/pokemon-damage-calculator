@@ -3,7 +3,10 @@ import {
     blocksPriorityMovesByAbility,
     isImmuneByAbility,
 } from "@/domain/ability"
-import type { ResolvedCombatContext } from "@/domain/combat-context"
+import type {
+    DefensiveContext,
+    ResolvedCombatContext,
+} from "@/domain/combat-context"
 import { isGrounded, isGroundedByState } from "@/domain/grounded"
 import { getMoveMatchup } from "@/domain/move"
 import { NO_PRIORITY, resolveMovePriority } from "@/domain/priority"
@@ -19,14 +22,11 @@ const isPriorityMoveBlocked = (ctx: ResolvedCombatContext): boolean => {
     )
 }
 
-/** 技・両者の特性・防御側の接地を反映した最終タイプ相性を取得する。先制技が防がれる場合も 0 を返す */
-export const getFinalTypeEffectiveness = (
-    ctx: ResolvedCombatContext,
-): number => {
+/** 技・両者の特性・防御側の接地を反映したタイプ相性を取得する。先制技が防がれるかは見ない */
+export const getTypeEffectiveness = (ctx: DefensiveContext): number => {
     const { move, attacker, defender, effectiveDefenderAbilityId, gravity } =
         ctx
     if (isImmuneByAbility(effectiveDefenderAbilityId, ctx)) return NO_EFFECT
-    if (isPriorityMoveBlocked(ctx)) return NO_EFFECT
     const isGroundMove = move.type === "Ground"
     if (
         isGroundMove &&
@@ -59,3 +59,9 @@ export const getFinalTypeEffectiveness = (
         1.0,
     )
 }
+
+/** getTypeEffectiveness に、先制技が防がれる場合の 0 を加えた最終タイプ相性を取得する。 */
+export const getFinalTypeEffectiveness = (
+    ctx: ResolvedCombatContext,
+): number =>
+    isPriorityMoveBlocked(ctx) ? NO_EFFECT : getTypeEffectiveness(ctx)
