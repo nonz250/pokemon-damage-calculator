@@ -130,7 +130,6 @@ export interface CombatStatRef {
     readonly key: CombatStatKey
 }
 
-/** 技を当てると変わる能力ランク。 */
 export interface ChangedRank extends CombatStatRef {
     /** 変わる段階数。正が上昇、負が低下。 */
     readonly stages: number

@@ -361,11 +361,8 @@ const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
 const STAMINA_DEFENSE_RANK_CHANGE = 1
 /** 能力ランクが変わらないときの段階数。 */
 export const NO_RANK_CHANGE = 0
-/** ぬめぬめが、接触した攻撃側の素早さを変える段階数。 */
 const GOOEY_SPEED_RANK_CHANGE = -1
-/** いかくが相手のこうげきを変える段階数。 */
 const INTIMIDATE_ATTACK_RANK_CHANGE = -1
-/** まけんきが、相手に能力を下げられるたびにこうげきを変える段階数。 */
 const DEFIANT_ATTACK_RANK_CHANGE = 2
 /** ヘビーメタルがおもさに掛ける倍率。 */
 const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
