@@ -7,7 +7,9 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import { resolveCombatContext } from "@/domain/combat-context"
+import { getDamagePremise } from "@/domain/damage-premise"
 import type { ItemId } from "@/domain/item"
+import { getLearnset } from "@/domain/learnset"
 import { megaPokemon } from "@/domain/mega"
 import {
     getMoves,
@@ -15,6 +17,7 @@ import {
     type MoveId,
     type PowerFormulaId,
 } from "@/domain/move"
+import type { NatureId } from "@/domain/nature"
 import {
     type PokemonId,
     type PokemonReal,
@@ -22945,5 +22948,166 @@ describe("calculateDamage: サイコフィールドの先制技", () => {
                 terrainId: "Psychic-Terrain",
             }),
         ).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+})
+
+describe("calculateDamage: バトルスイッチ", () => {
+    const AEGISLASH_ATTACKING_MOVE_COUNT = 28
+    const FORMS = ["Aegislash-Shield-Forme", "Blade-Aegislash"] as const
+    const HC: StatsValues = { h: 32, a: 0, b: 2, c: 32, d: 0, s: 0 }
+    const HA: StatsValues = { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 }
+    const AC: StatsValues = { h: 2, a: 32, b: 0, c: 32, d: 0, s: 0 }
+    const aegislash = (
+        pokemonId: (typeof FORMS)[number],
+        natureId: NatureId,
+        sp: StatsValues,
+        abilityId: AbilityId = "Stance-Change",
+    ) => pokemon({ pokemonId, sp, natureId, abilityId }) as PokemonReal
+    const gardevoir = () => zeroSpBuild("Gardevoir", "Synchronize")
+    const cofagrigus = () => zeroSpBuild("Cofagrigus", "Mummy")
+    const resultOf = (input: CalculateDamageInput) => ({
+        rolls: calculateDamage(input),
+        typeEffectiveness: calculateTypeEffectiveness(input),
+        factors: calculateDamageFactors(input),
+        knockOut: calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        ),
+        premise: getDamagePremise(input),
+    })
+    const attackingMoves = (getLearnset("Aegislash-Shield-Forme") ?? []).filter(
+        (moveId) => getMoves(moveId)?.category !== "status",
+    )
+
+    it("比べる攻撃技が、ギルガルドの覚える28件であること", () => {
+        expect(attackingMoves).toHaveLength(AEGISLASH_ATTACKING_MOVE_COUNT)
+    })
+
+    describe.each<[NatureId, StatsValues]>([
+        ["Hardy", AC],
+        ["Modest", AC],
+        ["Adamant", AC],
+        ["Quiet", HC],
+    ])("性格が %s のとき", (natureId, sp) => {
+        it.each(
+            attackingMoves,
+        )("%s の計算結果が 2 つのフォルムで一致すること", (moveId) => {
+            const [shield, blade] = FORMS.map((pokemonId) =>
+                resultOf({
+                    moveId,
+                    attacker: aegislash(pokemonId, natureId, sp),
+                    // ポルターガイストは相手が持ち物を持たないと失敗する
+                    defender: { ...gardevoir(), itemId: "Leftovers" },
+                }),
+            )
+            expect(shield).toStrictEqual(blade)
+        })
+    })
+
+    it.each(
+        FORMS,
+    )("%s のシャドーボールは、とくこうの種族値140で計算すること", (pokemonId) => {
+        expect(
+            calculateDamage({
+                moveId: "Shadow-Ball",
+                attacker: aegislash(pokemonId, "Modest", HC),
+                defender: gardevoir(),
+            }),
+        ).toStrictEqual([
+            144, 146, 146, 150, 150, 152, 152, 156, 158, 158, 162, 162, 164,
+            164, 168, 170,
+        ])
+    })
+
+    it.each(
+        FORMS,
+    )("%s のシャドークローは、こうげきの種族値140で計算すること", (pokemonId) => {
+        expect(
+            calculateDamage({
+                moveId: "Shadow-Claw",
+                attacker: aegislash(pokemonId, "Adamant", HA),
+                defender: cofagrigus(),
+            }),
+        ).toStrictEqual([
+            102, 104, 104, 108, 108, 108, 110, 110, 114, 114, 114, 116, 116,
+            120, 120, 122,
+        ])
+    })
+
+    it("バトルスイッチでない特性のシールドフォルムは、とくこうの種族値50のまま計算すること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Shadow-Ball",
+                attacker: aegislash(
+                    "Aegislash-Shield-Forme",
+                    "Modest",
+                    HC,
+                    "Levitate",
+                ),
+                defender: gardevoir(),
+            }),
+        ).toStrictEqual([
+            78, 78, 78, 80, 80, 80, 84, 84, 84, 86, 86, 86, 90, 90, 90, 92,
+        ])
+    })
+
+    it.each<[string, (typeof FORMS)[number], readonly number[]]>([
+        [
+            "シールドフォルムは、ぼうぎょの種族値140",
+            "Aegislash-Shield-Forme",
+            [
+                144, 146, 146, 150, 150, 152, 152, 156, 158, 158, 162, 162, 164,
+                164, 168, 170,
+            ],
+        ],
+        [
+            "ブレードフォルムは、ぼうぎょの種族値50",
+            "Blade-Aegislash",
+            [
+                320, 326, 330, 332, 338, 342, 344, 348, 354, 356, 360, 362, 368,
+                372, 374, 380,
+            ],
+        ],
+    ])("防御側の%sで受けること", (_name, pokemonId, rolls) => {
+        expect(
+            calculateDamage({
+                moveId: "Earthquake",
+                attacker: pokemon({
+                    pokemonId: "Garchomp",
+                    sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                    natureId: "Adamant",
+                    abilityId: "Rough-Skin",
+                }) as PokemonReal,
+                defender: zeroSpBuild(pokemonId, "Stance-Change"),
+            }),
+        ).toStrictEqual(rolls)
+    })
+
+    it.each(
+        FORMS,
+    )("%s の特性が1発目のあとミイラに変わっても、2発目をブレードフォルムの実数値で計算すること", (pokemonId) => {
+        // 1 発は 20〜24。シールドフォルムのこうげきでは 11〜13 になる
+        const rolls = calculateDamage({
+            moveId: "Dual-Wingbeat",
+            attacker: aegislash(pokemonId, "Adamant", HA),
+            defender: cofagrigus(),
+        })
+        expect({
+            min: Math.min(...rolls),
+            max: Math.max(...rolls),
+        }).toStrictEqual({ min: 40, max: 48 })
+    })
+
+    it("シールドフォルムを参加者に書いたふくろだたきで、使用者として認められること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Beat-Up",
+            attacker: aegislash("Aegislash-Shield-Forme", "Adamant", HA),
+            defender: gardevoir(),
+            attackerParty: ["Aegislash-Shield-Forme", "Garchomp"],
+        })
+        // 使用者はこうげきの種族値 50 から 10、ガブリアスは 130 から 18
+        expect(resolveHitPowers(ctx, ctx.attackerParty.length)).toStrictEqual([
+            10, 18,
+        ])
     })
 })

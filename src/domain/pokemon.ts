@@ -69,6 +69,8 @@ interface PokemonBase extends Pokemon {
     baseStats: BaseStats
     /** 持てる特性。メガシンカ後の姿は持たず、megas.json の特性を使う */
     abilities?: readonly AbilityId[]
+    /** これを持っていても、特性と技によっては姿が変わらない */
+    attackFormId?: PokemonId
 }
 type BasePokemons = Record<PokemonId, PokemonBase>
 const pokemons = deepFreeze(pokemonsJson) as unknown as BasePokemons
@@ -110,12 +112,19 @@ export const getPokemonAbilities = (
     return pokemons[pokemonId].abilities ?? megaAbilities.get(pokemonId)
 }
 
+export interface AttackForm {
+    readonly pokemonId: PokemonId
+    readonly realStats: Readonly<StatsValues>
+}
+
 export interface PokemonReal extends Pokemon {
     pokemonId: PokemonId
     weightHg: WeightHg
     realStats: RealStats
     abilityId: AbilityId
     itemId?: ItemId
+    /** 攻撃するときに姿が変わるポケモンだけが持つ。realStats を書き換えても変わらないので、能力ポイントや性格を変えるときは pokemon() で作り直す */
+    attackForm?: AttackForm
 }
 
 export const MINIMUM_STAT_POINT = 0
@@ -205,6 +214,7 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
     if (pokemon === undefined) return undefined
     const natures = getNatureModifiers(build.natureId)
     if (natures === undefined) return undefined
+    const { attackFormId } = pokemon
     return {
         pokemonId: build.pokemonId,
         types: pokemon.types,
@@ -212,6 +222,17 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
         realStats: calculateRealStats(pokemon.baseStats, build.sp, natures),
         abilityId: build.abilityId,
         ...(build.itemId !== undefined && { itemId: build.itemId }),
+        // 実数値からは性格と能力ポイントが決まらず、ダメージ計算の中では求められないので、ここで求めておく
+        ...(attackFormId !== undefined && {
+            attackForm: {
+                pokemonId: attackFormId,
+                realStats: calculateRealStats(
+                    pokemons[attackFormId].baseStats,
+                    build.sp,
+                    natures,
+                ),
+            },
+        }),
     }
 }
 

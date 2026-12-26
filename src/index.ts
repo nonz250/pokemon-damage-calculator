@@ -1,4 +1,5 @@
 export { type AbilityId, getAbility, isAbilityId } from "@/domain/ability"
+export { getAttackForm } from "@/domain/attack-form"
 export {
     CATALOG_KINDS,
     type CatalogEntry,
@@ -46,6 +47,7 @@ export {
     type NatureId,
 } from "@/domain/nature"
 export {
+    type AttackForm,
     type Build,
     type BuildInput,
     createBuild,
