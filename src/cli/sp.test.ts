@@ -278,16 +278,15 @@ describe("runSp", () => {
         })
     })
 
-    it("耐久調整で防御側の現在のHPを渡すと標準エラーと終了コード2になること", () => {
+    it.each([
+        ["最大HP以下の", "100"],
+        ["最大HPを超える", "999"],
+    ])("耐久調整で防御側の%s現在のHPを渡すと、防御側の値だと分かる標準エラーと終了コード2になること", (_name, defenderCurrentHp) => {
         expect(
-            runSp(
-                "Lumina-Crash",
-                { ...baseOptions, defenderCurrentHp: "100" },
-                "ja",
-            ),
+            runSp("Lumina-Crash", { ...baseOptions, defenderCurrentHp }, "ja"),
         ).toStrictEqual({
             stdout: "",
-            stderr: "defenderCurrentHp の値が正しくない: 100",
+            stderr: `defenderCurrentHp の値が正しくない: ${defenderCurrentHp}`,
             exitCode: 2,
         })
     })
