@@ -840,7 +840,6 @@ const FIRST_HIT_EFFECTS: OneHitEffects = {
 }
 
 interface PlannedHit {
-    /** その発を受ける時点の戦闘状態。 */
     readonly combatCtx: ResolvedCombatContext
     readonly power: Power
     readonly attack: number
