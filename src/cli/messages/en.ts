@@ -234,6 +234,8 @@ export const en: Messages = {
         damagePremises: {
             "first-use-repeats":
                 "Assumption: this move's damage can change with each use, but later uses are counted with the damage of the first use",
+            "first-use-state-repeats":
+                "Assumption: this attack's modifiers change after it hits, so later uses deal different damage, but they are counted with the damage of the first use",
             "later-uses-succeed":
                 "Assumption: this move fails if used again in a row, but later uses are counted as succeeding with the damage of the first use",
         },

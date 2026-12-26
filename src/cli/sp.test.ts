@@ -621,6 +621,11 @@ describe("runSp", () => {
             "前提: この技は続けて使うと 2 回目が失敗するが、2 回目以降も成功し、1 回目のダメージが続くものとして数える",
             "Assumption: this move fails if used again in a row, but later uses are counted as succeeding with the damage of the first use",
         ]
+        const FIRST_USE_STATE_REPEATS: [string, string, string] = [
+            "first-use-state-repeats",
+            "前提: この攻撃は当てたあとに補正が変わり、2 回目からダメージが変わるが、1 回目のダメージが 2 回目以降も続くものとして数える",
+            "Assumption: this attack's modifiers change after it hits, so later uses deal different damage, but they are counted with the damage of the first use",
+        ]
         const laterUsesDifferCalculations: [
             string,
             Partial<SpOptions>,
@@ -640,6 +645,17 @@ describe("runSp", () => {
                     defenderAbility: "せいしんりょく",
                 },
                 LATER_USES_SUCCEED,
+            ],
+            [
+                "はたきおとす",
+                {
+                    attacker: "マニューラ",
+                    attackerAbility: "プレッシャー",
+                    defender: "カイリュー",
+                    defenderAbility: "せいしんりょく",
+                    defenderItem: "たべのこし",
+                },
+                FIRST_USE_STATE_REPEATS,
             ],
         ]
 

@@ -190,6 +190,8 @@ interface DefenderHooks {
     survivesAtFullHp?: PredicateHook
     /** immune に書かないのは、優先度の計算がこのファイルを import していて循環参照になるため */
     blocksPriorityMoves?: boolean
+    /** 技の効果でもちものを失わない。自分で食べるきのみは無くなる */
+    preventsItemRemoval?: boolean
 }
 
 interface AbilityHooks {
@@ -955,6 +957,9 @@ const abilityHooks = {
     Damp: {
         blocksExplosiveMoves: true,
     },
+    "Sticky-Hold": {
+        defender: { preventsItemRemoval: true },
+    },
     "Armor-Tail": {
         defender: { blocksPriorityMoves: true },
     },
@@ -1501,6 +1506,13 @@ export const blocksPriorityMovesByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.defender?.blocksPriorityMoves === true
+}
+
+export const preventsItemRemovalByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.defender?.preventsItemRemoval === true
 }
 
 /** とくせいが相手のきのみの発動を止めるか判定する。 */

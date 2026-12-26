@@ -1,21 +1,92 @@
-import type { CalculateDamageInput } from "@/domain/damage"
-import { assumesRepeatedFirstUseDamage, getMoves } from "@/domain/move"
+import { preventsItemRemovalByAbility } from "@/domain/ability"
+import {
+    type BattlePokemon,
+    loseItem,
+    type ResolvedCombatContext,
+    resolveBattlePokemonWithTerrain,
+    resolveCombatContext,
+} from "@/domain/combat-context"
+import {
+    type CalculateDamageInput,
+    calculateHitRollsAfterOneHitEffects,
+    isSameRolls,
+    toCombatContext,
+} from "@/domain/damage"
+import { assumesRepeatedFirstUseDamage } from "@/domain/move"
+import { isPowerConditionMet } from "@/domain/power"
 
 /**
  * ja: 確定数や能力ポイントが置いている前提の ID です。
  * en: The ID of the premise behind KO counts and stat points.
  */
-export type DamagePremise = "first-use-repeats" | "later-uses-succeed"
+export type DamagePremise =
+    | "first-use-repeats"
+    | "first-use-state-repeats"
+    | "later-uses-succeed"
+
+const NO_DAMAGE = 0
+
+/**
+ * シードを発動させ、交代で出てきた扱いを外した入力。
+ * シードを発動前のままにすると、フィールドや持ち物を外したときに、シードで上がったランクまで消える
+ */
+const settleInput = (input: CalculateDamageInput): CalculateDamageInput => ({
+    ...input,
+    attacker: resolveBattlePokemonWithTerrain(
+        "attacker",
+        input.attacker,
+        input.terrainId,
+    ),
+    defender: resolveBattlePokemonWithTerrain(
+        "defender",
+        input.defender,
+        input.terrainId,
+    ),
+    isDefenderSwitchedIn: false,
+})
+
+const defenderAfterUse = (
+    { defender }: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+): BattlePokemon => {
+    const losesItem =
+        ctx.move.removesOnHit === "defender-item" &&
+        isPowerConditionMet("defender-has-removable-item", ctx) &&
+        !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
+    return losesItem ? loseItem(defender) : defender
+}
+
+const inputAfterUse = (
+    input: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+): CalculateDamageInput => ({
+    ...input,
+    defender: defenderAfterUse(input, ctx),
+})
+
+const changesDamageAfterFirstUse = (input: CalculateDamageInput): boolean => {
+    const settled = settleInput(input)
+    // calculateDamage の乱数で比べないのは、マルチスケイルと半減きのみが 1 発目だけに掛かることを確定数がすでに数えているため
+    const rolls = calculateHitRollsAfterOneHitEffects(settled)
+    if (rolls.flat().every((roll) => roll === NO_DAMAGE)) return false
+    const ctx = resolveCombatContext(toCombatContext(settled))
+    return !isSameRolls(
+        rolls,
+        calculateHitRollsAfterOneHitEffects(inputAfterUse(settled, ctx)),
+    )
+}
 
 /**
  * ja: 確定数や能力ポイントが置いている前提の ID を返します。前提を示す必要の無い計算では undefined を返します。
  * en: Returns the ID of the premise behind KO counts and stat points, or undefined when the calculation needs none.
  */
-export const getDamagePremise = ({
-    moveId,
-}: CalculateDamageInput): DamagePremise | undefined => {
-    const move = getMoves(moveId)
-    if (move === undefined) throw new Error(`Invalid moveId: ${moveId}`)
-    if (move.failsWhenRepeated === true) return "later-uses-succeed"
-    return assumesRepeatedFirstUseDamage(move) ? "first-use-repeats" : undefined
+export const getDamagePremise = (
+    input: CalculateDamageInput,
+): DamagePremise | undefined => {
+    const { baseMove } = resolveCombatContext(toCombatContext(input))
+    if (baseMove.failsWhenRepeated === true) return "later-uses-succeed"
+    if (assumesRepeatedFirstUseDamage(baseMove)) return "first-use-repeats"
+    return changesDamageAfterFirstUse(input)
+        ? "first-use-state-repeats"
+        : undefined
 }

@@ -1785,6 +1785,15 @@ describe("moves.json のデータ整合性", () => {
         expect(actual.toSorted()).toStrictEqual(expected.toSorted())
     })
 
+    it("当てると自分のダメージを変える状態が無くなる技が出典どおりであること", () => {
+        const actual = Object.fromEntries(
+            Object.entries(moves)
+                .filter(([, move]) => move.removesOnHit !== undefined)
+                .map(([id, move]) => [id, move.removesOnHit]),
+        )
+        expect(actual).toStrictEqual({ "Knock-Off": "defender-item" })
+    })
+
     it("当てると必ずランクが変わる技と能力が出典どおりであること", () => {
         const actual = Object.fromEntries(
             Object.entries(moves)

@@ -1995,6 +1995,21 @@ describe("runCalc", () => {
             "前提: この技は続けて使うと 2 回目が失敗するが、2 回目以降も成功し、1 回目のダメージが続くものとして数える",
             "Assumption: this move fails if used again in a row, but later uses are counted as succeeding with the damage of the first use",
         ]
+        const FIRST_USE_STATE_REPEATS: [string, string, string] = [
+            "first-use-state-repeats",
+            "前提: この攻撃は当てたあとに補正が変わり、2 回目からダメージが変わるが、1 回目のダメージが 2 回目以降も続くものとして数える",
+            "Assumption: this attack's modifiers change after it hits, so later uses deal different damage, but they are counted with the damage of the first use",
+        ]
+        const knockOffOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            ...dragonite,
+            attacker: "マニューラ",
+            attackerAbility: "プレッシャー",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defenderSp: "HB",
+            defenderItem: "たべのこし",
+        }
         const burnUpOptions: CalcOptions = {
             ...unspecifiedBuilds,
             attacker: "ウインディ",
@@ -2033,6 +2048,16 @@ describe("runCalc", () => {
                     "確定 3 発 / 乱数 2 発 (87.5%)",
                 ],
                 LATER_USES_SUCCEED,
+            ],
+            [
+                "はたきおとす",
+                knockOffOptions,
+                [
+                    "70 72 72 73 73 75 75 76 78 78 79 79 81 81 82 84",
+                    "70 - 84 (35.4% - 42.4%)",
+                    "確定 3 発",
+                ],
+                FIRST_USE_STATE_REPEATS,
             ],
         ]
 
@@ -2080,6 +2105,35 @@ describe("runCalc", () => {
             expect(lines).toContain(japanese)
         })
 
+        const { defenderItem: _leftovers, ...knockOffWithoutItemOptions } =
+            knockOffOptions
+        it.each<[string, string, CalcOptions, string, string]>([
+            [
+                "持ち物が無い相手への",
+                "はたきおとす",
+                knockOffWithoutItemOptions,
+                "48 - 57 (24.2% - 28.8%)",
+                "確定 5 発 / 乱数 4 発 (96.7%)",
+            ],
+            [
+                "自分のメガストーンを持つ相手への",
+                "はたきおとす",
+                {
+                    ...knockOffOptions,
+                    defenderItem: "カイリュナイト",
+                    defenderSp: "0,0,0,0,0,0",
+                },
+                "26 - 31 (15.7% - 18.7%)",
+                "確定 4 発",
+            ],
+        ])("補正が変わらない%s%sは、テキストにもjsonにも前提を出さないこと", (_reason, moveId, options, range, knockOut) => {
+            const lines = linesOf(moveId, options)
+            expect(lines).toContain(range)
+            expect(lines).toContain(knockOut)
+            expect(lines.join("\n")).not.toContain("前提")
+            expect(jsonOf(moveId, options)).not.toHaveProperty("damagePremise")
+        })
+
         it("続けて使うと失敗する技は、効果なしでも前提の行を出すこと", () => {
             const [, japanese] = LATER_USES_SUCCEED
             const lines = linesOf("もえつきる", {
@@ -2089,6 +2143,15 @@ describe("runCalc", () => {
             })
             expect(lines).toContain("効果なし")
             expect(lines).toContain(japanese)
+        })
+
+        it("当てて補正が変わる攻撃は、まもるで防がれると前提の行を出さないこと", () => {
+            const lines = linesOf("はたきおとす", {
+                ...knockOffOptions,
+                defenderProtected: true,
+            })
+            expect(lines).toContain("倒せない")
+            expect(lines.join("\n")).not.toContain("前提")
         })
 
         it("能力の変化が逆になるあまのじゃくでも同じ前提の行を出すこと", () => {

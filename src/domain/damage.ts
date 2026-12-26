@@ -1386,6 +1386,19 @@ const hitRollsByBodyStateOf = (
     }
 }
 
+/** 本体には 1 発だけ掛かる効果をすべて使い終えたあとの、1 回の使用の発ごとの乱数。 */
+export const calculateHitRollsAfterOneHitEffects = (
+    input: CalculateDamageInput,
+): number[][] =>
+    hitRollsOf(
+        resolveHitPlan(
+            resolveCombatContext(toCombatContext(input)),
+            input,
+            NO_SUBSTITUTE_HITS,
+        ),
+        { item: "no-hit", ability: "no-hit" },
+    )
+
 /**
  * 発ごとの乱数を分布にする。急所を混ぜるときは、同じ番号の発の急所に当たる乱数を急所率の組み合わせ数の重みで 1 つにまとめる
  * @throws 急所に当たる乱数と当たらない乱数で 1 回の使用の発の数が違う場合。
@@ -1602,7 +1615,7 @@ const isSameRollsByBodyState = (
     isSameRolls(a.fullHpHeldItem, b.fullHpHeldItem)
 
 /** 発ごとの乱数が、発の数も含めてすべて同じか。 */
-const isSameRolls = (
+export const isSameRolls = (
     a: readonly (readonly number[])[],
     b: readonly (readonly number[])[],
 ): boolean =>

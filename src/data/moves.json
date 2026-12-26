@@ -2938,7 +2938,8 @@
     "conditionalPowerModifier": {
       "condition": "defender-has-removable-item",
       "modifier": 1.5
-    }
+    },
+    "removesOnHit": "defender-item"
   },
   "Pound": {
     "name": { "ja": "はたく", "en": "Pound" },
