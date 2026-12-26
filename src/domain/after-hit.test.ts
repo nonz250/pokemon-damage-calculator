@@ -7,6 +7,7 @@ import {
     type Ranks,
     resolveCombatContext,
 } from "@/domain/combat-context"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 
 const pokemonWith = (pokemonId: PokemonId, abilityId: AbilityId) =>
@@ -328,6 +329,167 @@ describe("contextAfterHit", () => {
                 defender: { ...roughSkin, itemId: "Rocky-Helmet" },
             })
             expect(contextAfterHit(ctx, false)).toBe(ctx)
+        })
+    })
+
+    describe("技が起こす変化", () => {
+        const contextWithMove = (
+            moveId: MoveId,
+            defender: BattlePokemon,
+            overrides: Partial<CombatContext> = {},
+        ) =>
+            contextOf({
+                moveId,
+                attacker: pokemonWith("Mega-Kangaskhan", "Parental-Bond"),
+                defender,
+                ...overrides,
+            })
+        const goodra = pokemonWith("Goodra", "Stench")
+        const gardevoirWithBerry: BattlePokemon = {
+            ...pokemonWith("Gardevoir", "Stench"),
+            itemId: "Sitrus-Berry",
+        }
+
+        it.each<AbilityId>([
+            "Clear-Body",
+            "White-Smoke",
+            "Mirror-Armor",
+            "Shield-Dust",
+            "Big-Pecks",
+        ])("%sの相手は、Gのちからでぼうぎょが下がらず、渡した状態がそのまま返ること", (abilityId) => {
+            const ctx = contextWithMove(
+                "Grav-Apple",
+                pokemonWith("Goodra", abilityId),
+            )
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it.each<[string, MoveId, AbilityId, Ranks]>([
+            [
+                "Gのちからはぼうぎょを1段階下げる",
+                "Grav-Apple",
+                "Stench",
+                { b: -1 },
+            ],
+            [
+                "アシッドボムはとくぼうを2段階下げる",
+                "Acid-Spray",
+                "Stench",
+                { d: -2 },
+            ],
+            [
+                "はとむねの相手でも、りんごさんはとくぼうを下げる",
+                "Apple-Acid",
+                "Big-Pecks",
+                { d: -1 },
+            ],
+            [
+                "あまのじゃくの相手では、Gのちからでぼうぎょが上がる",
+                "Grav-Apple",
+                "Contrary",
+                { b: 1 },
+            ],
+        ])("%sこと", (_name, moveId, abilityId, expected) => {
+            const after = contextAfterHit(
+                contextWithMove(moveId, pokemonWith("Goodra", abilityId)),
+                true,
+            )
+            expect(after.defender.ranks).toMatchObject(expected)
+        })
+
+        it("相手の能力を下げる技は、みがわりが受けた発では、渡した状態をそのまま返すこと", () => {
+            const ctx = contextWithMove("Grav-Apple", goodra)
+            expect(contextAfterHit(ctx, false)).toBe(ctx)
+        })
+
+        it("自分の能力を変える技は、みがわりが受けた発でもランクを変えること", () => {
+            const after = contextAfterHit(
+                contextWithMove("Draco-Meteor", goodra),
+                false,
+            )
+            expect(after.attacker.ranks.c).toBe(-2)
+        })
+
+        it("自分の複数の能力を変える技は、どの能力も変えること", () => {
+            const after = contextAfterHit(
+                contextWithMove("Superpower", goodra),
+                true,
+            )
+            expect(after.attacker.ranks).toMatchObject({ a: -1, b: -1 })
+        })
+
+        it("連続技のスケイルショットは、途中の発では自分のぼうぎょを変えないこと", () => {
+            const ctx = contextWithMove("Scale-Shot", goodra)
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it("クリアスモッグは、相手のランクをすべて0に戻すこと", () => {
+            const after = contextAfterHit(
+                contextWithMove("Clear-Smog", {
+                    ...goodra,
+                    ranks: { a: 1, b: -2, c: 3, d: 2, s: -1 },
+                }),
+                true,
+            )
+            expect(after.defender.ranks).toStrictEqual({
+                a: 0,
+                b: 0,
+                c: 0,
+                d: 0,
+                s: 0,
+            })
+        })
+
+        it("クリアスモッグは、みがわりが受けた発では相手のランクを戻さないこと", () => {
+            const ctx = contextWithMove("Clear-Smog", {
+                ...goodra,
+                ranks: { d: 2 },
+            })
+            expect(contextAfterHit(ctx, false)).toBe(ctx)
+        })
+
+        it.each([
+            ["本体", true],
+            ["みがわり", false],
+        ])("アイススピナーは、%sが受けた発でフィールドを無くすこと", (_name, hitsBody) => {
+            const after = contextAfterHit(
+                contextWithMove("Ice-Spinner", goodra, {
+                    terrainId: "Grassy-Terrain",
+                }),
+                hitsBody,
+            )
+            expect(after.terrainId).toBeUndefined()
+        })
+
+        it("はたきおとすは、相手の持ち物を無くすこと", () => {
+            const { defender } = contextAfterHit(
+                contextWithMove("Knock-Off", gardevoirWithBerry),
+                true,
+            )
+            expect(defender.itemId).toBeUndefined()
+            expect(defender.effectiveItemId).toBeUndefined()
+            expect(defender.consumedItem).toBe(true)
+        })
+
+        it.each<[string, BattlePokemon, boolean]>([
+            [
+                "ねんちゃくの相手",
+                { ...gardevoirWithBerry, abilityId: "Sticky-Hold" },
+                true,
+            ],
+            ["持ち物の無い相手", goodra, true],
+            [
+                "自分のメガストーンを持つ相手",
+                {
+                    ...pokemonWith("Gardevoir", "Stench"),
+                    itemId: "Gardevoirite",
+                },
+                true,
+            ],
+            ["みがわりが受けた発", gardevoirWithBerry, false],
+        ])("はたきおとすは、%sでは、渡した状態をそのまま返すこと", (_name, defender, hitsBody) => {
+            const ctx = contextWithMove("Knock-Off", defender)
+            expect(contextAfterHit(ctx, hitsBody)).toBe(ctx)
         })
     })
 

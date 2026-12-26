@@ -1417,6 +1417,7 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
     const combatCtx = resolveCombatContext(toCombatContext(input))
     const use = knockOutHitRollsOf(combatCtx, input, NO_SUBSTITUTE_HITS)
     const variesBySubstituteHits =
+        use.rolls.plain.length > SINGLE_HIT_RANGE.max &&
         (changesPowerOnceDefenderDamaged(combatCtx) ||
             contextAfterHit(combatCtx, true) !== combatCtx) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined

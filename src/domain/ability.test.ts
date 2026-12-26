@@ -61,6 +61,7 @@ import {
     negatesWeatherByAbility,
     piercesProtectByAbility,
     preventsBurnByAbility,
+    preventsRankLoweringByAbility,
     removesAddedEffectsByAbility,
     removesContactByAbility,
     survivesAtFullHpByAbility,
@@ -1592,6 +1593,44 @@ describe("getAttackRankChangeOnLoweredByAbility", () => {
         expect(
             getAttackRankChangeOnLoweredByAbility(uncheckedId("Unknown")),
         ).toBe(0)
+    })
+})
+
+describe("preventsRankLoweringByAbility", () => {
+    it.each<AbilityId>([
+        "Clear-Body",
+        "White-Smoke",
+        "Mirror-Armor",
+        "Shield-Dust",
+    ])("%sは、どの能力も下がらないこと", (abilityId) => {
+        for (const rankKey of ["a", "b", "c", "d", "s"] as const)
+            expect(preventsRankLoweringByAbility(abilityId, rankKey)).toBe(true)
+    })
+
+    it.each([
+        ["b", true],
+        ["a", false],
+        ["c", false],
+        ["d", false],
+        ["s", false],
+    ] as const)("はとむねが%sの低下を防ぐかは%sであること", (rankKey, expected) => {
+        expect(preventsRankLoweringByAbility("Big-Pecks", rankKey)).toBe(
+            expected,
+        )
+    })
+
+    it("能力の低下を防がないとくせいはfalseを返すこと", () => {
+        expect(preventsRankLoweringByAbility("Stench", "b")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(preventsRankLoweringByAbility(undefined, "b")).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(preventsRankLoweringByAbility(uncheckedId("Unknown"), "b")).toBe(
+            false,
+        )
     })
 })
 

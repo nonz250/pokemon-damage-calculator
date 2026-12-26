@@ -6516,6 +6516,185 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
         })
     })
 
+    describe("おやこあいの1発目で技が起こす変化", () => {
+        const gardevoirWithBerry: BattlePokemon = {
+            ...unboostedPokemon("Gardevoir", "Trace"),
+            itemId: "Sitrus-Berry",
+        }
+
+        it.each<AttackCase>([
+            [
+                "はたきおとすは、2発目に1.5倍が掛からない",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: gardevoirWithBerry,
+                },
+                { min: 137, max: 163 },
+                [
+                    { min: 118, max: 139 },
+                    { min: 19, max: 24 },
+                ],
+            ],
+            [
+                "りゅうせいぐんは、2発目をとくこうが2段階下がった状態で計算する",
+                {
+                    moveId: "Draco-Meteor",
+                    attacker: specialAttacker("Hydreigon", "Parental-Bond"),
+                    defender: unboostedPokemon("Goodra", "Sap-Sipper"),
+                },
+                { min: 186, max: 224 },
+                [
+                    { min: 168, max: 200 },
+                    { min: 18, max: 24 },
+                ],
+            ],
+            [
+                "Gのちからは、2発目をぼうぎょが1段階下がった状態で計算する",
+                {
+                    moveId: "Grav-Apple",
+                    attacker: physicalAttacker("Flapple", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 252, max: 298 },
+                [
+                    { min: 186, max: 218 },
+                    { min: 66, max: 80 },
+                ],
+            ],
+            [
+                "あまのじゃくの相手へのGのちからは、2発目をぼうぎょが1段階上がった状態で計算する",
+                {
+                    moveId: "Grav-Apple",
+                    attacker: physicalAttacker("Flapple", "Parental-Bond"),
+                    defender: unboostedPokemon("Malamar", "Contrary"),
+                },
+                { min: 97, max: 116 },
+                [
+                    { min: 84, max: 100 },
+                    { min: 13, max: 16 },
+                ],
+            ],
+            [
+                "りんごさんは、2発目をとくぼうが1段階下がった状態で計算する",
+                {
+                    moveId: "Apple-Acid",
+                    attacker: specialAttacker("Appletun", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 158, max: 190 },
+                [
+                    { min: 116, max: 140 },
+                    { min: 42, max: 50 },
+                ],
+            ],
+            [
+                "アシッドボムは、2発目をとくぼうが2段階下がった状態で計算する",
+                {
+                    moveId: "Acid-Spray",
+                    attacker: specialAttacker("Dragalge", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 37, max: 46 },
+                [
+                    { min: 25, max: 31 },
+                    { min: 12, max: 15 },
+                ],
+            ],
+            [
+                "フレアソングは、2発目をとくこうが1段階上がった状態で計算する",
+                {
+                    moveId: "Torch-Song",
+                    attacker: specialAttacker("Skeledirge", "Parental-Bond"),
+                    defender: unboostedPokemon("Milotic", "Marvel-Scale"),
+                },
+                { min: 37, max: 45 },
+                [
+                    { min: 28, max: 33 },
+                    { min: 9, max: 12 },
+                ],
+            ],
+            [
+                "クリアスモッグは、2発目を相手のとくぼうのランクが0の状態で計算する",
+                {
+                    moveId: "Clear-Smog",
+                    attacker: specialAttacker("Glimmora", "Parental-Bond"),
+                    defender: {
+                        ...unboostedPokemon("Milotic", "Marvel-Scale"),
+                        ranks: { d: 2 },
+                    },
+                },
+                { min: 30, max: 37 },
+                [
+                    { min: 21, max: 25 },
+                    { min: 9, max: 12 },
+                ],
+            ],
+            [
+                "アイススピナーは、2発目をフィールドが無い状態で計算する",
+                {
+                    moveId: "Ice-Spinner",
+                    attacker: physicalAttacker("Weavile", "Parental-Bond"),
+                    defender: unboostedPokemon("Gogoat", "Grass-Pelt"),
+                    terrainId: "Grassy-Terrain",
+                },
+                { min: 190, max: 230 },
+                [
+                    { min: 140, max: 168 },
+                    { min: 50, max: 62 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it.each<[string, CalculateDamageInput, DamageRange]>([
+            [
+                "持ち物の無い相手へのはたきおとす",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: unboostedPokemon("Gardevoir", "Trace"),
+                },
+                { min: 98, max: 118 },
+            ],
+            [
+                "ねんちゃくの相手へのはたきおとす",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: {
+                        ...unboostedPokemon("Hydrapple", "Sticky-Hold"),
+                        itemId: "Sitrus-Berry",
+                    },
+                },
+                { min: 96, max: 115 },
+            ],
+            [
+                "クリアボディの相手へのGのちから",
+                {
+                    moveId: "Grav-Apple",
+                    attacker: physicalAttacker("Flapple", "Parental-Bond"),
+                    defender: unboostedPokemon("Regice", "Clear-Body"),
+                },
+                { min: 94, max: 112 },
+            ],
+        ])("%sは、2発目も1発目と同じ補正で計算すること", (_name, input, total) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+        })
+
+        it("はたきおとすの持ち物は、みがわりが受けた発では無くならないこと", () => {
+            expect(
+                bodyHitRangesBehindSubstitute({
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: gardevoirWithBerry,
+                }),
+            ).toStrictEqual([{ min: 28, max: 34 }])
+        })
+    })
+
     // ダメージに関わる効果を持たないとくせいに替え、発のあとに何も変わらない計算の比較相手にする
     const withStench = (defender: BattlePokemon): BattlePokemon => ({
         ...defender,

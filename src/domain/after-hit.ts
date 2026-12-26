@@ -9,6 +9,10 @@ import {
     getOpponentAttackRankChangeOnGainByAbility,
     getTerrainAfterBodyHitByAbility,
     getWeatherAfterBodyHitByAbility,
+    invertsRankChangesByAbility,
+    NO_RANK_CHANGE,
+    preventsItemRemovalByAbility,
+    preventsRankLoweringByAbility,
 } from "@/domain/ability"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
@@ -22,6 +26,8 @@ import {
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
 import { getContactHpChangeByItem, isLostOnHitByItem } from "@/domain/item"
+import type { ChangedRank } from "@/domain/move"
+import { isPowerConditionMet } from "@/domain/power"
 
 /** ひんしになったポケモンの残り HP。 */
 const FAINTED_HP = 0
@@ -116,6 +122,65 @@ const loseItemLostOnHit = (
         ? loseDefenderItem(ctx)
         : ctx
 
+const changeRankByMove = (
+    ctx: ResolvedCombatContext,
+    { side, key, stages }: ChangedRank,
+): ResolvedCombatContext => {
+    const abilityId =
+        side === "attacker"
+            ? ctx.attacker.abilityId
+            : ctx.effectiveDefenderAbilityId
+    const changedStages = invertsRankChangesByAbility(abilityId)
+        ? -stages
+        : stages
+    if (
+        side === "defender" &&
+        changedStages < NO_RANK_CHANGE &&
+        preventsRankLoweringByAbility(abilityId, key)
+    )
+        return ctx
+    return changeRank(ctx, side, key, changedStages)
+}
+
+const resetDefenderRanks = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext =>
+    (Object.keys(ctx.defender.ranks) as (keyof Ranks)[]).reduce(
+        (current, key) =>
+            changeRank(current, "defender", key, -current.defender.ranks[key]),
+        ctx,
+    )
+
+export const isDefenderItemRemovedByMove = (
+    ctx: ResolvedCombatContext,
+): boolean =>
+    ctx.move.removesOnHit === "defender-item" &&
+    isPowerConditionMet("defender-has-removable-item", ctx) &&
+    !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
+
+const removeStateByMove = (
+    ctx: ResolvedCombatContext,
+    hitsBody: boolean,
+): ResolvedCombatContext => {
+    const { removesOnHit } = ctx.move
+    if (removesOnHit === "terrain") return changeTerrain(ctx, undefined)
+    if (!hitsBody) return ctx
+    if (removesOnHit === "defender-ranks") return resetDefenderRanks(ctx)
+    return isDefenderItemRemovedByMove(ctx) ? loseDefenderItem(ctx) : ctx
+}
+
+const changeStateByMove = (
+    ctx: ResolvedCombatContext,
+    hitsBody: boolean,
+): ResolvedCombatContext => {
+    // スケイルショットのような連続技が能力を変えるのは最後の発のあとなので、途中の発には反映しない
+    if (ctx.move.hits !== undefined) return ctx
+    const ranked = (ctx.move.changedRanks ?? [])
+        .filter(({ side }) => hitsBody || side === "attacker")
+        .reduce(changeRankByMove, ctx)
+    return removeStateByMove(ranked, hitsBody)
+}
+
 const changeAbilities = (ctx: ResolvedCombatContext): ResolvedCombatContext => {
     const change = getContactAbilityChangeByAbility(ctx.defender.abilityId)
     if (change === undefined || !isContactMove(ctx)) return ctx
@@ -138,7 +203,7 @@ export const contextAfterHit = (
 ): ResolvedCombatContext => {
     const ranked = changeDefenseRank(ctx, hitsBody)
     // ふうせんは、みがわりが受けた発でも割れる
-    if (!hitsBody) return loseItemLostOnHit(ranked)
+    if (!hitsBody) return changeStateByMove(loseItemLostOnHit(ranked), hitsBody)
     // とくせいの変化を最後にしないと、ほかの変化が当たった時点のとくせいで決まらない
     return [
         reduceAttackerHpOnContact,
@@ -147,6 +212,8 @@ export const contextAfterHit = (
         lowerAttackerSpeedOnContact,
         changeBurnAfterBodyHit,
         loseItemLostOnHit,
+        (current: ResolvedCombatContext) =>
+            changeStateByMove(current, hitsBody),
         changeAbilities,
     ].reduce((current, change) => change(current), ranked)
 }

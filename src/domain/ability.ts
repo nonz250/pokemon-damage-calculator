@@ -1,6 +1,7 @@
 import abilitiesJson from "@/data/abilities.json"
 import type {
     DefensiveContext,
+    Ranks,
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
@@ -272,6 +273,8 @@ interface AbilityHooks {
     opponentAttackRankChangeOnGain?: number
     /** 相手に能力を下げられるたびに変わる、持ち主のこうげきの段階数。 */
     attackRankChangeOnLowered?: number
+    /** 相手の技で下がらない、持ち主の能力。かたやぶりで消えるのに DefenderHooks に置かない理由は preventsItemRemoval と同じ。防御側は実効とくせいを読む */
+    ranksNotLoweredByMoves?: readonly (keyof Ranks)[]
     /** 持ち主がやけどになるのを防ぐ。相手のとくせいによるやけども防ぐので側のフックに分けない */
     preventsBurn?: BurnPreventionHook
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
@@ -316,6 +319,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     attackerSpeedRankChangeOnContact: false,
     opponentAttackRankChangeOnGain: false,
     attackRankChangeOnLowered: false,
+    ranksNotLoweredByMoves: false,
     preventsBurn: false,
     blocksIndirectDamage: false,
     ignoresSandstorm: false,
@@ -353,7 +357,7 @@ const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
 /** じきゅうりょくが技を受けた発ごとに変えるぼうぎょの段階数。 */
 const STAMINA_DEFENSE_RANK_CHANGE = 1
 /** 能力ランクが変わらないときの段階数。 */
-const NO_RANK_CHANGE = 0
+export const NO_RANK_CHANGE = 0
 /** ぬめぬめが、接触した攻撃側の素早さを変える段階数。 */
 const GOOEY_SPEED_RANK_CHANGE = -1
 /** いかくが相手のこうげきを変える段階数。 */
@@ -517,6 +521,10 @@ const typeAttackModifier =
         move.type === typeId ? modifier : 1.0
 
 const alwaysPreventsBurn: BurnPreventionHook = () => true
+
+const preventsLoweringAllRanks: AbilityHooks = {
+    ranksNotLoweredByMoves: ["a", "b", "c", "d", "s"],
+}
 
 const abilityHooks = {
     "Speed-Boost": {},
@@ -1051,6 +1059,13 @@ const abilityHooks = {
     },
     Defiant: {
         attackRankChangeOnLowered: DEFIANT_ATTACK_RANK_CHANGE,
+    },
+    "Clear-Body": preventsLoweringAllRanks,
+    "White-Smoke": preventsLoweringAllRanks,
+    "Mirror-Armor": preventsLoweringAllRanks,
+    "Shield-Dust": preventsLoweringAllRanks,
+    "Big-Pecks": {
+        ranksNotLoweredByMoves: ["b"],
     },
     "Water-Veil": {
         preventsBurn: alwaysPreventsBurn,
@@ -1654,6 +1669,17 @@ export const getAttackRankChangeOnLoweredByAbility = (
     if (abilityId === undefined) return NO_RANK_CHANGE
     return (
         getAbilityHooks(abilityId)?.attackRankChangeOnLowered ?? NO_RANK_CHANGE
+    )
+}
+
+export const preventsRankLoweringByAbility = (
+    abilityId: AbilityId | undefined,
+    rankKey: keyof Ranks,
+): boolean => {
+    if (abilityId === undefined) return false
+    return (
+        getAbilityHooks(abilityId)?.ranksNotLoweredByMoves?.includes(rankKey) ??
+        false
     )
 }
 
