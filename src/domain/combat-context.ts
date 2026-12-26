@@ -414,8 +414,15 @@ export const resolveBattlePokemon = (
     [resolvedBattlePokemonBrand]: true,
 })
 
+/** もちものを失ったあとのポケモン。はじめから持っていなければ同じ参照を返す */
+export const loseItem = (pokemon: BattlePokemon): BattlePokemon => {
+    if (pokemon.itemId === undefined) return pokemon
+    const { itemId: _lostItemId, ...withoutItem } = pokemon
+    return { ...withoutItem, consumedItem: true }
+}
+
 /** ポケモン単体の状態を解決し、このフィールドで発動するもちものを持っていれば、発動して消費した状態に解決し直す。 */
-const resolveBattlePokemonWithTerrain = (
+export const resolveBattlePokemonWithTerrain = (
     side: "attacker" | "defender",
     pokemon: BattlePokemon,
     terrainId: TerrainId | undefined,
@@ -432,11 +439,9 @@ const resolveBattlePokemonWithTerrain = (
     const changedRank = resolved.ranks[rankKey] + stages
     if (changedRank < MINIMUM_RANK || changedRank > MAXIMUM_RANK)
         return resolved
-    const { itemId: _consumedItemId, ...withoutItem } = resolved
     return resolveBattlePokemon(side, {
-        ...withoutItem,
+        ...loseItem(resolved),
         ranks: { ...resolved.ranks, [rankKey]: changedRank },
-        consumedItem: true,
     })
 }
 
@@ -521,16 +526,10 @@ export const changeAbilitiesOnContact = (
 
 export const consumeAttackerItem = (
     ctx: ResolvedCombatContext,
-): ResolvedCombatContext => {
-    const { itemId: _consumedItemId, ...withoutItem } = ctx.attacker
-    return {
-        ...ctx,
-        attacker: resolveBattlePokemon("attacker", {
-            ...withoutItem,
-            consumedItem: true,
-        }),
-    }
-}
+): ResolvedCombatContext => ({
+    ...ctx,
+    attacker: resolveBattlePokemon("attacker", loseItem(ctx.attacker)),
+})
 
 export const markDefenderDamaged = (
     ctx: ResolvedCombatContext,
