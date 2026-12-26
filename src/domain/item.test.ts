@@ -765,7 +765,8 @@ describe("getAttackerItemPowerModifier", () => {
     })
 })
 
-describe("getAttackerItemPowerModifier: メトロノーム", () => {
+describe("getAttackerItemDamageModifier: メトロノーム", () => {
+    const NEUTRAL_EFFECTIVENESS = 1
     const metronomeCtx = (attackerConsecutiveUses?: number) =>
         resolveCombatContext({
             moveId: "Lumina-Crash",
@@ -784,14 +785,22 @@ describe("getAttackerItemPowerModifier: メトロノーム", () => {
         [7, 8192 / 4096],
     ])("メトロノームは%i回目で表の倍率になること", (uses, modifier) => {
         expect(
-            getAttackerItemPowerModifier("Metronome", metronomeCtx(uses)),
+            getAttackerItemDamageModifier(
+                "Metronome",
+                metronomeCtx(uses),
+                NEUTRAL_EFFECTIVENESS,
+            ),
         ).toBe(modifier)
     })
 
     it("メトロノームは回数の指定が無いとき1.0倍", () => {
-        expect(getAttackerItemPowerModifier("Metronome", metronomeCtx())).toBe(
-            1.0,
-        )
+        expect(
+            getAttackerItemDamageModifier(
+                "Metronome",
+                metronomeCtx(),
+                NEUTRAL_EFFECTIVENESS,
+            ),
+        ).toBe(1.0)
     })
 })
 
