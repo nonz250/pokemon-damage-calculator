@@ -652,6 +652,43 @@ describe("calculateKnockOutStatPoints", () => {
         })
     })
 
+    describe("ダブルのドラゴンアロー", () => {
+        const TWO_HITS = 2
+        const TWO_USES = 2
+        // 1 発の最小 92 の 2 回分で HP 183 に届くには、こうげき 183 が要る。
+        // A 27 で 183、A 26 で 182 になる
+        const ATTACK_POINTS_FOR_ONE_HIT = 27
+        const ATTACK_POINTS_FOR_TWO_HITS = 0
+        const dragapult: Build = {
+            pokemonId: "Dragapult",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Adamant",
+            abilityId: "Clear-Body",
+        }
+
+        it.each([
+            ["hitsの省略では1発", {}, ATTACK_POINTS_FOR_ONE_HIT],
+            ["hits2では2発", { hits: TWO_HITS }, ATTACK_POINTS_FOR_TWO_HITS],
+        ])("%sで数えて、2回で倒すこうげきを探すこと", (_, hits, a) => {
+            expect(
+                calculateKnockOutStatPoints(
+                    {
+                        moveId: "Dragon-Darts",
+                        attacker: real(dragapult),
+                        defender: real(plainGarchomp),
+                        battleFormat: "doubles",
+                        ...hits,
+                    },
+                    dragapult,
+                    TWO_USES,
+                ),
+            ).toStrictEqual({
+                attackStatKey: "a",
+                statPoints: { ...dragapult.sp, a },
+            })
+        })
+    })
+
     it("オボンのみの回復を数えて倒すこと", () => {
         expect(
             knockOutOf(

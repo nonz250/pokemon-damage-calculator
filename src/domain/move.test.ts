@@ -1648,6 +1648,13 @@ describe("moves.json のデータ整合性", () => {
         expect(actual).toStrictEqual(["Expanding-Force"])
     })
 
+    it("相手が2匹いると発を1匹ずつに分ける技がドラゴンアローだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.splitsHitsAmongFoes === true)
+            .map(([id]) => id)
+        expect(actual).toStrictEqual(["Dragon-Darts"])
+    })
+
     it("条件を満たさないと失敗する技が出典どおりであること", () => {
         const actual = Object.entries(moves)
             .filter(([, move]) => move.failsUnless !== undefined)

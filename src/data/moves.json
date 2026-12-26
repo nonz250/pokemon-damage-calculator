@@ -2561,7 +2561,8 @@
     "category": "physical",
     "power": 50,
     "accuracy": 100,
-    "hits": { "min": 2, "max": 2 }
+    "hits": { "min": 2, "max": 2 },
+    "splitsHitsAmongFoes": true
   },
   "Dragon-Energy": {
     "name": { "ja": "ドラゴンエナジー", "en": "Dragon Energy" },
