@@ -2418,6 +2418,241 @@ describe("calculateDamageFactors", () => {
         })
     })
 
+    describe("威力補正の丸めと順番", () => {
+        // 期待値は、補正を掛けるたびに四捨五入し、威力へ掛けるときに五捨五超入する仕様から手で計算した
+        const MODIFIER_SCALE = 4096
+        const PSYCHIC_FANGS_POWER = 85
+        const ACROBATICS_POWER = 55
+        const EARTHQUAKE_POWER = 100
+        const THUNDERBOLT_POWER = 90
+        const RISING_VOLTAGE_POWER = 70
+        const THUNDER_FANG_POWER = 65
+        const TOUGH_CLAWS_MODIFIER = 5325
+        const PSYCHIC_FANGS_MODIFIER = 10385
+        const ACROBATICS_MODIFIER = 11060
+        const EARTHQUAKE_MODIFIER = 3379
+        const THUNDERBOLT_MODIFIER = 13313
+        const RISING_VOLTAGE_MODIFIER = 13312
+        const THUNDER_FANG_MODIFIER = 22844
+        const HYPER_VOICE_MODIFIER = 11766
+        const FLAMETHROWER_POWER = 90
+        const FLAMETHROWER_MODIFIER = 13439
+        const FACADE_POWER = 70
+        const FACADE_MODIFIER = 14746
+        /** メトロノームの補正が 5734 になる回数。 */
+        const THIRD_CONSECUTIVE_USE = 3
+
+        const attackerOf = (
+            pokemonId: PokemonId,
+            abilityId: AbilityId,
+            itemId?: ItemId,
+        ) =>
+            pokemon({
+                pokemonId,
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                natureId: "Adamant",
+                abilityId,
+                ...(itemId !== undefined && { itemId }),
+            }) as PokemonReal
+
+        const rivalryLuxray = () => ({
+            ...unboostedPokemon("Luxray", "Rivalry"),
+            gender: "male" as const,
+        })
+        const maleSnorlax = () => ({
+            ...unboostedPokemon("Snorlax", "Immunity"),
+            gender: "male" as const,
+        })
+
+        const psychicFangsInput = (): CalculateDamageInput => ({
+            moveId: "Psychic-Fangs",
+            attacker: attackerOf("Mega-Metagross", "Tough-Claws"),
+            defender: unboostedPokemon("Garchomp", "Rough-Skin"),
+        })
+
+        const expectHit = (
+            input: CalculateDamageInput,
+            power: number,
+            scaledModifier: number,
+        ) =>
+            expect(formulaOf(input).hits).toStrictEqual([
+                { power, powerModifier: scaledModifier / MODIFIER_SCALE },
+            ])
+
+        it("補正が無ければ等倍になること", () => {
+            expectHit(
+                {
+                    ...psychicFangsInput(),
+                    attacker: attackerOf("Mega-Metagross", "Clear-Body"),
+                },
+                PSYCHIC_FANGS_POWER,
+                MODIFIER_SCALE,
+            )
+        })
+
+        it("補正が1つならその補正の値のままになること", () => {
+            expectHit(
+                psychicFangsInput(),
+                PSYCHIC_FANGS_POWER,
+                TOUGH_CLAWS_MODIFIER,
+            )
+        })
+
+        it("かたいツメ・てだすけ・サイコフィールドを、掛けるたびに丸めること", () => {
+            const input: CalculateDamageInput = {
+                ...psychicFangsInput(),
+                terrainId: "Psychic-Terrain",
+                isHelpingHand: true,
+            }
+            // 5325 → 7987.5 → 7988 → 10384.79 → 10385。威力 215.509 → 216
+            expectHit(input, PSYCHIC_FANGS_POWER, PSYCHIC_FANGS_MODIFIER)
+            expect(calculateDamage(input)).toStrictEqual([
+                229, 231, 234, 237, 240, 243, 244, 247, 250, 253, 256, 258, 261,
+                264, 267, 270,
+            ])
+        })
+
+        it("フィールドが無くても、テクニシャン・するどいくちばし・てだすけを掛けるたびに丸めること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Acrobatics",
+                attacker: attackerOf("Scizor", "Technician", "Sharp-Beak"),
+                defender: unboostedPokemon("Garchomp", "Rough-Skin"),
+                isHelpingHand: true,
+            }
+            // 6144 → 7372.5 → 7373 → 11059.5 → 11060。威力 148.511 → 149
+            expectHit(input, ACROBATICS_POWER, ACROBATICS_MODIFIER)
+            expect(calculateDamage(input)).toStrictEqual([
+                98, 99, 100, 102, 103, 104, 105, 106, 107, 109, 110, 111, 112,
+                113, 114, 116,
+            ])
+        })
+
+        it("てだすけを、グラスフィールドによるじしんの半減より先に掛けること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Earthquake",
+                attacker: attackerOf("Garchomp", "Rough-Skin", "Muscle-Band"),
+                defender: unboostedPokemon("Metagross", "Clear-Body"),
+                terrainId: "Grassy-Terrain",
+                battleFormat: "doubles",
+                isHelpingHand: true,
+            }
+            // 4505 → 6757.5 → 6758 → 3379。威力 82.495 → 82
+            expectHit(input, EARTHQUAKE_POWER, EARTHQUAKE_MODIFIER)
+            expect(calculateDamage(input)).toStrictEqual([
+                92, 92, 96, 96, 96, 98, 98, 102, 102, 102, 104, 104, 104, 108,
+                108, 110,
+            ])
+        })
+
+        it("じゅうでんを、エレキフィールドの強化より先に掛けること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Thunderbolt",
+                attacker: rivalryLuxray(),
+                defender: maleSnorlax(),
+                terrainId: "Electric-Terrain",
+                isAttackerCharged: true,
+            }
+            // 5120 → 10240 → 13312.5 → 13313。威力 292.522 → 293
+            expectHit(input, THUNDERBOLT_POWER, THUNDERBOLT_MODIFIER)
+            expect(calculateDamage(input)).toStrictEqual([
+                147, 148, 150, 153, 154, 156, 157, 159, 160, 163, 165, 166, 168,
+                169, 171, 174,
+            ])
+        })
+
+        it("ライジングボルトの2倍を最後に掛け、威力のちょうど0.5を切り捨てること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Rising-Voltage",
+                attacker: rivalryLuxray(),
+                defender: maleSnorlax(),
+                terrainId: "Electric-Terrain",
+            }
+            // 5120 → 6656.25 → 6656 → 13312。威力 227.5 → 227
+            expectHit(input, RISING_VOLTAGE_POWER, RISING_VOLTAGE_MODIFIER)
+            expect(calculateDamage(input)).toStrictEqual([
+                114, 115, 117, 118, 120, 121, 121, 123, 124, 126, 127, 129, 130,
+                132, 133, 135,
+            ])
+        })
+
+        it("フェアリーオーラを、持ち物とてだすけより先に掛けること", () => {
+            // 4915 → 6537.33 → 6537 → 7844.08 → 7844 → 11766
+            expectHit(
+                {
+                    moveId: "Hyper-Voice",
+                    attacker: myEspathra({
+                        abilityId: "Pixilate",
+                        itemId: "Fairy-Feather",
+                    }),
+                    defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
+                    isHelpingHand: true,
+                },
+                HYPER_VOICE_POWER,
+                HYPER_VOICE_MODIFIER,
+            )
+        })
+
+        it("防御側のかんそうはだを、持ち物とてだすけより先に掛けること", () => {
+            // 5120 → 6400 → 8959.38 → 8959 → 13438.5 → 13439
+            expectHit(
+                {
+                    moveId: "Flamethrower",
+                    attacker: {
+                        ...unboostedPokemon("Pyroar-Male", "Rivalry"),
+                        itemId: "Metronome",
+                        gender: "male",
+                    },
+                    defender: {
+                        ...unboostedPokemon("Heliolisk", "Dry-Skin"),
+                        gender: "male",
+                    },
+                    consecutiveUses: THIRD_CONSECUTIVE_USE,
+                    isHelpingHand: true,
+                },
+                FLAMETHROWER_POWER,
+                FLAMETHROWER_MODIFIER,
+            )
+        })
+
+        it("からげんきの2倍を、持ち物とてだすけより後に掛けること", () => {
+            // 4915 → 7372.5 → 7373 → 14746
+            expectHit(
+                {
+                    moveId: "Facade",
+                    attacker: {
+                        ...unboostedPokemon("Snorlax", "Immunity"),
+                        itemId: "Silk-Scarf",
+                        status: "burn",
+                    },
+                    defender: unboostedPokemon("Garchomp", "Rough-Skin"),
+                    isHelpingHand: true,
+                },
+                FACADE_POWER,
+                FACADE_MODIFIER,
+            )
+        })
+
+        it("補正が5つ重なっても、掛けるたびに丸めること", () => {
+            const input: CalculateDamageInput = {
+                moveId: "Thunder-Fang",
+                attacker: {
+                    ...unboostedPokemon("Dusk-Lycanroc", "Tough-Claws"),
+                    itemId: "Muscle-Band",
+                },
+                defender: unboostedPokemon("Snorlax", "Immunity"),
+                terrainId: "Electric-Terrain",
+                isHelpingHand: true,
+                isAttackerCharged: true,
+            }
+            // 5325 → 5856.72 → 5857 → 8785.5 → 8786 → 17572 → 22844.46 → 22844。威力 362.515 → 363
+            expectHit(input, THUNDER_FANG_POWER, THUNDER_FANG_MODIFIER)
+            expect(calculateDamage(input)).toStrictEqual([
+                220, 222, 225, 227, 230, 233, 235, 238, 240, 243, 246, 248, 251,
+                253, 256, 259,
+            ])
+        })
+    })
+
     describe("天候とフィールド", () => {
         const weatherOf = (input: Partial<CalculateDamageInput>) =>
             calculateDamageFactors({
@@ -7754,7 +7989,7 @@ describe("calculateDamage: 持ち物で威力が変わる技", () => {
         expect(holdingOwnMegaStone).toStrictEqual(holdingNothing)
     })
 
-    it("はたきおとすの1.5倍とてだすけは1回の丸めで積になること", () => {
+    it("はたきおとすの1.5倍とてだすけは掛け合わせて2.25倍になること", () => {
         const actual = calculateDamage({
             moveId: "Knock-Off",
             attacker: myTyranitar(),
