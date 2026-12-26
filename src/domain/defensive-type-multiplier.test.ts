@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import abilitiesJson from "@/data/abilities.json"
+import pokemonsJson from "@/data/pokemons.json"
 import typesJson from "@/data/types.json"
 import type { AbilityId } from "@/domain/ability"
 import { calculateDamage } from "@/domain/damage"
@@ -7,10 +8,16 @@ import { calculateDefensiveTypeMultiplier } from "@/domain/defensive-type-multip
 import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
-import { TYPELESS, type TypeId } from "@/domain/type"
+import { getTypeMatchup, NO_EFFECT, TYPELESS, type TypeId } from "@/domain/type"
 
 const TYPE_IDS = Object.keys(typesJson) as TypeId[]
 const ABILITY_IDS = Object.keys(abilitiesJson) as AbilityId[]
+const POKEMON_IDS = Object.keys(pokemonsJson) as PokemonId[]
+const NEUTRAL = 1
+/** 等倍で受けるタイプを特性が半減したときの倍率 */
+const HALVED_NEUTRAL = 0.5
+/** 2 倍で受けるタイプを特性が半減したときの倍率 */
+const HALVED_WEAKNESS = 1
 
 const multipliersOf = (pokemonId: PokemonId, abilityId?: AbilityId) =>
     Object.fromEntries(
@@ -47,6 +54,53 @@ describe("calculateDefensiveTypeMultiplier", () => {
         expect(
             calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
         ).toBe(expected)
+    })
+
+    it.each<[PokemonId, TypeId, AbilityId]>([
+        ["Snorlax", "Electric", "Volt-Absorb"],
+        ["Snorlax", "Electric", "Motor-Drive"],
+        ["Snorlax", "Electric", "Lightning-Rod"],
+        ["Snorlax", "Water", "Water-Absorb"],
+        ["Snorlax", "Water", "Storm-Drain"],
+        ["Snorlax", "Fire", "Flash-Fire"],
+        ["Snorlax", "Grass", "Sap-Sipper"],
+        ["Snorlax", "Ground", "Eelevate"],
+    ])("%s が等倍で受ける %s を、%s は無効にすること", (pokemonId, typeId, abilityId) => {
+        expect(calculateDefensiveTypeMultiplier(pokemonId, typeId)).toBe(
+            NEUTRAL,
+        )
+        expect(
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ).toBe(NO_EFFECT)
+    })
+
+    it.each<[PokemonId, TypeId, AbilityId, number]>([
+        ["Snorlax", "Fire", "Heatproof", HALVED_NEUTRAL],
+        ["Snorlax", "Fire", "Water-Bubble", HALVED_NEUTRAL],
+        ["Metagross", "Ghost", "Purifying-Salt", HALVED_WEAKNESS],
+    ])("%s が受ける %s を、%s は半減して %d 倍にすること", (pokemonId, typeId, abilityId, expected) => {
+        expect(
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ).toBe(expected)
+    })
+
+    it("特性を省略すると、すべてのポケモンでタイプごとの相性の積になること", () => {
+        const mismatches = POKEMON_IDS.flatMap((pokemonId) =>
+            TYPE_IDS.map((typeId) => ({
+                pokemonId,
+                typeId,
+                actual: calculateDefensiveTypeMultiplier(pokemonId, typeId),
+                expected: (
+                    pokemonsJson[pokemonId].types as readonly TypeId[]
+                ).reduce(
+                    (product, defenderTypeId) =>
+                        product * getTypeMatchup(typeId, defenderTypeId),
+                    NEUTRAL,
+                ),
+            })),
+        ).filter(({ actual, expected }) => actual !== expected)
+
+        expect(mismatches).toStrictEqual([])
     })
 
     it("フィルターは弱点のタイプだけを 0.75 倍にすること", () => {
@@ -100,6 +154,24 @@ describe("calculateDefensiveTypeMultiplier", () => {
                 uncheckedId(id),
             ),
         ).toThrow(new Error(`Invalid abilityId: ${id}`))
+    })
+
+    it("複数の ID が登録されていないときは、ポケモン、タイプ、特性の順で先の ID を例外にすること", () => {
+        const unknownId = "Unknown"
+        expect(() =>
+            calculateDefensiveTypeMultiplier(
+                uncheckedId(unknownId),
+                uncheckedId(unknownId),
+                uncheckedId(unknownId),
+            ),
+        ).toThrow(new Error(`Invalid pokemonId: ${unknownId}`))
+        expect(() =>
+            calculateDefensiveTypeMultiplier(
+                "Snorlax",
+                uncheckedId(unknownId),
+                uncheckedId(unknownId),
+            ),
+        ).toThrow(new Error(`Invalid attackTypeId: ${unknownId}`))
     })
 
     it("タイプなしは攻撃のタイプとして受け付けないこと", () => {
