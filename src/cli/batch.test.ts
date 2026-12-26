@@ -789,17 +789,17 @@ describe("runBatch", () => {
         )
     })
 
+    // 1 発は 96〜114 で、ガブリアスの HP は 183
+    const ONE_HIT_SUMMARY = { minDamage: 96, maxDamage: 114, guaranteedHits: 2 }
+    const TWO_HIT_SUMMARY = {
+        minDamage: 192,
+        maxDamage: 228,
+        guaranteedHits: 1,
+    }
+
     it.each([
-        [
-            "--hitsを省くと1発",
-            {},
-            { minDamage: 96, maxDamage: 114, guaranteedHits: 2 },
-        ],
-        [
-            "--hits 2なら2発",
-            { hits: "2" },
-            { minDamage: 192, maxDamage: 228, guaranteedHits: 1 },
-        ],
+        ["--hitsを省くと1発", {}, ONE_HIT_SUMMARY],
+        ["--hits 2なら2発", { hits: "2" }, TWO_HIT_SUMMARY],
     ])("ダブルのドラゴンアローは%sで、calcと同じ範囲と確定数を出すこと", (_, hits, {
         guaranteedHits,
         ...range
