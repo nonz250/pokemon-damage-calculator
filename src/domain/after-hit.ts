@@ -1,8 +1,10 @@
 import {
+    blocksIndirectDamageByAbility,
     changesDefenseRankOnlyOnBodyHitByAbility,
     getAttackerSpeedRankChangeOnContactByAbility,
     getAttackRankChangeOnLoweredByAbility,
     getContactAbilityChangeByAbility,
+    getContactHpChangeByAbility,
     getDefenseRankChangeOnHitByAbility,
     getOpponentAttackRankChangeOnGainByAbility,
     getTerrainAfterBodyHitByAbility,
@@ -11,6 +13,7 @@ import {
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     changeAbilitiesOnContact,
+    changeAttackerHp,
     changeRank,
     changeTerrain,
     changeWeather,
@@ -18,7 +21,10 @@ import {
     type Ranks,
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
-import { isLostOnHitByItem } from "@/domain/item"
+import { getContactHpChangeByItem, isLostOnHitByItem } from "@/domain/item"
+
+/** ひんしになったポケモンの残り HP。 */
+const FAINTED_HP = 0
 
 const isContactMove = ({ move }: ResolvedCombatContext): boolean =>
     move.flags?.includes("contact") === true
@@ -36,6 +42,26 @@ const changeDefenseRank = (
     if (!hitsBody && changesDefenseRankOnlyOnBodyHitByAbility(abilityId))
         return ctx
     return changeRank(ctx, "defender", "b", stages)
+}
+
+const reduceAttackerHpOnContact = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    const { attacker, defender } = ctx
+    if (
+        !isContactMove(ctx) ||
+        blocksIndirectDamageByAbility(attacker.abilityId)
+    )
+        return ctx
+    const maxHp = attacker.realStats.h
+    const currentHp =
+        attacker.currentHp +
+        getContactHpChangeByAbility(defender.abilityId, maxHp) +
+        getContactHpChangeByItem(defender.effectiveItemId, maxHp)
+    // 攻撃側が倒れると次の発は出ないが、当たる回数は技を使う時点で決めるので、倒れる前の HP のまま数え続ける。
+    // 残り HP を 1 にすると、実際には出ない発の威力が最大になる
+    if (currentHp === attacker.currentHp || currentHp <= FAINTED_HP) return ctx
+    return changeAttackerHp(ctx, currentHp)
 }
 
 const changeWeatherByAbility = (
@@ -115,6 +141,7 @@ export const contextAfterHit = (
     if (!hitsBody) return loseItemLostOnHit(ranked)
     // とくせいの変化を最後にしないと、ほかの変化が当たった時点のとくせいで決まらない
     return [
+        reduceAttackerHpOnContact,
         changeWeatherByAbility,
         changeTerrainByAbility,
         lowerAttackerSpeedOnContact,

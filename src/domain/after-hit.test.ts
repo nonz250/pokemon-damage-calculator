@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
 import { contextAfterHit } from "@/domain/after-hit"
 import {
+    type BattlePokemon,
     type CombatContext,
     type Ranks,
     resolveCombatContext,
@@ -238,6 +239,95 @@ describe("contextAfterHit", () => {
                 },
             })
             expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+    })
+
+    describe("さめはだとゴツゴツメット", () => {
+        // 最大 HP は 180。さめはだで 22、ゴツゴツメットで 30 減る
+        const kangaskhan = (
+            currentHp: number,
+            abilityId: AbilityId = "Parental-Bond",
+        ) => ({ ...pokemonWith("Mega-Kangaskhan", abilityId), currentHp })
+        const roughSkin = pokemonWith("Garchomp", "Rough-Skin")
+        const hpAfterReversal = (overrides: Partial<CombatContext>) =>
+            contextAfterHit(
+                contextOf({ moveId: "Reversal", ...overrides }),
+                true,
+            ).attacker.currentHp
+
+        it.each<[string, BattlePokemon, number]>([
+            ["さめはだ", roughSkin, 78],
+            [
+                "ゴツゴツメット",
+                {
+                    ...pokemonWith("Garchomp", "Stench"),
+                    itemId: "Rocky-Helmet",
+                },
+                70,
+            ],
+            [
+                "さめはだとゴツゴツメットの両方",
+                { ...roughSkin, itemId: "Rocky-Helmet" },
+                48,
+            ],
+        ])("%sは、接触した攻撃側の残りHPを減らすこと", (_name, defender, expected) => {
+            expect(
+                hpAfterReversal({ attacker: kangaskhan(100), defender }),
+            ).toBe(expected)
+        })
+
+        it("残りHPがちょうど1になる発では、HPが減ること", () => {
+            expect(
+                hpAfterReversal({
+                    attacker: kangaskhan(23),
+                    defender: roughSkin,
+                }),
+            ).toBe(1)
+        })
+
+        it.each([
+            ["ちょうど0", 22],
+            ["0より下", 1],
+        ])("残りHPが%sになる発では、渡した状態をそのまま返すこと", (_name, currentHp) => {
+            const ctx = contextOf({
+                moveId: "Reversal",
+                attacker: kangaskhan(currentHp),
+                defender: roughSkin,
+            })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it.each<[string, Partial<CombatContext>]>([
+            [
+                "マジックガードの攻撃側",
+                {
+                    moveId: "Reversal",
+                    attacker: kangaskhan(100, "Magic-Guard"),
+                },
+            ],
+            [
+                "えんかくの攻撃側",
+                {
+                    moveId: "Reversal",
+                    attacker: kangaskhan(100, "Long-Reach"),
+                },
+            ],
+            ["接触しない技", { attacker: kangaskhan(100) }],
+        ])("%sは、残りHPが減らず、渡した状態がそのまま返ること", (_name, overrides) => {
+            const ctx = contextOf({
+                defender: { ...roughSkin, itemId: "Rocky-Helmet" },
+                ...overrides,
+            })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it("みがわりが受けた発では、渡した状態をそのまま返すこと", () => {
+            const ctx = contextOf({
+                moveId: "Reversal",
+                attacker: kangaskhan(100),
+                defender: { ...roughSkin, itemId: "Rocky-Helmet" },
+            })
+            expect(contextAfterHit(ctx, false)).toBe(ctx)
         })
     })
 

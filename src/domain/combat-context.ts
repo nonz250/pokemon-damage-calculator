@@ -489,6 +489,14 @@ export const changeRank = (
     }
 }
 
+export const changeAttackerHp = (
+    ctx: ResolvedCombatContext,
+    currentHp: number,
+): ResolvedCombatContext => ({
+    ...ctx,
+    attacker: resolveBattlePokemon("attacker", { ...ctx.attacker, currentHp }),
+})
+
 export const burnAttacker = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => ({

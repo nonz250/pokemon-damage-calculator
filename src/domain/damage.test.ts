@@ -6433,6 +6433,89 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
         })
     })
 
+    const reversal = (
+        currentHp: number,
+        defender: BattlePokemon,
+    ): CalculateDamageInput => ({
+        moveId: "Reversal",
+        attacker: {
+            ...physicalAttacker("Mega-Kangaskhan", "Parental-Bond"),
+            currentHp,
+        },
+        defender,
+    })
+    const helmetCorviknight: BattlePokemon = {
+        ...unboostedPokemon("Corviknight", "Pressure"),
+        itemId: "Rocky-Helmet",
+    }
+
+    describe("攻撃側の残りHP", () => {
+        const garchomp = unboostedPokemon("Garchomp", "Rough-Skin")
+        const MIDDLE_POWER = 40
+        const HIGH_POWER = 80
+        const HIGHER_POWER = 100
+
+        it.each<
+            [
+                name: string,
+                input: CalculateDamageInput,
+                total: DamageRange,
+                powers: readonly number[],
+            ]
+        >([
+            [
+                "ゴツゴツメットで威力の段をまたぐと、2発目の威力が上がる",
+                reversal(90, helmetCorviknight),
+                { min: 35, max: 43 },
+                [MIDDLE_POWER, HIGH_POWER],
+            ],
+            [
+                "さめはだで減っても威力の段をまたがなければ、威力は変わらない",
+                reversal(90, garchomp),
+                { min: 32, max: 39 },
+                [MIDDLE_POWER, MIDDLE_POWER],
+            ],
+            [
+                "さめはだで威力の段をまたぐと、2発目の威力が上がる",
+                reversal(70, garchomp),
+                { min: 38, max: 46 },
+                [MIDDLE_POWER, HIGH_POWER],
+            ],
+            [
+                "さめはだとゴツゴツメットの両方で減った残りHPで、2発目の威力が決まる",
+                reversal(110, { ...garchomp, itemId: "Rocky-Helmet" }),
+                { min: 38, max: 46 },
+                [MIDDLE_POWER, HIGH_POWER],
+            ],
+            [
+                "反撃で倒れる残りHPでは、威力も当たる回数も変わらない",
+                reversal(20, garchomp),
+                { min: 80, max: 95 },
+                [HIGHER_POWER, HIGHER_POWER],
+            ],
+        ])("きしかいせいは、%sこと", (_name, input, total, powers) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(
+                calculateDamageFactors(input)?.formula?.hits.map(
+                    ({ power }) => power,
+                ),
+            ).toStrictEqual(powers)
+        })
+
+        it("ゴツゴツメットの相手へのきしかいせいは、1発目が24〜29、2発目が11〜14になること", () => {
+            expect(hitRangesOn(reversal(90, helmetCorviknight))).toStrictEqual([
+                { min: 24, max: 29 },
+                { min: 11, max: 14 },
+            ])
+        })
+
+        it("ゴツゴツメットは、みがわりが受けた発では発動しないこと", () => {
+            expect(
+                bodyHitRangesBehindSubstitute(reversal(90, helmetCorviknight)),
+            ).toStrictEqual([{ min: 5, max: 7 }])
+        })
+    })
+
     // ダメージに関わる効果を持たないとくせいに替え、発のあとに何も変わらない計算の比較相手にする
     const withStench = (defender: BattlePokemon): BattlePokemon => ({
         ...defender,
@@ -6463,6 +6546,17 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                 ...unboostedPokemon("Heatran", "Flash-Fire"),
                 magnetRisen: true,
             },
+        ],
+        [
+            "ゴツゴツメット",
+            {
+                ...reversal(90, helmetCorviknight),
+                attacker: {
+                    ...physicalAttacker("Lucario", "Inner-Focus"),
+                    currentHp: 60,
+                },
+            },
+            unboostedPokemon("Corviknight", "Pressure"),
         ],
     ])("%sの相手でも、1発だけの技の乱数は変わらないこと", (_name, input, unchangedDefender) => {
         expect(calculateDamage(input)).toStrictEqual(
