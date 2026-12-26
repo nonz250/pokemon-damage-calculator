@@ -323,7 +323,8 @@
     "type": "Dragon",
     "category": "physical",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "sheerForceEligible": true
   },
   "String-Shot": {
     "name": { "ja": "いとをはく", "en": "String Shot" },

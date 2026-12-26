@@ -18,6 +18,7 @@ import {
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
+    ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
     ignoresScreensByAbility,
@@ -619,7 +620,11 @@ export const resolveDamageModifiers = (
         ignoresScreensByAbility(attacker.abilityId, ctx)
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
-    const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
+    const friendGuard =
+        isFriendGuarded === true &&
+        !ignoresAbilitiesByAbility(attacker.abilityId)
+            ? FRIEND_GUARD_MODIFIER
+            : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: resolvePowerModifiers(ctx, {
@@ -1158,7 +1163,7 @@ export interface DamageFactors {
     readonly isStab: boolean
     /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
     readonly stab: number
-    /** 技に使った天候。ノーてんきなどで消えていれば undefined、攻撃側のメガソーラーならにほんばれ */
+    /** 技に使った天候。攻撃側がメガソーラーなら、ノーてんきがいてもにほんばれ。ほかの攻撃では、ノーてんきなどで消えていれば undefined */
     readonly weatherId: WeatherId | undefined
     /** 場のフィールド。攻守が接地しているかは見ないので、フィールドの効果を受けない技でも返す */
     readonly terrainId: TerrainId | undefined

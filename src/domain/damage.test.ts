@@ -74,6 +74,15 @@ interface buildOptions {
     itemId?: ItemId
 }
 
+/** 能力ポイントがすべて 0 で、性格の補正が無いポケモン */
+const zeroSpBuild = (pokemonId: PokemonId, abilityId: AbilityId) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId,
+    }) as PokemonReal
+
 const myEspathra = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Espathra",
@@ -2120,6 +2129,63 @@ describe("calculateDamageFactors", () => {
             expect(powersOf(input)).toStrictEqual([TERRAIN_PULSE_POWER])
         })
 
+        describe.each([
+            "Aerilate",
+            "Pixilate",
+            "Refrigerate",
+            "Dragonize",
+        ] as const)("%sのだいちのはどう", (abilityId) => {
+            /** 接地している攻撃側のでんき技にエレキフィールドが掛ける威力補正。 */
+            const ELECTRIC_TERRAIN_POWER_MODIFIER = 5325 / 4096
+
+            it("フィールドが無ければノーマルタイプの威力50のままで、スキン系の補正が掛からないこと", () => {
+                const input: CalculateDamageInput = {
+                    moveId: "Terrain-Pulse",
+                    attacker: myEspathra({ abilityId }),
+                    defender: hdHippowdon(),
+                }
+                expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+                expect(formulaOf(input).hits).toStrictEqual([
+                    {
+                        power: TERRAIN_PULSE_POWER,
+                        powerModifier: NO_POWER_MODIFIER,
+                    },
+                ])
+            })
+
+            it("エレキフィールドで接地していれば、でんきタイプの威力100になり、スキン系の補正が掛からないこと", () => {
+                const input: CalculateDamageInput = {
+                    moveId: "Terrain-Pulse",
+                    attacker: myEspathra({ abilityId }),
+                    defender: hdHippowdon(),
+                    terrainId: "Electric-Terrain",
+                }
+                expect(calculateDamageFactors(input)?.moveType).toBe("Electric")
+                expect(formulaOf(input).hits).toStrictEqual([
+                    {
+                        power: TERRAIN_PULSE_POWER * DOUBLED_POWER_MULTIPLIER,
+                        powerModifier: ELECTRIC_TERRAIN_POWER_MODIFIER,
+                    },
+                ])
+            })
+
+            it("エレキフィールドでも接地していなければ、ノーマルタイプの威力50のままで、スキン系の補正が掛からないこと", () => {
+                const input: CalculateDamageInput = {
+                    moveId: "Terrain-Pulse",
+                    attacker: hdCorviknight({ abilityId }),
+                    defender: hdHippowdon(),
+                    terrainId: "Electric-Terrain",
+                }
+                expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+                expect(formulaOf(input).hits).toStrictEqual([
+                    {
+                        power: TERRAIN_PULSE_POWER,
+                        powerModifier: NO_POWER_MODIFIER,
+                    },
+                ])
+            })
+        })
+
         it("うるおいボイスのハイパーボイスはみずタイプになり、威力補正は掛からないこと", () => {
             const input: CalculateDamageInput = {
                 moveId: "Hyper-Voice",
@@ -2242,6 +2308,33 @@ describe("calculateDamageFactors", () => {
                     powerModifier: HELPING_HAND_POWER_MODIFIER,
                 },
             ])
+        })
+
+        it("すいほうのみず技は、2倍が攻撃に入り、威力補正には入らないこと", () => {
+            const LIQUIDATION_POWER = 85
+            const DOUBLED_ATTACK = 268
+            const KINGAMBIT_DEFENSE = 140
+            expect(
+                calculateDamageFactors({
+                    moveId: "Liquidation",
+                    attacker: pokemon({
+                        pokemonId: "Araquanid",
+                        sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+                        natureId: "Adamant",
+                        abilityId: "Water-Bubble",
+                    }) as PokemonReal,
+                    defender: zeroSpBuild("Kingambit", "Defiant"),
+                })?.formula,
+            ).toStrictEqual({
+                attack: DOUBLED_ATTACK,
+                defense: KINGAMBIT_DEFENSE,
+                hits: [
+                    {
+                        power: LIQUIDATION_POWER,
+                        powerModifier: NO_POWER_MODIFIER,
+                    },
+                ],
+            })
         })
 
         it("スキン系とてだすけの補正は掛け合わせて威力補正に入ること", () => {
@@ -2464,14 +2557,14 @@ describe("calculateDamageFactors", () => {
             ).toBe("Sunny")
         })
 
-        it("攻撃側のメガソーラーより防御側のノーてんきの打ち消しが優先すること", () => {
+        it("攻撃側のメガソーラーの晴れは防御側のノーてんきで消えないこと", () => {
             expect(
                 weatherOf({
                     attacker: myEspathra({ abilityId: "Mega-Sol" }),
                     defender: hdHippowdon({ abilityId: "Cloud-Nine" }),
                     weatherId: "Rain",
                 }),
-            ).toBeUndefined()
+            ).toBe("Sunny")
         })
 
         it("防御側のメガソーラーは技に使う天候を変えないこと", () => {
@@ -6291,6 +6384,80 @@ describe("calculateDamage: フレンドガード", () => {
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ])
     })
+
+    describe("かたやぶり", () => {
+        // こうげき 205 → ぼうぎょ 98 のいわなだれは 22 × 75 × 205 / 98 / 50 + 2 = 71、
+        // ダブルの範囲技で 71 × 0.75 = 53。乱数で 45〜53 になり、いわ → ほのお・ひこうの 4 倍で 180〜212
+        const unguardedRockSlide = [
+            180, 180, 184, 184, 188, 188, 192, 192, 196, 196, 200, 200, 204,
+            204, 208, 212,
+        ]
+        // 上の値の 0.75 倍
+        const guardedRockSlide = [
+            135, 135, 138, 138, 141, 141, 144, 144, 147, 147, 150, 150, 153,
+            153, 156, 159,
+        ]
+        const rockSlide = (
+            attackerAbilityId: AbilityId,
+            defender: BattlePokemon = zeroSpBuild("Charizard", "Blaze"),
+        ): CalculateDamageInput => ({
+            moveId: "Rock-Slide",
+            attacker: haExcadrill({
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                abilityId: attackerAbilityId,
+            }),
+            defender,
+            battleFormat: "doubles",
+            isFriendGuarded: true,
+        })
+
+        it("かたやぶりの攻撃はフレンドガードで軽減されないこと", () => {
+            expect(calculateDamage(rockSlide("Mold-Breaker"))).toStrictEqual(
+                unguardedRockSlide,
+            )
+        })
+
+        it("かたやぶりでない攻撃はフレンドガードで3/4になること", () => {
+            expect(calculateDamage(rockSlide("Sand-Rush"))).toStrictEqual(
+                guardedRockSlide,
+            )
+        })
+
+        it("防御側のかたやぶりではフレンドガードが消えないこと", () => {
+            expect(
+                calculateDamage(
+                    rockSlide(
+                        "Sand-Rush",
+                        zeroSpBuild("Charizard", "Mold-Breaker"),
+                    ),
+                ),
+            ).toStrictEqual(guardedRockSlide)
+        })
+
+        it("防御側が特性なしでもフレンドガードが掛かること", () => {
+            expect(
+                calculateDamage(
+                    rockSlide(
+                        "Sand-Rush",
+                        zeroSpBuild("Charizard", NO_ABILITY_ID),
+                    ),
+                ),
+            ).toStrictEqual(guardedRockSlide)
+        })
+
+        it("かたやぶりの攻撃でもリフレクターの軽減は残ること", () => {
+            // 180〜212 にダブルの壁の 2732/4096 だけを掛ける
+            expect(
+                calculateDamage({
+                    ...rockSlide("Mold-Breaker"),
+                    screens: { isReflect: true },
+                }),
+            ).toStrictEqual([
+                120, 120, 123, 123, 125, 125, 128, 128, 131, 131, 133, 133, 136,
+                136, 139, 141,
+            ])
+        })
+    })
 })
 
 describe("calculateDamage: てだすけ", () => {
@@ -9171,6 +9338,41 @@ describe("calculateDamage: 技の性質で威力が上がるとくせい", () =>
     })
 })
 
+describe("calculateDamage: ちからずくのいっちょうあがり", () => {
+    // こうげき 120 → ぼうぎょ 115。どの計算もドラゴン → ドラゴン・じめんの 2 倍
+    const orderUp = (abilityId: AbilityId, itemId?: ItemId) =>
+        calculateDamage({
+            moveId: "Order-Up",
+            attacker: {
+                ...zeroSpBuild("Dondozo", abilityId),
+                ...(itemId !== undefined && { itemId }),
+            },
+            defender: zeroSpBuild("Garchomp", "Rough-Skin"),
+        })
+
+    it("ちからずくのいっちょうあがりは威力が1.3倍になること", () => {
+        // 威力 80 × 1.3 = 104。22 × 104 × 120 / 115 / 50 + 2 = 49
+        expect(orderUp("Sheer-Force")).toStrictEqual([
+            82, 84, 84, 86, 86, 88, 88, 90, 90, 92, 92, 94, 94, 96, 96, 98,
+        ])
+    })
+
+    it("ちからずくのいっちょうあがりには、いのちのたまの1.3倍も重ねて掛かること", () => {
+        // 上の値の 5324/4096 倍
+        expect(orderUp("Sheer-Force", "Life-Orb")).toStrictEqual([
+            107, 109, 109, 112, 112, 114, 114, 117, 117, 120, 120, 122, 122,
+            125, 125, 127,
+        ])
+    })
+
+    it("ちからずくでなければ、いのちのたまの1.3倍だけが掛かること", () => {
+        // 威力 80 で 22 × 80 × 120 / 115 / 50 + 2 = 38。2 倍の 64〜76 に 5324/4096 を掛ける
+        expect(orderUp("Unaware", "Life-Orb")).toStrictEqual([
+            83, 83, 86, 86, 86, 88, 88, 88, 91, 91, 94, 94, 94, 96, 96, 99,
+        ])
+    })
+})
+
 describe("calculateDamage: ちからずくの対象外の技", () => {
     // 能力ポイント 0・がんばりやのガブリアス（A150 C100）が、
     // 能力ポイント 0・がんばりやのカビゴン（B85 D130）に撃つ。どちらの技もタイプ一致でも抜群でもない
@@ -9431,7 +9633,7 @@ describe("calculateDamage: サンパワー", () => {
 })
 
 describe("calculateDamage: すいほう", () => {
-    it("すいほうはウェーブタックルの威力を2倍にすること", () => {
+    it("すいほうはウェーブタックルのこうげきを2倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             attacker: myTyranitar({ abilityId: "Water-Bubble" }),
@@ -9457,7 +9659,7 @@ describe("calculateDamage: すいほう", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("すいほうはみず以外の技の威力を上げないこと", () => {
+    it("すいほうはみず以外の技のこうげきを上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar({ abilityId: "Water-Bubble" }),
@@ -9467,6 +9669,93 @@ describe("calculateDamage: すいほう", () => {
             39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    describe("オニシズクモの技", () => {
+        const aAraquanid = (itemId?: ItemId) =>
+            pokemon({
+                pokemonId: "Araquanid",
+                sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+                natureId: "Adamant",
+                abilityId: "Water-Bubble",
+                ...(itemId !== undefined && { itemId }),
+            }) as PokemonReal
+        const kingambit = zeroSpBuild("Kingambit", "Defiant")
+
+        it("てだすけの1.5倍は威力に、すいほうの2倍はこうげきに掛けて別々に丸めること", () => {
+            // 威力 85 × 1.5 = 127.5 → 127、こうげき 134 × 2 = 268、ぼうぎょ 140。
+            // 22 × 127 × 268 / 140 / 50 + 2 = 108。乱数のあとにタイプ一致の 1.5 倍で 136〜162
+            expect(
+                calculateDamage({
+                    moveId: "Liquidation",
+                    attacker: aAraquanid(),
+                    defender: kingambit,
+                    battleFormat: "doubles",
+                    isHelpingHand: true,
+                }),
+            ).toStrictEqual([
+                136, 138, 139, 142, 144, 145, 147, 148, 150, 151, 153, 154, 156,
+                157, 159, 162,
+            ])
+        })
+
+        it("てだすけが無ければ威力85とこうげき2倍で計算すること", () => {
+            // 22 × 85 × 268 / 140 / 50 + 2 = 73
+            expect(
+                calculateDamage({
+                    moveId: "Liquidation",
+                    attacker: aAraquanid(),
+                    defender: kingambit,
+                }),
+            ).toStrictEqual([
+                93, 93, 94, 96, 96, 97, 99, 100, 100, 102, 103, 105, 105, 106,
+                108, 109,
+            ])
+        })
+
+        it("こだわりハチマキの1.5倍とすいほうの2倍はこうげきにまとめて掛かること", () => {
+            // こうげき 134 × 1.5 × 2 = 402、威力 127。22 × 127 × 402 / 140 / 50 + 2 = 162
+            expect(
+                calculateDamage({
+                    moveId: "Liquidation",
+                    attacker: aAraquanid("Choice-Band"),
+                    defender: kingambit,
+                    battleFormat: "doubles",
+                    isHelpingHand: true,
+                }),
+            ).toStrictEqual([
+                205, 208, 210, 213, 216, 217, 220, 223, 225, 228, 229, 232, 235,
+                237, 240, 243,
+            ])
+        })
+
+        it("あめのウェザーボールはとくこうが2倍になること", () => {
+            // 威力 100、とくこう 70 × 2 = 140、とくぼう 105。22 × 100 × 140 / 105 / 50 + 2 = 60、
+            // あめの 1.5 倍で 90。乱数のあとにタイプ一致の 1.5 倍で 114〜135
+            expect(
+                calculateDamage({
+                    moveId: "Weather-Ball",
+                    attacker: zeroSpBuild("Araquanid", "Water-Bubble"),
+                    defender: kingambit,
+                    weatherId: "Rain",
+                }),
+            ).toStrictEqual([
+                114, 115, 117, 118, 120, 121, 121, 123, 124, 126, 127, 129, 130,
+                132, 133, 135,
+            ])
+        })
+
+        it("天候の無いウェザーボールはみずタイプでないので、とくこうが2倍にならないこと", () => {
+            // 威力 50、とくこう 70、とくぼう 105。22 × 50 × 70 / 105 / 50 + 2 = 16。
+            // 乱数で 13〜16 になり、ノーマル → はがね・あく の 0.5 倍で 6〜8
+            expect(
+                calculateDamage({
+                    moveId: "Weather-Ball",
+                    attacker: zeroSpBuild("Araquanid", "Water-Bubble"),
+                    defender: kingambit,
+                }),
+            ).toStrictEqual([6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8])
+        })
     })
 
     it("すいほうは受けるほのお技の攻撃を半分にすること", () => {
@@ -11330,6 +11619,41 @@ describe("calculateDamage: メガソーラー", () => {
         ])
     })
 
+    describe("ノーてんき", () => {
+        // とくこう 214 → とくぼう 125 の威力 100 で 22 × 100 × 214 / 125 / 50 + 2 = 77、晴れの 1.5 倍で 115。
+        // 乱数で 97〜115 になり、ほのお → ドラゴン・ひこうの 0.5 倍で 48〜57
+        const sunnyWeatherBall = [
+            48, 49, 50, 50, 51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 56, 57,
+        ]
+        const weatherBall = (
+            defenderAbilityId: AbilityId,
+        ): CalculateDamageInput => ({
+            moveId: "Weather-Ball",
+            attacker: pokemon({
+                pokemonId: "Mega-Meganium",
+                sp: { h: 32, a: 0, b: 2, c: 32, d: 0, s: 0 },
+                natureId: "Modest",
+                abilityId: "Mega-Sol",
+            }) as PokemonReal,
+            defender: zeroSpBuild("Altaria", defenderAbilityId),
+        })
+
+        it("防御側がノーてんきでも、メガソーラーのウェザーボールはほのお威力100になること", () => {
+            expect(calculateDamage(weatherBall("Cloud-Nine"))).toStrictEqual(
+                sunnyWeatherBall,
+            )
+        })
+
+        it("場の天候が打ち消されていても、メガソーラーのウェザーボールはほのお威力100になること", () => {
+            expect(
+                calculateDamage({
+                    ...weatherBall("Natural-Cure"),
+                    isWeatherNegated: true,
+                }),
+            ).toStrictEqual(sunnyWeatherBall)
+        })
+    })
+
     it("防御側のメガソーラーは攻撃側の天候を変えないこと", () => {
         expect(
             calculateDamage({
@@ -13043,6 +13367,20 @@ describe("calculateDamage: だいちのはどう", () => {
         })
         const expected = [
             11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フェアリースキンでも、フィールドが無いだいちのはどうはノーマルタイプのタイプ一致で計算すること", () => {
+        // とくこう 110 → とくぼう 105 の威力 50 で 22 × 50 × 110 / 105 / 50 + 2 = 25。
+        // 乱数で 21〜25 になり、ノーマルのタイプ一致の 1.5 倍で 31〜37
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: zeroSpBuild("Oranguru", "Pixilate"),
+            defender: zeroSpBuild("Garchomp", "Rough-Skin"),
+        })
+        const expected = [
+            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -19256,7 +19594,7 @@ describe("calculateDamage: 天候を無くすとくせい", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("場の第三者のノーてんきはメガソーラーの晴れも消すこと", () => {
+    it("場の第三者のノーてんきはメガソーラーの晴れを消さないこと", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
             attacker: csCharizard({ abilityId: "Mega-Sol" }),
@@ -19264,7 +19602,8 @@ describe("calculateDamage: 天候を無くすとくせい", () => {
             isWeatherNegated: true,
         })
         const expected = [
-            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+            100, 100, 102, 103, 105, 106, 106, 108, 109, 111, 112, 112, 114,
+            115, 117, 118,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -19551,6 +19890,54 @@ describe("calculateDamage: 素早さ補正特性", () => {
             50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+})
+
+describe("calculateDamage: メガソーラーの攻撃と相手の素早さ", () => {
+    // 素早さは攻撃側 156、防御側 87。156 / 87 は 1 倍以上 2 倍未満なので威力 60
+    const rollsAgainstNormalSpeed = [
+        50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+    ]
+    // 防御側の素早さが 2 倍の 174 になると、156 / 174 は 1 倍未満なので威力 40
+    const rollsAgainstDoubledSpeed = [
+        36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+    ]
+    const electroBall = (
+        defenderAbilityId: AbilityId,
+        field?: Pick<CalculateDamageInput, "weatherId" | "isWeatherNegated">,
+    ) =>
+        calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Mega-Sol" }),
+            defender: hdCorviknight({ abilityId: defenderAbilityId }),
+            ...field,
+        })
+
+    it("場に天候が無ければ、メガソーラーの晴れで相手のようりょくそは発動しないこと", () => {
+        expect(electroBall("Chlorophyll")).toStrictEqual(
+            rollsAgainstNormalSpeed,
+        )
+    })
+
+    it("場の晴れが打ち消されていれば、相手のようりょくそは発動しないこと", () => {
+        expect(
+            electroBall("Chlorophyll", {
+                weatherId: "Sunny",
+                isWeatherNegated: true,
+            }),
+        ).toStrictEqual(rollsAgainstNormalSpeed)
+    })
+
+    it("場が晴れなら、相手のようりょくそが発動すること", () => {
+        expect(
+            electroBall("Chlorophyll", { weatherId: "Sunny" }),
+        ).toStrictEqual(rollsAgainstDoubledSpeed)
+    })
+
+    it("場がすなあらしなら、相手のすなかきが発動すること", () => {
+        expect(
+            electroBall("Sand-Rush", { weatherId: "Sandstorm" }),
+        ).toStrictEqual(rollsAgainstDoubledSpeed)
     })
 })
 
