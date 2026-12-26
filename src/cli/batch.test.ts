@@ -10,6 +10,7 @@ import {
     describe,
     expect,
     it,
+    onTestFinished,
     vi,
 } from "vitest"
 import {
@@ -21,7 +22,17 @@ import {
 import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { CalcOptions } from "@/cli/damage-input"
 import type { BatchResult } from "@/cli/format"
-import { type CommandResult, EXIT_USAGE_ERROR } from "@/cli/result"
+import {
+    type CommandResult,
+    EXIT_INPUT_ERROR,
+    EXIT_USAGE_ERROR,
+} from "@/cli/result"
+import { getLearnset } from "@/index"
+
+vi.mock("@/index", async (importOriginal) => {
+    const actual = await importOriginal<typeof import("@/index")>()
+    return { ...actual, getLearnset: vi.fn(actual.getLearnset) }
+})
 
 let dir = ""
 let fileCount = 0
@@ -984,11 +995,6 @@ describe("runBatch", () => {
             "Invalid attackers[0].moves: duplicate Lumina Crash",
         ],
         [
-            [{ pokemonId: "Xatu" }],
-            {},
-            "Invalid attackers[0]: Xatu has no learnset",
-        ],
-        [
             [lumina],
             { weather: "Unknown" },
             "attackers[0] Lumina Crash → defenders[0]: Unknown weather: Unknown",
@@ -1243,6 +1249,10 @@ describe("runBatch", () => {
             "attackers[0]: ポケモンが見つからない: Unknown",
         ],
         [
+            [{ pokemonId: "ネイティオ" }],
+            "attackers[0]: ポケモンが見つからない: ネイティオ",
+        ],
+        [
             [{ ...espathra, natureId: "Unknown" }],
             "attackers[0]: 性格が見つからない: Unknown",
         ],
@@ -1313,10 +1323,6 @@ describe("runBatch", () => {
 
     it.each([
         [
-            [{ pokemonId: "Xatu" }],
-            "attackers[0] の値が正しくない: ネイティオ の習得技のデータが無い",
-        ],
-        [
             [{ pokemonId: "Ditto" }],
             "attackers[0] の値が正しくない: メタモン はダメージを与える技を覚えない",
         ],
@@ -1328,6 +1334,23 @@ describe("runBatch", () => {
         })
     })
 
+    it("技を省いた攻撃側に習得技のデータが無ければ位置つきの誤りにすること", () => {
+        const learnset = vi.mocked(getLearnset)
+        onTestFinished(() => {
+            learnset.mockReset()
+        })
+        learnset.mockImplementation((pokemonId) =>
+            pokemonId === "Hippowdon" ? undefined : ["Lumina-Crash"],
+        )
+        expect(
+            batchOf([espathra, { pokemonId: "Hippowdon" }], [hippowdon]),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: "attackers[1] の値が正しくない: カバルドン の習得技のデータが無い",
+            exitCode: EXIT_INPUT_ERROR,
+        })
+    })
+
     it("防御側も同じ規則で検証すること", () => {
         expect(
             batchOf([lumina], [hippowdon, { ...hippowdon, natrue: "Impish" }])
@@ -1336,10 +1359,24 @@ describe("runBatch", () => {
     })
 
     it("防御側は技を省いても習得技を見ないこと", () => {
-        expect(
-            batchOf([lumina], [{ pokemonId: "Xatu" }, { pokemonId: "Ditto" }])
-                .exitCode,
-        ).toBe(0)
+        expect(batchOf([lumina], [{ pokemonId: "Ditto" }]).exitCode).toBe(0)
+    })
+
+    it("雨のポワルンはあまみずのすがたと同じダメージと確定数になること", () => {
+        const [castform, rainyCastform] = rowsOf(
+            batchOf(
+                [{ pokemonId: "Samurott", moves: ["Hydro-Cannon"] }],
+                [{ pokemonId: "Castform" }, { pokemonId: "Rainy-Castform" }],
+                { weather: "Rain", json: true },
+            ),
+        )
+        expect(castform?.summary).toMatchObject({
+            minDamage: 90,
+            maxDamage: 106,
+        })
+        expect(summaryAndKnockOut(castform)).toStrictEqual(
+            summaryAndKnockOut(rainyCastform),
+        )
     })
 
     it("攻撃側の誤りを防御側の誤りより先に出すこと", () => {

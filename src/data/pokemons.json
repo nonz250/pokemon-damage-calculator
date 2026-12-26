@@ -5336,19 +5336,5 @@
       "d": 101,
       "s": 87
     }
-  },
-  "Xatu": {
-    "name": { "ja": "ネイティオ", "en": "Xatu" },
-    "types": ["Flying", "Psychic"],
-    "weight": 15.0,
-    "baseStats": {
-      "h": 65,
-      "a": 75,
-      "b": 70,
-      "c": 95,
-      "d": 70,
-      "s": 95
-    },
-    "abilities": ["Synchronize", "Early-Bird", "Magic-Bounce"]
   }
 }

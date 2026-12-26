@@ -163,6 +163,13 @@ describe("runType", () => {
         ["Unknown", "ほのお", "none", "ja", "ポケモンが見つからない: Unknown"],
         ["Unknown", "ほのお", "none", "en", "Unknown pokemon: Unknown"],
         [
+            "ネイティオ",
+            "ほのお",
+            "none",
+            "ja",
+            "ポケモンが見つからない: ネイティオ",
+        ],
+        [
             "constructor",
             "ほのお",
             "none",

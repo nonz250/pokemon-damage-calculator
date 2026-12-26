@@ -226,6 +226,16 @@ describe("calculateDefensiveTypeMultiplier", () => {
             calculateDefensiveTypeMultiplier("Snorlax", uncheckedId(TYPELESS)),
         ).toThrow(new Error(`Invalid attackTypeId: ${TYPELESS}`))
     })
+
+    it.each<[TypeId, number]>([
+        ["Fighting", 2],
+        ["Ghost", 0],
+        ["Water", 1],
+    ])("てんきやのポワルンが受ける %s は、天候を見ないのでノーマルタイプの %d 倍であること", (typeId, expected) => {
+        expect(
+            calculateDefensiveTypeMultiplier("Castform", typeId, "Forecast"),
+        ).toBe(expected)
+    })
 })
 
 describe("calculateDefensiveTypeMultiplier とダメージ計算の一致", () => {

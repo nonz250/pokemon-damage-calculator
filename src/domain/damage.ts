@@ -1164,7 +1164,7 @@ export interface DamageFactors {
     readonly moveType: MoveTypeId
     /** 計算に使った分類。シェルアームズは物理と特殊の強いほうで、等しければ特殊になる */
     readonly moveCategory: Exclude<MoveCategory, "status">
-    /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
+    /** リベロ・へんげんじざい・ぎたい・てんきやで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
     /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
     readonly stab: number

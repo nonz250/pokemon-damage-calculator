@@ -14,7 +14,7 @@ import {
     type MoveFlag,
     type Power,
 } from "@/domain/move"
-import type { WeightHg } from "@/domain/pokemon"
+import type { PokemonId, WeightHg } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
 import {
     GRASSY_TERRAIN_ID,
@@ -107,6 +107,9 @@ type AttackerTypesHook = (
 type WeightHook = (weightHg: WeightHg) => WeightHg
 type FieldPowerModifierHook = (move: Move) => number
 type TerrainTypesHook = (terrainId: TerrainId) => readonly TypeId[] | undefined
+type WeatherForms = Partial<
+    Record<PokemonId, Partial<Record<WeatherId, PokemonId>>>
+>
 type WeatherHpChangeHook = (weatherId: WeatherId, maxHp: number) => number
 type StatusHpChangeHook = (
     status: StatusCondition,
@@ -222,6 +225,11 @@ interface AbilityHooks {
     fieldPowerModifier?: FieldPowerModifierHook
     /** フィールドで変わる戦闘中のタイプ。攻守のどちらで持っても同じに効くので側のフックに分けない */
     terrainTypes?: TerrainTypesHook
+    /**
+     * 場の天候で変わる姿の ID。攻守のどちらで持っても同じに変わるので側のフックに分けない。
+     * タイプは辞書の姿と二重に持たないよう、ここには書かない
+     */
+    weatherForms?: WeatherForms
     /**
      * 能力ランクの変化の向きを逆にする。入力のランクは変化したあとの値なので、逆にするのは計算の中で起こす変化（シードの発動）だけ。
      * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
@@ -912,6 +920,15 @@ const abilityHooks = {
             return typeId === undefined ? undefined : [typeId]
         },
     },
+    Forecast: {
+        weatherForms: {
+            Castform: {
+                Sunny: "Sunny-Castform",
+                Rain: "Rainy-Castform",
+                Snow: "Snowy-Castform",
+            },
+        },
+    },
     Contrary: {
         invertsRankChanges: true,
     },
@@ -1329,6 +1346,20 @@ export const applyTerrainTypesByAbility = (
 ): readonly TypeId[] => {
     if (abilityId === undefined || terrainId === undefined) return types
     return getAbilityHooks(abilityId)?.terrainTypes?.(terrainId) ?? types
+}
+
+export const getWeatherFormIdByAbility = (
+    abilityId: AbilityId | undefined,
+    pokemonId: PokemonId,
+    fieldWeatherId: WeatherId | undefined,
+): PokemonId | undefined => {
+    if (abilityId === undefined || fieldWeatherId === undefined)
+        return undefined
+    const forms = getAbilityHooks(abilityId)?.weatherForms
+    // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
+    if (forms === undefined || !Object.hasOwn(forms, pokemonId))
+        return undefined
+    return forms[pokemonId]?.[fieldWeatherId]
 }
 
 /** とくせいによる素早さの倍率を取得する。 */

@@ -110,15 +110,6 @@ const hdCorviknight = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
-const hdXatu = (options?: buildOptions) =>
-    pokemon({
-        pokemonId: "Xatu",
-        sp: options?.sp ?? { h: 32, a: 0, b: 2, c: 0, d: 32, s: 0 },
-        natureId: "Impish",
-        abilityId: options?.abilityId ?? "Synchronize",
-        ...(options?.itemId !== undefined && { itemId: options.itemId }),
-    }) as PokemonReal
-
 const asScizor = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Scizor",
@@ -1302,20 +1293,6 @@ describe("calculateDamage", () => {
         })
     })
 
-    it("クエスパトラがネイティオにたいしてルミナコリジョンの威力計算ができること", () => {
-        const actual = calculateDamage({
-            moveId: "Lumina-Crash",
-            attacker: myEspathra(),
-            defender: hdXatu(),
-        })
-        const expected = [
-            22, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27,
-        ]
-        expected.forEach((expected: number, i: number) => {
-            expect(actual[i]).toBe(expected)
-        })
-    })
-
     it("クエスパトラがハッサムにたいしてルミナコリジョンの威力計算ができること", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
@@ -2284,7 +2261,7 @@ describe("calculateDamageFactors", () => {
                 formulaOf({
                     moveId: "Triple-Axel",
                     attacker: asMetagross(),
-                    defender: hdXatu(),
+                    defender: hdHippowdon(),
                 }).hits,
             ).toStrictEqual(
                 TRIPLE_AXEL_POWERS.map((power) => ({
@@ -2368,7 +2345,7 @@ describe("calculateDamageFactors", () => {
                 powersOf({
                     moveId: "Triple-Axel",
                     attacker: asMegaKangaskhan(),
-                    defender: hdXatu(),
+                    defender: hdHippowdon(),
                 }),
             ).toStrictEqual(TRIPLE_AXEL_POWERS)
         })
@@ -2931,7 +2908,7 @@ describe("calculateDamageFactors", () => {
                 calculateDamageFactors({
                     moveId: "Triple-Axel",
                     attacker: asMetagross(),
-                    defender: hdXatu(),
+                    defender: hdHippowdon(),
                     hits: TRIPLE_AXEL_INVALID_HITS,
                 }),
             ).toThrow(`Invalid hits: ${TRIPLE_AXEL_INVALID_HITS}`)
@@ -3836,24 +3813,24 @@ describe("calculateDamage: とくせいによる無効化", () => {
         ).toStrictEqual(zero)
     })
 
-    it("ぼうおんネイティオにハイパーボイスは通らないこと", () => {
+    it("ぼうおんカバルドンにハイパーボイスは通らないこと", () => {
         expect(
             calculateDamage({
                 moveId: "Hyper-Voice",
                 attacker: myEspathra(),
-                defender: hdXatu({ abilityId: "Soundproof" }),
+                defender: hdHippowdon({ abilityId: "Soundproof" }),
             }),
         ).toStrictEqual(zero)
     })
 
-    it("ぼうおんネイティオにルミナコリジョンは通ること", () => {
+    it("ぼうおんカバルドンにルミナコリジョンは通ること", () => {
         const actual = calculateDamage({
             moveId: "Lumina-Crash",
             attacker: myEspathra(),
-            defender: hdXatu({ abilityId: "Soundproof" }),
+            defender: hdHippowdon({ abilityId: "Soundproof" }),
         })
         const expected = [
-            22, 22, 23, 23, 24, 24, 24, 24, 24, 24, 25, 25, 25, 26, 26, 27,
+            45, 45, 46, 46, 48, 48, 48, 49, 49, 49, 51, 51, 51, 52, 52, 54,
         ]
         expected.forEach((expected: number, i: number) => {
             expect(actual[i]).toBe(expected)
@@ -4202,10 +4179,10 @@ describe("calculateDamage: 連続技", () => {
         const actual = calculateDamage({
             moveId: "Dual-Wingbeat",
             attacker: asMetagross(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
         })
         const expected = [
-            62, 62, 64, 64, 64, 66, 66, 68, 68, 68, 70, 70, 70, 72, 72, 74,
+            42, 42, 42, 44, 44, 44, 44, 46, 46, 46, 46, 48, 48, 48, 48, 50,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -4321,11 +4298,11 @@ describe("calculateDamage: 連続技", () => {
         const actual = calculateDamage({
             moveId: "Triple-Axel",
             attacker: asMetagross(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
         })
         const expected = [
-            186, 188, 190, 192, 192, 198, 200, 202, 204, 204, 210, 210, 212,
-            214, 216, 222,
+            126, 126, 128, 130, 130, 132, 132, 136, 138, 138, 140, 142, 142,
+            144, 144, 150,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -4335,13 +4312,13 @@ describe("calculateDamage: 連続技", () => {
             calculateDamage({
                 moveId: "Triple-Axel",
                 attacker: asMetagross({ abilityId: "Skill-Link" }),
-                defender: hdXatu(),
+                defender: hdHippowdon(),
             }),
         ).toStrictEqual(
             calculateDamage({
                 moveId: "Triple-Axel",
                 attacker: asMetagross(),
-                defender: hdXatu(),
+                defender: hdHippowdon(),
             }),
         )
     })
@@ -4429,7 +4406,7 @@ describe("calculateDamage: 連続技", () => {
             calculateDamage({
                 moveId: "Dual-Wingbeat",
                 attacker: asMetagross(),
-                defender: hdXatu(),
+                defender: hdHippowdon(),
                 hits: 3,
             }),
         ).toThrow("Invalid hits: 3")
@@ -6700,12 +6677,11 @@ describe("calculateDamage: てだすけ", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
             isHelpingHand: true,
         })
         const expected = [
-            90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104,
-            106,
+            59, 60, 60, 61, 62, 63, 63, 64, 65, 65, 66, 67, 67, 68, 69, 70,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -6728,14 +6704,14 @@ describe("calculateDamage: てだすけ", () => {
             calculateDamage({
                 moveId: "Dragon-Claw",
                 attacker: myTyranitar(),
-                defender: hdXatu(),
+                defender: hdHippowdon(),
                 isHelpingHand: false,
             }),
         ).toStrictEqual(
             calculateDamage({
                 moveId: "Dragon-Claw",
                 attacker: myTyranitar(),
-                defender: hdXatu(),
+                defender: hdHippowdon(),
             }),
         )
     })
@@ -7786,21 +7762,20 @@ describe("calculateDamage: 状態異常による威力変化", () => {
 
 describe("calculateDamage: ちいさくなる状態", () => {
     const bodySlamBase = [
-        63, 64, 65, 66, 66, 67, 68, 69, 69, 70, 71, 72, 72, 73, 74, 75,
+        42, 43, 43, 44, 44, 45, 45, 46, 46, 47, 47, 48, 48, 49, 49, 50,
     ]
     const bodySlamDoubled = [
-        126, 128, 130, 132, 132, 134, 136, 138, 138, 140, 142, 144, 144, 146,
-        148, 150,
+        84, 86, 86, 88, 88, 90, 90, 92, 92, 94, 94, 96, 96, 98, 98, 100,
     ]
     const dragonClawBase = [
-        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
     ]
 
     it("ちいさくなる状態でなければのしかかりは素のダメージであること", () => {
         const actual = calculateDamage({
             moveId: "Body-Slam",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(bodySlamBase)
     })
@@ -7809,7 +7784,7 @@ describe("calculateDamage: ちいさくなる状態", () => {
         const actual = calculateDamage({
             moveId: "Body-Slam",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
             defenderState: { minimized: true },
         })
         expect(actual).toStrictEqual(bodySlamDoubled)
@@ -7819,7 +7794,7 @@ describe("calculateDamage: ちいさくなる状態", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
             defenderState: { minimized: true },
         })
         expect(actual).toStrictEqual(dragonClawBase)
@@ -7829,7 +7804,7 @@ describe("calculateDamage: ちいさくなる状態", () => {
         const actual = calculateDamage({
             moveId: "Body-Slam",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
             defenderState: { minimized: true },
             screens: { isReflect: true },
         })
@@ -8068,14 +8043,14 @@ describe("calculateDamage: まもり状態", () => {
 
 describe("calculateDamage: 無防備状態", () => {
     const dragonClawBase = [
-        60, 61, 61, 62, 63, 63, 64, 65, 66, 66, 67, 68, 68, 69, 70, 71,
+        39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
     ]
 
     it("無防備状態でなければドラゴンクローは素のダメージであること", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(dragonClawBase)
     })
@@ -8084,12 +8059,11 @@ describe("calculateDamage: 無防備状態", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar(),
-            defender: hdXatu(),
+            defender: hdHippowdon(),
             defenderState: { defenseless: true },
         })
         const expected = [
-            120, 122, 123, 124, 126, 127, 129, 130, 132, 133, 134, 136, 137,
-            139, 140, 142,
+            79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94,
         ]
         expect(actual).toStrictEqual(expected)
     })
@@ -20898,6 +20872,180 @@ describe("calculateDamage: ぎたい", () => {
             terrainId: "Misty-Terrain",
         })
         expect(actual).toStrictEqual(earthquakeAgainstFairyDefender)
+    })
+})
+
+describe("calculateDamage: てんきや", () => {
+    const NO_STAT_POINTS: StatsValues = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+    const CASTFORM_MAX_HP = 145
+    const plain = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: NO_STAT_POINTS,
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const castform = (pokemonId: PokemonId = "Castform") =>
+        plain(pokemonId, "Forecast")
+    const garchomp = () => plain("Garchomp", "Rough-Skin")
+    const samurott = () => plain("Samurott", "Torrent")
+    const calmD2Castform = () =>
+        pokemon({
+            pokemonId: "Castform",
+            sp: { ...NO_STAT_POINTS, d: 2 },
+            natureId: "Calm",
+            abilityId: "Forecast",
+        }) as PokemonReal
+    const resultOf = (input: CalculateDamageInput) => ({
+        rolls: calculateDamage(input),
+        typeEffectiveness: calculateTypeEffectiveness(input),
+        factors: calculateDamageFactors(input),
+        knockOut: calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        ),
+    })
+    const WEATHER_FORMS: readonly (readonly [WeatherId, PokemonId])[] = [
+        ["Sunny", "Sunny-Castform"],
+        ["Rain", "Rainy-Castform"],
+        ["Snow", "Snowy-Castform"],
+    ]
+    const weatherBallWithoutWeather = [
+        25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28, 28, 28, 28, 28, 30,
+    ]
+
+    it("晴れのポワルンのウェザーボールはほのおタイプのタイプ一致でガブリアスに当たること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+                weatherId: "Sunny",
+            }),
+        ).toStrictEqual([
+            36, 36, 37, 38, 38, 39, 39, 39, 39, 40, 41, 41, 42, 42, 42, 43,
+        ])
+    })
+
+    it("雨のポワルンはハイドロカノンをみずタイプとして半減で受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hydro-Cannon",
+                attacker: samurott(),
+                defender: castform(),
+                weatherId: "Rain",
+            }),
+        ).toStrictEqual([
+            90, 91, 92, 93, 94, 95, 96, 97, 99, 99, 100, 102, 102, 104, 105,
+            106,
+        ])
+    })
+
+    it("おだやかでとくぼうに2振った雨のポワルンもハイドロカノンを半減で受けること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Hydro-Cannon",
+                attacker: samurott(),
+                defender: calmD2Castform(),
+                weatherId: "Rain",
+            }),
+        ).toStrictEqual([
+            80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 90, 92, 93, 93, 95,
+        ])
+    })
+
+    it.each(
+        WEATHER_FORMS,
+    )("天候が%sのポワルンの攻撃は%sと指定した計算と一致すること", (weatherId, formId) => {
+        const attackBy = (pokemonId: PokemonId) =>
+            resultOf({
+                moveId: "Weather-Ball",
+                attacker: castform(pokemonId),
+                defender: garchomp(),
+                weatherId,
+            })
+        expect(attackBy("Castform")).toStrictEqual(attackBy(formId))
+    })
+
+    it.each(
+        WEATHER_FORMS.flatMap(([weatherId, formId]) =>
+            (["Hydro-Cannon", "Rock-Slide"] as const).map(
+                (moveId) => [weatherId, moveId, formId] as const,
+            ),
+        ),
+    )("天候が%sのポワルンが受ける%sは%sと指定した計算と一致すること", (weatherId, moveId, formId) => {
+        const receivedBy = (pokemonId: PokemonId) =>
+            resultOf({
+                moveId,
+                attacker: samurott(),
+                defender: castform(pokemonId),
+                weatherId,
+            })
+        expect(receivedBy("Castform")).toStrictEqual(receivedBy(formId))
+    })
+
+    it("雪のポワルンはこおりタイプとしてぼうぎょが1.5倍になること", () => {
+        const CASTFORM_DEFENSE = 90
+        const SNOW_DEFENSE_MODIFIER = 1.5
+        expect(
+            calculateDamageFactors({
+                moveId: "Rock-Slide",
+                attacker: samurott(),
+                defender: castform(),
+                weatherId: "Snow",
+            })?.formula?.defense,
+        ).toBe(CASTFORM_DEFENSE * SNOW_DEFENSE_MODIFIER)
+    })
+
+    it("天候が無ければウェザーボールはノーマルタイプのタイプ一致のままであること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+            }),
+        ).toStrictEqual(weatherBallWithoutWeather)
+    })
+
+    it("天候の効果が消えていれば晴れでも天候が無いときのダメージになること", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+                weatherId: "Sunny",
+                isWeatherNegated: true,
+            }),
+        ).toStrictEqual(weatherBallWithoutWeather)
+    })
+
+    it("すなあらしのウェザーボールはいわタイプになり、ポワルンとタイプが一致しないこと", () => {
+        expect(
+            calculateDamage({
+                moveId: "Weather-Ball",
+                attacker: castform(),
+                defender: garchomp(),
+                weatherId: "Sandstorm",
+            }),
+        ).toStrictEqual([
+            16, 16, 16, 17, 17, 17, 17, 17, 18, 18, 18, 18, 18, 19, 19, 19,
+        ])
+    })
+
+    it("晴れで交代で出たポワルンはステルスロックをノーマルタイプとして受けること", () => {
+        const defender = castform()
+        expect(defender.realStats.h).toBe(CASTFORM_MAX_HP)
+        // ノーマルタイプにいわは等倍なので最大 HP の 1/8。ほのおタイプなら 1/4 の 36 になる
+        expect(
+            calculateResidualDamage({
+                moveId: "Hydro-Cannon",
+                attacker: samurott(),
+                defender,
+                weatherId: "Sunny",
+                isDefenderSwitchedIn: true,
+                residualDamage: { stealthRock: true },
+            })?.beforeFirstUse,
+        ).toStrictEqual([{ effectId: "stealth-rock", hpChange: -18 }])
     })
 })
 

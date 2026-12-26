@@ -387,6 +387,27 @@ describe("calculateSurvivalStatPoints", () => {
             ),
         ).toStrictEqual({ defenseStatKey: "b", statPoints: [] })
     })
+
+    it("雨のポワルンの耐久調整はあまみずのすがたと同じ配分になること", () => {
+        const HYDRO_CANNON_USES = 2
+        const samurott = real(plainBuild("Samurott", "Torrent"))
+        const spreadsOf = (pokemonId: Build["pokemonId"]) => {
+            const castform = plainBuild(pokemonId, "Forecast")
+            return calculateSurvivalStatPoints(
+                {
+                    moveId: "Hydro-Cannon",
+                    attacker: samurott,
+                    defender: real(castform),
+                    weatherId: "Rain",
+                },
+                castform,
+                HYDRO_CANNON_USES,
+            )
+        }
+        const spreads = spreadsOf("Castform")
+        expect(spreads.statPoints).not.toHaveLength(0)
+        expect(spreads).toStrictEqual(spreadsOf("Rainy-Castform"))
+    })
 })
 
 describe("calculateSurvivalStatPoints: 入力の検証", () => {
