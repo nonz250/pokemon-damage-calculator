@@ -7,6 +7,7 @@ import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
 import {
     getMega,
+    getMegaSource,
     isOwnMegaStone,
     type Mega,
     type Megas,
@@ -14,6 +15,7 @@ import {
 } from "@/domain/mega"
 import {
     type Build,
+    getBaseStats,
     type PokemonId,
     pokemon,
     type StatPoints,
@@ -107,6 +109,26 @@ describe("getMega", () => {
         expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))?.pokemonId).toBe(
             "Mega-Kangaskhan",
         )
+    })
+})
+
+describe("getMegaSource", () => {
+    it.each<[PokemonId, ItemId]>([
+        ["Mega-Charizard-X", "Charizardite-X"],
+        ["Mega-Charizard-Y", "Charizardite-Y"],
+    ])("%s からメガシンカ前のリザードンと %s が取得できること", (megaPokemonId, megaStoneId) => {
+        expect(getMegaSource(megaPokemonId)).toStrictEqual({
+            pokemonId: "Charizard",
+            megaStoneId,
+        })
+    })
+
+    it("メガシンカ後の姿でないポケモンは undefined を返すこと", () => {
+        expect(getMegaSource("Garchomp")).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のポケモンは undefined を返すこと", () => {
+        expect(getMegaSource(uncheckedId("constructor"))).toBe(undefined)
     })
 })
 
@@ -350,6 +372,22 @@ describe("megas.json のデータ整合性", () => {
                 return new Set(ids).size !== ids.length
             })
             .map(([itemId]) => itemId)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("同じメガシンカ後になるポケモンどうしのこうげき種族値が等しいこと", () => {
+        const baseAttackOf = (pokemonId: PokemonId | undefined) =>
+            pokemonId && getBaseStats(pokemonId)?.a
+        const invalid = Object.values(megas)
+            .flat()
+            .filter(
+                ({ pokemonId, megaPokemonId }) =>
+                    baseAttackOf(uncheckedId(pokemonId)) !==
+                    baseAttackOf(
+                        getMegaSource(uncheckedId(megaPokemonId))?.pokemonId,
+                    ),
+            )
+            .map(({ megaPokemonId }) => megaPokemonId)
         expect(invalid).toStrictEqual([])
     })
 
