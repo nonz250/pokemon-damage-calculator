@@ -9,7 +9,7 @@ import {
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
 import { isGrounded } from "@/domain/grounded"
-import { curesBurnByItem } from "@/domain/item"
+import { curesStatusByItem } from "@/domain/item"
 
 /**
  * 技を本体が受けたときに、防御側のとくせいで攻撃側がやけどになるか判定する。
@@ -36,7 +36,7 @@ export const changeBurnAfterBodyHit = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => {
     if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
-    return curesBurnByItem(ctx.attacker.effectiveItemId)
+    return curesStatusByItem(ctx.attacker.effectiveItemId, "burn")
         ? consumeAttackerItem(ctx)
         : burnAttacker(ctx)
 }
