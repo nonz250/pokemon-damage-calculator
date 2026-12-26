@@ -6216,9 +6216,128 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
         })
     })
 
+    const gooeyGoodra = unboostedPokemon("Goodra", "Gooey")
+    const dualWingbeat: CalculateDamageInput = {
+        moveId: "Dual-Wingbeat",
+        attacker: physicalAttacker("Farfetchd", "Defiant"),
+        defender: gooeyGoodra,
+    }
+
+    describe("能力ランク", () => {
+        const LOWEST_RANK = -6
+
+        it.each<AttackCase>([
+            [
+                "ぬめぬめで素早さが下がるとまけんきが発動し、ダブルウイングの2発目が上がる",
+                dualWingbeat,
+                { min: 119, max: 142 },
+                [
+                    { min: 40, max: 48 },
+                    { min: 79, max: 94 },
+                ],
+            ],
+            [
+                "まけんきは、ぬめぬめで素早さが下がるたびに発動する",
+                {
+                    moveId: "Triple-Axel",
+                    attacker: physicalAttacker("Gallade", "Defiant"),
+                    defender: gooeyGoodra,
+                    hits: THREE_HITS,
+                },
+                { min: 456, max: 538 },
+                [
+                    { min: 34, max: 40 },
+                    { min: 130, max: 154 },
+                    { min: 292, max: 344 },
+                ],
+            ],
+            [
+                "まけんきでない攻撃側は、ぬめぬめで素早さが下がってもこうげきが上がらない",
+                {
+                    ...dualWingbeat,
+                    attacker: physicalAttacker("Farfetchd", "Inner-Focus"),
+                },
+                { min: 80, max: 96 },
+                [
+                    { min: 40, max: 48 },
+                    { min: 40, max: 48 },
+                ],
+            ],
+            [
+                "素早さが-6で下がらなければ、まけんきが発動しない",
+                {
+                    ...dualWingbeat,
+                    attacker: {
+                        ...dualWingbeat.attacker,
+                        ranks: { s: LOWEST_RANK },
+                    },
+                },
+                { min: 80, max: 96 },
+                [
+                    { min: 40, max: 48 },
+                    { min: 40, max: 48 },
+                ],
+            ],
+            [
+                "さまようたましいで移ったいかくが、ダブルウイングの2発目を下げる",
+                {
+                    moveId: "Dual-Wingbeat",
+                    attacker: physicalAttacker("Salamence", "Intimidate"),
+                    defender: unboostedPokemon("Runerigus", "Wandering-Spirit"),
+                },
+                { min: 47, max: 58 },
+                [
+                    { min: 28, max: 34 },
+                    { min: 19, max: 24 },
+                ],
+            ],
+            [
+                "さまようたましいで移ったいかくは、1回だけ発動する",
+                {
+                    moveId: "Triple-Axel",
+                    attacker: physicalAttacker("Salamence", "Intimidate"),
+                    defender: unboostedPokemon("Runerigus", "Wandering-Spirit"),
+                    hits: THREE_HITS,
+                },
+                { min: 84, max: 102 },
+                [
+                    { min: 20, max: 24 },
+                    { min: 26, max: 32 },
+                    { min: 38, max: 46 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it("接触しないふくろだたきでは、ぬめぬめが発動せず、発の順番に合う参加者の威力を使うこと", () => {
+            const PARTY_POWERS = [15, 18, 11]
+            const input: CalculateDamageInput = {
+                moveId: "Beat-Up",
+                attacker: physicalAttacker("Falinks", "Defiant"),
+                defender: gooeyGoodra,
+                party: ["Falinks", "Garchomp", "Gardevoir"],
+            }
+            expect(rangeOn(input)).toStrictEqual({ min: 32, max: 40 })
+            expect(
+                calculateDamageFactors(input)?.formula?.hits.map(
+                    ({ power }) => power,
+                ),
+            ).toStrictEqual(PARTY_POWERS)
+        })
+
+        it("ぬめぬめは、みがわりが受けた発では発動しないこと", () => {
+            expect(bodyHitRangesBehindSubstitute(dualWingbeat)).toStrictEqual([
+                { min: 40, max: 48 },
+            ])
+        })
+    })
+
     it.each<[string, CalculateDamageInput]>([
         ["すなはき", { ...waterShuriken, moveId: "Surf" }],
         ["こぼれダネ", { ...bulletSeed, moveId: "Seed-Bomb" }],
+        ["ぬめぬめ", { ...dualWingbeat, moveId: "Close-Combat" }],
     ])("%sの相手でも、1発だけの技の乱数は変わらないこと", (_name, {
         hits: _hits,
         ...input

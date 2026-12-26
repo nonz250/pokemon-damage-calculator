@@ -266,6 +266,12 @@ interface AbilityHooks {
     weatherAfterBodyHit?: WeatherId
     /** 本体が技を受けた発で変わる、場のフィールド。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
     terrainAfterBodyHit?: TerrainId
+    /** 本体が接触する技を受けた発で変わる、攻撃側の素早さの段階数。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
+    attackerSpeedRankChangeOnContact?: number
+    /** 持ち主がこの特性を得た時点で変わる、相手のこうげきの段階数。登場したときの変化は入力のランクに含まれるので、技の途中で特性が移ったときにだけ使う */
+    opponentAttackRankChangeOnGain?: number
+    /** 相手に能力を下げられるたびに変わる、持ち主のこうげきの段階数。 */
+    attackRankChangeOnLowered?: number
     /** 持ち主がやけどになるのを防ぐ。相手のとくせいによるやけども防ぐので側のフックに分けない */
     preventsBurn?: BurnPreventionHook
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
@@ -307,6 +313,9 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     contactAbilityChange: false,
     weatherAfterBodyHit: false,
     terrainAfterBodyHit: false,
+    attackerSpeedRankChangeOnContact: false,
+    opponentAttackRankChangeOnGain: false,
+    attackRankChangeOnLowered: false,
     preventsBurn: false,
     blocksIndirectDamage: false,
     ignoresSandstorm: false,
@@ -343,8 +352,14 @@ const PINCH_HP_DENOMINATOR = 3
 const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
 /** じきゅうりょくが技を受けた発ごとに変えるぼうぎょの段階数。 */
 const STAMINA_DEFENSE_RANK_CHANGE = 1
-/** 技を受けてもぼうぎょが変わらないときの段階数。 */
-export const NO_DEFENSE_RANK_CHANGE = 0
+/** 能力ランクが変わらないときの段階数。 */
+const NO_RANK_CHANGE = 0
+/** ぬめぬめが、接触した攻撃側の素早さを変える段階数。 */
+const GOOEY_SPEED_RANK_CHANGE = -1
+/** いかくが相手のこうげきを変える段階数。 */
+const INTIMIDATE_ATTACK_RANK_CHANGE = -1
+/** まけんきが、相手に能力を下げられるたびにこうげきを変える段階数。 */
+const DEFIANT_ATTACK_RANK_CHANGE = 2
 /** ヘビーメタルがおもさに掛ける倍率。 */
 const HEAVY_METAL_WEIGHT_MULTIPLIER = 2
 /** ライトメタルがおもさを割る数。 */
@@ -1007,7 +1022,7 @@ const abilityHooks = {
         defenseRankChangeOnHit: (category) =>
             category === "physical"
                 ? WEAK_ARMOR_DEFENSE_RANK_CHANGE
-                : NO_DEFENSE_RANK_CHANGE,
+                : NO_RANK_CHANGE,
     },
     Stamina: {
         defenseRankChangeOnHit: () => STAMINA_DEFENSE_RANK_CHANGE,
@@ -1027,6 +1042,15 @@ const abilityHooks = {
     },
     "Seed-Sower": {
         terrainAfterBodyHit: GRASSY_TERRAIN_ID,
+    },
+    Gooey: {
+        attackerSpeedRankChangeOnContact: GOOEY_SPEED_RANK_CHANGE,
+    },
+    Intimidate: {
+        opponentAttackRankChangeOnGain: INTIMIDATE_ATTACK_RANK_CHANGE,
+    },
+    Defiant: {
+        attackRankChangeOnLowered: DEFIANT_ATTACK_RANK_CHANGE,
     },
     "Water-Veil": {
         preventsBurn: alwaysPreventsBurn,
@@ -1561,10 +1585,10 @@ export const getDefenseRankChangeOnHitByAbility = (
     abilityId: AbilityId | undefined,
     category: MoveCategory,
 ): number => {
-    if (abilityId === undefined) return NO_DEFENSE_RANK_CHANGE
+    if (abilityId === undefined) return NO_RANK_CHANGE
     return (
         getAbilityHooks(abilityId)?.defenseRankChangeOnHit?.(category) ??
-        NO_DEFENSE_RANK_CHANGE
+        NO_RANK_CHANGE
     )
 }
 
@@ -1603,6 +1627,35 @@ export const getTerrainAfterBodyHitByAbility = (
     abilityId === undefined
         ? undefined
         : getAbilityHooks(abilityId)?.terrainAfterBodyHit
+
+export const getAttackerSpeedRankChangeOnContactByAbility = (
+    abilityId: AbilityId | undefined,
+): number => {
+    if (abilityId === undefined) return NO_RANK_CHANGE
+    return (
+        getAbilityHooks(abilityId)?.attackerSpeedRankChangeOnContact ??
+        NO_RANK_CHANGE
+    )
+}
+
+export const getOpponentAttackRankChangeOnGainByAbility = (
+    abilityId: AbilityId | undefined,
+): number => {
+    if (abilityId === undefined) return NO_RANK_CHANGE
+    return (
+        getAbilityHooks(abilityId)?.opponentAttackRankChangeOnGain ??
+        NO_RANK_CHANGE
+    )
+}
+
+export const getAttackRankChangeOnLoweredByAbility = (
+    abilityId: AbilityId | undefined,
+): number => {
+    if (abilityId === undefined) return NO_RANK_CHANGE
+    return (
+        getAbilityHooks(abilityId)?.attackRankChangeOnLowered ?? NO_RANK_CHANGE
+    )
+}
 
 export const preventsBurnByAbility = (
     abilityId: AbilityId | undefined,

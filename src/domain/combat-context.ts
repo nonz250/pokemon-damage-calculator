@@ -21,6 +21,7 @@ import {
     resolveEffectiveItemId,
 } from "@/domain/item"
 import {
+    type CombatSide,
     type CombatStatKey,
     getMoves,
     type Move,
@@ -465,25 +466,28 @@ const applyChargeRankBoost = (
     })
 }
 
-/** 解決済みの戦闘状態から、防御側の能力ランクを stages 段階変えた状態を返す。正なら上げ、負なら下げ、上限と下限で止まる。 */
-export const changeDefenderRank = (
+/** 解決済みの戦闘状態から、指定した側の能力ランクを stages 段階変えた状態を返す。上限と下限で止まり、変わらなければ同じ参照を返す。 */
+export const changeRank = (
     ctx: ResolvedCombatContext,
+    side: CombatSide,
     rankKey: keyof Ranks,
     stages: number,
-): ResolvedCombatContext => ({
-    ...ctx,
-    // 技の分類は防御側のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランクの変化では決め直さない。防御側だけを解決し直す
-    defender: resolveBattlePokemon("defender", {
-        ...ctx.defender,
-        ranks: {
-            ...ctx.defender.ranks,
-            [rankKey]: Math.min(
-                Math.max(ctx.defender.ranks[rankKey] + stages, MINIMUM_RANK),
-                MAXIMUM_RANK,
-            ),
-        },
-    }),
-})
+): ResolvedCombatContext => {
+    const pokemon = ctx[side]
+    const changedRank = Math.min(
+        Math.max(pokemon.ranks[rankKey] + stages, MINIMUM_RANK),
+        MAXIMUM_RANK,
+    )
+    if (changedRank === pokemon.ranks[rankKey]) return ctx
+    return {
+        ...ctx,
+        // 技の分類は両者のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランクの変化では決め直さない。ランクの変わる側だけを解決し直す
+        [side]: resolveBattlePokemon(side, {
+            ...pokemon,
+            ranks: { ...pokemon.ranks, [rankKey]: changedRank },
+        }),
+    }
+}
 
 export const burnAttacker = (
     ctx: ResolvedCombatContext,

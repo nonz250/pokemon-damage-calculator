@@ -3,6 +3,7 @@ import type { AbilityId } from "@/domain/ability"
 import { contextAfterHit } from "@/domain/after-hit"
 import {
     type CombatContext,
+    type Ranks,
     resolveCombatContext,
 } from "@/domain/combat-context"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
@@ -129,6 +130,114 @@ describe("contextAfterHit", () => {
         it("みがわりが受けた発では、渡した状態をそのまま返すこと", () => {
             const ctx = contextOf({ defender: seedSower })
             expect(contextAfterHit(ctx, false)).toBe(ctx)
+        })
+    })
+
+    describe("ぬめぬめ", () => {
+        const LOWEST_RANK = -6
+        const HIGHEST_RANK = 6
+        const contactOnGooey = (
+            attackerAbilityId: AbilityId,
+            ranks: Ranks = {},
+        ) =>
+            contextOf({
+                moveId: "Dual-Wingbeat",
+                attacker: {
+                    ...pokemonWith("Farfetchd", attackerAbilityId),
+                    ranks,
+                },
+                defender: pokemonWith("Goodra", "Gooey"),
+            })
+
+        it.each<[string, AbilityId, Ranks, Ranks]>([
+            [
+                "まけんきでなければ、素早さが1段階下がるだけである",
+                "Stench",
+                {},
+                { a: 0, s: -1 },
+            ],
+            [
+                "まけんきなら、素早さが1段階下がり、こうげきが2段階上がる",
+                "Defiant",
+                {},
+                { a: 2, s: -1 },
+            ],
+            [
+                "まけんきで上がるこうげきは、+6で止まる",
+                "Defiant",
+                { a: HIGHEST_RANK - 1 },
+                { a: HIGHEST_RANK, s: -1 },
+            ],
+            [
+                "素早さがちょうど-6まで下がっても、まけんきが発動する",
+                "Defiant",
+                { s: LOWEST_RANK + 1 },
+                { a: 2, s: LOWEST_RANK },
+            ],
+        ])("%sこと", (_name, abilityId, ranks, expected) => {
+            const after = contextAfterHit(
+                contactOnGooey(abilityId, ranks),
+                true,
+            )
+            expect(after.attacker.ranks).toMatchObject(expected)
+        })
+
+        it("素早さがはじめから-6なら、まけんきも発動せず、渡した状態をそのまま返すこと", () => {
+            const ctx = contactOnGooey("Defiant", { s: LOWEST_RANK })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it("接触しない技では、渡した状態をそのまま返すこと", () => {
+            const ctx = contextOf({
+                attacker: pokemonWith("Excadrill", "Defiant"),
+                defender: pokemonWith("Goodra", "Gooey"),
+            })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it("えんかくの攻撃側は接触しないので、渡した状態をそのまま返すこと", () => {
+            const ctx = contactOnGooey("Long-Reach")
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it("みがわりが受けた発では、渡した状態をそのまま返すこと", () => {
+            const ctx = contactOnGooey("Defiant")
+            expect(contextAfterHit(ctx, false)).toBe(ctx)
+        })
+    })
+
+    describe("さまようたましいで移ったいかく", () => {
+        const swapped = () =>
+            contextAfterHit(
+                contextOf({
+                    moveId: "Dual-Wingbeat",
+                    attacker: pokemonWith("Salamence", "Intimidate"),
+                    defender: pokemonWith("Runerigus", "Wandering-Spirit"),
+                }),
+                true,
+            )
+
+        it("移った時点で、攻撃側のこうげきを1段階下げること", () => {
+            const after = swapped()
+            expect(after.defender.abilityId).toBe("Intimidate")
+            expect(after.attacker.ranks.a).toBe(-1)
+        })
+
+        it("移ったあとに受けた発では、もう一度こうげきを下げないこと", () => {
+            const after = swapped()
+            expect(contextAfterHit(after, true)).toBe(after)
+        })
+
+        it("ミイラは防御側のとくせいが変わらないので、こうげきを下げないこと", () => {
+            const after = contextAfterHit(
+                contextOf({
+                    moveId: "Dual-Wingbeat",
+                    attacker: pokemonWith("Salamence", "Intimidate"),
+                    defender: pokemonWith("Cofagrigus", "Mummy"),
+                }),
+                true,
+            )
+            expect(after.attacker.ranks.a).toBe(0)
         })
     })
 })
