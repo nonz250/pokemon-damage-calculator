@@ -1649,16 +1649,20 @@ const isExplosiveMoveBlocked = (ctx: ResolvedCombatContext): boolean =>
     (blocksExplosiveMovesByAbility(ctx.attacker.abilityId) ||
         blocksExplosiveMovesByAbility(ctx.effectiveDefenderAbilityId))
 
+const hasSeveralTargetsInDoubles = (
+    battleFormat?: BattleFormat,
+    isLoneTarget?: boolean,
+): boolean => battleFormat === "doubles" && isLoneTarget !== true
+
 /** ダブルバトルで複数対象補正を適用する技かどうかを判定する。 */
 export const isSpreadHit = (
     move: Move,
     battleFormat?: BattleFormat,
     isLoneTarget?: boolean,
-): boolean => {
-    if (battleFormat !== "doubles") return false
-    if (isLoneTarget === true) return false
-    return move.range !== undefined && SPREAD_RANGES.includes(move.range)
-}
+): boolean =>
+    hasSeveralTargetsInDoubles(battleFormat, isLoneTarget) &&
+    move.range !== undefined &&
+    SPREAD_RANGES.includes(move.range)
 
 /** 技の状態依存威力補正を取得する。 */
 export const getStatusPowerModifier = (
