@@ -4293,7 +4293,11 @@ describe("ダブルのドラゴンアロー", () => {
         // ブリジュラスには等倍。基本ダメージは、ぼうぎょ 150 で 29、1 段階上がった 225 で 20 になる。
         // 1.5 倍のあと、1 発目は 36〜43、2 発目は 25〜30 になる
         const FIRST_HIT_RANGE = { min: 36, max: 43 }
-        const BOTH_HITS_RANGE = { min: 36 + 25, max: 43 + 30 }
+        const SECOND_HIT_RANGE = { min: 25, max: 30 }
+        const BOTH_HITS_RANGE = {
+            min: FIRST_HIT_RANGE.min + SECOND_HIT_RANGE.min,
+            max: FIRST_HIT_RANGE.max + SECOND_HIT_RANGE.max,
+        }
         const input = {
             ...doubles,
             defender: unboostedPokemon("Archaludon", "Stamina"),
