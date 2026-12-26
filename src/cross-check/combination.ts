@@ -1,8 +1,7 @@
-import megasJson from "@/data/megas.json"
 import type { AbilityId } from "@/domain/ability"
 import type { ItemId } from "@/domain/item"
 import { getLearnset } from "@/domain/learnset"
-import { getMega } from "@/domain/mega"
+import { getMega, getMegaSource } from "@/domain/mega"
 import { getMoves, type MoveId } from "@/domain/move"
 import type { NatureId } from "@/domain/nature"
 import {
@@ -40,23 +39,6 @@ interface Form {
 /** 持ち物なしを選ぶ割合。持ち物ありの組み合わせを多めに取る */
 const NO_ITEM_RATIO = 0.25
 
-interface MegaSource {
-    readonly pokemonId: PokemonId
-    readonly megaStoneId: ItemId
-}
-
-const megaSources: ReadonlyMap<string, MegaSource> = new Map(
-    Object.entries(megasJson).flatMap(([itemId, megas]) =>
-        megas.map(({ pokemonId, megaPokemonId }): [string, MegaSource] => [
-            megaPokemonId,
-            {
-                pokemonId: pokemonId as PokemonId,
-                megaStoneId: itemId as ItemId,
-            },
-        ]),
-    ),
-)
-
 const isMegaStone = (itemId: ItemId): boolean => getMega(itemId) !== undefined
 
 const toForm = (formId: PokemonId, common: CommonEntries): Form | undefined => {
@@ -64,7 +46,7 @@ const toForm = (formId: PokemonId, common: CommonEntries): Form | undefined => {
         common.abilityIds.has(id),
     )
     if (abilityIds.length === 0) return undefined
-    const mega = megaSources.get(formId)
+    const mega = getMegaSource(formId)
     if (mega === undefined) return { formId, pokemonId: formId, abilityIds }
     if (!common.itemIds.includes(mega.megaStoneId)) return undefined
     return {

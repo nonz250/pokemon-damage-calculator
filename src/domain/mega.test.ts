@@ -7,6 +7,7 @@ import type { ItemId } from "@/domain/item"
 import { getItem } from "@/domain/item"
 import {
     getMega,
+    getMegaSource,
     isOwnMegaStone,
     type Mega,
     type Megas,
@@ -107,6 +108,26 @@ describe("getMega", () => {
         expect(megaPokemon(kangaskhanBuild("Kangaskhanite"))?.pokemonId).toBe(
             "Mega-Kangaskhan",
         )
+    })
+})
+
+describe("getMegaSource", () => {
+    it.each<[PokemonId, ItemId]>([
+        ["Mega-Charizard-X", "Charizardite-X"],
+        ["Mega-Charizard-Y", "Charizardite-Y"],
+    ])("%s からメガシンカ前のリザードンと %s が取得できること", (megaPokemonId, megaStoneId) => {
+        expect(getMegaSource(megaPokemonId)).toStrictEqual({
+            pokemonId: "Charizard",
+            megaStoneId,
+        })
+    })
+
+    it("メガシンカ後の姿でないポケモンは undefined を返すこと", () => {
+        expect(getMegaSource("Garchomp")).toBe(undefined)
+    })
+
+    it("プロトタイプ由来のポケモンは undefined を返すこと", () => {
+        expect(getMegaSource(uncheckedId("constructor"))).toBe(undefined)
     })
 })
 
