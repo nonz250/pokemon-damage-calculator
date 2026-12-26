@@ -157,7 +157,7 @@ export const ja: Messages = {
                 "攻撃側がもらいびでほのおの威力が上がっている。メガシンカのあとも続く。",
             attackerLiberoOrProteanUsed:
                 "攻撃側が場に出てからリベロかへんげんじざいをすでに使った。タイプは育成したポケモンのままにする。",
-            hits: "連続技の当たる回数。",
+            hits: "連続技の当たる回数。ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときは 2 だけ。",
             consecutiveUses: "技を続けて使った回数。",
             timesHit: "攻撃側がこのバトルで攻撃を受けた回数。",
             faintedAllies: "攻撃側の陣営の倒れたポケモンの数。",

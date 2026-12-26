@@ -2932,15 +2932,21 @@ describe("getDefenderAttackModifier", () => {
     })
 })
 
-describe("getAttackerPowerModifier: すいほう", () => {
-    it("すいほうはみず技の威力を2倍にすること", () => {
-        expect(
-            getMovePowerModifier("Water-Bubble", moveCtx("Wave-Crash")),
-        ).toBe(8192 / 4096)
+describe("getAttackerAttackModifier: すいほう", () => {
+    const waterCtx = moveCtx("Wave-Crash")
+
+    it("すいほうはみず技の攻撃を2倍にすること", () => {
+        expect(getAttackerAttackModifier("Water-Bubble", waterCtx)).toBe(
+            8192 / 4096,
+        )
     })
 
-    it("すいほうはみず以外の技の威力を上げないこと", () => {
-        expect(getMovePowerModifier("Water-Bubble", ctx)).toBe(1.0)
+    it("すいほうはみず技の威力を変えないこと", () => {
+        expect(getMovePowerModifier("Water-Bubble", waterCtx)).toBe(1.0)
+    })
+
+    it("すいほうはみず以外の技の攻撃を上げないこと", () => {
+        expect(getAttackerAttackModifier("Water-Bubble", ctx)).toBe(1.0)
     })
 })
 
