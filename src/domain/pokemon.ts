@@ -179,6 +179,19 @@ export const createBuild = (input: BuildInput): Build => {
 export const toWeightHg = (kilograms: number): WeightHg =>
     Math.round(kilograms * HECTOGRAMS_PER_KILOGRAM)
 
+const calculateRealStats = (
+    baseStats: BaseStats,
+    sp: StatPoints,
+    natures: Record<StatKey, NatureModifier>,
+): RealStats => ({
+    h: calculateRealHP(baseStats.h, sp.h),
+    a: calculateRealABCDS(baseStats.a, sp.a, natures.a),
+    b: calculateRealABCDS(baseStats.b, sp.b, natures.b),
+    c: calculateRealABCDS(baseStats.c, sp.c, natures.c),
+    d: calculateRealABCDS(baseStats.d, sp.d, natures.d),
+    s: calculateRealABCDS(baseStats.s, sp.s, natures.s),
+})
+
 /**
  * ja: 育成内容から実際のポケモン（実数値・タイプ・とくせい）を返します。
  * en: Returns the actual Pokémon (real stats, types, ability) from the build.
@@ -196,14 +209,7 @@ export const pokemon = (build: Build): PokemonReal | undefined => {
         pokemonId: build.pokemonId,
         types: pokemon.types,
         weightHg: toWeightHg(pokemon.weight),
-        realStats: {
-            h: calculateRealHP(pokemon.baseStats.h, build.sp.h),
-            a: calculateRealABCDS(pokemon.baseStats.a, build.sp.a, natures.a),
-            b: calculateRealABCDS(pokemon.baseStats.b, build.sp.b, natures.b),
-            c: calculateRealABCDS(pokemon.baseStats.c, build.sp.c, natures.c),
-            d: calculateRealABCDS(pokemon.baseStats.d, build.sp.d, natures.d),
-            s: calculateRealABCDS(pokemon.baseStats.s, build.sp.s, natures.s),
-        },
+        realStats: calculateRealStats(pokemon.baseStats, build.sp, natures),
         abilityId: build.abilityId,
         ...(build.itemId !== undefined && { itemId: build.itemId }),
     }
