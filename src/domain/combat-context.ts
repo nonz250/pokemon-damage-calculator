@@ -559,9 +559,10 @@ const resolveEffectiveMove = (
         ? { ...weatherMove, type: terrainTypeId }
         : weatherMove
     // 使用者のすがた・天候・フィールドでノーマル以外になった技にはスキン系特性を適用しない。
-    // ウェザーボールは天候が無くてノーマルタイプのままでも、とくせいではタイプを変えない
+    // ウェザーボールとだいちのはどうは、天候やフィールドが無くてノーマルタイプのままでも、とくせいではタイプを変えない
     const abilityChange =
-        baseMove.changesTypeByWeather === true
+        baseMove.changesTypeByWeather === true ||
+        baseMove.changesTypeByTerrain === true
             ? undefined
             : getAttackerMoveTypeChange(ctx.attacker.abilityId, terrainMove)
     const moveTypeChangedByAbility = abilityChange !== undefined

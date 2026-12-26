@@ -2129,6 +2129,63 @@ describe("calculateDamageFactors", () => {
             expect(powersOf(input)).toStrictEqual([TERRAIN_PULSE_POWER])
         })
 
+        describe.each([
+            "Aerilate",
+            "Pixilate",
+            "Refrigerate",
+            "Dragonize",
+        ] as const)("%sのだいちのはどう", (abilityId) => {
+            /** 接地している攻撃側のでんき技にエレキフィールドが掛ける威力補正。 */
+            const ELECTRIC_TERRAIN_POWER_MODIFIER = 5325 / 4096
+
+            it("フィールドが無ければノーマルタイプの威力50のままで、スキン系の補正が掛からないこと", () => {
+                const input: CalculateDamageInput = {
+                    moveId: "Terrain-Pulse",
+                    attacker: myEspathra({ abilityId }),
+                    defender: hdHippowdon(),
+                }
+                expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+                expect(formulaOf(input).hits).toStrictEqual([
+                    {
+                        power: TERRAIN_PULSE_POWER,
+                        powerModifier: NO_POWER_MODIFIER,
+                    },
+                ])
+            })
+
+            it("エレキフィールドで接地していれば、でんきタイプの威力100になり、スキン系の補正が掛からないこと", () => {
+                const input: CalculateDamageInput = {
+                    moveId: "Terrain-Pulse",
+                    attacker: myEspathra({ abilityId }),
+                    defender: hdHippowdon(),
+                    terrainId: "Electric-Terrain",
+                }
+                expect(calculateDamageFactors(input)?.moveType).toBe("Electric")
+                expect(formulaOf(input).hits).toStrictEqual([
+                    {
+                        power: TERRAIN_PULSE_POWER * DOUBLED_POWER_MULTIPLIER,
+                        powerModifier: ELECTRIC_TERRAIN_POWER_MODIFIER,
+                    },
+                ])
+            })
+
+            it("エレキフィールドでも接地していなければ、ノーマルタイプの威力50のままで、スキン系の補正が掛からないこと", () => {
+                const input: CalculateDamageInput = {
+                    moveId: "Terrain-Pulse",
+                    attacker: hdCorviknight({ abilityId }),
+                    defender: hdHippowdon(),
+                    terrainId: "Electric-Terrain",
+                }
+                expect(calculateDamageFactors(input)?.moveType).toBe("Normal")
+                expect(formulaOf(input).hits).toStrictEqual([
+                    {
+                        power: TERRAIN_PULSE_POWER,
+                        powerModifier: NO_POWER_MODIFIER,
+                    },
+                ])
+            })
+        })
+
         it("うるおいボイスのハイパーボイスはみずタイプになり、威力補正は掛からないこと", () => {
             const input: CalculateDamageInput = {
                 moveId: "Hyper-Voice",
@@ -13094,6 +13151,20 @@ describe("calculateDamage: だいちのはどう", () => {
         })
         const expected = [
             11, 11, 11, 11, 11, 11, 11, 11, 12, 12, 12, 12, 12, 12, 12, 13,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("フェアリースキンでも、フィールドが無いだいちのはどうはノーマルタイプのタイプ一致で計算すること", () => {
+        // とくこう 110 → とくぼう 105 の威力 50 で 22 × 50 × 110 / 105 / 50 + 2 = 25。
+        // 乱数で 21〜25 になり、ノーマルのタイプ一致の 1.5 倍で 31〜37
+        const actual = calculateDamage({
+            moveId: "Terrain-Pulse",
+            attacker: zeroSpBuild("Oranguru", "Pixilate"),
+            defender: zeroSpBuild("Garchomp", "Rough-Skin"),
+        })
+        const expected = [
+            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
         ]
         expect(actual).toStrictEqual(expected)
     })

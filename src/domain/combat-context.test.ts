@@ -86,19 +86,24 @@ describe("combat context resolution", () => {
         expect(rainContext.moveTypeChangedByAbility).toBe(false)
     })
 
-    it("フィールド、次に特性の順で技タイプを解決する", () => {
+    it.each([
+        "Aerilate",
+        "Pixilate",
+        "Refrigerate",
+        "Dragonize",
+    ] as const)("だいちのはどうはフィールドでタイプを変え、フィールドが無くても%sではタイプを変えない", (abilityId) => {
         const noTerrainContext = resolveCombatContext({
             moveId: "Terrain-Pulse",
-            attacker: { ...espathra(), abilityId: "Aerilate" },
+            attacker: { ...espathra(), abilityId },
             defender: espathra(),
         })
-        expect(noTerrainContext.move.type).toBe("Flying")
+        expect(noTerrainContext.move.type).toBe("Normal")
         expect(noTerrainContext.moveTypeChangedByTerrain).toBe(false)
-        expect(noTerrainContext.moveTypeChangedByAbility).toBe(true)
+        expect(noTerrainContext.moveTypeChangedByAbility).toBe(false)
 
         const electricContext = resolveCombatContext({
             moveId: "Terrain-Pulse",
-            attacker: { ...espathra(), abilityId: "Aerilate" },
+            attacker: { ...espathra(), abilityId },
             defender: espathra(),
             terrainId: "Electric-Terrain",
         })
