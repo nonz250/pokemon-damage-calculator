@@ -173,6 +173,22 @@ const asMegaKangaskhan = (options?: buildOptions) =>
         ...(options?.itemId !== undefined && { itemId: options.itemId }),
     }) as PokemonReal
 
+const adamantMegaKangaskhan = () =>
+    pokemon({
+        pokemonId: "Mega-Kangaskhan",
+        sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+        natureId: "Adamant",
+        abilityId: "Parental-Bond",
+    }) as PokemonReal
+
+const flashFireChandelure = () =>
+    pokemon({
+        pokemonId: "Chandelure",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Flash-Fire",
+    }) as PokemonReal
+
 const asMegaScizor = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Mega-Scizor",
@@ -2278,6 +2294,18 @@ describe("calculateDamageFactors", () => {
                 attack: attacker.realStats.a,
                 defense: defender.realStats.b,
             })
+        })
+
+        it("ふくろだたきはメガシンカ後のこうげきの実数値を使うこと", () => {
+            /** メガシンカ前の種族値から求めると 161 になる。 */
+            const MEGA_KANGASKHAN_ATTACK = 194
+            const { attack } = formulaOf({
+                moveId: "Beat-Up",
+                attacker: adamantMegaKangaskhan(),
+                defender: flashFireChandelure(),
+                party: ["Mega-Kangaskhan", "Garchomp", "Dragonite"],
+            })
+            expect(attack).toBe(MEGA_KANGASKHAN_ATTACK)
         })
 
         it("能力ランクを掛けた攻撃・防御を返すこと", () => {
@@ -5075,6 +5103,19 @@ describe("calculateDamage: ふくろだたき", () => {
         )
     })
 
+    it("メガガルーラのふくろだたきはメガシンカ前の種族値95ぶんの威力で合算されること", () => {
+        const actual = calculateDamage({
+            moveId: "Beat-Up",
+            attacker: adamantMegaKangaskhan(),
+            defender: flashFireChandelure(),
+            party: ["Mega-Kangaskhan", "Garchomp", "Dragonite"],
+        })
+        const expected = [
+            68, 68, 72, 72, 72, 72, 72, 74, 74, 78, 78, 78, 78, 78, 78, 84,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
     it("ふくろだたきにhitsを指定すると例外になること", () => {
         expect(() =>
             calculateDamage({
@@ -5371,6 +5412,84 @@ describe("resolveHitPowers", () => {
                 1,
             ),
         ).toThrow("Invalid hitPowerFormula: unknown")
+    })
+
+    describe("ふくろだたき", () => {
+        const beatUpPowers = (
+            pokemonId: PokemonId,
+            attackerParty: readonly PokemonId[] = [pokemonId],
+        ) =>
+            resolveHitPowers(
+                resolveCombatContext({
+                    moveId: "Beat-Up",
+                    attacker: { ...hdHippowdon(), pokemonId },
+                    defender: asMetagross(),
+                    attackerParty,
+                }),
+                attackerParty.length,
+            )
+
+        it.each<{ name: string; pokemonId: PokemonId; power: number }>([
+            { name: "メガガルーラ", pokemonId: "Mega-Kangaskhan", power: 14 },
+            {
+                name: "メガリザードンX",
+                pokemonId: "Mega-Charizard-X",
+                power: 13,
+            },
+            {
+                name: "メガリザードンY",
+                pokemonId: "Mega-Charizard-Y",
+                power: 13,
+            },
+            { name: "メガズルズキン", pokemonId: "Mega-Scrafty", power: 14 },
+            { name: "メガガメノデス", pokemonId: "Mega-Barbaracle", power: 15 },
+            { name: "メガタイレーツ", pokemonId: "Mega-Falinks", power: 15 },
+            { name: "メガカイリュー", pokemonId: "Mega-Dragonite", power: 18 },
+        ])("$name の威力はメガシンカ前の種族値で決まること", ({
+            pokemonId,
+            power,
+        }) => {
+            expect(beatUpPowers(pokemonId)).toStrictEqual([power])
+        })
+
+        it.each<{ name: string; pokemonId: PokemonId; power: number }>([
+            { name: "メガゲッコウガ", pokemonId: "Mega-Greninja", power: 14 },
+            { name: "メガカエンジシ", pokemonId: "Mega-Pyroar", power: 11 },
+            { name: "メガシャリタツ", pokemonId: "Mega-Tatsugiri", power: 10 },
+        ])("メガシンカ前の姿が複数ある$nameの威力もメガシンカ前の種族値で決まること", ({
+            pokemonId,
+            power,
+        }) => {
+            expect(beatUpPowers(pokemonId)).toStrictEqual([power])
+        })
+
+        it.each<{ name: string; pokemonId: PokemonId; power: number }>([
+            { name: "ガルーラ", pokemonId: "Kangaskhan", power: 14 },
+            { name: "ガブリアス", pokemonId: "Garchomp", power: 18 },
+            { name: "カイリュー", pokemonId: "Dragonite", power: 18 },
+        ])("メガシンカしていない$nameの威力はそのポケモンの種族値で決まること", ({
+            pokemonId,
+            power,
+        }) => {
+            expect(beatUpPowers(pokemonId)).toStrictEqual([power])
+        })
+
+        it("使用者以外の参加者がメガシンカ後の姿でも、メガシンカ前の種族値の威力を参加者の順に返すこと", () => {
+            const HIPPOWDON_POWER = 16
+            const MEGA_KANGASKHAN_POWER = 14
+            const GARCHOMP_POWER = 18
+            expect(
+                beatUpPowers("Hippowdon", [
+                    "Hippowdon",
+                    "Mega-Kangaskhan",
+                    "Garchomp",
+                ]),
+            ).toStrictEqual([
+                HIPPOWDON_POWER,
+                MEGA_KANGASKHAN_POWER,
+                GARCHOMP_POWER,
+            ])
+        })
     })
 })
 

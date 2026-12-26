@@ -6,7 +6,7 @@ import {
 import { roundHalfDown } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import { getItem } from "@/domain/item"
-import { isOwnMegaStone } from "@/domain/mega"
+import { getMegaSource, isOwnMegaStone } from "@/domain/mega"
 import type {
     HitPowerFormulaId,
     Power,
@@ -330,7 +330,9 @@ export const getConditionalPowerModifier = (
 
 /** ふくろだたきの、参加者 1 匹ぶんの威力。 */
 const partyHitPower = (pokemonId: PokemonId): Power => {
-    const baseStats = getBaseStats(pokemonId)
+    const baseStats = getBaseStats(
+        getMegaSource(pokemonId)?.pokemonId ?? pokemonId,
+    )
     if (baseStats === undefined) throw new Error(`Invalid party: ${pokemonId}`)
     return (
         Math.floor(baseStats.a / PARTY_BASE_ATTACK_DIVISOR) +
