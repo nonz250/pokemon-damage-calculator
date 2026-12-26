@@ -2473,14 +2473,14 @@ describe("calculateDamageFactors", () => {
             ).toBe("Sunny")
         })
 
-        it("攻撃側のメガソーラーより防御側のノーてんきの打ち消しが優先すること", () => {
+        it("攻撃側のメガソーラーの晴れは防御側のノーてんきで消えないこと", () => {
             expect(
                 weatherOf({
                     attacker: myEspathra({ abilityId: "Mega-Sol" }),
                     defender: hdHippowdon({ abilityId: "Cloud-Nine" }),
                     weatherId: "Rain",
                 }),
-            ).toBeUndefined()
+            ).toBe("Sunny")
         })
 
         it("防御側のメガソーラーは技に使う天候を変えないこと", () => {
@@ -11232,6 +11232,41 @@ describe("calculateDamage: メガソーラー", () => {
         ])
     })
 
+    describe("ノーてんき", () => {
+        // とくこう 214 → とくぼう 125 の威力 100 で 22 × 100 × 214 / 125 / 50 + 2 = 77、晴れの 1.5 倍で 115。
+        // 乱数で 97〜115 になり、ほのお → ドラゴン・ひこうの 0.5 倍で 48〜57
+        const sunnyWeatherBall = [
+            48, 49, 50, 50, 51, 51, 52, 52, 53, 54, 54, 55, 55, 56, 56, 57,
+        ]
+        const weatherBall = (
+            defenderAbilityId: AbilityId,
+        ): CalculateDamageInput => ({
+            moveId: "Weather-Ball",
+            attacker: pokemon({
+                pokemonId: "Mega-Meganium",
+                sp: { h: 32, a: 0, b: 2, c: 32, d: 0, s: 0 },
+                natureId: "Modest",
+                abilityId: "Mega-Sol",
+            }) as PokemonReal,
+            defender: zeroSpBuild("Altaria", defenderAbilityId),
+        })
+
+        it("防御側がノーてんきでも、メガソーラーのウェザーボールはほのお威力100になること", () => {
+            expect(calculateDamage(weatherBall("Cloud-Nine"))).toStrictEqual(
+                sunnyWeatherBall,
+            )
+        })
+
+        it("場の天候が打ち消されていても、メガソーラーのウェザーボールはほのお威力100になること", () => {
+            expect(
+                calculateDamage({
+                    ...weatherBall("Natural-Cure"),
+                    isWeatherNegated: true,
+                }),
+            ).toStrictEqual(sunnyWeatherBall)
+        })
+    })
+
     it("防御側のメガソーラーは攻撃側の天候を変えないこと", () => {
         expect(
             calculateDamage({
@@ -19158,7 +19193,7 @@ describe("calculateDamage: 天候を無くすとくせい", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("場の第三者のノーてんきはメガソーラーの晴れも消すこと", () => {
+    it("場の第三者のノーてんきはメガソーラーの晴れを消さないこと", () => {
         const actual = calculateDamage({
             moveId: "Flamethrower",
             attacker: csCharizard({ abilityId: "Mega-Sol" }),
@@ -19166,7 +19201,8 @@ describe("calculateDamage: 天候を無くすとくせい", () => {
             isWeatherNegated: true,
         })
         const expected = [
-            67, 67, 69, 69, 70, 70, 72, 72, 73, 73, 75, 75, 76, 76, 78, 79,
+            100, 100, 102, 103, 105, 106, 106, 108, 109, 111, 112, 112, 114,
+            115, 117, 118,
         ]
         expect(actual).toStrictEqual(expected)
     })

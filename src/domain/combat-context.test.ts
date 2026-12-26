@@ -375,13 +375,24 @@ describe("combat context resolution", () => {
         expect(ctx.weatherId).toBe("Sunny")
     })
 
-    it("ノーてんきはメガソーラーの晴れより優先すること", () => {
+    it("メガソーラーの晴れは防御側のノーてんきで消えないこと", () => {
         const ctx = resolveCombatContext({
             moveId: "Lumina-Crash",
             attacker: { ...espathra(), abilityId: "Mega-Sol" },
             defender: { ...espathra(), abilityId: "Cloud-Nine" },
         })
-        expect(ctx.weatherId).toBeUndefined()
+        expect(ctx.weatherId).toBe("Sunny")
+    })
+
+    it("メガソーラーの攻撃でも、場の天候は防御側のノーてんきで消えること", () => {
+        const ctx = resolveCombatContext({
+            moveId: "Lumina-Crash",
+            attacker: { ...espathra(), abilityId: "Mega-Sol" },
+            defender: { ...espathra(), abilityId: "Cloud-Nine" },
+            weatherId: "Rain",
+        })
+        expect(ctx.weatherId).toBe("Sunny")
+        expect(ctx.fieldWeatherId).toBeUndefined()
     })
 
     it("場の第三者のノーてんきも天候を無くすこと", () => {
@@ -395,14 +406,14 @@ describe("combat context resolution", () => {
         expect(ctx.weatherId).toBeUndefined()
     })
 
-    it("場の第三者のノーてんきはメガソーラーの晴れより優先すること", () => {
+    it("メガソーラーの晴れは場の第三者のノーてんきで消えないこと", () => {
         const ctx = resolveCombatContext({
             moveId: "Lumina-Crash",
             attacker: { ...espathra(), abilityId: "Mega-Sol" },
             defender: espathra(),
             weatherEffectsNegated: true,
         })
-        expect(ctx.weatherId).toBeUndefined()
+        expect(ctx.weatherId).toBe("Sunny")
     })
 
     it("かたやぶりは防御側のとくせいを無視すること", () => {
