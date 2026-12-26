@@ -443,7 +443,7 @@ console.log(calculateKnockOut(rolls, defender.realStats.h))
 
 メテオビームとエレクトロビームでは、攻撃側の `ranks` に力をためる前のランクを渡します。ためるときに上がるとくこうは `calculateDamage` が計算に入れます。乱数 16 個を `calculateKnockOut` に渡すと、どの使用も同じダメージとして数えます。使うたびに上がるとくこうを確定数に入れるときは、`calculateKnockOutDamage` の結果を `calculateKnockOut` に渡します。マルチスケイルや半減きのみのように、本体には最初の 1 発だけ掛かる効果も、乱数 16 個を渡すとどの使用にも掛かるので、同じように `calculateKnockOutDamage` を使います。
 
-攻撃するときに姿が変わるかは、`getAttackForm` に攻撃側のポケモンと技の ID を渡して調べます。姿が変わるなら変わったあとの姿の ID と実数値を、変わらなければ `undefined` を返します。変わったあとの実数値は `pokemon` が性格と SP から求めます。`realStats` を書き換えてもダメージには反映されないので、性格や SP を変えるときは `pokemon` で作り直します。
+攻撃するときに姿が変わるかは、`getAttackForm` に攻撃側のポケモンと技の ID を渡して調べます。姿が変わるなら変わったあとの姿の ID と実数値を、変わらなければ `undefined` を返します。変わったあとの実数値は `pokemon` が性格と SP から求めます。姿が変わる攻撃では、`realStats` を書き換えてもダメージには反映されないので、性格や SP を変えるときは `pokemon` で作り直します。
 
 ポケモンが攻撃のタイプから受ける倍率は、`calculateDefensiveTypeMultiplier` で求めます。`getCatalog("type")` の一覧と組み合わせると、弱点のタイプを並べられます。3 つ目の引数の特性を省略すると、タイプの相性だけの倍率を返します。倍率に含めない効果は `pdc type` と同じです。
 
