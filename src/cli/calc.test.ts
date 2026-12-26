@@ -2389,6 +2389,20 @@ describe("runCalc", () => {
             ])
         })
 
+        it("オーラぐるまは、2回目のタイプで初めて半減きのみが働く相手なら、前提の行を出すこと", () => {
+            const [, japanese] = FIRST_USE_STATE_REPEATS
+            const lines = linesOf("オーラぐるま", {
+                ...unspecifiedBuilds,
+                attacker: "モルペコ",
+                attackerAbility: "はらぺこスイッチ",
+                defender: "ヤドラン",
+                defenderAbility: "マイペース",
+                defenderItem: "ナモのみ",
+            })
+            expect(lines).toContain("確定 2 発")
+            expect(lines).toContain(japanese)
+        })
+
         it("オーラぐるまは、効果なしでも次の使用からダメージを与える相手なら前提の行を出すこと", () => {
             const [, japanese] = FIRST_USE_STATE_REPEATS
             const lines = linesOf("オーラぐるま", {

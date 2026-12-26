@@ -491,6 +491,17 @@ describe("getDamagePremise", () => {
                 { defender: scovillain },
             ],
             [
+                "2回目のあくタイプで初めてナモのみが働くヤドランへの攻撃",
+                { defender: real("Slowbro", "Own-Tempo", "Colbur-Berry") },
+            ],
+            [
+                "はらぺこもようのモルペコの、2回目のでんきタイプで初めてソクノのみが働くヤドランへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: real("Slowbro", "Own-Tempo", "Wacan-Berry"),
+                },
+            ],
+            [
                 "partyに姿が変わったあとのIDが無い攻撃",
                 { defender: milotic, party: ["Morpeko"] },
             ],
@@ -512,6 +523,35 @@ describe("getDamagePremise", () => {
                 {
                     attacker: real("Morpeko", "Static"),
                     defender: milotic,
+                },
+            ],
+            [
+                "1回目のでんきタイプでソクノのみが働くヤドランへの攻撃",
+                { defender: real("Slowbro", "Own-Tempo", "Wacan-Berry") },
+            ],
+            [
+                "はらぺこもようのモルペコの、1回目のあくタイプでナモのみが働くヤドランへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: real("Slowbro", "Own-Tempo", "Colbur-Berry"),
+                },
+            ],
+            [
+                "ぶきようでナモのみが働かないヤドランへの攻撃",
+                { defender: real("Slowbro", "Klutz", "Colbur-Berry") },
+            ],
+            [
+                "きんちょうかんで姿が変わらず、ナモのみも使わせないモルペコのヤドランへの攻撃",
+                {
+                    attacker: real("Morpeko", "Unnerve"),
+                    defender: real("Slowbro", "Own-Tempo", "Colbur-Berry"),
+                },
+            ],
+            [
+                "ナモのみを持つヤドランがまもるで防ぐ攻撃",
+                {
+                    defender: real("Slowbro", "Own-Tempo", "Colbur-Berry"),
+                    defenderState: { protected: true },
                 },
             ],
             [

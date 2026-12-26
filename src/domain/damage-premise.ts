@@ -77,6 +77,13 @@ const attackerAfterUse = (
     }
 }
 
+const consumesDamageReducingItem = (ctx: ResolvedCombatContext): boolean =>
+    isConsumedByDamageModifier(
+        ctx.defender.effectiveItemId,
+        ctx,
+        getFinalTypeEffectiveness(ctx),
+    )
+
 const defenderAfterUse = (
     { defender }: CalculateDamageInput,
     ctx: ResolvedCombatContext,
@@ -87,11 +94,7 @@ const defenderAfterUse = (
         ctx.move.removesOnHit === "defender-item" &&
         isPowerConditionMet("defender-has-removable-item", ctx) &&
         !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
-    const eatsBerry = isConsumedByDamageModifier(
-        ctx.defender.effectiveItemId,
-        ctx,
-        getFinalTypeEffectiveness(ctx),
-    )
+    const eatsBerry = consumesDamageReducingItem(ctx)
     const status = getDefenseChangingInflictedStatus(ctx)
     const isCuredByBerry =
         status !== undefined &&
@@ -158,10 +161,15 @@ const getPremiseAfterFirstUse = (
         nextFormId === undefined
             ? sameFormInput
             : changeAttackerForm(sameFormInput, nextFormId)
+    const nextCtx = resolveCombatContext(toCombatContext(nextInput))
+    if (!meetsSuccessCondition(nextCtx)) return "later-uses-succeed"
+    // 乱数で比べないのは、比べる乱数が半減きのみを除いていて、姿が変わって初めて働く半減きのみの違いが出ないため
     if (
-        !meetsSuccessCondition(resolveCombatContext(toCombatContext(nextInput)))
+        nextFormId !== undefined &&
+        !dealsNoDamage &&
+        consumesDamageReducingItem(nextCtx)
     )
-        return "later-uses-succeed"
+        return "first-use-state-repeats"
     // 姿を変えない入力とも比べるのは、タイプの変化とやけどの半減が打ち消し合っても、姿が戻る 3 回目にはやけどの半減だけが残るため
     return [sameFormInput, nextInput].every((later) =>
         isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(later)),
