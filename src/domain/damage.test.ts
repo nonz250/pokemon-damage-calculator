@@ -2253,6 +2253,33 @@ describe("calculateDamageFactors", () => {
             ])
         })
 
+        it("すいほうのみず技は、2倍が攻撃に入り、威力補正には入らないこと", () => {
+            const LIQUIDATION_POWER = 85
+            const DOUBLED_ATTACK = 268
+            const KINGAMBIT_DEFENSE = 140
+            expect(
+                calculateDamageFactors({
+                    moveId: "Liquidation",
+                    attacker: pokemon({
+                        pokemonId: "Araquanid",
+                        sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+                        natureId: "Adamant",
+                        abilityId: "Water-Bubble",
+                    }) as PokemonReal,
+                    defender: zeroSpBuild("Kingambit", "Defiant"),
+                })?.formula,
+            ).toStrictEqual({
+                attack: DOUBLED_ATTACK,
+                defense: KINGAMBIT_DEFENSE,
+                hits: [
+                    {
+                        power: LIQUIDATION_POWER,
+                        powerModifier: NO_POWER_MODIFIER,
+                    },
+                ],
+            })
+        })
+
         it("スキン系とてだすけの補正は掛け合わせて威力補正に入ること", () => {
             const [hit] = formulaOf({
                 moveId: "Hyper-Voice",
@@ -9333,7 +9360,7 @@ describe("calculateDamage: サンパワー", () => {
 })
 
 describe("calculateDamage: すいほう", () => {
-    it("すいほうはウェーブタックルの威力を2倍にすること", () => {
+    it("すいほうはウェーブタックルのこうげきを2倍にすること", () => {
         const actual = calculateDamage({
             moveId: "Wave-Crash",
             attacker: myTyranitar({ abilityId: "Water-Bubble" }),
@@ -9359,7 +9386,7 @@ describe("calculateDamage: すいほう", () => {
         expect(actual).toStrictEqual(expected)
     })
 
-    it("すいほうはみず以外の技の威力を上げないこと", () => {
+    it("すいほうはみず以外の技のこうげきを上げないこと", () => {
         const actual = calculateDamage({
             moveId: "Dragon-Claw",
             attacker: myTyranitar({ abilityId: "Water-Bubble" }),
@@ -9369,6 +9396,93 @@ describe("calculateDamage: すいほう", () => {
             39, 40, 40, 41, 41, 42, 42, 43, 43, 44, 44, 45, 45, 46, 46, 47,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    describe("オニシズクモの技", () => {
+        const aAraquanid = (itemId?: ItemId) =>
+            pokemon({
+                pokemonId: "Araquanid",
+                sp: { h: 0, a: 32, b: 0, c: 0, d: 0, s: 0 },
+                natureId: "Adamant",
+                abilityId: "Water-Bubble",
+                ...(itemId !== undefined && { itemId }),
+            }) as PokemonReal
+        const kingambit = zeroSpBuild("Kingambit", "Defiant")
+
+        it("てだすけの1.5倍は威力に、すいほうの2倍はこうげきに掛けて別々に丸めること", () => {
+            // 威力 85 × 1.5 = 127.5 → 127、こうげき 134 × 2 = 268、ぼうぎょ 140。
+            // 22 × 127 × 268 / 140 / 50 + 2 = 108。乱数のあとにタイプ一致の 1.5 倍で 136〜162
+            expect(
+                calculateDamage({
+                    moveId: "Liquidation",
+                    attacker: aAraquanid(),
+                    defender: kingambit,
+                    battleFormat: "doubles",
+                    isHelpingHand: true,
+                }),
+            ).toStrictEqual([
+                136, 138, 139, 142, 144, 145, 147, 148, 150, 151, 153, 154, 156,
+                157, 159, 162,
+            ])
+        })
+
+        it("てだすけが無ければ威力85とこうげき2倍で計算すること", () => {
+            // 22 × 85 × 268 / 140 / 50 + 2 = 73
+            expect(
+                calculateDamage({
+                    moveId: "Liquidation",
+                    attacker: aAraquanid(),
+                    defender: kingambit,
+                }),
+            ).toStrictEqual([
+                93, 93, 94, 96, 96, 97, 99, 100, 100, 102, 103, 105, 105, 106,
+                108, 109,
+            ])
+        })
+
+        it("こだわりハチマキの1.5倍とすいほうの2倍はこうげきにまとめて掛かること", () => {
+            // こうげき 134 × 1.5 × 2 = 402、威力 127。22 × 127 × 402 / 140 / 50 + 2 = 162
+            expect(
+                calculateDamage({
+                    moveId: "Liquidation",
+                    attacker: aAraquanid("Choice-Band"),
+                    defender: kingambit,
+                    battleFormat: "doubles",
+                    isHelpingHand: true,
+                }),
+            ).toStrictEqual([
+                205, 208, 210, 213, 216, 217, 220, 223, 225, 228, 229, 232, 235,
+                237, 240, 243,
+            ])
+        })
+
+        it("あめのウェザーボールはとくこうが2倍になること", () => {
+            // 威力 100、とくこう 70 × 2 = 140、とくぼう 105。22 × 100 × 140 / 105 / 50 + 2 = 60、
+            // あめの 1.5 倍で 90。乱数のあとにタイプ一致の 1.5 倍で 114〜135
+            expect(
+                calculateDamage({
+                    moveId: "Weather-Ball",
+                    attacker: zeroSpBuild("Araquanid", "Water-Bubble"),
+                    defender: kingambit,
+                    weatherId: "Rain",
+                }),
+            ).toStrictEqual([
+                114, 115, 117, 118, 120, 121, 121, 123, 124, 126, 127, 129, 130,
+                132, 133, 135,
+            ])
+        })
+
+        it("天候の無いウェザーボールはみずタイプでないので、とくこうが2倍にならないこと", () => {
+            // 威力 50、とくこう 70、とくぼう 105。22 × 50 × 70 / 105 / 50 + 2 = 16。
+            // 乱数で 13〜16 になり、ノーマル → はがね・あく の 0.5 倍で 6〜8
+            expect(
+                calculateDamage({
+                    moveId: "Weather-Ball",
+                    attacker: zeroSpBuild("Araquanid", "Water-Bubble"),
+                    defender: kingambit,
+                }),
+            ).toStrictEqual([6, 6, 6, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 7, 8])
+        })
     })
 
     it("すいほうは受けるほのお技の攻撃を半分にすること", () => {
