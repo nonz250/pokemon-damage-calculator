@@ -31,7 +31,7 @@ npm install --global @nonz250/pokemon-damage-calculator
 
 ```console
 $ pdc --version
-0.0.2 (データ: ゲーム 1.3.0、レギュレーション M-D)
+0.0.3 (データ: ゲーム 1.3.0、レギュレーション M-D)
 ```
 
 入れずに試すときは `npx` で動かせます。パッケージ名の後ろに、`pdc` の後ろに書くコマンドとオプションをそのまま続けます。
