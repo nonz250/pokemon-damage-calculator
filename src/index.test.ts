@@ -57,6 +57,7 @@ describe("公開 API", () => {
             "calculateTypeEffectiveness",
             "createBuild",
             "getAbility",
+            "getAttackForm",
             "getCatalog",
             "getDamagePremise",
             "getItem",
@@ -112,6 +113,12 @@ describe("公開 API", () => {
         expectTypeOf<
             NonNullable<api.KnockOutDamage["usesBySubstituteHits"]>
         >().toEqualTypeOf<readonly api.UseHits[]>()
+    })
+
+    it("攻撃するときに変わる姿の型を AttackForm で公開していること", () => {
+        expectTypeOf(api.getAttackForm).returns.toEqualTypeOf<
+            api.AttackForm | undefined
+        >()
     })
 
     it("公開 API だけでルミナコリジョンの乱数 16 個が求まること", () => {

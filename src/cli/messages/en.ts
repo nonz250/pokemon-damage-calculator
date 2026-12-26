@@ -287,6 +287,8 @@ export const en: Messages = {
         prefix: "Info: ",
         defaultAbility: (who, pokemon, ability, abilities) =>
             `${whoText(who)} (${pokemon}) has no ability given; calculated with ${ability}, the first of ${abilities.join(LIST_SEPARATOR)}.`,
+        attackForm: (who, pokemon, ability, attackForm) =>
+            `${whoText(who)} (${pokemon}) was calculated as attacking in the form of ${attackForm} because of ${ability}.`,
     },
     warnings: {
         prefix: "Warning: ",

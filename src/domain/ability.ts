@@ -244,6 +244,8 @@ interface AbilityHooks {
      * タイプは辞書の姿と二重に持たないよう、ここには書かない
      */
     weatherForms?: WeatherForms
+    /** 攻撃技を使う前に、持ち主が攻撃するときの姿に変わる。姿の ID は種族のデータが持つ */
+    changesFormOnAttack?: boolean
     /**
      * 能力ランクの変化の向きを逆にする。入力のランクは変化したあとの値なので、逆にするのは計算の中で起こす変化（シードの発動）だけ。
      * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
@@ -309,6 +311,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     fieldPowerModifier: true,
     terrainTypes: false,
     weatherForms: false,
+    changesFormOnAttack: false,
     invertsRankChanges: false,
     defenseRankChangeOnHit: false,
     changesDefenseRankOnlyOnBodyHit: false,
@@ -1023,6 +1026,9 @@ const abilityHooks = {
             },
         },
     },
+    "Stance-Change": {
+        changesFormOnAttack: true,
+    },
     Contrary: {
         invertsRankChanges: true,
     },
@@ -1506,6 +1512,13 @@ export const getWeatherFormIdByAbility = (
     if (forms === undefined || !Object.hasOwn(forms, pokemonId))
         return undefined
     return forms[pokemonId]?.[fieldWeatherId]
+}
+
+export const changesFormOnAttackByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.changesFormOnAttack === true
 }
 
 /** とくせいによる素早さの倍率を取得する。 */

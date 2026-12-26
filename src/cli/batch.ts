@@ -3,6 +3,7 @@ import type { Readable } from "node:stream"
 import { text } from "node:stream/consumers"
 import { Command } from "commander"
 import {
+    attackFormInfosOf,
     type BuildOptions,
     DEFAULT_NATURE_ID,
     DEFAULT_STAT_POINTS,
@@ -54,6 +55,7 @@ import {
     type KnockOutDamage,
     type MoveId,
     type PokemonId,
+    type PokemonReal,
 } from "@/index"
 
 /** batch が受けるオプション。育成は並びの要素で受け、calc だけのオプションは登録しないので、型でも受けない */
@@ -265,7 +267,7 @@ const moveIdsOf = (
 interface Member {
     readonly build: BuildOptions
     /** 計算に使うポケモン。メガストーンを持てばメガシンカ後で、要素に書いた pokemonId と違う */
-    readonly pokemonId: PokemonId
+    readonly real: PokemonReal
     readonly moves: readonly MoveId[] | undefined
     readonly infos: readonly CliInfo[]
     readonly warnings: readonly CliWarning[]
@@ -298,7 +300,7 @@ const parseMember = (side: Side, index: number, element: unknown): Member => {
     const real = withPosition(position, () => parsePokemonReal(build))
     return {
         build,
-        pokemonId: real.pokemonId,
+        real,
         moves: moves === undefined ? undefined : moveIdsOf(position, moves),
         infos: defaultAbilityInfosOf({ position }, build, real),
         warnings: unownedAbilityWarningsOf(
@@ -336,32 +338,33 @@ interface Attacker {
 }
 
 const parseAttacker = (element: unknown, index: number): Attacker => {
-    const { build, pokemonId, moves, infos, warnings } = parseMember(
+    const { build, real, moves, infos, warnings } = parseMember(
         "attackers",
         index,
         element,
     )
+    const position = elementPosition("attackers", index)
     if (moves !== undefined)
         return {
             build,
             moves,
-            infos,
+            infos: [...infos, ...attackFormInfosOf({ position }, real, moves)],
             warnings: [
                 ...warnings,
                 ...moves.flatMap((moveId) =>
-                    learnsetWarningsOf(
-                        { position: elementPosition("attackers", index) },
-                        pokemonId,
-                        moveId,
-                    ),
+                    learnsetWarningsOf({ position }, real.pokemonId, moveId),
                 ),
             ],
             sortsMoves: false,
         }
+    const damagingMoves = damagingMovesOf(position, real.pokemonId)
     return {
         build,
-        moves: damagingMovesOf(elementPosition("attackers", index), pokemonId),
-        infos,
+        moves: damagingMoves,
+        infos: [
+            ...infos,
+            ...attackFormInfosOf({ position }, real, damagingMoves),
+        ],
         warnings,
         sortsMoves: true,
     }

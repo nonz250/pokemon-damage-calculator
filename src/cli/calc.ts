@@ -1,5 +1,6 @@
 import { Command } from "commander"
 import {
+    attackFormInfosOf,
     defaultAbilityInfosOf,
     parseBuild,
     unownedAbilityWarningsOf,
@@ -45,6 +46,7 @@ import {
     calculateResidualDamage,
     calculateTurnOrder,
     calculateTypeEffectiveness,
+    getAttackForm,
     getDamagePremise,
     getMoves,
     type KnockOutDamage,
@@ -135,6 +137,7 @@ export const runCalc = (
             getMoves(input.moveId)?.usesStrongerCategory === true
                 ? calculateDamageFactors(input)?.moveCategory
                 : undefined
+        const attackForm = getAttackForm(input.attacker, input.moveId)
         // 表示するのは構成から導いた急所率で、--critical での扱いではない
         const criticalHit = calculateCriticalHit(input)
         const residualDamage = calculateResidualDamage(input)
@@ -154,6 +157,8 @@ export const runCalc = (
                               defenderBuild,
                               input.defender,
                           ),
+                          // attacker.realStats は指定した姿の値なので、これが無いと rolls と食い違って見える
+                          ...(attackForm !== undefined && { attackForm }),
                           typeEffectiveness: typeEffectiveness ?? null,
                           rolls,
                           summary,
@@ -252,6 +257,9 @@ export const runCalc = (
                         attackerBuildOptions(options),
                         input.attacker,
                     ),
+                    ...attackFormInfosOf("attacker", input.attacker, [
+                        input.moveId,
+                    ]),
                     ...defaultAbilityInfosOf(
                         "defender",
                         defenderBuildOptions(options),

@@ -2,7 +2,12 @@ import { describe, expect, it } from "vitest"
 import type { CalculateDamageInput } from "@/domain/damage"
 import { megaPokemon } from "@/domain/mega"
 import type { MoveId } from "@/domain/move"
-import { type Build, type PokemonReal, pokemon } from "@/domain/pokemon"
+import {
+    type Build,
+    MAXIMUM_STAT_POINT,
+    type PokemonReal,
+    pokemon,
+} from "@/domain/pokemon"
 import {
     calculateKnockOutStatPoints,
     calculateSurvivalStatPoints,
@@ -887,5 +892,51 @@ describe("calculateKnockOutStatPoints: 入力の検証", () => {
                 4,
             ),
         ).toThrow("Invalid build: realStats.a")
+    })
+})
+
+describe("能力ポイントの逆算: バトルスイッチ", () => {
+    const ONE_USE = 1
+    const modestAegislash = (
+        pokemonId: Build["pokemonId"],
+        c: number,
+    ): Build => ({
+        pokemonId,
+        sp: { h: 32, a: 0, b: 0, c, d: 0, s: 0 },
+        natureId: "Modest",
+        abilityId: "Stance-Change",
+    })
+    const gardevoir = plainBuild("Gardevoir", "Synchronize")
+    const inputOf = (attacker: Build): CalculateDamageInput => ({
+        moveId: "Shadow-Ball",
+        attacker: real(attacker),
+        defender: real(gardevoir),
+    })
+
+    it.each<Build["pokemonId"]>([
+        "Aegislash-Shield-Forme",
+        "Blade-Aegislash",
+    ])("%s のシャドーボールがサーナイトを1回で倒すとくこうの能力ポイントは32であること", (pokemonId) => {
+        const attacker = modestAegislash(pokemonId, 0)
+        expect(
+            calculateKnockOutStatPoints(inputOf(attacker), attacker, ONE_USE),
+        ).toStrictEqual({
+            attackStatKey: "c",
+            statPoints: { h: 32, a: 0, b: 0, c: 32, d: 0, s: 0 },
+        })
+    })
+
+    it("サーナイトがシャドーボールを1回耐える能力ポイントの組が、2つのフォルムで一致すること", () => {
+        const survivalOf = (pokemonId: Build["pokemonId"]) =>
+            calculateSurvivalStatPoints(
+                inputOf(modestAegislash(pokemonId, MAXIMUM_STAT_POINT)),
+                gardevoir,
+                ONE_USE,
+            )
+        const blade = survivalOf("Blade-Aegislash")
+        // HP 143 で最大 170 を受けるので、能力ポイントを振らないと耐えない
+        expect(blade.statPoints).not.toHaveLength(0)
+        expect(blade.statPoints).not.toContainEqual(gardevoir.sp)
+        expect(survivalOf("Aegislash-Shield-Forme")).toStrictEqual(blade)
     })
 })

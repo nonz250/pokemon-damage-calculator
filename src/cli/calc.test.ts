@@ -1286,6 +1286,118 @@ describe("runCalc", () => {
         })
     })
 
+    describe("バトルスイッチのギルガルド", () => {
+        const shieldOnGardevoir: CalcOptions = {
+            attacker: "ギルガルド(シールドフォルム)",
+            attackerNature: "ひかえめ",
+            attackerSp: "HC",
+            defender: "サーナイト",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "シンクロ",
+        }
+        const attackFormMessage =
+            "攻撃側のギルガルド(シールドフォルム)は、バトルスイッチでギルガルド(ブレードフォルム)に変わって攻撃するものとして計算した。"
+        const outcomeLinesOf = (options: CalcOptions) =>
+            runCalc("シャドーボール", options, "ja")
+                .stdout.split("\n")
+                .slice(1, 3)
+
+        it.each<[string, Partial<CalcOptions>]>([
+            ["特性を省いた", {}],
+            ["バトルスイッチを指定した", { attackerAbility: "バトルスイッチ" }],
+        ])("%sシールドフォルムは、ブレードフォルムの実数値で計算してそのことを情報に出すこと", (_name, ability) => {
+            const options = { ...shieldOnGardevoir, ...ability }
+            expect(outcomeLinesOf(options)).toStrictEqual([
+                "144 - 170 (100.7% - 118.9%)",
+                "確定 1 発",
+            ])
+            expect(runCalc("シャドーボール", options, "ja")).toMatchObject({
+                stderr: `情報: ${attackFormMessage}`,
+                exitCode: 0,
+            })
+        })
+
+        it("英語では姿が変わった情報を英語名で出すこと", () => {
+            expect(
+                runCalc("シャドーボール", shieldOnGardevoir, "en").stderr,
+            ).toBe(
+                "Info: attacker (Aegislash (Shield Forme)) was calculated as attacking in the form of Blade Aegislash because of Stance Change.",
+            )
+        })
+
+        it("姿が変わった情報を、防御側の特性の情報より先に出すこと", () => {
+            const { defenderAbility: _, ...withoutDefenderAbility } =
+                shieldOnGardevoir
+            expect(
+                runCalc("シャドーボール", withoutDefenderAbility, "ja").stderr,
+            ).toBe(
+                [
+                    `情報: ${attackFormMessage}`,
+                    "情報: 防御側のサーナイトは特性が指定されていないので、1 つ目の特性の シンクロで計算した（持てる特性: シンクロ、トレース、テレパシー）。",
+                ].join("\n"),
+            )
+        })
+
+        it("jsonでは攻撃するときの姿と実数値を足し、attackerは指定した姿のままにすること", () => {
+            const result = runCalc(
+                "シャドーボール",
+                { ...shieldOnGardevoir, json: true },
+                "ja",
+            )
+            expect(JSON.parse(result.stdout)).toMatchObject({
+                attacker: {
+                    pokemonId: "Aegislash-Shield-Forme",
+                    realStats: { h: 167, a: 63, b: 162, c: 112, d: 160, s: 80 },
+                },
+                attackForm: {
+                    pokemonId: "Blade-Aegislash",
+                    realStats: { h: 167, a: 144, b: 72, c: 211, d: 70, s: 80 },
+                },
+            })
+            expect(JSON.parse(result.stderr)).toStrictEqual({
+                info: { message: attackFormMessage },
+            })
+        })
+
+        it.each([
+            "ふゆう",
+            "none",
+        ])("特性に %s を指定したシールドフォルムは、指定した姿の実数値で計算すること", (attackerAbility) => {
+            expect(
+                outcomeLinesOf({ ...shieldOnGardevoir, attackerAbility }),
+            ).toStrictEqual(["78 - 92 (54.5% - 64.3%)", "確定 2 発"])
+        })
+
+        it.each<[string, string, Partial<CalcOptions>]>([
+            [
+                "ブレードフォルム",
+                "シャドーボール",
+                { attacker: "ギルガルド(ブレードフォルム)" },
+            ],
+            ["特性なし", "シャドーボール", { attackerAbility: "none" }],
+            ["変化技", "キングシールド", {}],
+            [
+                "防御側だけがシールドフォルム",
+                "シャドーボール",
+                {
+                    attacker: "ゲンガー",
+                    defender: "ギルガルド(シールドフォルム)",
+                    defenderAbility: "バトルスイッチ",
+                },
+            ],
+        ])("%sの計算では、姿が変わった情報もjsonのattackFormも出さないこと", (_name, move, options) => {
+            const result = runCalc(
+                move,
+                { ...shieldOnGardevoir, ...options, json: true },
+                "ja",
+            )
+            expect(result.exitCode).toBe(0)
+            expect(result.stderr).not.toContain("変わって攻撃する")
+            expect(JSON.parse(result.stdout)).not.toHaveProperty("attackForm")
+        })
+    })
+
     describe("イッカネズミの2つのすがた", () => {
         const zeroSp = "0,0,0,0,0,0"
         const heavySlamRollsOf = (defender: string, language: Language) =>

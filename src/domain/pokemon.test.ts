@@ -8,6 +8,7 @@ import {
     createBuild,
     getBaseStats,
     getPokemonAbilities,
+    isPokemonId,
     type PokemonId,
     pokemon,
     type StatPoints,
@@ -83,6 +84,39 @@ describe("pokemon", () => {
         const types = pokemon(build)?.types as TypeId[]
         expect(() => types.push("Fire")).toThrow(TypeError)
         expect(pokemon(build)?.types).toStrictEqual(["Psychic"])
+    })
+})
+
+describe("pokemon: 攻撃するときに変わる姿", () => {
+    const quiet = (pokemonId: PokemonId) =>
+        pokemon({
+            pokemonId,
+            sp: { h: 32, a: 2, b: 0, c: 32, d: 0, s: 0 },
+            natureId: "Quiet",
+            abilityId: "Stance-Change",
+        })
+
+    it("シールドフォルムは指定した姿の実数値と、ブレードフォルムの実数値を持つこと", () => {
+        const shield = quiet("Aegislash-Shield-Forme")
+        expect(shield?.realStats).toStrictEqual({
+            h: 167,
+            a: 72,
+            b: 160,
+            c: 112,
+            d: 160,
+            s: 72,
+        })
+        expect(shield?.attackForm).toStrictEqual({
+            pokemonId: "Blade-Aegislash",
+            realStats: { h: 167, a: 162, b: 70, c: 211, d: 70, s: 72 },
+        })
+    })
+
+    it.each<PokemonId>([
+        "Blade-Aegislash",
+        "Espathra",
+    ])("%s は攻撃するときの姿を持たないこと", (pokemonId) => {
+        expect(quiet(pokemonId)).not.toHaveProperty("attackForm")
     })
 })
 
@@ -420,6 +454,35 @@ describe("pokemons.json のデータ整合性", () => {
             (name, index) => names.indexOf(name) !== index,
         )
         expect(duplicated).toStrictEqual([])
+    })
+})
+
+describe("pokemons.json の攻撃するときに変わる姿", () => {
+    const attackForms = Object.entries(pokemonsJson).flatMap(([id, entry]) =>
+        "attackFormId" in entry
+            ? [{ id, entry, attackFormId: entry.attackFormId }]
+            : [],
+    )
+
+    it("シールドフォルムだけがブレードフォルムを指すこと", () => {
+        expect(
+            attackForms.map(({ id, attackFormId }) => [id, attackFormId]),
+        ).toStrictEqual([["Aegislash-Shield-Forme", "Blade-Aegislash"]])
+    })
+
+    it("登録済みの姿を指し、HPの種族値とタイプと体重が元の姿と等しいこと", () => {
+        const invalid = attackForms
+            .filter(({ entry, attackFormId }) => {
+                if (!isPokemonId(attackFormId)) return true
+                const form = pokemonsJson[attackFormId]
+                return (
+                    form.baseStats.h !== entry.baseStats.h ||
+                    form.weight !== entry.weight ||
+                    form.types.join() !== entry.types.join()
+                )
+            })
+            .map(({ id }) => id)
+        expect(invalid).toStrictEqual([])
     })
 })
 
