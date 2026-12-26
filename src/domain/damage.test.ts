@@ -2547,11 +2547,9 @@ describe("calculateDamageFactors", () => {
         const THUNDER_FANG_MODIFIER = 22844
         const HYPER_VOICE_MODIFIER = 11766
         const FLAMETHROWER_POWER = 90
-        const FLAMETHROWER_MODIFIER = 13439
+        const FLAMETHROWER_MODIFIER = 6335
         const FACADE_POWER = 70
         const FACADE_MODIFIER = 14746
-        /** メトロノームの補正が 5734 になる回数。 */
-        const THIRD_CONSECUTIVE_USE = 3
 
         const attackerOf = (
             pokemonId: PokemonId,
@@ -2704,20 +2702,19 @@ describe("calculateDamageFactors", () => {
         })
 
         it("防御側のかんそうはだを、持ち物とてだすけより先に掛けること", () => {
-            // 5120 → 6400 → 8959.38 → 8959 → 13438.5 → 13439
+            // 3072 → 3840 → 4223.4 → 4223 → 6334.5 → 6335
             expectHit(
                 {
                     moveId: "Flamethrower",
                     attacker: {
                         ...unboostedPokemon("Pyroar-Male", "Rivalry"),
-                        itemId: "Metronome",
+                        itemId: "Wise-Glasses",
                         gender: "male",
                     },
                     defender: {
                         ...unboostedPokemon("Heliolisk", "Dry-Skin"),
-                        gender: "male",
+                        gender: "female",
                     },
-                    consecutiveUses: THIRD_CONSECUTIVE_USE,
                     isHelpingHand: true,
                 },
                 FLAMETHROWER_POWER,
