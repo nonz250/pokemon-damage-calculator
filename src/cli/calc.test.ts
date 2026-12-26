@@ -369,6 +369,153 @@ describe("runCalc", () => {
         })
     })
 
+    describe("連続技の途中で天候・フィールド・能力・持ち物・残りHPが変わる計算", () => {
+        const unboosted = {
+            defenderNature: "がんばりや",
+            defenderSp: "0,0,0,0,0,0",
+        }
+        const adamant = {
+            ...unboosted,
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+        }
+
+        it.each<[string, string, CalcOptions, string]>([
+            [
+                "すなはきの相手へのみずしゅりけん",
+                "みずしゅりけん",
+                {
+                    ...unboosted,
+                    attacker: "ゲッコウガ",
+                    attackerAbility: "げきりゅう",
+                    attackerNature: "ひかえめ",
+                    attackerSp: "CS",
+                    defender: "サダイジャ",
+                    defenderAbility: "すなはき",
+                    weather: "あめ",
+                    hits: "3",
+                },
+                "114 - 146",
+            ],
+            [
+                "すなはきの相手へのロックブラスト",
+                "ロックブラスト",
+                {
+                    ...adamant,
+                    attacker: "ドリュウズ",
+                    attackerAbility: "すなのちから",
+                    defender: "サダイジャ",
+                    defenderAbility: "すなはき",
+                    hits: "3",
+                },
+                "25 - 30",
+            ],
+            [
+                "こぼれダネの相手へのタネマシンガン",
+                "タネマシンガン",
+                {
+                    ...adamant,
+                    attacker: "ロズレイド",
+                    defender: "オリーヴァ",
+                    defenderAbility: "こぼれダネ",
+                    hits: "3",
+                },
+                "33 - 39",
+            ],
+            [
+                "こぼれダネの相手へのおやこあいのじしん",
+                "じしん",
+                {
+                    ...adamant,
+                    attacker: "メガガルーラ",
+                    defender: "オリーヴァ",
+                    defenderAbility: "こぼれダネ",
+                },
+                "37 - 44",
+            ],
+            [
+                "ぬめぬめの相手へのまけんきのダブルウイング",
+                "ダブルウイング",
+                {
+                    ...adamant,
+                    attacker: "カモネギ",
+                    attackerAbility: "まけんき",
+                    defender: "ヌメルゴン",
+                    defenderAbility: "ぬめぬめ",
+                },
+                "119 - 142",
+            ],
+            [
+                "さまようたましいの相手へのいかくのダブルウイング",
+                "ダブルウイング",
+                {
+                    ...adamant,
+                    attacker: "ボーマンダ",
+                    attackerAbility: "いかく",
+                    defender: "デスバーン",
+                },
+                "47 - 58",
+            ],
+            [
+                "ふうせんの相手へのミストフィールドでのスケイルショット",
+                "スケイルショット",
+                {
+                    ...adamant,
+                    attacker: "ガブリアス",
+                    defender: "ヒードラン",
+                    defenderItem: "ふうせん",
+                    terrain: "ミストフィールド",
+                    hits: "3",
+                },
+                "24 - 28",
+            ],
+            [
+                "ゴツゴツメットの相手へのおやこあいのきしかいせい",
+                "きしかいせい",
+                {
+                    ...adamant,
+                    attacker: "メガガルーラ",
+                    attackerCurrentHp: "90",
+                    defender: "アーマーガア",
+                    defenderItem: "ゴツゴツメット",
+                },
+                "35 - 43",
+            ],
+        ])("%sは、途中の変化を反映した範囲を出すこと", (_name, moveId, options, expectedRange) => {
+            const { stdout, exitCode } = runCalc(moveId, options, "ja")
+            const [, range] = stdout.split("\n")
+            expect(range?.startsWith(`${expectedRange} (`)).toBe(true)
+            expect(exitCode).toBe(0)
+        })
+
+        it("JSONの乱数と確定数にも、途中の変化を反映すること", () => {
+            const { summary, knockOut } = JSON.parse(
+                runCalc(
+                    "みずしゅりけん",
+                    {
+                        ...unboosted,
+                        attacker: "ゲッコウガ",
+                        attackerAbility: "げきりゅう",
+                        attackerNature: "ひかえめ",
+                        attackerSp: "CS",
+                        defender: "サダイジャ",
+                        defenderAbility: "すなはき",
+                        weather: "あめ",
+                        hits: "3",
+                        json: true,
+                    },
+                    "ja",
+                ).stdout,
+            )
+            expect(summary).toMatchObject({ minDamage: 114, maxDamage: 146 })
+            // サダイジャの HP は 147 なので、途中の変化を反映しないと 1 発で倒れる
+            expect(knockOut).toMatchObject({
+                guaranteedHits: 2,
+                possibleHits: 2,
+            })
+        })
+    })
+
     it("がんじょうの防御側は確定数が1発増えること", () => {
         const parsed = JSON.parse(
             runCalc(

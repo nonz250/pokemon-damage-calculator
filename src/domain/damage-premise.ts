@@ -1,8 +1,8 @@
 import {
     getAlternateFormIdByAbility,
     negatesOpponentBerriesByAbility,
-    preventsItemRemovalByAbility,
 } from "@/domain/ability"
+import { isDefenderItemRemovedByMove } from "@/domain/after-hit"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
@@ -25,7 +25,7 @@ import {
 } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
-import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
+import { meetsSuccessCondition } from "@/domain/power"
 import { getDefenseChangingInflictedStatus } from "@/domain/status-infliction"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
@@ -90,10 +90,6 @@ const defenderAfterUse = (
 ): BattlePokemon => {
     if (ctx.move.removesOnHit === "defender-ranks")
         return { ...defender, ranks: {} }
-    const isItemRemoved =
-        ctx.move.removesOnHit === "defender-item" &&
-        isPowerConditionMet("defender-has-removable-item", ctx) &&
-        !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
     const eatsBerry = consumesDamageReducingItem(ctx)
     const status = getDefenseChangingInflictedStatus(ctx)
     const isCuredByBerry =
@@ -101,7 +97,7 @@ const defenderAfterUse = (
         curesStatusByItem(ctx.defender.effectiveItemId, status) &&
         !negatesOpponentBerriesByAbility(ctx.attacker.abilityId)
     const nextDefender =
-        isItemRemoved || eatsBerry || isCuredByBerry
+        isDefenderItemRemovedByMove(ctx) || eatsBerry || isCuredByBerry
             ? loseItem(defender)
             : defender
     return status === undefined || isCuredByBerry

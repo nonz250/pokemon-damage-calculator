@@ -22,6 +22,7 @@ import {
     resolveEffectiveItemId,
 } from "@/domain/item"
 import {
+    type CombatSide,
     type CombatStatKey,
     getMoves,
     type Move,
@@ -466,24 +467,35 @@ const applyChargeRankBoost = (
     })
 }
 
-/** 解決済みの戦闘状態から、防御側の能力ランクを stages 段階変えた状態を返す。正なら上げ、負なら下げ、上限と下限で止まる。 */
-export const changeDefenderRank = (
+/** 解決済みの戦闘状態から、指定した側の能力ランクを stages 段階変えた状態を返す。上限と下限で止まり、変わらなければ同じ参照を返す。 */
+export const changeRank = (
     ctx: ResolvedCombatContext,
+    side: CombatSide,
     rankKey: keyof Ranks,
     stages: number,
+): ResolvedCombatContext => {
+    const pokemon = ctx[side]
+    const changedRank = Math.min(
+        Math.max(pokemon.ranks[rankKey] + stages, MINIMUM_RANK),
+        MAXIMUM_RANK,
+    )
+    if (changedRank === pokemon.ranks[rankKey]) return ctx
+    return {
+        ...ctx,
+        // 技の分類は両者のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランクの変化では決め直さない。ランクの変わる側だけを解決し直す
+        [side]: resolveBattlePokemon(side, {
+            ...pokemon,
+            ranks: { ...pokemon.ranks, [rankKey]: changedRank },
+        }),
+    }
+}
+
+export const changeAttackerHp = (
+    ctx: ResolvedCombatContext,
+    currentHp: number,
 ): ResolvedCombatContext => ({
     ...ctx,
-    // 技の分類は防御側のランクから導くが、技を使う時点で 1 回だけ決めるので、発ごとのランクの変化では決め直さない。防御側だけを解決し直す
-    defender: resolveBattlePokemon("defender", {
-        ...ctx.defender,
-        ranks: {
-            ...ctx.defender.ranks,
-            [rankKey]: Math.min(
-                Math.max(ctx.defender.ranks[rankKey] + stages, MINIMUM_RANK),
-                MAXIMUM_RANK,
-            ),
-        },
-    }),
+    attacker: resolveBattlePokemon("attacker", { ...ctx.attacker, currentHp }),
 })
 
 export const burnAttacker = (
@@ -530,6 +542,52 @@ export const consumeAttackerItem = (
 ): ResolvedCombatContext => ({
     ...ctx,
     attacker: resolveBattlePokemon("attacker", loseItem(ctx.attacker)),
+})
+
+/**
+ * 場の天候が変わった状態を返す。天候の効果が消えているときや、もとから同じ天候のときは同じ参照を返す。
+ * 技のタイプとてんきやの姿は技を使う時点で決まるので、天候の補正だけが変わるよう、resolveCombatContext からやり直さない
+ */
+export const changeWeather = (
+    ctx: ResolvedCombatContext,
+    newWeatherId: WeatherId,
+): ResolvedCombatContext => {
+    const weather = resolveWeather(ctx, newWeatherId)
+    return weather.fieldWeatherId === ctx.fieldWeatherId
+        ? ctx
+        : { ...ctx, ...weather }
+}
+
+/**
+ * フィールドが変わり、対応するシードが発動した状態を返す。もとから同じフィールドなら同じ参照を返す。
+ * 技のタイプとぎたいのタイプは技を使う時点で決まるので、resolveCombatContext からやり直さない
+ */
+export const changeTerrain = (
+    ctx: ResolvedCombatContext,
+    terrainId: TerrainId | undefined,
+): ResolvedCombatContext =>
+    terrainId === ctx.terrainId
+        ? ctx
+        : {
+              ...ctx,
+              terrainId,
+              attacker: resolveBattlePokemonWithTerrain(
+                  "attacker",
+                  ctx.attacker,
+                  terrainId,
+              ),
+              defender: resolveBattlePokemonWithTerrain(
+                  "defender",
+                  ctx.defender,
+                  terrainId,
+              ),
+          }
+
+export const loseDefenderItem = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => ({
+    ...ctx,
+    defender: resolveBattlePokemon("defender", loseItem(ctx.defender)),
 })
 
 export const markDefenderDamaged = (
@@ -661,6 +719,24 @@ const resolveWeatherFormTypes = (
     return getPokemonTypes(formId) ?? pokemon.types
 }
 
+const resolveWeather = (
+    ctx: CombatContext,
+    newWeatherId: WeatherId | undefined,
+): Pick<ResolvedCombatContext, "weatherId" | "fieldWeatherId"> => {
+    // 場全体に効くとくせいなので、かたやぶりの effectiveDefenderAbilityId ではなく防御側の素のとくせいを読む
+    const weatherNegated =
+        ctx.weatherEffectsNegated === true ||
+        negatesWeatherByAbility(ctx.attacker.abilityId) ||
+        negatesWeatherByAbility(ctx.defender.abilityId)
+    const fieldWeatherId = weatherNegated ? undefined : newWeatherId
+    return {
+        weatherId:
+            getAttackerWeatherOverride(ctx.attacker.abilityId) ??
+            fieldWeatherId,
+        fieldWeatherId,
+    }
+}
+
 /**
  * 戦闘コンテキストと各ポケモンの現在状態を検証し、省略された値を既定値で補う。
  * 入力は複製も凍結もしない。計算中に共有するマスターデータ（技・種族）は読み込み時に凍結している。
@@ -675,14 +751,7 @@ export const resolveCombatContext = (
     if (ctx.terrainId !== undefined && !isTerrainId(ctx.terrainId))
         throw new Error(`Invalid terrainId: ${ctx.terrainId}`)
 
-    // 場全体に効くとくせいなので、かたやぶりの effectiveDefenderAbilityId ではなく防御側の素のとくせいを読む
-    const weatherNegated =
-        ctx.weatherEffectsNegated === true ||
-        negatesWeatherByAbility(ctx.attacker.abilityId) ||
-        negatesWeatherByAbility(ctx.defender.abilityId)
-    const fieldWeatherId = weatherNegated ? undefined : ctx.weatherId
-    const weatherId =
-        getAttackerWeatherOverride(ctx.attacker.abilityId) ?? fieldWeatherId
+    const { weatherId, fieldWeatherId } = resolveWeather(ctx, ctx.weatherId)
     const weatherContext = { ...ctx, weatherId }
 
     const attackForm = getAttackForm(ctx.attacker, ctx.moveId)
