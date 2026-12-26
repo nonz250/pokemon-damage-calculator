@@ -2884,6 +2884,38 @@ describe("calc --help", () => {
         )
         expect(option?.description).toContain(text)
     })
+
+    it.each(
+        [createCalcCommand, createBatchCommand, createSpCommand].flatMap(
+            (create) =>
+                (
+                    [
+                        [
+                            "ja",
+                            "ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときは 2 だけ。",
+                        ],
+                        [
+                            "en",
+                            "Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target it is always 2.",
+                        ],
+                    ] as const
+                ).map(
+                    ([language, text]) =>
+                        [
+                            create(language).name(),
+                            language,
+                            text,
+                            create,
+                        ] as const,
+                ),
+        ),
+    )("%sの--hitsにドラゴンアローの当たる回数を%sで出すこと", (_, language, text, create) => {
+        const option = create(language).options.find(
+            (candidate) => candidate.long === "--hits",
+        )
+        expect(option?.description).toContain(text)
+    })
+
     const headingsOf = (target: Command) =>
         target
             .helpInformation()

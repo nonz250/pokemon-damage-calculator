@@ -164,7 +164,7 @@ export const en: Messages = {
                 "The attacker is fire boosted by Flash Fire. It stays after Mega Evolution.",
             attackerLiberoOrProteanUsed:
                 "The attacker already used Libero or Protean since it switched in. Types stay as built.",
-            hits: "Hit count of a multi hit move.",
+            hits: "Hit count of a multi hit move. Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target it is always 2.",
             consecutiveUses: "Times the move was used in a row.",
             timesHit: "Times the attacker was hit this battle.",
             faintedAllies: "Fainted Pokemon on the attacker's side.",
