@@ -2373,6 +2373,22 @@ describe("runCalc", () => {
             )
         })
 
+        it("オーラぐるまは、タイプの変化とやけどの半減が打ち消し合って2回目の乱数が変わらない相手でも、前提の行を出すこと", () => {
+            const [, japanese] = FIRST_USE_STATE_REPEATS
+            const lines = linesOf("オーラぐるま", {
+                ...auraWheelOptions,
+                defender: "メガスコヴィラン",
+                defenderAbility: "とびだすハバネロ",
+            })
+            expect(lines).toStrictEqual([
+                "48 48 49 49 50 51 51 51 52 53 54 54 54 55 56 57",
+                "48 - 57 (34.3% - 40.7%)",
+                "確定 3 発",
+                japanese,
+                CHANCE_CRITICAL_LINE,
+            ])
+        })
+
         it("オーラぐるまは、効果なしでも次の使用からダメージを与える相手なら前提の行を出すこと", () => {
             const [, japanese] = FIRST_USE_STATE_REPEATS
             const lines = linesOf("オーラぐるま", {

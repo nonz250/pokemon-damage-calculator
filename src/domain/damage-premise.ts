@@ -162,7 +162,10 @@ const getPremiseAfterFirstUse = (
         !meetsSuccessCondition(resolveCombatContext(toCombatContext(nextInput)))
     )
         return "later-uses-succeed"
-    return isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(nextInput))
+    // 姿を変えない入力とも比べるのは、タイプの変化とやけどの半減が打ち消し合っても、姿が戻る 3 回目にはやけどの半減だけが残るため
+    return [sameFormInput, nextInput].every((later) =>
+        isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(later)),
+    )
         ? undefined
         : "first-use-state-repeats"
 }

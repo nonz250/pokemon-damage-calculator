@@ -487,6 +487,10 @@ describe("getDamagePremise", () => {
                 },
             ],
             [
+                "でんきが半減であくが等倍になり、やけどの半減と打ち消し合うメガスコヴィランへの攻撃",
+                { defender: scovillain },
+            ],
+            [
                 "partyに姿が変わったあとのIDが無い攻撃",
                 { defender: milotic, party: ["Morpeko"] },
             ],
