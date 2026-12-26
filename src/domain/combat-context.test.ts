@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest"
+import type { AbilityId } from "@/domain/ability"
 import {
+    changeAbilitiesOnContact,
     changeDefenderRank,
     markDefenderDamaged,
+    type ResolvedCombatContext,
     rankMultiplier,
     resolveCombatContext,
     resolveConsecutiveUses,
@@ -866,6 +869,77 @@ describe("combat context primitives", () => {
         expect(() => resolveConsecutiveUses(Number.NaN)).toThrow(
             "Invalid consecutiveUses: NaN",
         )
+    })
+})
+
+describe("changeAbilitiesOnContact", () => {
+    const contextOf = (
+        attacker: Partial<PokemonReal>,
+        defenderAbilityId: AbilityId,
+    ) =>
+        resolveCombatContext({
+            moveId: "Double-Hit",
+            attacker: { ...espathra(), ...attacker },
+            defender: { ...espathra(), abilityId: defenderAbilityId },
+        })
+    const abilitiesOf = (ctx: ResolvedCombatContext) => ({
+        attacker: ctx.attacker.abilityId,
+        defender: ctx.defender.abilityId,
+        effectiveDefender: ctx.effectiveDefenderAbilityId,
+    })
+
+    it("overwriteは攻撃側のとくせいだけを防御側と同じにすること", () => {
+        const ctx = contextOf({ abilityId: "Technician" }, "Mummy")
+        expect(
+            abilitiesOf(changeAbilitiesOnContact(ctx, "overwrite")),
+        ).toStrictEqual({
+            attacker: "Mummy",
+            defender: "Mummy",
+            effectiveDefender: "Mummy",
+        })
+    })
+
+    it("swapは攻撃側と防御側のとくせいを入れ替えること", () => {
+        const ctx = contextOf({ abilityId: "Technician" }, "Wandering-Spirit")
+        expect(
+            abilitiesOf(changeAbilitiesOnContact(ctx, "swap")),
+        ).toStrictEqual({
+            attacker: "Wandering-Spirit",
+            defender: "Technician",
+            effectiveDefender: "Technician",
+        })
+    })
+
+    it("攻撃側のかたやぶりが無くなると、防御側のとくせいが見えるようになること", () => {
+        const ctx = contextOf({ abilityId: "Mold-Breaker" }, "Mummy")
+        expect(ctx.effectiveDefenderAbilityId).toBeUndefined()
+        expect(
+            changeAbilitiesOnContact(ctx, "overwrite")
+                .effectiveDefenderAbilityId,
+        ).toBe("Mummy")
+    })
+
+    it("攻撃側のぶきようが無くなると、もちものの効果が戻ること", () => {
+        const ctx = contextOf(
+            { abilityId: "Klutz", itemId: "Choice-Band" },
+            "Mummy",
+        )
+        expect(ctx.attacker.effectiveItemId).toBeUndefined()
+        expect(
+            changeAbilitiesOnContact(ctx, "overwrite").attacker.effectiveItemId,
+        ).toBe("Choice-Band")
+    })
+
+    it("スキン系のとくせいが無くなっても、技のタイプは変わらないこと", () => {
+        const ctx = contextOf({ abilityId: "Aerilate" }, "Mummy")
+        expect(changeAbilitiesOnContact(ctx, "overwrite").move.type).toBe(
+            "Flying",
+        )
+    })
+
+    it("攻撃側が同じとくせいなら、渡した状態をそのまま返すこと", () => {
+        const ctx = contextOf({ abilityId: "Mummy" }, "Mummy")
+        expect(changeAbilitiesOnContact(ctx, "overwrite")).toBe(ctx)
     })
 })
 

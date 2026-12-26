@@ -9,6 +9,7 @@ import {
     getAttackerDamageModifier,
     getAttackerPowerModifier,
     getAttackerStabValue,
+    getContactAbilityChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderDefenseModifier,
@@ -37,6 +38,7 @@ import type {
 } from "@/domain/combat-context"
 import {
     burnAttacker,
+    changeAbilitiesOnContact,
     changeDefenderRank,
     consumeAttackerItem,
     markDefenderDamaged,
@@ -867,10 +869,18 @@ const changeDefenseRankAfterHit = (
     return changeDefenderRank(ctx, "b", stages)
 }
 
-/** 本体が 1 発を受けたあとの、攻撃側の変化を反映した戦闘状態。変わらなければ同じ参照を返す */
-const changeAttackerAfterBodyHit = (
+/** 本体が 1 発を受けたあとの、やけどと特性の変化を反映した戦闘状態。変わらなければ同じ参照を返す */
+const changeStateAfterBodyHit = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => {
+    const abilityChange = getContactAbilityChangeByAbility(
+        ctx.defender.abilityId,
+    )
+    if (
+        abilityChange !== undefined &&
+        ctx.move.flags?.includes("contact") === true
+    )
+        return changeAbilitiesOnContact(ctx, abilityChange)
     if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
     return curesBurnByItem(ctx.attacker.effectiveItemId)
         ? consumeAttackerItem(ctx)
@@ -882,7 +892,7 @@ const contextAfterHit = (
     hitsBody: boolean,
 ): ResolvedCombatContext => {
     const ranked = changeDefenseRankAfterHit(ctx, hitsBody)
-    return hitsBody ? changeAttackerAfterBodyHit(ranked) : ranked
+    return hitsBody ? changeStateAfterBodyHit(ranked) : ranked
 }
 
 /** 1 回の使用の発ごとの、その発を受ける時点の戦闘状態。先頭の substituteHits 発はみがわりが受ける */
@@ -1006,9 +1016,20 @@ const resolveHitPlan = (
     const factorsOn = (hitCtx: ResolvedCombatContext) => {
         const known = factorsByContext.get(hitCtx)
         if (known !== undefined) return known
+        const { modifiers: changed } = resolveDamageModifiers(
+            hitCtx,
+            modifierInput,
+        )
         const factors = {
             ...resolveCombatStats(hitCtx, { isCriticalHit }),
-            modifiers: resolveDamageModifiers(hitCtx, modifierInput).modifiers,
+            modifiers: {
+                ...changed,
+                finalDamage: {
+                    ...changed.finalDamage,
+                    // 壁を無視するかは技を使う時点で決まるので、すりぬけが途中で無くなっても壁は掛からない
+                    screen: modifiers.finalDamage.screen,
+                },
+            },
         }
         factorsByContext.set(hitCtx, factors)
         return factors
@@ -1196,9 +1217,9 @@ export interface DamageHitFactors {
 
 /** ダメージ式に入れた値。 */
 export interface DamageFormulaFactors {
-    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。とびだすハバネロで発ごとに変わるときも 1 発目の値 */
+    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。とびだすハバネロやミイラなどで発ごとに変わるときも 1 発目の値 */
     readonly attack: number
-    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくで発ごとに変わるときも 1 発目の値 */
+    /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくなどで発ごとに変わるときも 1 発目の値 */
     readonly defense: number
     /** 1 回の使用の発ごとの値。おやこあいの 2 発目も含み、その 1/4 は威力ではなくダメージに掛かる。2 発目の威力は 1 発目と同じだが、ダメおしでは 1 発目のダメージで上がった値になる */
     readonly hits: readonly DamageHitFactors[]
@@ -1212,7 +1233,7 @@ export interface DamageFactors {
     readonly moveCategory: Exclude<MoveCategory, "status">
     /** リベロ・へんげんじざい・ぎたいで変わったあとの攻撃側のタイプと、技のタイプが一致するか。 */
     readonly isStab: boolean
-    /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない */
+    /** タイプ一致補正。一致しなければ 1。formula が undefined の技には掛からない。ミイラなどで発ごとに変わるときも 1 発目の値 */
     readonly stab: number
     /** 技に使った天候。ノーてんきなどで消えていれば undefined、攻撃側のメガソーラーならにほんばれ */
     readonly weatherId: WeatherId | undefined
@@ -1420,7 +1441,7 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
             combatCtx.defender.abilityId,
         ) ||
             changesPowerOnceDefenderDamaged(combatCtx) ||
-            changeAttackerAfterBodyHit(combatCtx) !== combatCtx) &&
+            changeStateAfterBodyHit(combatCtx) !== combatCtx) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>

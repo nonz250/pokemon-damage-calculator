@@ -25,6 +25,7 @@ import {
     getAttackerTypes,
     getAttackerWeatherOverride,
     getBerryHpRecoveryByAbility,
+    getContactAbilityChangeByAbility,
     getContactHpChangeByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
@@ -1426,6 +1427,32 @@ describe("burnsAttackerOnBodyHitByAbility", () => {
         expect(burnsAttackerOnBodyHitByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
+    })
+})
+
+describe("getContactAbilityChangeByAbility", () => {
+    it("ミイラは接触した攻撃側のとくせいを上書きすること", () => {
+        expect(getContactAbilityChangeByAbility("Mummy")).toBe("overwrite")
+    })
+
+    it("さまようたましいは接触した攻撃側ととくせいを入れ替えること", () => {
+        expect(getContactAbilityChangeByAbility("Wandering-Spirit")).toBe(
+            "swap",
+        )
+    })
+
+    it("接触した攻撃側のとくせいを変えないとくせいはundefinedを返すこと", () => {
+        expect(getContactAbilityChangeByAbility("Stench")).toBeUndefined()
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getContactAbilityChangeByAbility(undefined)).toBeUndefined()
+    })
+
+    it("未登録のabilityIdはundefinedを返すこと", () => {
+        expect(
+            getContactAbilityChangeByAbility(uncheckedId("Unknown")),
+        ).toBeUndefined()
     })
 })
 

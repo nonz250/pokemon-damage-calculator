@@ -5222,6 +5222,297 @@ describe("とびだすハバネロ", () => {
     })
 })
 
+describe("ミイラ・さまようたましい", () => {
+    // 能力ポイント無振り・がんばりやのデスカーンとデスバーンは、どちらも HP 133・ぼうぎょ 165
+    const THREE_HITS = 3
+    const FIVE_HITS = 5
+    const AS = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
+    const HA = { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 }
+    const adamant = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+        sp: StatsValues,
+        itemId?: ItemId,
+    ) =>
+        pokemon({
+            pokemonId,
+            sp,
+            natureId: "Adamant",
+            abilityId,
+            ...(itemId !== undefined && { itemId }),
+        }) as PokemonReal
+    const cofagrigus = unboostedPokemon("Cofagrigus", "Mummy")
+    const runerigus = unboostedPokemon("Runerigus", "Wandering-Spirit")
+    const holders = [
+        { name: "ミイラ", defender: cofagrigus },
+        { name: "さまようたましい", defender: runerigus },
+    ] as const
+
+    type AttackInput = Omit<CalculateDamageInput, "defender">
+
+    const technicianWingbeat = {
+        moveId: "Dual-Wingbeat",
+        attacker: adamant("Scizor", "Technician", HA),
+    } as const
+
+    const rangeOf = (rolls: readonly number[]) => ({
+        min: Math.min(...rolls),
+        max: Math.max(...rolls),
+    })
+    const rangeOn = (input: AttackInput, defender: BattlePokemon) =>
+        rangeOf(calculateDamage({ ...input, defender }))
+    const hitRangesOn = (input: AttackInput, defender: BattlePokemon) =>
+        calculateKnockOutDamage({ ...input, defender }).hits.map(
+            ({ outcomes }) => rangeOf(outcomes.map(({ damage }) => damage)),
+        )
+    // ダメージに関わる効果を持たないとくせいに替え、攻撃側のとくせいを変えない計算の比較相手にする
+    const expectSameAsStench = (input: AttackInput, defender: PokemonReal) =>
+        expect(calculateDamage({ ...input, defender })).toStrictEqual(
+            calculateDamage({
+                ...input,
+                defender: { ...defender, abilityId: "Stench" },
+            }),
+        )
+
+    describe.each(holders)("$nameの相手", ({ defender }) => {
+        it("テクニシャンのダブルウイングは、2発目の威力が上がらないこと", () => {
+            expect(hitRangesOn(technicianWingbeat, defender)).toStrictEqual([
+                { min: 28, max: 34 },
+                { min: 19, max: 23 },
+            ])
+            expect(rangeOn(technicianWingbeat, defender)).toStrictEqual({
+                min: 47,
+                max: 57,
+            })
+        })
+
+        it("計算に使った値の威力補正は、発ごとのとくせいのものになること", () => {
+            const TECHNICIAN_MODIFIER = 1.5
+            const NO_MODIFIER = 1
+            const factors = calculateDamageFactors({
+                ...technicianWingbeat,
+                defender,
+            })
+            expect(
+                factors?.formula?.hits.map(
+                    ({ powerModifier }) => powerModifier,
+                ),
+            ).toStrictEqual([TECHNICIAN_MODIFIER, NO_MODIFIER])
+        })
+
+        it("接触しない連続技では、攻撃側のとくせいが変わらないこと", () => {
+            expectSameAsStench(
+                {
+                    moveId: "Bullet-Seed",
+                    attacker: adamant("Maushold", "Technician", HA),
+                    hits: THREE_HITS,
+                },
+                defender,
+            )
+        })
+
+        it("えんかくの攻撃側は接触しないので、とくせいが変わらないこと", () => {
+            expectSameAsStench(
+                {
+                    moveId: "Dual-Wingbeat",
+                    attacker: adamant("Decidueye", "Long-Reach", AS),
+                },
+                defender,
+            )
+        })
+
+        it("とくせいの無い攻撃側でも、例外にならず乱数が変わらないこと", () => {
+            expectSameAsStench(
+                {
+                    moveId: "Dual-Wingbeat",
+                    attacker: adamant("Scizor", NO_ABILITY_ID, HA),
+                },
+                defender,
+            )
+        })
+
+        it("1発だけ当たる接触技の乱数は変わらないこと", () => {
+            expectSameAsStench(
+                {
+                    moveId: "Bullet-Punch",
+                    attacker: technicianWingbeat.attacker,
+                },
+                defender,
+            )
+        })
+
+        it("すりぬけが途中で無くなっても、2発目に壁が掛からないこと", () => {
+            expectSameAsStench(
+                {
+                    moveId: "Dual-Wingbeat",
+                    attacker: adamant("Scizor", "Infiltrator", HA),
+                    screens: { isReflect: true },
+                },
+                defender,
+            )
+        })
+    })
+
+    it("テクニシャンのタネマシンガン3発は、デスカーンに36〜45のままであること", () => {
+        expect(
+            rangeOn(
+                {
+                    moveId: "Bullet-Seed",
+                    attacker: adamant("Maushold", "Technician", HA),
+                    hits: THREE_HITS,
+                },
+                cofagrigus,
+            ),
+        ).toStrictEqual({ min: 36, max: 45 })
+    })
+
+    it("おやこあいは、とくせいが変わっても2発目が1/4のダメージで当たること", () => {
+        const input = {
+            moveId: "Crunch",
+            attacker: adamant("Mega-Kangaskhan", "Parental-Bond", AS),
+        } as const
+        expect(hitRangesOn(input, cofagrigus)).toHaveLength(2)
+        expect(rangeOn(input, cofagrigus)).toStrictEqual({ min: 90, max: 108 })
+        expectSameAsStench(input, cofagrigus)
+    })
+
+    it("スカイスキンの2発目は、タイプがひこうのまま威力の補正だけが無くなること", () => {
+        const input = {
+            moveId: "Double-Hit",
+            attacker: adamant("Mega-Pinsir", "Aerilate", AS),
+        } as const
+        expect(rangeOn(input, cofagrigus)).toStrictEqual({ min: 61, max: 74 })
+        const [, secondHit] = hitRangesOn(input, cofagrigus)
+        expect(secondHit?.min).toBeGreaterThan(NO_DAMAGE)
+    })
+
+    it("きもったまのダブルアタックは、2発目もゴーストタイプに当たること", () => {
+        const input = {
+            moveId: "Double-Hit",
+            attacker: adamant("Kangaskhan", "Scrappy", AS),
+        } as const
+        const [, secondHit] = hitRangesOn(input, cofagrigus)
+        expect(secondHit?.min).toBeGreaterThan(NO_DAMAGE)
+        expectSameAsStench(input, cofagrigus)
+    })
+
+    it("やけどのこんじょうは、2発目からこうげきが上がらず半減すること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: {
+                ...adamant("Squawkabilly-Green-Plumage", "Guts", AS),
+                status: "burn",
+            },
+        } as const
+        expect(rangeOn(input, cofagrigus)).toStrictEqual({ min: 45, max: 54 })
+    })
+
+    it("スナイパーの急所は、2発目からダメージの補正が無くなること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: adamant("Beedrill", "Sniper", AS),
+            isCritical: true,
+        } as const
+        expect(rangeOn(input, cofagrigus)).toStrictEqual({ min: 55, max: 67 })
+    })
+
+    it("ぶきようの攻撃側は、2発目からもちものの補正が掛かること", () => {
+        const input = {
+            moveId: "Triple-Axel",
+            attacker: adamant("Lopunny", "Klutz", AS, "Choice-Band"),
+        } as const
+        expect(rangeOn(input, runerigus)).toStrictEqual({ min: 112, max: 136 })
+    })
+
+    it("さまようたましいの相手は、2発目を攻撃側の元のとくせいで受けること", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: {
+                ...adamant("Clefable", "Unaware", AS),
+                ranks: { a: 2 },
+            },
+        } as const
+        // 2 発目は、てんねんになった相手がこうげきのランクを無視する
+        expect(rangeOn(input, runerigus)).toStrictEqual({ min: 38, max: 46 })
+        // ミイラは相手のとくせいが変わらないので、2 発目もこうげきのランクが残る
+        expectSameAsStench(input, cofagrigus)
+    })
+
+    it("さまようたましいで移ったじきゅうりょくは、次に受けた発からぼうぎょを上げること", () => {
+        const input = {
+            moveId: "Tail-Slap",
+            attacker: adamant("Archaludon", "Stamina", AS),
+            hits: THREE_HITS,
+        } as const
+        // ノーマル技がゴーストタイプに当たらないので、相手のタイプを差し替える
+        const defender = { ...runerigus, types: ["Ground"] } as const
+        const [firstRange, secondRange, thirdRange] = hitRangesOn(
+            input,
+            defender,
+        )
+        const [raisedRange] = hitRangesOn(input, {
+            ...defender,
+            abilityId: "Stench",
+            ranks: { b: 1 },
+        })
+        expect(secondRange).toStrictEqual(firstRange)
+        expect(thirdRange).toStrictEqual(raisedRange)
+        expect(thirdRange).not.toStrictEqual(firstRange)
+    })
+
+    describe("みがわり", () => {
+        const ONE_USE = 1
+        // 1 発目で必ず壊れるみがわりの残り HP
+        const FRAGILE_SUBSTITUTE_HP = 1
+        const behindSubstitute = (
+            input: AttackInput,
+            defender: PokemonReal,
+        ): CalculateDamageInput => ({
+            ...input,
+            defender,
+            defenderState: {
+                substitute: true,
+                substituteHp: FRAGILE_SUBSTITUTE_HP,
+            },
+        })
+
+        it.each(
+            holders,
+        )("1発目をみがわりが受けると$nameは発動せず、本体は2発目をテクニシャンの威力で受けること", ({
+            defender,
+        }) => {
+            const min = 28
+            const max = 34
+            const damage = calculateKnockOutDamage(
+                behindSubstitute(technicianWingbeat, defender),
+            )
+            expect(isKnockOutGuaranteedWithin(damage, min, ONE_USE)).toBe(true)
+            expect(isKnockOutGuaranteedWithin(damage, min + 1, ONE_USE)).toBe(
+                false,
+            )
+            expect(isKnockOutPossibleWithin(damage, max, ONE_USE)).toBe(true)
+            expect(isKnockOutPossibleWithin(damage, max + 1, ONE_USE)).toBe(
+                false,
+            )
+        })
+
+        it("接触しない連続技なら、みがわりが受けた発の数で変わる分布を渡さないこと", () => {
+            expect(
+                calculateKnockOutDamage(
+                    behindSubstitute(
+                        {
+                            moveId: "Bullet-Seed",
+                            attacker: technicianWingbeat.attacker,
+                            hits: FIVE_HITS,
+                        },
+                        cofagrigus,
+                    ),
+                ),
+            ).not.toHaveProperty("usesBySubstituteHits")
+        })
+    })
+})
+
 describe("calculateDamage: ふくろだたき", () => {
     const soloHippowdon = [
         12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16,
