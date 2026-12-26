@@ -58,6 +58,7 @@ describe("公開 API", () => {
             "createBuild",
             "getAbility",
             "getCatalog",
+            "getDamagePremise",
             "getItem",
             "getLearnset",
             "getMega",

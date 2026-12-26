@@ -223,8 +223,10 @@ export const ja: Messages = {
         noEffect: "効果なし",
         knockOutWithinTurns: (turns, probability) =>
             `${turns} 回の使用までに倒せる確率: ${probability}`,
-        repeatedFirstUseDamage:
-            "前提: この技は使うたびにダメージが変わることがあるが、1 回目のダメージが 2 回目以降も続くものとして数える",
+        damagePremises: {
+            "first-use-repeats":
+                "前提: この技は使うたびにダメージが変わることがあるが、1 回目のダメージが 2 回目以降も続くものとして数える",
+        },
         criticalHit: (value, cause) => `急所率: ${value}（${cause}）`,
         criticalHitAlways: "必ず急所",
         criticalHitNever: "急所に当たらない",

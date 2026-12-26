@@ -15,7 +15,6 @@ import {
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
-    damagePremiseOf,
     formatCriticalHit,
     formatDamage,
     formatKnockOut,
@@ -46,6 +45,7 @@ import {
     calculateResidualDamage,
     calculateTurnOrder,
     calculateTypeEffectiveness,
+    getDamagePremise,
     getMoves,
     type KnockOutDamage,
 } from "@/index"
@@ -129,7 +129,7 @@ export const runCalc = (
                       }),
                   )
                 : undefined
-        const damagePremise = damagePremiseOf(input.moveId)
+        const damagePremise = getDamagePremise(input)
         // 分類がデータで決まっている技は、技を知っていれば分類がわかるので出さない
         const moveCategory =
             getMoves(input.moveId)?.usesStrongerCategory === true
@@ -196,8 +196,9 @@ export const runCalc = (
                           ...(damagePremise === undefined
                               ? []
                               : [
-                                    messagesOf(language).output
-                                        .repeatedFirstUseDamage,
+                                    messagesOf(language).output.damagePremises[
+                                        damagePremise
+                                    ],
                                 ]),
                           ...(moveCategory === undefined
                               ? []

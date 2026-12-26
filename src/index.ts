@@ -22,6 +22,7 @@ export {
     type DamageHitFactors,
     type DefenderTransientState,
 } from "@/domain/damage"
+export { type DamagePremise, getDamagePremise } from "@/domain/damage-premise"
 export { DATA_VERSION, type DataVersion } from "@/domain/data-version"
 export { calculateDefensiveTypeMultiplier } from "@/domain/defensive-type-multiplier"
 export {

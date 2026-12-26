@@ -14,7 +14,6 @@ import {
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
-    damagePremiseOf,
     formatKnockOutStatPoints,
     formatSurvivalStatPoints,
 } from "@/cli/format"
@@ -32,6 +31,7 @@ import {
 import {
     calculateKnockOutStatPoints,
     calculateSurvivalStatPoints,
+    getDamagePremise,
 } from "@/index"
 
 /** sp が受けるオプション。calc だけのオプション（急所率で混ぜる指定・防御側の技）は登録しないので、型でも受けない */
@@ -106,12 +106,12 @@ export const runSp = (
             language,
         )
         const turns = parseTurns(options.turns)
-        const damagePremise = damagePremiseOf(input.moveId)
+        const damagePremise = getDamagePremise(input)
         const premiseJson = damagePremise !== undefined && { damagePremise }
         const premiseLines =
             damagePremise === undefined
                 ? []
-                : [messagesOf(language).output.repeatedFirstUseDamage]
+                : [messagesOf(language).output.damagePremises[damagePremise]]
         if (goal === "survive") {
             const survival = calculateSurvivalStatPoints(
                 input,
