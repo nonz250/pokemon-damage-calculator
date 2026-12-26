@@ -1,5 +1,6 @@
 import {
     type AbilityId,
+    affectsDefensiveTypeMultiplierByAbility,
     getDefenderAttackModifier,
     getDefenderDamageModifier,
     getDefenderPowerModifier,
@@ -36,6 +37,11 @@ export const calculateDefensiveTypeMultiplier = (
     if (abilityId !== undefined && !isAbilityId(abilityId))
         throw new Error(`Invalid abilityId: ${abilityId}`)
 
+    const effectiveDefenderAbilityId = affectsDefensiveTypeMultiplierByAbility(
+        abilityId,
+    )
+        ? abilityId
+        : undefined
     const ctx: DefensiveContext = {
         // 登録済みの技から選ばないのは、旗も優先度も持たない技がすべてのタイプにそろっていないため
         move: {
@@ -51,16 +57,19 @@ export const calculateDefensiveTypeMultiplier = (
             currentHp: CURRENT_HP,
             realStats: { h: MAX_HP },
         },
-        effectiveDefenderAbilityId: abilityId,
+        effectiveDefenderAbilityId,
     }
     const typeEffectiveness = getTypeEffectiveness(ctx)
+    if (effectiveDefenderAbilityId === undefined) return typeEffectiveness
     return (
         typeEffectiveness *
-        getDefenderPowerModifier(abilityId, ctx, { power: ATTACK_POWER }) *
+        getDefenderPowerModifier(effectiveDefenderAbilityId, ctx, {
+            power: ATTACK_POWER,
+        }) *
         getFieldPowerModifier(ctx) *
-        getDefenderAttackModifier(abilityId, ctx) *
+        getDefenderAttackModifier(effectiveDefenderAbilityId, ctx) *
         getDefenderDamageModifier(
-            abilityId,
+            effectiveDefenderAbilityId,
             ctx,
             typeEffectiveness,
             // 最初の 1 発だけに掛かる効果は、攻撃のタイプでは決まらないので倍率に入れない

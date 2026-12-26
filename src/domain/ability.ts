@@ -256,6 +256,38 @@ interface AbilityHooks {
     berryHpRecovery?: BerryHpRecoveryHook
 }
 
+// 倍率に関わる項目だけを判定の関数で直接調べないのは、項目を足したときに、倍率に関わるかの決め忘れを型エラーで見つけるため
+const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
+    attacker: false,
+    defender: true,
+    ungrounded: true,
+    weightHg: false,
+    speedModifier: false,
+    ignoresParalysis: false,
+    negatesWeather: false,
+    ignoresOpponentRanks: false,
+    negatesItem: false,
+    doublesBerryEffect: false,
+    blocksExplosiveMoves: false,
+    negatesOpponentBerries: false,
+    fieldPowerModifier: true,
+    terrainTypes: false,
+    weatherForms: false,
+    invertsRankChanges: false,
+    defenseRankChangeOnHit: false,
+    changesDefenseRankOnlyOnBodyHit: false,
+    blocksIndirectDamage: false,
+    ignoresSandstorm: false,
+    weatherHpChange: false,
+    statusHpChange: false,
+    contactHpChange: false,
+    berryHpRecovery: false,
+} satisfies Record<keyof AbilityHooks, boolean>
+
+const DEFENSIVE_TYPE_MULTIPLIER_HOOK_KEYS = (
+    Object.keys(AFFECTS_DEFENSIVE_TYPE_MULTIPLIER) as (keyof AbilityHooks)[]
+).filter((key) => AFFECTS_DEFENSIVE_TYPE_MULTIPLIER[key])
+
 // ダメージ計算式の【7】ダメージ補正の表の値。同値が別のステップの補正にもあるが、掛かるステップが違うので分けて持つ
 const DAMAGE_MODIFIER_THREE_QUARTERS = 3072 / 4096
 const DAMAGE_MODIFIER_HALF = 2048 / 4096
@@ -1327,6 +1359,17 @@ export const isUngroundedByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.ungrounded === true
+}
+
+export const affectsDefensiveTypeMultiplierByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    const hooks = getAbilityHooks(abilityId)
+    if (hooks === undefined) return false
+    return DEFENSIVE_TYPE_MULTIPLIER_HOOK_KEYS.some(
+        (key) => hooks[key] !== undefined,
+    )
 }
 
 /** とくせいによる戦闘中のおもさを取得する。 */
