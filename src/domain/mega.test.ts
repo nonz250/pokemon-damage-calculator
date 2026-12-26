@@ -15,6 +15,7 @@ import {
 } from "@/domain/mega"
 import {
     type Build,
+    getBaseStats,
     type PokemonId,
     pokemon,
     type StatPoints,
@@ -371,6 +372,22 @@ describe("megas.json のデータ整合性", () => {
                 return new Set(ids).size !== ids.length
             })
             .map(([itemId]) => itemId)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("同じメガシンカ後になるポケモンどうしのこうげき種族値が等しいこと", () => {
+        const baseAttackOf = (pokemonId: PokemonId | undefined) =>
+            pokemonId && getBaseStats(pokemonId)?.a
+        const invalid = Object.values(megas)
+            .flat()
+            .filter(
+                ({ pokemonId, megaPokemonId }) =>
+                    baseAttackOf(uncheckedId(pokemonId)) !==
+                    baseAttackOf(
+                        getMegaSource(uncheckedId(megaPokemonId))?.pokemonId,
+                    ),
+            )
+            .map(({ megaPokemonId }) => megaPokemonId)
         expect(invalid).toStrictEqual([])
     })
 
