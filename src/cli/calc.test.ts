@@ -1990,6 +1990,107 @@ describe("runCalc", () => {
             expect(lines).toContain(premiseLine)
         })
 
+        const LATER_USES_SUCCEED: [string, string, string] = [
+            "later-uses-succeed",
+            "前提: この技は続けて使うと 2 回目が失敗するが、2 回目以降も成功し、1 回目のダメージが続くものとして数える",
+            "Assumption: this move fails if used again in a row, but later uses are counted as succeeding with the damage of the first use",
+        ]
+        const burnUpOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ウインディ",
+            attackerAbility: "いかく",
+            defender: "カバルドン",
+            defenderAbility: "すなおこし",
+        }
+
+        const laterUsesDifferCalculations: [
+            string,
+            CalcOptions,
+            string[],
+            [string, string, string],
+        ][] = [
+            [
+                "もえつきる",
+                burnUpOptions,
+                [
+                    "96 97 99 99 100 102 103 103 105 106 108 108 109 111 112 114",
+                    "96 - 114 (52.5% - 62.3%)",
+                    "確定 2 発",
+                ],
+                LATER_USES_SUCCEED,
+            ],
+            [
+                "でんこうそうげき",
+                {
+                    ...unspecifiedBuilds,
+                    ...dragonite,
+                    attacker: "パーモット",
+                    attackerAbility: "ちくでん",
+                },
+                [
+                    "79 81 81 82 84 84 85 85 87 88 88 90 91 91 93 94",
+                    "79 - 94 (47.6% - 56.6%)",
+                    "確定 3 発 / 乱数 2 発 (87.5%)",
+                ],
+                LATER_USES_SUCCEED,
+            ],
+        ]
+
+        it.each(
+            laterUsesDifferCalculations,
+        )("2回目からが1回目と違う%sは、乱数と確定数を変えずに前提の行を1つ出すこと", (moveId, options, expected, [
+            _id,
+            japanese,
+        ]) => {
+            expect(runCalc(moveId, options, "ja")).toStrictEqual({
+                stdout: [...expected, japanese, CHANCE_CRITICAL_LINE].join(
+                    "\n",
+                ),
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+
+        it.each(
+            laterUsesDifferCalculations,
+        )("2回目からが1回目と違う%sは、英語では英語の文を出し、jsonの値は言語で変わらないこと", (moveId, options, _expected, [
+            id,
+            _japanese,
+            english,
+        ]) => {
+            const lines = runCalc(moveId, options, "en").stdout.split("\n")
+            expect(
+                lines.filter((line) => line.startsWith("Assumption: ")),
+            ).toStrictEqual([english])
+            expect(jsonOf(moveId, options, "ja").damagePremise).toBe(id)
+            expect(jsonOf(moveId, options, "en").damagePremise).toBe(id)
+        })
+
+        it.each(
+            laterUsesDifferCalculations,
+        )("2回目からが1回目と違う%sは、確定1発でも前提の行を出すこと", (moveId, options, _expected, [
+            _id,
+            japanese,
+        ]) => {
+            const lines = linesOf(moveId, {
+                ...options,
+                defenderCurrentHp: "1",
+            })
+            expect(lines).toContain("確定 1 発")
+            expect(lines).toContain(japanese)
+        })
+
+        it("続けて使うと失敗する技は、効果なしでも前提の行を出すこと", () => {
+            const [, japanese] = LATER_USES_SUCCEED
+            const lines = linesOf("もえつきる", {
+                ...burnUpOptions,
+                defender: "ヒードラン",
+                defenderAbility: "もらいび",
+            })
+            expect(lines).toContain("効果なし")
+            expect(lines).toContain(japanese)
+        })
+
         it("能力の変化が逆になるあまのじゃくでも同じ前提の行を出すこと", () => {
             expect(
                 linesOf("リーフストーム", {

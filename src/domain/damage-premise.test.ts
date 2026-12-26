@@ -52,6 +52,31 @@ describe("getDamagePremise", () => {
         expect(premiseOf("Draco-Meteor")).toBe("first-use-repeats")
     })
 
+    it.each<MoveId>([
+        "Burn-Up",
+        "Double-Shock",
+        "Fling",
+        "Spit-Up",
+        "Steel-Roller",
+        "Fake-Out",
+        "First-Impression",
+    ])("続けて使うと2回目が失敗する%sでは、1回目のダメージが0でも later-uses-succeed を返すこと", (moveId) => {
+        expect(premiseOf(moveId, { defenderState: { protected: true } })).toBe(
+            "later-uses-succeed",
+        )
+    })
+
+    it.each<MoveId>([
+        "Explosion",
+        "Gigaton-Hammer",
+        "Giga-Impact",
+        "Sucker-Punch",
+        "Counter",
+        "Last-Resort",
+    ])("使ったことでは次の使用が失敗しない%sでは undefined を返すこと", (moveId) => {
+        expect(premiseOf(moveId)).toBeUndefined()
+    })
+
     it("使ってもダメージが変わらない技では undefined を返すこと", () => {
         expect(premiseOf("Earthquake")).toBeUndefined()
     })

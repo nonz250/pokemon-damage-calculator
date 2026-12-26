@@ -71,7 +71,8 @@
     "power": 130,
     "accuracy": 100,
     "flags": ["contact"],
-    "failsUnless": "terrain-exists"
+    "failsUnless": "terrain-exists",
+    "failsWhenRepeated": true
   },
   "Ice-Spinner": {
     "name": { "ja": "アイススピナー", "en": "Ice Spinner" },
@@ -2218,7 +2219,8 @@
     "power": 100,
     "accuracy": 100,
     "priority": 2,
-    "flags": ["contact"]
+    "flags": ["contact"],
+    "failsWhenRepeated": true
   },
   "Block": {
     "name": { "ja": "とおせんぼう", "en": "Block" },
@@ -2393,7 +2395,8 @@
     "power": 120,
     "accuracy": 100,
     "flags": ["contact", "punch"],
-    "failsUnless": "attacker-has-move-type"
+    "failsUnless": "attacker-has-move-type",
+    "failsWhenRepeated": true
   },
   "Thunder-Wave": {
     "name": { "ja": "でんじは", "en": "Thunder Wave" },
@@ -2527,7 +2530,8 @@
     "power": 0,
     "accuracy": 100,
     "hitPowerFormula": "held-item",
-    "ignoresParentalBond": true
+    "ignoresParentalBond": true,
+    "failsWhenRepeated": true
   },
   "Slack-Off": {
     "name": { "ja": "なまける", "en": "Slack Off" },
@@ -2722,7 +2726,8 @@
     "accuracy": 100,
     "priority": 3,
     "flags": ["contact"],
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "failsWhenRepeated": true
   },
   "Sleep-Talk": {
     "name": { "ja": "ねごと", "en": "Sleep Talk" },
@@ -2892,7 +2897,8 @@
     "category": "special",
     "power": 0,
     "accuracy": 100,
-    "hitPowerFormula": "stockpile-count"
+    "hitPowerFormula": "stockpile-count",
+    "failsWhenRepeated": true
   },
   "Boomburst": {
     "name": { "ja": "ばくおんぱ", "en": "Boomburst" },
@@ -3921,7 +3927,8 @@
     "category": "special",
     "power": 130,
     "accuracy": 100,
-    "failsUnless": "attacker-has-move-type"
+    "failsUnless": "attacker-has-move-type",
+    "failsWhenRepeated": true
   },
   "Forests-Curse": {
     "name": { "ja": "もりののろい", "en": "Forest’s Curse" },

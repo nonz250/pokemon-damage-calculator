@@ -1769,6 +1769,22 @@ describe("moves.json のデータ整合性", () => {
         ])
     })
 
+    it("続けて使うと2回目が必ず失敗する技が出典どおりであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.failsWhenRepeated === true)
+            .map(([id]) => id)
+        const expected: readonly MoveId[] = [
+            "Burn-Up",
+            "Double-Shock",
+            "Fling",
+            "Spit-Up",
+            "Steel-Roller",
+            "Fake-Out",
+            "First-Impression",
+        ]
+        expect(actual.toSorted()).toStrictEqual(expected.toSorted())
+    })
+
     it("当てると必ずランクが変わる技と能力が出典どおりであること", () => {
         const actual = Object.fromEntries(
             Object.entries(moves)

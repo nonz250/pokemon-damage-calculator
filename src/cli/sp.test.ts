@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { createCalcCommand } from "@/cli/calc"
+import type { Language } from "@/cli/language"
 import { EXIT_USAGE_ERROR } from "@/cli/result"
 import { createSpCommand, runSp, type SpOptions } from "@/cli/sp"
 
@@ -613,6 +614,67 @@ describe("runSp", () => {
                     ).stdout,
                 ).damagePremise,
             ).toBe(PREMISE_ID)
+        })
+
+        const LATER_USES_SUCCEED: [string, string, string] = [
+            "later-uses-succeed",
+            "前提: この技は続けて使うと 2 回目が失敗するが、2 回目以降も成功し、1 回目のダメージが続くものとして数える",
+            "Assumption: this move fails if used again in a row, but later uses are counted as succeeding with the damage of the first use",
+        ]
+        const laterUsesDifferCalculations: [
+            string,
+            Partial<SpOptions>,
+            [string, string, string],
+        ][] = [
+            [
+                "もえつきる",
+                { attacker: "ウインディ", attackerAbility: "いかく" },
+                LATER_USES_SUCCEED,
+            ],
+            [
+                "でんこうそうげき",
+                {
+                    attacker: "パーモット",
+                    attackerAbility: "ちくでん",
+                    defender: "カイリュー",
+                    defenderAbility: "せいしんりょく",
+                },
+                LATER_USES_SUCCEED,
+            ],
+        ]
+
+        it.each(
+            laterUsesDifferCalculations.flatMap(([moveId, options, premise]) =>
+                ["survive", "knock-out"].map(
+                    (goal) => [moveId, goal, options, premise] as const,
+                ),
+            ),
+        )("2回目からが1回目と違う%sは、目的が%sのとき前提の行を最後に1つ出すこと", (moveId, goal, options, [
+            id,
+            japanese,
+            english,
+        ]) => {
+            const input: SpOptions = {
+                ...dracoMeteorOnHippowdon,
+                ...options,
+                goal,
+            }
+            const premisesOf = (language: Language, prefix: string) => {
+                const lines = runSp(moveId, input, language).stdout.split("\n")
+                return [
+                    lines.at(-1),
+                    lines.filter((line) => line.startsWith(prefix)).length,
+                ]
+            }
+            expect(premisesOf("ja", "前提: ")).toStrictEqual([japanese, 1])
+            expect(premisesOf("en", "Assumption: ")).toStrictEqual([english, 1])
+            for (const language of ["ja", "en"] as const)
+                expect(
+                    JSON.parse(
+                        runSp(moveId, { ...input, json: true }, language)
+                            .stdout,
+                    ).damagePremise,
+                ).toBe(id)
         })
 
         it.each([

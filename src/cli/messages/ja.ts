@@ -226,6 +226,8 @@ export const ja: Messages = {
         damagePremises: {
             "first-use-repeats":
                 "前提: この技は使うたびにダメージが変わることがあるが、1 回目のダメージが 2 回目以降も続くものとして数える",
+            "later-uses-succeed":
+                "前提: この技は続けて使うと 2 回目が失敗するが、2 回目以降も成功し、1 回目のダメージが続くものとして数える",
         },
         criticalHit: (value, cause) => `急所率: ${value}（${cause}）`,
         criticalHitAlways: "必ず急所",
