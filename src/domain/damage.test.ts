@@ -19456,6 +19456,54 @@ describe("calculateDamage: 素早さ補正特性", () => {
     })
 })
 
+describe("calculateDamage: メガソーラーの攻撃と相手の素早さ", () => {
+    // 素早さは攻撃側 156、防御側 87。156 / 87 は 1 倍以上 2 倍未満なので威力 60
+    const rollsAgainstNormalSpeed = [
+        50, 54, 54, 54, 54, 54, 56, 56, 56, 56, 56, 60, 60, 60, 60, 62,
+    ]
+    // 防御側の素早さが 2 倍の 174 になると、156 / 174 は 1 倍未満なので威力 40
+    const rollsAgainstDoubledSpeed = [
+        36, 36, 38, 38, 38, 38, 38, 38, 38, 42, 42, 42, 42, 42, 42, 44,
+    ]
+    const electroBall = (
+        defenderAbilityId: AbilityId,
+        field?: Pick<CalculateDamageInput, "weatherId" | "isWeatherNegated">,
+    ) =>
+        calculateDamage({
+            moveId: "Electro-Ball",
+            attacker: csPikachu({ abilityId: "Mega-Sol" }),
+            defender: hdCorviknight({ abilityId: defenderAbilityId }),
+            ...field,
+        })
+
+    it("場に天候が無ければ、メガソーラーの晴れで相手のようりょくそは発動しないこと", () => {
+        expect(electroBall("Chlorophyll")).toStrictEqual(
+            rollsAgainstNormalSpeed,
+        )
+    })
+
+    it("場の晴れが打ち消されていれば、相手のようりょくそは発動しないこと", () => {
+        expect(
+            electroBall("Chlorophyll", {
+                weatherId: "Sunny",
+                isWeatherNegated: true,
+            }),
+        ).toStrictEqual(rollsAgainstNormalSpeed)
+    })
+
+    it("場が晴れなら、相手のようりょくそが発動すること", () => {
+        expect(
+            electroBall("Chlorophyll", { weatherId: "Sunny" }),
+        ).toStrictEqual(rollsAgainstDoubledSpeed)
+    })
+
+    it("場がすなあらしなら、相手のすなかきが発動すること", () => {
+        expect(
+            electroBall("Sand-Rush", { weatherId: "Sandstorm" }),
+        ).toStrictEqual(rollsAgainstDoubledSpeed)
+    })
+})
+
 describe("calculateDamage: ひとでなし", () => {
     const criticalRolls = [
         91, 91, 93, 94, 96, 96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108,
