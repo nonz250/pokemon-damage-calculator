@@ -18,6 +18,7 @@ import {
     getFieldPowerModifier,
     getParentalBondSecondHitModifier,
     getSniperCriticalDamageModifier,
+    ignoresAbilitiesByAbility,
     ignoresBurnByAbility,
     ignoresOpponentRanksByAbility,
     ignoresScreensByAbility,
@@ -616,7 +617,11 @@ export const resolveDamageModifiers = (
         ignoresScreensByAbility(attacker.abilityId, ctx)
             ? 1.0
             : getScreenModifier(screens ?? {}, move.category, battleFormat)
-    const friendGuard = isFriendGuarded === true ? FRIEND_GUARD_MODIFIER : 1.0
+    const friendGuard =
+        isFriendGuarded === true &&
+        !ignoresAbilitiesByAbility(attacker.abilityId)
+            ? FRIEND_GUARD_MODIFIER
+            : 1.0
 
     const modifiers: ResolvedDamageModifiers = {
         power: resolvePowerModifiers(ctx, {

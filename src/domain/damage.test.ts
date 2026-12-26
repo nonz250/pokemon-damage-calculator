@@ -74,6 +74,15 @@ interface buildOptions {
     itemId?: ItemId
 }
 
+/** 能力ポイントがすべて 0 で、性格の補正が無いポケモン */
+const zeroSpBuild = (pokemonId: PokemonId, abilityId: AbilityId) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId,
+    }) as PokemonReal
+
 const myEspathra = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Espathra",
@@ -6109,6 +6118,80 @@ describe("calculateDamage: フレンドガード", () => {
         expect(actual).toStrictEqual([
             0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         ])
+    })
+
+    describe("かたやぶり", () => {
+        // こうげき 205 → ぼうぎょ 98 のいわなだれは 22 × 75 × 205 / 98 / 50 + 2 = 71、
+        // ダブルの範囲技で 71 × 0.75 = 53。乱数で 45〜53 になり、いわ → ほのお・ひこうの 4 倍で 180〜212
+        const unguardedRockSlide = [
+            180, 180, 184, 184, 188, 188, 192, 192, 196, 196, 200, 200, 204,
+            204, 208, 212,
+        ]
+        // 上の値の 0.75 倍
+        const guardedRockSlide = [
+            135, 135, 138, 138, 141, 141, 144, 144, 147, 147, 150, 150, 153,
+            153, 156, 159,
+        ]
+        const rockSlide = (
+            attackerAbilityId: AbilityId,
+            defender: BattlePokemon = zeroSpBuild("Charizard", "Blaze"),
+        ): CalculateDamageInput => ({
+            moveId: "Rock-Slide",
+            attacker: haExcadrill({
+                sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+                abilityId: attackerAbilityId,
+            }),
+            defender,
+            battleFormat: "doubles",
+            isFriendGuarded: true,
+        })
+
+        it("かたやぶりの攻撃はフレンドガードで軽減されないこと", () => {
+            expect(calculateDamage(rockSlide("Mold-Breaker"))).toStrictEqual(
+                unguardedRockSlide,
+            )
+        })
+
+        it("かたやぶりでない攻撃はフレンドガードで3/4になること", () => {
+            expect(calculateDamage(rockSlide("Sand-Rush"))).toStrictEqual(
+                guardedRockSlide,
+            )
+        })
+
+        it("防御側のかたやぶりではフレンドガードが消えないこと", () => {
+            expect(
+                calculateDamage(
+                    rockSlide(
+                        "Sand-Rush",
+                        zeroSpBuild("Charizard", "Mold-Breaker"),
+                    ),
+                ),
+            ).toStrictEqual(guardedRockSlide)
+        })
+
+        it("防御側が特性なしでもフレンドガードが掛かること", () => {
+            expect(
+                calculateDamage(
+                    rockSlide(
+                        "Sand-Rush",
+                        zeroSpBuild("Charizard", NO_ABILITY_ID),
+                    ),
+                ),
+            ).toStrictEqual(guardedRockSlide)
+        })
+
+        it("かたやぶりの攻撃でもリフレクターの軽減は残ること", () => {
+            // 180〜212 にダブルの壁の 2732/4096 だけを掛ける
+            expect(
+                calculateDamage({
+                    ...rockSlide("Mold-Breaker"),
+                    screens: { isReflect: true },
+                }),
+            ).toStrictEqual([
+                120, 120, 123, 123, 125, 125, 128, 128, 131, 131, 133, 133, 136,
+                136, 139, 141,
+            ])
+        })
     })
 })
 
