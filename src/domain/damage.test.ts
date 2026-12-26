@@ -4275,7 +4275,10 @@ describe("ダブルのドラゴンアロー", () => {
     it("マルチスケイルの相手には、省略なら1発を、hits2なら最初の1発だけを半減すること", () => {
         // カイリューのぼうぎょは 115 で弱点なので、半減しない 1 発はガブリアスと同じ 96〜114 になる
         const HALVED_HIT_RANGE = { min: 48, max: 57 }
-        const HALVED_AND_FULL_HIT_RANGE = { min: 48 + 96, max: 57 + 114 }
+        const HALVED_AND_FULL_HIT_RANGE = {
+            min: HALVED_HIT_RANGE.min + ONE_HIT_RANGE.min,
+            max: HALVED_HIT_RANGE.max + ONE_HIT_RANGE.max,
+        }
         const input = {
             ...doubles,
             defender: unboostedPokemon("Dragonite", "Multiscale"),
