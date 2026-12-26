@@ -453,10 +453,27 @@ describe("getDamagePremise", () => {
         const gengar = (itemId: Build["itemId"]) =>
             real("Gengar", "Cursed-Body", itemId)
 
-        it("半減きのみが働く相手では first-use-state-repeats を返すこと", () => {
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            ["半減きのみが働く相手", { defender: gengar("Kasib-Berry") }],
+            [
+                "半減きのみが働くねんちゃくの相手",
+                { defender: real("Gengar", "Sticky-Hold", "Kasib-Berry") },
+            ],
+            [
+                "半減きのみが働き、みがわりのある相手",
+                {
+                    defender: gengar("Kasib-Berry"),
+                    defenderState: { substitute: true },
+                },
+            ],
+        ])("%sでは later-uses-succeed を返すこと", (_name, input) => {
+            expect(premiseOf("Poltergeist", input)).toBe("later-uses-succeed")
+        })
+
+        it("成否の条件を持たない技では、同じ半減きのみが働いても undefined を返すこと", () => {
             expect(
-                premiseOf("Poltergeist", { defender: gengar("Kasib-Berry") }),
-            ).toBe("first-use-state-repeats")
+                premiseOf("Shadow-Claw", { defender: gengar("Kasib-Berry") }),
+            ).toBeUndefined()
         })
 
         it.each<[string, Partial<CalculateDamageInput>]>([
@@ -476,6 +493,13 @@ describe("getDamagePremise", () => {
                 {
                     attacker: real("Garchomp", "Unnerve"),
                     defender: gengar("Kasib-Berry"),
+                },
+            ],
+            [
+                "半減きのみを持ち、まもるで防ぐ相手",
+                {
+                    defender: gengar("Kasib-Berry"),
+                    defenderState: { protected: true },
                 },
             ],
             ["持ち物が無くて1回目から失敗する相手", {}],

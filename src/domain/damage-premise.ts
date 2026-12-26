@@ -19,7 +19,7 @@ import {
     isConsumedByPowerModifier,
 } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
-import { isPowerConditionMet } from "@/domain/power"
+import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
@@ -104,18 +104,22 @@ const inputAfterUse = (
     }
 }
 
-const changesDamageAfterFirstUse = (input: CalculateDamageInput): boolean => {
+const getPremiseAfterFirstUse = (
+    input: CalculateDamageInput,
+): DamagePremise | undefined => {
     const settled = settleInput(input)
     // calculateDamage の乱数で比べないのは、マルチスケイルと半減きのみが 1 発目だけに掛かることを確定数がすでに数えているため
     const rolls = calculateHitRollsAfterOneHitEffects(settled)
-    if (rolls.flat().every((roll) => roll === NO_DAMAGE)) return false
+    if (rolls.flat().every((roll) => roll === NO_DAMAGE)) return undefined
     const ctx = resolveCombatContext(toCombatContext(settled))
-    return !isSameRolls(
-        rolls,
-        calculateHitRollsAfterOneHitEffects(
-            inputAfterUse(settled, ctx, rolls.length),
-        ),
+    const nextInput = inputAfterUse(settled, ctx, rolls.length)
+    if (
+        !meetsSuccessCondition(resolveCombatContext(toCombatContext(nextInput)))
     )
+        return "later-uses-succeed"
+    return isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(nextInput))
+        ? undefined
+        : "first-use-state-repeats"
 }
 
 /**
@@ -128,7 +132,5 @@ export const getDamagePremise = (
     const { baseMove } = resolveCombatContext(toCombatContext(input))
     if (baseMove.failsWhenRepeated === true) return "later-uses-succeed"
     if (assumesRepeatedFirstUseDamage(baseMove)) return "first-use-repeats"
-    return changesDamageAfterFirstUse(input)
-        ? "first-use-state-repeats"
-        : undefined
+    return getPremiseAfterFirstUse(input)
 }
