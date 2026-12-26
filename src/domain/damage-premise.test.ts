@@ -449,6 +449,93 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("姿でタイプが変わるオーラぐるま", () => {
+        const morpeko = real("Morpeko", "Hunger-Switch")
+        const milotic = real("Milotic", "Competitive")
+        const premiseOfMorpeko = (
+            input: Partial<Omit<CalculateDamageInput, "moveId">>,
+            moveId: MoveId = "Aura-Wheel",
+        ) => premiseOf(moveId, { attacker: morpeko, ...input })
+
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            [
+                "でんきが2倍であくが等倍のミロカロスへの攻撃",
+                { defender: milotic },
+            ],
+            [
+                "はらぺこもようのモルペコのミロカロスへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: milotic,
+                },
+            ],
+            [
+                "でんきが効かないカバルドンへの攻撃",
+                { defender: real("Hippowdon", "Sand-Stream") },
+            ],
+            [
+                "ちくでんででんきが効かないサンダースへの攻撃",
+                { defender: real("Jolteon", "Volt-Absorb") },
+            ],
+            [
+                "はらぺこもようのモルペコが使ってもじゅうでん状態が残り、でんきの使用で威力が上がるカビゴンへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: real("Snorlax", "Immunity"),
+                    isAttackerCharged: true,
+                },
+            ],
+            [
+                "partyに姿が変わったあとのIDが無い攻撃",
+                { defender: milotic, party: ["Morpeko"] },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, input) => {
+            expect(premiseOfMorpeko(input)).toBe("first-use-state-repeats")
+        })
+
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            [
+                "どちらのタイプも等倍のカビゴンへの攻撃",
+                { defender: real("Snorlax", "Immunity") },
+            ],
+            [
+                "どちらのタイプも等倍のサーナイトへの攻撃",
+                { defender: real("Gardevoir", "Synchronize") },
+            ],
+            [
+                "はらぺこスイッチでないモルペコの攻撃",
+                {
+                    attacker: real("Morpeko", "Static"),
+                    defender: milotic,
+                },
+            ],
+            [
+                "まもるで防がれる攻撃",
+                { defender: milotic, defenderState: { protected: true } },
+            ],
+        ])("%sでは undefined を返すこと", (_name, input) => {
+            expect(premiseOfMorpeko(input)).toBeUndefined()
+        })
+
+        it("タイプが姿で変わらない技では undefined を返すこと", () => {
+            expect(
+                premiseOfMorpeko(
+                    { defender: real("Arcanine", "Intimidate") },
+                    "Earthquake",
+                ),
+            ).toBeUndefined()
+        })
+
+        it("partyの全員で攻撃するふくろだたきでは undefined を返すこと", () => {
+            expect(
+                premiseOfMorpeko(
+                    { defender: milotic, party: ["Morpeko", "Garchomp"] },
+                    "Beat-Up",
+                ),
+            ).toBeUndefined()
+        })
+    })
+
     describe("使ったポケモンがひんしになる技", () => {
         const withNormalGem = real("Garchomp", "Rough-Skin", "Normal-Gem")
 

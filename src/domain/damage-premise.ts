@@ -1,4 +1,7 @@
-import { preventsItemRemovalByAbility } from "@/domain/ability"
+import {
+    getAlternateFormIdByAbility,
+    preventsItemRemovalByAbility,
+} from "@/domain/ability"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
@@ -19,6 +22,7 @@ import {
     isConsumedByPowerModifier,
 } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
+import type { PokemonId } from "@/domain/pokemon"
 import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
@@ -98,10 +102,28 @@ const inputAfterUse = (
         ...(ctx.move.removesOnHit === "terrain" ? withoutTerrain : input),
         attacker: attackerAfterUse(input, ctx, hitCount),
         defender: defenderAfterUse(input, ctx),
-        // じゅうでん状態が終わるのはでんき技だけだが、ほかのタイプの技のダメージには関わらないので、技のタイプを見ない
-        isAttackerCharged: false,
+        // ほかのタイプの技でも残すのは、オーラぐるまのように次の使用がでんき技になる技に、じゅうでんの補正が掛かるため
+        isAttackerCharged:
+            input.isAttackerCharged === true && ctx.move.type !== "Electric",
         isAttackerMoveFailedLastTurn: false,
     }
+}
+
+const getNextAttackerFormId = ({
+    baseMove,
+    attacker,
+}: ResolvedCombatContext): PokemonId | undefined =>
+    baseMove.typeByPokemon === undefined
+        ? undefined
+        : getAlternateFormIdByAbility(attacker.abilityId, attacker.pokemonId)
+
+const changeAttackerForm = (
+    input: CalculateDamageInput,
+    pokemonId: PokemonId,
+): CalculateDamageInput => {
+    // party を残すと、姿が変わった ID が party に無く、入力の検証で例外になる
+    const { party: _previousFormParty, ...withoutParty } = input
+    return { ...withoutParty, attacker: { ...input.attacker, pokemonId } }
 }
 
 const getPremiseAfterFirstUse = (
@@ -110,9 +132,18 @@ const getPremiseAfterFirstUse = (
     const settled = settleInput(input)
     // calculateDamage の乱数で比べないのは、マルチスケイルと半減きのみが 1 発目だけに掛かることを確定数がすでに数えているため
     const rolls = calculateHitRollsAfterOneHitEffects(settled)
-    if (rolls.flat().every((roll) => roll === NO_DAMAGE)) return undefined
     const ctx = resolveCombatContext(toCombatContext(settled))
-    const nextInput = inputAfterUse(settled, ctx, rolls.length)
+    const nextFormId = getNextAttackerFormId(ctx)
+    const dealsNoDamage = rolls.flat().every((roll) => roll === NO_DAMAGE)
+    // 姿が変わるときだけ 0 でも比べるのは、技が当たらなくてもターンの終わりに姿が変わるため
+    if (dealsNoDamage && nextFormId === undefined) return undefined
+    const sameFormInput = dealsNoDamage
+        ? settled
+        : inputAfterUse(settled, ctx, rolls.length)
+    const nextInput =
+        nextFormId === undefined
+            ? sameFormInput
+            : changeAttackerForm(sameFormInput, nextFormId)
     if (
         !meetsSuccessCondition(resolveCombatContext(toCombatContext(nextInput)))
     )

@@ -723,6 +723,16 @@ describe("runSp", () => {
                 },
                 FIRST_USE_STATE_REPEATS,
             ],
+            [
+                "オーラぐるま",
+                {
+                    attacker: "モルペコ",
+                    attackerAbility: "はらぺこスイッチ",
+                    defender: "ミロカロス",
+                    defenderAbility: "ふしぎなうろこ",
+                },
+                FIRST_USE_STATE_REPEATS,
+            ],
         ]
 
         it.each(
