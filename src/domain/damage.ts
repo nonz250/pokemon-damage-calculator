@@ -1044,8 +1044,9 @@ const resolveHitPlan = (
                 ...changed,
                 finalDamage: {
                     ...changed.finalDamage,
-                    // 壁を無視するかは技を使う時点で決まるので、すりぬけが途中で無くなっても壁は掛からない
+                    // 壁とフレンドガードを無視するかは技を使う時点で決まるので、すりぬけやかたやぶりが途中で無くなっても掛からない
                     screen: modifiers.finalDamage.screen,
+                    friendGuard: modifiers.finalDamage.friendGuard,
                 },
             },
         }

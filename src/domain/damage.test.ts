@@ -5860,6 +5860,33 @@ describe("ミイラ・さまようたましい", () => {
                 defender,
             )
         })
+
+        it("かたやぶりが途中で無くなっても、2発目にフレンドガードが掛からないこと", () => {
+            const UNGUARDED_HIT = { min: 22, max: 27 }
+            const input = {
+                moveId: "Dual-Wingbeat",
+                attacker: adamant("Hawlucha", "Mold-Breaker", HA),
+                isFriendGuarded: true,
+            } as const
+            expect(hitRangesOn(input, defender)).toStrictEqual([
+                UNGUARDED_HIT,
+                UNGUARDED_HIT,
+            ])
+            expectSameAsStench(input, defender)
+        })
+
+        it("かたやぶりでない攻撃側には、とくせいが変わったあともフレンドガードが掛かること", () => {
+            const GUARDED_HIT = { min: 16, max: 20 }
+            const input = {
+                moveId: "Dual-Wingbeat",
+                attacker: adamant("Hawlucha", "Limber", HA),
+                isFriendGuarded: true,
+            } as const
+            expect(hitRangesOn(input, defender)).toStrictEqual([
+                GUARDED_HIT,
+                GUARDED_HIT,
+            ])
+        })
     })
 
     it("テクニシャンのタネマシンガン3発は、デスカーンに36〜45のままであること", () => {
