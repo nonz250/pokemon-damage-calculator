@@ -461,19 +461,31 @@ describe("getFinalTypeEffectiveness: とくせいによる無効化", () => {
 
     it("ぼうおんは音の技を無効にすること", () => {
         expect(
-            effectivenessOf("Hyper-Voice", main, build("Xatu", "Soundproof")),
+            effectivenessOf(
+                "Hyper-Voice",
+                main,
+                build("Espathra", "Soundproof"),
+            ),
         ).toBe(0)
     })
 
     it("ぼうおんは音でない技の相性を変えないこと", () => {
         expect(
-            effectivenessOf("Lumina-Crash", main, build("Xatu", "Soundproof")),
+            effectivenessOf(
+                "Lumina-Crash",
+                main,
+                build("Espathra", "Soundproof"),
+            ),
         ).toBe(0.5)
     })
 
     it("ぼうおんは弾の技を無効にしないこと", () => {
         expect(
-            effectivenessOf("Shadow-Ball", main, build("Xatu", "Soundproof")),
+            effectivenessOf(
+                "Shadow-Ball",
+                main,
+                build("Espathra", "Soundproof"),
+            ),
         ).toBe(2.0)
     })
 
