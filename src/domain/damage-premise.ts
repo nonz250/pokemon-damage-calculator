@@ -1,4 +1,8 @@
-import { preventsItemRemovalByAbility } from "@/domain/ability"
+import {
+    getAlternateFormIdByAbility,
+    negatesOpponentBerriesByAbility,
+    preventsItemRemovalByAbility,
+} from "@/domain/ability"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
@@ -15,11 +19,14 @@ import {
     toCombatContext,
 } from "@/domain/damage"
 import {
+    curesStatusByItem,
     isConsumedByDamageModifier,
     isConsumedByPowerModifier,
 } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
+import type { PokemonId } from "@/domain/pokemon"
 import { isPowerConditionMet, meetsSuccessCondition } from "@/domain/power"
+import { getDefenseChangingInflictedStatus } from "@/domain/status-infliction"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
@@ -70,6 +77,13 @@ const attackerAfterUse = (
     }
 }
 
+const consumesDamageReducingItem = (ctx: ResolvedCombatContext): boolean =>
+    isConsumedByDamageModifier(
+        ctx.defender.effectiveItemId,
+        ctx,
+        getFinalTypeEffectiveness(ctx),
+    )
+
 const defenderAfterUse = (
     { defender }: CalculateDamageInput,
     ctx: ResolvedCombatContext,
@@ -80,12 +94,19 @@ const defenderAfterUse = (
         ctx.move.removesOnHit === "defender-item" &&
         isPowerConditionMet("defender-has-removable-item", ctx) &&
         !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
-    const eatsBerry = isConsumedByDamageModifier(
-        ctx.defender.effectiveItemId,
-        ctx,
-        getFinalTypeEffectiveness(ctx),
-    )
-    return isItemRemoved || eatsBerry ? loseItem(defender) : defender
+    const eatsBerry = consumesDamageReducingItem(ctx)
+    const status = getDefenseChangingInflictedStatus(ctx)
+    const isCuredByBerry =
+        status !== undefined &&
+        curesStatusByItem(ctx.defender.effectiveItemId, status) &&
+        !negatesOpponentBerriesByAbility(ctx.attacker.abilityId)
+    const nextDefender =
+        isItemRemoved || eatsBerry || isCuredByBerry
+            ? loseItem(defender)
+            : defender
+    return status === undefined || isCuredByBerry
+        ? nextDefender
+        : { ...nextDefender, status }
 }
 
 const inputAfterUse = (
@@ -98,10 +119,28 @@ const inputAfterUse = (
         ...(ctx.move.removesOnHit === "terrain" ? withoutTerrain : input),
         attacker: attackerAfterUse(input, ctx, hitCount),
         defender: defenderAfterUse(input, ctx),
-        // じゅうでん状態が終わるのはでんき技だけだが、ほかのタイプの技のダメージには関わらないので、技のタイプを見ない
-        isAttackerCharged: false,
+        // ほかのタイプの技でも残すのは、オーラぐるまのように次の使用がでんき技になる技に、じゅうでんの補正が掛かるため
+        isAttackerCharged:
+            input.isAttackerCharged === true && ctx.move.type !== "Electric",
         isAttackerMoveFailedLastTurn: false,
     }
+}
+
+const getNextAttackerFormId = ({
+    baseMove,
+    attacker,
+}: ResolvedCombatContext): PokemonId | undefined =>
+    baseMove.typeByPokemon === undefined
+        ? undefined
+        : getAlternateFormIdByAbility(attacker.abilityId, attacker.pokemonId)
+
+const changeAttackerForm = (
+    input: CalculateDamageInput,
+    pokemonId: PokemonId,
+): CalculateDamageInput => {
+    // party を残すと、姿が変わった ID が party に無く、入力の検証で例外になる
+    const { party: _previousFormParty, ...withoutParty } = input
+    return { ...withoutParty, attacker: { ...input.attacker, pokemonId } }
 }
 
 const getPremiseAfterFirstUse = (
@@ -110,14 +149,31 @@ const getPremiseAfterFirstUse = (
     const settled = settleInput(input)
     // calculateDamage の乱数で比べないのは、マルチスケイルと半減きのみが 1 発目だけに掛かることを確定数がすでに数えているため
     const rolls = calculateHitRollsAfterOneHitEffects(settled)
-    if (rolls.flat().every((roll) => roll === NO_DAMAGE)) return undefined
     const ctx = resolveCombatContext(toCombatContext(settled))
-    const nextInput = inputAfterUse(settled, ctx, rolls.length)
+    const nextFormId = getNextAttackerFormId(ctx)
+    const dealsNoDamage = rolls.flat().every((roll) => roll === NO_DAMAGE)
+    // 姿が変わるときだけ 0 でも比べるのは、技が当たらなくてもターンの終わりに姿が変わるため
+    if (dealsNoDamage && nextFormId === undefined) return undefined
+    const sameFormInput = dealsNoDamage
+        ? settled
+        : inputAfterUse(settled, ctx, rolls.length)
+    const nextInput =
+        nextFormId === undefined
+            ? sameFormInput
+            : changeAttackerForm(sameFormInput, nextFormId)
+    const nextCtx = resolveCombatContext(toCombatContext(nextInput))
+    if (!meetsSuccessCondition(nextCtx)) return "later-uses-succeed"
+    // 乱数で比べないのは、比べる乱数が半減きのみを除いていて、姿が変わって初めて働く半減きのみの違いが出ないため
     if (
-        !meetsSuccessCondition(resolveCombatContext(toCombatContext(nextInput)))
+        nextFormId !== undefined &&
+        !dealsNoDamage &&
+        consumesDamageReducingItem(nextCtx)
     )
-        return "later-uses-succeed"
-    return isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(nextInput))
+        return "first-use-state-repeats"
+    // 姿を変えない入力とも比べるのは、タイプの変化とやけどの半減が打ち消し合っても、姿が戻る 3 回目にはやけどの半減だけが残るため
+    return [sameFormInput, nextInput].every((later) =>
+        isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(later)),
+    )
         ? undefined
         : "first-use-state-repeats"
 }

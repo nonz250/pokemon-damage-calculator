@@ -14,6 +14,7 @@ import {
     forcesMaxHitsByAbility,
     getAbility,
     getAllyPowerModifier,
+    getAlternateFormIdByAbility,
     getAttackerAttackFloorModifier,
     getAttackerAttackModifier,
     getAttackerCriticalStage,
@@ -1259,6 +1260,36 @@ describe("getWeatherFormIdByAbility", () => {
         ["プロトタイプ由来のキー", uncheckedId("constructor")],
     ])("%sはてんきやを持っていても晴れで姿を変えないこと", (_name, pokemonId) => {
         expect(getWeatherFormIdByAbility("Forecast", pokemonId, "Sunny")).toBe(
+            undefined,
+        )
+    })
+})
+
+describe("getAlternateFormIdByAbility", () => {
+    it.each<[PokemonId, PokemonId]>([
+        ["Morpeko", "Morpeko-Hangry-Mode"],
+        ["Morpeko-Hangry-Mode", "Morpeko"],
+    ])("はらぺこスイッチの%sは%sになること", (pokemonId, formId) => {
+        expect(getAlternateFormIdByAbility("Hunger-Switch", pokemonId)).toBe(
+            formId,
+        )
+    })
+
+    it.each<[string, AbilityId | undefined]>([
+        ["はらぺこスイッチでないとくせい", "Speed-Boost"],
+        ["とくせいなし", undefined],
+        ["未登録のとくせい", uncheckedId("Unknown")],
+    ])("%sのモルペコは姿を変えないこと", (_name, abilityId) => {
+        expect(getAlternateFormIdByAbility(abilityId, "Morpeko")).toBe(
+            undefined,
+        )
+    })
+
+    it.each<[string, PokemonId]>([
+        ["モルペコでないポケモン", "Espathra"],
+        ["プロトタイプ由来のキー", uncheckedId("constructor")],
+    ])("%sははらぺこスイッチを持っていても姿を変えないこと", (_name, pokemonId) => {
+        expect(getAlternateFormIdByAbility("Hunger-Switch", pokemonId)).toBe(
             undefined,
         )
     })

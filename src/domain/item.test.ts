@@ -3,7 +3,7 @@ import itemsJson from "@/data/items.json"
 import typesJson from "@/data/types.json"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
-    curesBurnByItem,
+    curesStatusByItem,
     getAttackerItemAttackModifier,
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
@@ -27,6 +27,10 @@ import {
     TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
+import {
+    STATUS_CONDITIONS,
+    type StatusCondition,
+} from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
 
 const pikachu = pokemon({
@@ -1143,24 +1147,27 @@ describe("getAttackHpChangeByItem", () => {
     })
 })
 
-describe("curesBurnByItem", () => {
-    it.each<ItemId>([
-        "Lum-Berry",
-        "Rawst-Berry",
-    ])("%sは持ち主のやけどを治すこと", (itemId) => {
-        expect(curesBurnByItem(itemId)).toBe(true)
-    })
-
-    it("やけどを治さないもちものはfalseを返すこと", () => {
-        expect(curesBurnByItem("Sitrus-Berry")).toBe(false)
+describe("curesStatusByItem", () => {
+    it.each<[string, ItemId, readonly StatusCondition[]]>([
+        ["ラムのみ", "Lum-Berry", STATUS_CONDITIONS],
+        ["クラボのみ", "Cheri-Berry", ["paralysis"]],
+        ["モモンのみ", "Pecha-Berry", ["poison", "badly-poisoned"]],
+        ["チーゴのみ", "Rawst-Berry", ["burn"]],
+        ["たべのこし", "Leftovers", []],
+    ])("%sが治す状態異常は決まったものだけであること", (_name, itemId, cured) => {
+        expect(
+            STATUS_CONDITIONS.filter((status) =>
+                curesStatusByItem(itemId, status),
+            ),
+        ).toStrictEqual(cured)
     })
 
     it("itemIdがundefinedのときはfalseを返すこと", () => {
-        expect(curesBurnByItem(undefined)).toBe(false)
+        expect(curesStatusByItem(undefined, "burn")).toBe(false)
     })
 
     it("未登録のitemIdはfalseを返すこと", () => {
-        expect(curesBurnByItem(uncheckedId("Unknown"))).toBe(false)
+        expect(curesStatusByItem(uncheckedId("Unknown"), "burn")).toBe(false)
     })
 })
 

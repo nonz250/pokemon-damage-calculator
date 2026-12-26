@@ -2140,6 +2140,35 @@ describe("runCalc", () => {
             defenderAbility: "すなおこし",
         }
 
+        const auraWheelOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "モルペコ",
+            attackerAbility: "はらぺこスイッチ",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+        }
+        const nuzzleOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ピカチュウ",
+            attackerAbility: "せいでんき",
+            attackerItem: "でんきだま",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+        }
+        const mortalSpinOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "キラフロル",
+            attackerAbility: "どくげしょう",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+        }
+
         const laterUsesDifferCalculations: [
             string,
             CalcOptions,
@@ -2188,6 +2217,36 @@ describe("runCalc", () => {
                     "87 88 90 90 91 93 93 94 96 96 97 99 99 100 102 103",
                     "87 - 103 (50.6% - 59.9%)",
                     "確定 2 発",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "オーラぐるま",
+                auraWheelOptions,
+                [
+                    "204 204 206 210 212 216 216 218 222 224 228 228 230 234 236 240",
+                    "204 - 240 (120.0% - 141.2%)",
+                    "確定 1 発",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "ほっぺすりすり",
+                nuzzleOptions,
+                [
+                    "54 54 56 56 56 56 60 60 60 60 60 62 62 62 62 66",
+                    "54 - 66 (31.8% - 38.8%)",
+                    "確定 4 発 / 乱数 3 発 (93.3%)",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "キラースピン",
+                mortalSpinOptions,
+                [
+                    "21 21 21 21 22 22 22 22 22 22 24 24 24 24 24 25",
+                    "21 - 25 (12.4% - 14.7%)",
+                    "確定 9 発 / 乱数 7 発 (0.1% 未満)",
                 ],
                 FIRST_USE_STATE_REPEATS,
             ],
@@ -2278,6 +2337,81 @@ describe("runCalc", () => {
             expect(lines).toContain(knockOut)
             expect(lines.join("\n")).not.toContain("前提")
             expect(jsonOf(moveId, options)).not.toHaveProperty("damagePremise")
+        })
+
+        it.each<[string, Partial<CalcOptions>]>([
+            [
+                "タイプが入れ替わってもダメージが変わらない相手への",
+                { defender: "カビゴン", defenderAbility: "めんえき" },
+            ],
+            [
+                "はらぺこスイッチでなくタイプが入れ替わらないモルペコの",
+                { attackerAbility: "せいでんき" },
+            ],
+        ])("%sオーラぐるまは、テキストにもjsonにも前提を出さないこと", (_reason, options) => {
+            const input = { ...auraWheelOptions, ...options }
+            expect(runCalc("オーラぐるま", input, "ja").stdout).not.toContain(
+                "前提",
+            )
+            expect(jsonOf("オーラぐるま", input)).not.toHaveProperty(
+                "damagePremise",
+            )
+        })
+
+        it.each<[string, Partial<CalcOptions>]>([
+            ["すでにまひの相手への", { defenderStatus: "paralysis" }],
+            ["ラムのみを持つ相手への", { defenderItem: "ラムのみ" }],
+            ["ミストフィールドにいる相手への", { terrain: "ミストフィールド" }],
+            ["ふしぎなうろこでない相手への", { defenderAbility: "かちき" }],
+        ])("%sほっぺすりすりは、テキストにもjsonにも前提を出さないこと", (_reason, options) => {
+            const input = { ...nuzzleOptions, ...options }
+            expect(runCalc("ほっぺすりすり", input, "ja").stdout).not.toContain(
+                "前提",
+            )
+            expect(jsonOf("ほっぺすりすり", input)).not.toHaveProperty(
+                "damagePremise",
+            )
+        })
+
+        it("オーラぐるまは、タイプの変化とやけどの半減が打ち消し合って2回目の乱数が変わらない相手でも、前提の行を出すこと", () => {
+            const [, japanese] = FIRST_USE_STATE_REPEATS
+            const lines = linesOf("オーラぐるま", {
+                ...auraWheelOptions,
+                defender: "メガスコヴィラン",
+                defenderAbility: "とびだすハバネロ",
+            })
+            expect(lines).toStrictEqual([
+                "48 48 49 49 50 51 51 51 52 53 54 54 54 55 56 57",
+                "48 - 57 (34.3% - 40.7%)",
+                "確定 3 発",
+                japanese,
+                CHANCE_CRITICAL_LINE,
+            ])
+        })
+
+        it("オーラぐるまは、2回目のタイプで初めて半減きのみが働く相手なら、前提の行を出すこと", () => {
+            const [, japanese] = FIRST_USE_STATE_REPEATS
+            const lines = linesOf("オーラぐるま", {
+                ...unspecifiedBuilds,
+                attacker: "モルペコ",
+                attackerAbility: "はらぺこスイッチ",
+                defender: "ヤドラン",
+                defenderAbility: "マイペース",
+                defenderItem: "ナモのみ",
+            })
+            expect(lines).toContain("確定 2 発")
+            expect(lines).toContain(japanese)
+        })
+
+        it("オーラぐるまは、効果なしでも次の使用からダメージを与える相手なら前提の行を出すこと", () => {
+            const [, japanese] = FIRST_USE_STATE_REPEATS
+            const lines = linesOf("オーラぐるま", {
+                ...auraWheelOptions,
+                defender: "カバルドン",
+                defenderAbility: "すなおこし",
+            })
+            expect(lines).toContain("効果なし")
+            expect(lines).toContain(japanese)
         })
 
         it("続けて使うと失敗する技は、効果なしでも前提の行を出すこと", () => {

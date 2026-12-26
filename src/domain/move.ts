@@ -78,6 +78,10 @@ export const REMOVED_ON_HIT_IDS = [
     "terrain",
 ] as const
 export type RemovedOnHitId = (typeof REMOVED_ON_HIT_IDS)[number]
+export type InflictedStatus = Extract<
+    StatusCondition,
+    "burn" | "paralysis" | "poison"
+>
 /** 条件付きの威力・優先度の変化と技の成否を判定する既知の条件。 */
 export const POWER_CONDITION_IDS = [
     "attacker-has-no-item",
@@ -210,6 +214,11 @@ export interface Move {
     readonly failsWhenRepeated?: boolean
     /** 当てると必ず無くなる、この技自身のダメージを変える状態。壁のように、当てる前に無くなる状態は含めない */
     readonly removesOnHit?: RemovedOnHitId
+    /**
+     * 当てると追加効果で必ず相手がなる状態異常。タイプや特性で防がれることは含めない。
+     * しっとのほのおのように、確率や相手の行動で決まる状態異常は含めない
+     */
+    readonly inflictedStatus?: InflictedStatus
     /**
      * 物理技として計算した値が特殊技として計算した値より大きければ、物理技として相手に接触する。
      * 実機では 2 つの値が等しいと分類がランダムに決まるが、計算を 1 通りに決めるため category のままにする

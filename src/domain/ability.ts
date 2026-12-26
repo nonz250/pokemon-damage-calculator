@@ -110,6 +110,7 @@ type TerrainTypesHook = (terrainId: TerrainId) => readonly TypeId[] | undefined
 type WeatherForms = Partial<
     Record<PokemonId, Partial<Record<WeatherId, PokemonId>>>
 >
+type AlternateForms = Partial<Record<PokemonId, PokemonId>>
 type WeatherHpChangeHook = (weatherId: WeatherId, maxHp: number) => number
 type StatusHpChangeHook = (
     status: StatusCondition,
@@ -245,6 +246,7 @@ interface AbilityHooks {
     weatherForms?: WeatherForms
     /** 攻撃技を使う前に、持ち主が攻撃するときの姿に変わる。姿の ID は種族のデータが持つ */
     changesFormOnAttack?: boolean
+    alternateForms?: AlternateForms
     /**
      * 能力ランクの変化の向きを逆にする。入力のランクは変化したあとの値なので、逆にするのは計算の中で起こす変化（シードの発動）だけ。
      * シードの発動は技より前に済んでいるので、かたやぶりで無視されず防御側でも素のとくせいを読む
@@ -299,6 +301,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     terrainTypes: false,
     weatherForms: false,
     changesFormOnAttack: false,
+    alternateForms: false,
     invertsRankChanges: false,
     defenseRankChangeOnHit: false,
     changesDefenseRankOnlyOnBodyHit: false,
@@ -1000,6 +1003,12 @@ const abilityHooks = {
     "Stance-Change": {
         changesFormOnAttack: true,
     },
+    "Hunger-Switch": {
+        alternateForms: {
+            Morpeko: "Morpeko-Hangry-Mode",
+            "Morpeko-Hangry-Mode": "Morpeko",
+        },
+    },
     Contrary: {
         invertsRankChanges: true,
     },
@@ -1468,6 +1477,18 @@ export const changesFormOnAttackByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.changesFormOnAttack === true
+}
+
+export const getAlternateFormIdByAbility = (
+    abilityId: AbilityId | undefined,
+    pokemonId: PokemonId,
+): PokemonId | undefined => {
+    if (abilityId === undefined) return undefined
+    const forms = getAbilityHooks(abilityId)?.alternateForms
+    // Object.prototype 由来のキー("constructor" など)をポケモンとして拾わないため
+    if (forms === undefined || !Object.hasOwn(forms, pokemonId))
+        return undefined
+    return forms[pokemonId]
 }
 
 /** とくせいによる素早さの倍率を取得する。 */
