@@ -938,11 +938,6 @@ describe("runBatch", () => {
             "Invalid attackers[0].moves: duplicate Lumina Crash",
         ],
         [
-            [{ pokemonId: "Xatu" }],
-            {},
-            "Invalid attackers[0]: Xatu has no learnset",
-        ],
-        [
             [lumina],
             { weather: "Unknown" },
             "attackers[0] Lumina Crash → defenders[0]: Unknown weather: Unknown",
@@ -1197,6 +1192,10 @@ describe("runBatch", () => {
             "attackers[0]: ポケモンが見つからない: Unknown",
         ],
         [
+            [{ pokemonId: "ネイティオ" }],
+            "attackers[0]: ポケモンが見つからない: ネイティオ",
+        ],
+        [
             [{ ...espathra, natureId: "Unknown" }],
             "attackers[0]: 性格が見つからない: Unknown",
         ],
@@ -1267,10 +1266,6 @@ describe("runBatch", () => {
 
     it.each([
         [
-            [{ pokemonId: "Xatu" }],
-            "attackers[0] の値が正しくない: ネイティオ の習得技のデータが無い",
-        ],
-        [
             [{ pokemonId: "Ditto" }],
             "attackers[0] の値が正しくない: メタモン はダメージを与える技を覚えない",
         ],
@@ -1290,10 +1285,7 @@ describe("runBatch", () => {
     })
 
     it("防御側は技を省いても習得技を見ないこと", () => {
-        expect(
-            batchOf([lumina], [{ pokemonId: "Xatu" }, { pokemonId: "Ditto" }])
-                .exitCode,
-        ).toBe(0)
+        expect(batchOf([lumina], [{ pokemonId: "Ditto" }]).exitCode).toBe(0)
     })
 
     it("雨のポワルンはあまみずのすがたと同じダメージと確定数になること", () => {

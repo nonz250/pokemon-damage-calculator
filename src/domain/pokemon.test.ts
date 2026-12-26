@@ -273,21 +273,16 @@ describe("イッカネズミの 2 つのすがた", () => {
     })
 })
 
-// 使用可能リストの通常種 296 + リスト外 3 + メガシンカ 86。
-// ネイティオは M-D の使用可能リストに無いが、ダメージ計算のテストが防御側に使うため据え置いている。
-// はらぺこもようも情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している。
+// 使用可能リストの通常種 296 + リスト外 2 + メガシンカ 86。
+// はらぺこもようは情報源に別エントリが無いが、オーラぐるまのタイプを使用者で決めるために足している。
 // イッカネズミの 4 ひきかぞくも情報源に別エントリが無いが、体重で威力が決まる技のために足している
-const REGISTERED_POKEMON_COUNT = 385
+const REGISTERED_POKEMON_COUNT = 384
 const USABLE_LIST_POKEMON_COUNT = 296
 const MEGA_FORM_ID_SEGMENT = "Mega-"
 const MIN_TYPE_COUNT = 1
 const MAX_TYPE_COUNT = 2
 const MIN_ABILITY_COUNT = 1
-const OFF_LIST_POKEMON_IDS = [
-    "Xatu",
-    "Morpeko-Hangry-Mode",
-    "Maushold-Family-of-Four",
-]
+const OFF_LIST_POKEMON_IDS = ["Morpeko-Hangry-Mode", "Maushold-Family-of-Four"]
 const FORM_POKEMON_IDS = [
     "Alolan-Raichu",
     "Female-Basculegion",

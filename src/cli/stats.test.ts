@@ -53,10 +53,13 @@ describe("runStats", () => {
         ).toStrictEqual(expected)
     })
 
-    it("未登録のポケモンは標準エラーと終了コード2になること", () => {
-        expect(runStats("Unknown", espathraOptions, "ja")).toStrictEqual({
+    it.each([
+        "Unknown",
+        "ネイティオ",
+    ])("未登録のポケモン%sは標準エラーと終了コード2になること", (name) => {
+        expect(runStats(name, espathraOptions, "ja")).toStrictEqual({
             stdout: "",
-            stderr: "ポケモンが見つからない: Unknown",
+            stderr: `ポケモンが見つからない: ${name}`,
             exitCode: 2,
         })
     })

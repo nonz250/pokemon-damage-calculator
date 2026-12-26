@@ -51,6 +51,17 @@ describe("runSearch", () => {
         expect(runSearch("pokemon", "Zzzzzz", {}, "ja").stdout).toBe("なし")
     })
 
+    it.each([
+        "ネイティオ",
+        "Xatu",
+    ])("使えないポケモンの%sは一覧に出ず、なしと出すこと", (name) => {
+        expect(runSearch("pokemon", name, {}, "ja")).toStrictEqual({
+            stdout: "なし",
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
     it("jsonはIDと名前の配列を出すこと", () => {
         expect(
             JSON.parse(

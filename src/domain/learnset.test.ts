@@ -9,8 +9,6 @@ import { uncheckedId } from "@/domain/test-helper"
 
 const learnsets: Record<string, string[]> = learnsetsJson
 
-// ネイティオは M-D の使用可能リストに無く、習得技のデータが存在しない
-const POKEMON_IDS_WITHOUT_LEARNSET = ["Xatu"]
 // 12 月 2 日の調整後の 21919 件に、M-D で増えた通常種 26 姿の 1466 件とメガ 4 種の 251 件と、
 // 3 びきかぞくと同じ一覧を持つイッカネズミの 4 ひきかぞくの 50 件と、
 // 別の情報源で確かめたゴーゴートのミルクのみの 1 件と、
@@ -132,10 +130,6 @@ describe("getLearnset", () => {
         expect(getLearnset("Ditto")).toStrictEqual(["Transform"])
     })
 
-    it("使用可能リスト外の種は undefined を返すこと", () => {
-        expect(getLearnset("Xatu")).toBe(undefined)
-    })
-
     it("存在しない種は undefined を返すこと", () => {
         expect(getLearnset(uncheckedId("Unknown"))).toBe(undefined)
     })
@@ -160,11 +154,8 @@ describe("learnsets.json のデータ整合性", () => {
     > = megasJson
     const learnedMoveIds = new Set(Object.values(learnsets).flat())
 
-    it("習得技を持つ種が、習得技を持たない種を除いた pokemons.json の全件と並び順まで一致すること", () => {
-        const expected = Object.keys(pokemons).filter(
-            (id) => !POKEMON_IDS_WITHOUT_LEARNSET.includes(id),
-        )
-        expect(Object.keys(learnsets)).toStrictEqual(expected)
+    it("習得技を持つ種が pokemons.json の全件と並び順まで一致すること", () => {
+        expect(Object.keys(learnsets)).toStrictEqual(Object.keys(pokemons))
     })
 
     it("習得技の総数が配置したファイルの件数と一致すること", () => {
@@ -232,7 +223,6 @@ describe("learnsets.json のデータ整合性", () => {
             Object.keys(move.typeByPokemon ?? {})
                 .filter(
                     (pokemonId) =>
-                        !POKEMON_IDS_WITHOUT_LEARNSET.includes(pokemonId) &&
                         !(learnsets[pokemonId] ?? []).includes(moveId),
                 )
                 .map((pokemonId) => `${moveId}:${pokemonId}`),

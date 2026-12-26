@@ -1015,18 +1015,19 @@ describe("runCalc", () => {
         ).toBe("")
     })
 
-    it("習得技のデータが無いポケモンには覚えない技の警告を出さないこと", () => {
+    it.each([
+        ["attacker", "ネイティオ"],
+        ["attacker", "Xatu"],
+        ["defender", "ネイティオ"],
+        ["defender", "Xatu"],
+    ] as const)("%sに使えないポケモンの%sを指定すると存在しないポケモンと同じエラーになること", (side, name) => {
         expect(
-            runCalc(
-                "Night-Slash",
-                {
-                    ...baseOptions,
-                    attacker: "Xatu",
-                    attackerAbility: "Synchronize",
-                },
-                "ja",
-            ).stderr,
-        ).toBe("")
+            runCalc("Lumina-Crash", { ...baseOptions, [side]: name }, "ja"),
+        ).toStrictEqual({
+            stdout: "",
+            stderr: `ポケモンが見つからない: ${name}`,
+            exitCode: EXIT_INPUT_ERROR,
+        })
     })
 
     describe("天候で姿が変わるポワルン", () => {

@@ -5,11 +5,13 @@ import {
     attackerBuildOptions,
     type CalcOptions,
     defenderBuildOptions,
+    learnsetWarningsOf,
     parsePokemonReal,
     parseRanks,
     parseTurns,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
+import { uncheckedId } from "@/domain/test-helper"
 
 describe("parseRanks", () => {
     it("5個の整数を能力ランクにすること", () => {
@@ -209,6 +211,18 @@ type BooleanOptionKey = {
         ? K
         : never
 }[keyof CalcOptions]
+
+describe("learnsetWarningsOf", () => {
+    it("習得技のデータが無いポケモンには覚えない技の警告を出さないこと", () => {
+        expect(
+            learnsetWarningsOf(
+                "attacker",
+                uncheckedId("Unknown"),
+                "Night-Slash",
+            ),
+        ).toStrictEqual([])
+    })
+})
 
 describe("toCalculateDamageInput", () => {
     const baseOptions: CalcOptions = {
