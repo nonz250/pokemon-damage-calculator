@@ -1,5 +1,6 @@
 import abilitiesJson from "@/data/abilities.json"
 import type {
+    DefensiveContext,
     ResolvedCombatContext,
     TypeMatchupContext,
 } from "@/domain/combat-context"
@@ -52,9 +53,14 @@ type DamageModifierHook = (
     ctx: AbilityContext,
     typeEffectiveness: number,
 ) => number
+type DefenderModifierHook = (ctx: DefensiveContext) => number
+type DefenderPowerModifierHook = (
+    ctx: DefensiveContext,
+    input: PowerModifierInput,
+) => number
 /** hitIndex は 1 回の技の中で何発目か。0 が 1 発目で、連続技やおやこあいの 2 発目以降で増える。 */
 type DefenderDamageModifierHook = (
-    ctx: AbilityContext,
+    ctx: DefensiveContext,
     typeEffectiveness: number,
     hitIndex: number,
 ) => number
@@ -66,6 +72,7 @@ type FirstInPriorityChanceHook = (
 ) => FirstInPriorityChance | undefined
 /** 戦闘状態から真偽を返すフック。何を判定するかはプロパティ名が示す */
 type PredicateHook = (ctx: AbilityContext) => boolean
+type ImmuneHook = (ctx: DefensiveContext) => boolean
 type IgnoresAbilitiesHook = () => boolean
 /**
  * 撃破判定で本体が最初に受ける 1 発だけに掛かる、防御側の生存効果。
@@ -160,13 +167,13 @@ interface AttackerHooks {
  * `ctx.effectiveDefenderAbilityId` を渡す（`defender.abilityId` ではない）
  */
 interface DefenderHooks {
-    powerModifier?: PowerModifierHook
+    powerModifier?: DefenderPowerModifierHook
     /** 攻撃側の こうげき / とくこう に掛かる。防御側の特性が相手の攻撃を下げる場合に使う */
-    attackModifier?: ModifierHook
+    attackModifier?: DefenderModifierHook
     defenseModifier?: ModifierHook
     damageModifier?: DefenderDamageModifierHook
     /** typeMatchup と並び、最終的な相性そのものを決めるフック。 */
-    immune?: PredicateHook
+    immune?: ImmuneHook
     blocksCritical?: PredicateHook
     survival?: SurvivalHook
     /** HP が満タンのときに受ける技では倒れず HP が 1 残る。満タンかは撃破判定が発ごとに見る */
@@ -407,18 +414,18 @@ const flagPowerAbilityHooks = (
     }
 }
 
-const reducedSuperEffectiveDamage: DamageModifierHook = (
+const reducedSuperEffectiveDamage: DefenderDamageModifierHook = (
     _ctx,
     typeEffectiveness,
 ) => (typeEffectiveness > 1.0 ? DAMAGE_MODIFIER_THREE_QUARTERS : 1.0)
 
 const flagDamageModifier =
-    (flag: MoveFlag, modifier: number): DamageModifierHook =>
+    (flag: MoveFlag, modifier: number): DefenderDamageModifierHook =>
     ({ move }) =>
         move.flags?.includes(flag) === true ? modifier : 1.0
 
 const typeAttackModifier =
-    (typeId: TypeId, modifier: number): ModifierHook =>
+    (typeId: TypeId, modifier: number): DefenderModifierHook =>
     ({ move }) =>
         move.type === typeId ? modifier : 1.0
 
@@ -1001,10 +1008,10 @@ export const getAbility = (abilityId: AbilityId): Ability | undefined => {
 }
 
 /** 指定した特性フックの補正値を取得し、該当しなければ等倍を返す。 */
-const callModifier = (
+const callModifier = <Context>(
     abilityId: AbilityId | undefined,
-    pick: (hooks: AbilityHooks) => ModifierHook | undefined,
-    ctx: AbilityContext,
+    pick: (hooks: AbilityHooks) => ((ctx: Context) => number) | undefined,
+    ctx: Context,
 ): number => {
     if (abilityId === undefined) return 1.0
     const hooks = getAbilityHooks(abilityId)
@@ -1013,10 +1020,12 @@ const callModifier = (
 }
 
 /** 指定した技威力補正フックを呼び、該当しなければ等倍を返す。 */
-const callPowerModifier = (
+const callPowerModifier = <Context>(
     abilityId: AbilityId | undefined,
-    pick: (hooks: AbilityHooks) => PowerModifierHook | undefined,
-    ctx: AbilityContext,
+    pick: (
+        hooks: AbilityHooks,
+    ) => ((ctx: Context, input: PowerModifierInput) => number) | undefined,
+    ctx: Context,
     input: PowerModifierInput,
 ): number => {
     if (abilityId === undefined) return 1.0
@@ -1038,15 +1047,20 @@ export const getAllyPowerModifier = (ctx: AbilityContext): number =>
         ? POWER_MODIFIER_1_5X
         : 1.0
 
-const fieldPowerModifierOf = (abilityId: AbilityId, move: Move): number =>
-    getAbilityHooks(abilityId)?.fieldPowerModifier?.(move) ?? 1.0
+const fieldPowerModifierOf = (
+    abilityId: AbilityId | undefined,
+    move: Move,
+): number =>
+    abilityId === undefined
+        ? 1.0
+        : (getAbilityHooks(abilityId)?.fieldPowerModifier?.(move) ?? 1.0)
 
 /**
  * 場に出ているとくせいによる【1】威力補正を取得する。
  * 攻守の両方が持っていても累積しないので、掛かるものを 1 つだけ選ぶ。
  * かたやぶりで消えないとくせいなので、実効防御側とくせいではなく素のとくせいを読む
  */
-export const getFieldPowerModifier = (ctx: AbilityContext): number => {
+export const getFieldPowerModifier = (ctx: DefensiveContext): number => {
     const modifiers = [ctx.attacker.abilityId, ctx.defender.abilityId].map(
         (abilityId) => fieldPowerModifierOf(abilityId, ctx.move),
     )
@@ -1110,14 +1124,14 @@ export const getAttackerDamageModifier = (
 /** 防御側特性による技威力の補正値を取得する。 */
 export const getDefenderPowerModifier = (
     abilityId: AbilityId | undefined,
-    ctx: AbilityContext,
+    ctx: DefensiveContext,
     input: PowerModifierInput,
 ) => callPowerModifier(abilityId, (h) => h.defender?.powerModifier, ctx, input)
 
 /** 防御側特性が攻撃側の攻撃・特攻に掛ける補正値を取得する。 */
 export const getDefenderAttackModifier = (
     abilityId: AbilityId | undefined,
-    ctx: AbilityContext,
+    ctx: DefensiveContext,
 ) => callModifier(abilityId, (h) => h.defender?.attackModifier, ctx)
 
 /** 防御側特性による防御・特防の補正値を取得する。 */
@@ -1129,7 +1143,7 @@ export const getDefenderDefenseModifier = (
 /** 防御側特性による最終ダメージの補正値を取得する。 */
 export const getDefenderDamageModifier = (
     abilityId: AbilityId | undefined,
-    ctx: AbilityContext,
+    ctx: DefensiveContext,
     typeEffectiveness: number,
     hitIndex: number,
 ) =>
@@ -1285,7 +1299,7 @@ export const removesAddedEffectsByAbility = (
 /** 防御側特性がその技を無効化するか判定する。 */
 export const isImmuneByAbility = (
     abilityId: AbilityId | undefined,
-    ctx: AbilityContext,
+    ctx: DefensiveContext,
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.defender?.immune?.(ctx) ?? false

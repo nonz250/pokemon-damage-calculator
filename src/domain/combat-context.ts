@@ -29,6 +29,7 @@ import {
     isPokemonId,
     type PokemonId,
     type PokemonReal,
+    type StatsValues,
     type WeightHg,
 } from "@/domain/pokemon"
 import {
@@ -172,6 +173,32 @@ export interface ResolvedCombatContext extends CombatContext {
     /** ノーてんきの打ち消しだけを反映した場の天候。メガソーラーは技を使うときだけ晴れとして扱うので反映しない */
     readonly fieldWeatherId: WeatherId | undefined
     readonly [resolvedCombatContextBrand]: true
+}
+
+/** 接地の判定が読む、ポケモン単体の状態。 */
+export interface GroundedState
+    extends Pick<
+        BattlePokemon,
+        "types" | "itemId" | "ingrained" | "magnetRisen"
+    > {
+    /** 特性なしなら undefined。 */
+    readonly abilityId: AbilityId | undefined
+}
+
+/**
+ * 相性の計算と、受ける倍率に関わる防御側のフックが読む値。
+ * ResolvedCombatContext を求めないのは、受ける倍率だけの計算に戦闘状態の組み立てを強いないため
+ */
+export interface DefensiveContext
+    extends Pick<
+        ResolvedCombatContext,
+        "move" | "effectiveDefenderAbilityId" | "gravity"
+    > {
+    readonly attacker: Pick<GroundedState, "abilityId">
+    readonly defender: GroundedState &
+        Pick<ResolvedBattlePokemon, "currentHp"> & {
+            readonly realStats: Pick<StatsValues, "h">
+        }
 }
 
 /**
@@ -453,20 +480,6 @@ export const changeDefenderRank = (
 export const markDefenderDamaged = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => ({ ...ctx, defenderDamagedThisTurn: true })
-
-export const replaceMoveWithType = (
-    ctx: ResolvedCombatContext,
-    typeId: TypeId,
-): ResolvedCombatContext => {
-    // 登録済みの技から選ばないのは、旗も優先度も持たない技がすべてのタイプにそろっていないため
-    const move: Move = {
-        name: ctx.baseMove.name,
-        type: typeId,
-        category: "special",
-        power: ctx.baseMove.power,
-    }
-    return { ...ctx, baseMove: move, move }
-}
 
 /** ワイドフォースがサイコフィールドで広がったあとの範囲。 */
 const TERRAIN_WIDENED_RANGE: MoveRange = "all-foes"

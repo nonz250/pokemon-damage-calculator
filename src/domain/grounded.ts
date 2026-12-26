@@ -1,6 +1,6 @@
 // タイプ・とくせい・もちものを横断するため、ability.ts に置くと item.ts 経由で循環参照になる
 import { type AbilityId, isUngroundedByAbility } from "@/domain/ability"
-import type { BattlePokemon } from "@/domain/combat-context"
+import type { GroundedState } from "@/domain/combat-context"
 import {
     isGroundedByItem,
     isUngroundedByItem,
@@ -13,7 +13,7 @@ import {
  * type-effectiveness.ts がじめん技を等倍にする
  */
 export const isGroundedByState = (
-    pokemon: BattlePokemon,
+    pokemon: GroundedState,
     gravity: boolean,
 ): boolean => gravity || pokemon.ingrained === true
 
@@ -23,7 +23,7 @@ export const isGroundedByState = (
  * 無視を表して渡す undefined でも既定値が発動し、本人のとくせいに戻ってしまうため
  */
 export const isGrounded = (
-    pokemon: BattlePokemon,
+    pokemon: GroundedState,
     visibleAbilityId: AbilityId | undefined,
     gravity: boolean,
 ): boolean => {

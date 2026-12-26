@@ -1,16 +1,70 @@
 import { describe, expect, it } from "vitest"
 import abilitiesJson from "@/data/abilities.json"
+import pokemonsJson from "@/data/pokemons.json"
 import typesJson from "@/data/types.json"
-import type { AbilityId } from "@/domain/ability"
+import {
+    type AbilityId,
+    getDefenderAttackModifier,
+    getDefenderDamageModifier,
+    getDefenderPowerModifier,
+    getFieldPowerModifier,
+} from "@/domain/ability"
+import { resolveCombatContext } from "@/domain/combat-context"
 import { calculateDamage } from "@/domain/damage"
 import { calculateDefensiveTypeMultiplier } from "@/domain/defensive-type-multiplier"
+import { LATER_HIT_INDEX } from "@/domain/foundation"
 import type { MoveId } from "@/domain/move"
-import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
+import {
+    getPokemonAbilities,
+    MINIMUM_STAT_POINT,
+    type PokemonId,
+    type PokemonReal,
+    pokemon,
+    type StatPoints,
+} from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
-import { TYPELESS, type TypeId } from "@/domain/type"
+import { getTypeMatchup, NO_EFFECT, TYPELESS, type TypeId } from "@/domain/type"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const TYPE_IDS = Object.keys(typesJson) as TypeId[]
 const ABILITY_IDS = Object.keys(abilitiesJson) as AbilityId[]
+const POKEMON_IDS = Object.keys(pokemonsJson) as PokemonId[]
+// どの攻撃のタイプにも弱点・等倍・半減の相手がそろう。ノーマルが弱点のタイプは無い
+const DEFENDER_IDS: readonly PokemonId[] = [
+    "Venusaur",
+    "Tyranitar",
+    "Alolan-Ninetales",
+    "Metagross",
+    "Araquanid",
+    "Dragonite",
+]
+/** 満タンのときだけ働く効果を外すために最大 HP から引く量 */
+const HP_BELOW_FULL = 1
+const NEUTRAL = 1
+/** 等倍で受けるタイプを特性が半減したときの倍率 */
+const HALVED_NEUTRAL = 0.5
+/** 2 倍で受けるタイプを特性が半減したときの倍率 */
+const HALVED_WEAKNESS = 1
+
+const NO_STAT_POINTS: StatPoints = {
+    h: MINIMUM_STAT_POINT,
+    a: MINIMUM_STAT_POINT,
+    b: MINIMUM_STAT_POINT,
+    c: MINIMUM_STAT_POINT,
+    d: MINIMUM_STAT_POINT,
+    s: MINIMUM_STAT_POINT,
+}
+
+const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal => {
+    const real = pokemon({
+        pokemonId,
+        sp: NO_STAT_POINTS,
+        natureId: "Hardy",
+        abilityId,
+    })
+    if (real === undefined) throw new Error(`No ${pokemonId}`)
+    return real
+}
 
 const multipliersOf = (pokemonId: PokemonId, abilityId?: AbilityId) =>
     Object.fromEntries(
@@ -47,6 +101,53 @@ describe("calculateDefensiveTypeMultiplier", () => {
         expect(
             calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
         ).toBe(expected)
+    })
+
+    it.each<[PokemonId, TypeId, AbilityId]>([
+        ["Snorlax", "Electric", "Volt-Absorb"],
+        ["Snorlax", "Electric", "Motor-Drive"],
+        ["Snorlax", "Electric", "Lightning-Rod"],
+        ["Snorlax", "Water", "Water-Absorb"],
+        ["Snorlax", "Water", "Storm-Drain"],
+        ["Snorlax", "Fire", "Flash-Fire"],
+        ["Snorlax", "Grass", "Sap-Sipper"],
+        ["Snorlax", "Ground", "Eelevate"],
+    ])("%s が等倍で受ける %s を、%s は無効にすること", (pokemonId, typeId, abilityId) => {
+        expect(calculateDefensiveTypeMultiplier(pokemonId, typeId)).toBe(
+            NEUTRAL,
+        )
+        expect(
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ).toBe(NO_EFFECT)
+    })
+
+    it.each<[PokemonId, TypeId, AbilityId, number]>([
+        ["Snorlax", "Fire", "Heatproof", HALVED_NEUTRAL],
+        ["Snorlax", "Fire", "Water-Bubble", HALVED_NEUTRAL],
+        ["Metagross", "Ghost", "Purifying-Salt", HALVED_WEAKNESS],
+    ])("%s が受ける %s を、%s は半減して %d 倍にすること", (pokemonId, typeId, abilityId, expected) => {
+        expect(
+            calculateDefensiveTypeMultiplier(pokemonId, typeId, abilityId),
+        ).toBe(expected)
+    })
+
+    it("特性を省略すると、すべてのポケモンでタイプごとの相性の積になること", () => {
+        const mismatches = POKEMON_IDS.flatMap((pokemonId) =>
+            TYPE_IDS.map((typeId) => ({
+                pokemonId,
+                typeId,
+                actual: calculateDefensiveTypeMultiplier(pokemonId, typeId),
+                expected: (
+                    pokemonsJson[pokemonId].types as readonly TypeId[]
+                ).reduce(
+                    (product, defenderTypeId) =>
+                        product * getTypeMatchup(typeId, defenderTypeId),
+                    NEUTRAL,
+                ),
+            })),
+        ).filter(({ actual, expected }) => actual !== expected)
+
+        expect(mismatches).toStrictEqual([])
     })
 
     it("フィルターは弱点のタイプだけを 0.75 倍にすること", () => {
@@ -102,6 +203,24 @@ describe("calculateDefensiveTypeMultiplier", () => {
         ).toThrow(new Error(`Invalid abilityId: ${id}`))
     })
 
+    it("複数の ID が登録されていないときは、ポケモン、タイプ、特性の順で先の ID を例外にすること", () => {
+        const unknownId = "Unknown"
+        expect(() =>
+            calculateDefensiveTypeMultiplier(
+                uncheckedId(unknownId),
+                uncheckedId(unknownId),
+                uncheckedId(unknownId),
+            ),
+        ).toThrow(new Error(`Invalid pokemonId: ${unknownId}`))
+        expect(() =>
+            calculateDefensiveTypeMultiplier(
+                "Snorlax",
+                uncheckedId(unknownId),
+                uncheckedId(unknownId),
+            ),
+        ).toThrow(new Error(`Invalid attackTypeId: ${unknownId}`))
+    })
+
     it("タイプなしは攻撃のタイプとして受け付けないこと", () => {
         expect(() =>
             calculateDefensiveTypeMultiplier("Snorlax", uncheckedId(TYPELESS)),
@@ -110,15 +229,6 @@ describe("calculateDefensiveTypeMultiplier", () => {
 })
 
 describe("calculateDefensiveTypeMultiplier とダメージ計算の一致", () => {
-    // どの攻撃のタイプにも弱点・等倍・半減の相手がそろう。ノーマルが弱点のタイプは無い
-    const DEFENDER_IDS: readonly PokemonId[] = [
-        "Venusaur",
-        "Tyranitar",
-        "Alolan-Ninetales",
-        "Metagross",
-        "Araquanid",
-        "Dragonite",
-    ]
     // 優先度・固定ダメージ・条件で変わる威力を持たず、接触以外の旗も持たない技
     const PHYSICAL_MOVE_IDS: Readonly<Record<TypeId, MoveId>> = {
         Normal: "Mega-Kick",
@@ -173,21 +283,9 @@ describe("calculateDefensiveTypeMultiplier とダメージ計算の一致", () =
     )
     /** ダメージを整数に丸める影響を小さくするための、こうげきととくこうの実数値 */
     const HUGE_ATTACK = 10_000_000
-    /** 満タンのときだけ働く効果を外すために最大 HP から引く量 */
-    const HP_BELOW_FULL = 1
     /** ダメージ計算の途中の丸めで出る差として許す相対誤差 */
     const ROUNDING_TOLERANCE = 0.01
 
-    const build = (pokemonId: PokemonId, abilityId: AbilityId): PokemonReal => {
-        const real = pokemon({
-            pokemonId,
-            sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
-            natureId: "Hardy",
-            abilityId,
-        })
-        if (real === undefined) throw new Error(`No ${pokemonId}`)
-        return real
-    }
     // 接触技の半減を外すため、接触しなくなるえんかくを持たせる
     const longReach = build("Espathra", "Long-Reach")
     const attacker: PokemonReal = {
@@ -251,5 +349,78 @@ describe("calculateDefensiveTypeMultiplier とダメージ計算の一致", () =
         )
 
         expect(mismatches).toStrictEqual([])
+    })
+})
+
+describe("calculateDefensiveTypeMultiplier と戦闘状態から求めた倍率の一致", () => {
+    const contextMultiplierOf = (
+        pokemonId: PokemonId,
+        typeId: TypeId,
+        abilityId: AbilityId,
+    ): number => {
+        const target = build(pokemonId, abilityId)
+        const resolved = resolveCombatContext({
+            moveId: "Struggle",
+            // かそくはどの補正も持たない
+            attacker: build(pokemonId, "Speed-Boost"),
+            defender: {
+                ...target,
+                currentHp: target.realStats.h - HP_BELOW_FULL,
+            },
+        })
+        const { name, power } = resolved.baseMove
+        const ctx = {
+            ...resolved,
+            // わるあがきの接触の旗が残ると、接触技の半減が倍率に入る
+            move: { name, power, type: typeId, category: "special" as const },
+        }
+        const typeEffectiveness = getFinalTypeEffectiveness(ctx)
+        return (
+            typeEffectiveness *
+            getDefenderPowerModifier(ctx.effectiveDefenderAbilityId, ctx, {
+                power,
+            }) *
+            getFieldPowerModifier(ctx) *
+            getDefenderAttackModifier(ctx.effectiveDefenderAbilityId, ctx) *
+            getDefenderDamageModifier(
+                ctx.effectiveDefenderAbilityId,
+                ctx,
+                typeEffectiveness,
+                LATER_HIT_INDEX,
+            )
+        )
+    }
+    const mismatchesOf = (
+        pokemonId: PokemonId,
+        abilityIds: readonly AbilityId[],
+    ) =>
+        abilityIds
+            .flatMap((abilityId) =>
+                TYPE_IDS.map((typeId) => ({
+                    pokemonId,
+                    abilityId,
+                    typeId,
+                    actual: calculateDefensiveTypeMultiplier(
+                        pokemonId,
+                        typeId,
+                        abilityId,
+                    ),
+                    expected: contextMultiplierOf(pokemonId, typeId, abilityId),
+                })),
+            )
+            .filter(({ actual, expected }) => !Object.is(actual, expected))
+
+    it("すべてのポケモンと持てる特性で一致すること", () => {
+        const mismatches = POKEMON_IDS.flatMap((pokemonId) =>
+            mismatchesOf(pokemonId, getPokemonAbilities(pokemonId) ?? []),
+        )
+
+        expect(mismatches).toStrictEqual([])
+    })
+
+    it.each(
+        DEFENDER_IDS,
+    )("%s では、持てない特性を含むすべての特性で一致すること", (pokemonId) => {
+        expect(mismatchesOf(pokemonId, ABILITY_IDS)).toStrictEqual([])
     })
 })
