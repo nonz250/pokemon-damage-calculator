@@ -500,6 +500,7 @@ const combinePowerModifiers = (power: PowerModifiers): number =>
         power.defenderTerrain,
         power.attackerTerrain,
         // ライジングボルトの 2 倍は仕様では元の威力に掛かる。途中で掛けると、後の補正の丸めが変わる
+        // ソーラービーム・ソーラーブレード・Gのちから・ワイドフォースの補正の順番は、実機で確かめていない
         power.conditionalPower ?? 1.0,
     ])
 
