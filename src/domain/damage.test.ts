@@ -6695,6 +6695,19 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
         })
     })
 
+    it("途中で天候が変わっても、ふくろだたきは発の順番に合う参加者の威力を使うこと", () => {
+        const PARTY_POWERS = [15, 18, 11]
+        const factors = calculateDamageFactors({
+            moveId: "Beat-Up",
+            attacker: physicalAttacker("Falinks", "Defiant"),
+            defender: unboostedPokemon("Sandaconda", "Sand-Spit"),
+            party: ["Falinks", "Garchomp", "Gardevoir"],
+        })
+        expect(factors?.formula?.hits.map(({ power }) => power)).toStrictEqual(
+            PARTY_POWERS,
+        )
+    })
+
     // ダメージに関わる効果を持たないとくせいに替え、発のあとに何も変わらない計算の比較相手にする
     const withStench = (defender: BattlePokemon): BattlePokemon => ({
         ...defender,
