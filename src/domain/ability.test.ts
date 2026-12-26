@@ -8,6 +8,7 @@ import {
     blocksExplosiveMovesByAbility,
     blocksIndirectDamageByAbility,
     blocksPriorityMovesByAbility,
+    burnsAttackerOnBodyHitByAbility,
     changesDefenseRankOnlyOnBodyHitByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
@@ -52,6 +53,7 @@ import {
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
+    preventsBurnByAbility,
     removesAddedEffectsByAbility,
     removesContactByAbility,
     survivesAtFullHpByAbility,
@@ -1404,6 +1406,63 @@ describe("changesDefenseRankOnlyOnBodyHitByAbility", () => {
         expect(
             changesDefenseRankOnlyOnBodyHitByAbility(uncheckedId("Unknown")),
         ).toBe(false)
+    })
+})
+
+describe("burnsAttackerOnBodyHitByAbility", () => {
+    it("とびだすハバネロは、本体が受けた発で攻撃側をやけどにすること", () => {
+        expect(burnsAttackerOnBodyHitByAbility("Spicy-Spray")).toBe(true)
+    })
+
+    it("攻撃側をやけどにしないとくせいはfalseを返すこと", () => {
+        expect(burnsAttackerOnBodyHitByAbility("Stench")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(burnsAttackerOnBodyHitByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(burnsAttackerOnBodyHitByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
+    })
+})
+
+describe("preventsBurnByAbility", () => {
+    const noWeather = { fieldWeatherId: undefined }
+
+    it.each<AbilityId>([
+        "Water-Veil",
+        "Water-Bubble",
+        "Thermal-Exchange",
+        "Purifying-Salt",
+    ])("%sは天候によらずやけどを防ぐこと", (abilityId) => {
+        expect(preventsBurnByAbility(abilityId, noWeather)).toBe(true)
+    })
+
+    it("リーフガードは場の天候がにほんばれのときだけやけどを防ぐこと", () => {
+        expect(
+            preventsBurnByAbility("Leaf-Guard", { fieldWeatherId: "Sunny" }),
+        ).toBe(true)
+        expect(
+            preventsBurnByAbility("Leaf-Guard", { fieldWeatherId: "Rain" }),
+        ).toBe(false)
+        expect(preventsBurnByAbility("Leaf-Guard", noWeather)).toBe(false)
+    })
+
+    it("やけどを防がないとくせいはfalseを返すこと", () => {
+        expect(preventsBurnByAbility("Guts", noWeather)).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(preventsBurnByAbility(undefined, noWeather)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(preventsBurnByAbility(uncheckedId("Unknown"), noWeather)).toBe(
+            false,
+        )
     })
 })
 

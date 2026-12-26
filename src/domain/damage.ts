@@ -28,6 +28,7 @@ import {
     type Survival,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
+import { isAttackerBurnedOnBodyHit } from "@/domain/burn"
 import type {
     BattlePokemon,
     CombatContext,
@@ -35,7 +36,9 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
+    burnAttacker,
     changeDefenderRank,
+    consumeAttackerItem,
     markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
@@ -61,6 +64,7 @@ import {
 } from "@/domain/foundation"
 import { isGrounded } from "@/domain/grounded"
 import {
+    curesBurnByItem,
     getAttackerItemAttackModifier,
     getAttackerItemDamageModifier,
     getAttackerItemPowerModifier,
@@ -847,8 +851,7 @@ const NO_DAMAGE_PLAN: HitPlan = { kind: "no-damage" }
 /** 1 回の使用のすべての発を本体が受けるときの、みがわりが受ける発の数。 */
 const NO_SUBSTITUTE_HITS = 0
 
-/** 1 発を受けたあとの戦闘状態。変わらなければ同じ参照を返す */
-const contextAfterHit = (
+const changeDefenseRankAfterHit = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
 ): ResolvedCombatContext => {
@@ -862,6 +865,24 @@ const contextAfterHit = (
     if (!hitsBody && changesDefenseRankOnlyOnBodyHitByAbility(abilityId))
         return ctx
     return changeDefenderRank(ctx, "b", stages)
+}
+
+/** 本体が 1 発を受けたあとの、攻撃側の変化を反映した戦闘状態。変わらなければ同じ参照を返す */
+const changeAttackerAfterBodyHit = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    if (!isAttackerBurnedOnBodyHit(ctx)) return ctx
+    return curesBurnByItem(ctx.attacker.effectiveItemId)
+        ? consumeAttackerItem(ctx)
+        : burnAttacker(ctx)
+}
+
+const contextAfterHit = (
+    ctx: ResolvedCombatContext,
+    hitsBody: boolean,
+): ResolvedCombatContext => {
+    const ranked = changeDefenseRankAfterHit(ctx, hitsBody)
+    return hitsBody ? changeAttackerAfterBodyHit(ranked) : ranked
 }
 
 /** 1 回の使用の発ごとの、その発を受ける時点の戦闘状態。先頭の substituteHits 発はみがわりが受ける */
@@ -977,6 +998,7 @@ const resolveHitPlan = (
         hasSecondHit ? hitPowers.length + 1 : hitPowers.length,
         substituteHits,
     )
+    const contextOnHit = (hitIndex: number) => contexts[hitIndex] ?? combatCtx
     // 耐久調整は候補ごとにこの計画を作るので、戦闘状態が前の発と同じ発まで求め直すと探索が遅くなる
     const factorsByContext = new Map([
         [combatCtx, { attack, defense, modifiers }],
@@ -992,7 +1014,7 @@ const resolveHitPlan = (
         return factors
     }
     const plannedHit = (power: Power, hitIndex: number) => {
-        const hitCtx = contexts[hitIndex] ?? combatCtx
+        const hitCtx = contextOnHit(hitIndex)
         const factors = factorsOn(hitCtx)
         return {
             ...factors,
@@ -1023,7 +1045,10 @@ const resolveHitPlan = (
     // basePower を使い回すと、1 発目を本体が受けて威力が上がるダメおしの 2 発目が等倍のままになる
     const [secondHitPower = basePower] =
         substituteHits < hitCount
-            ? resolveHitPowers(markDefenderDamaged(combatCtx), hitCount)
+            ? resolveHitPowers(
+                  markDefenderDamaged(contextOnHit(plannedHits.length)),
+                  hitCount,
+              )
             : hitPowers
     const secondHit = {
         ...plannedHit(secondHitPower, plannedHits.length),
@@ -1171,7 +1196,7 @@ export interface DamageHitFactors {
 
 /** ダメージ式に入れた値。 */
 export interface DamageFormulaFactors {
-    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。 */
+    /** ランク・急所・とくせい・もちものの補正を反映した最終攻撃。とびだすハバネロで発ごとに変わるときも 1 発目の値 */
     readonly attack: number
     /** ランク・急所・天候・とくせい・もちものの補正を反映した最終防御。くだけるよろいやじきゅうりょくで発ごとに変わるときも 1 発目の値 */
     readonly defense: number
@@ -1394,7 +1419,8 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
         (changesDefenseRankOnlyOnBodyHitByAbility(
             combatCtx.defender.abilityId,
         ) ||
-            changesPowerOnceDefenderDamaged(combatCtx)) &&
+            changesPowerOnceDefenderDamaged(combatCtx) ||
+            changeAttackerAfterBodyHit(combatCtx) !== combatCtx) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>

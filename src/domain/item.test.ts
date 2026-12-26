@@ -3,6 +3,7 @@ import itemsJson from "@/data/items.json"
 import typesJson from "@/data/types.json"
 import { resolveCombatContext } from "@/domain/combat-context"
 import {
+    curesBurnByItem,
     getAttackerItemAttackModifier,
     getAttackerItemCriticalStage,
     getAttackerItemDamageModifier,
@@ -1130,6 +1131,27 @@ describe("getAttackHpChangeByItem", () => {
 
     it("未登録のitemIdは増減しないこと", () => {
         expect(getAttackHpChangeByItem(uncheckedId("Unknown"), 112)).toBe(0)
+    })
+})
+
+describe("curesBurnByItem", () => {
+    it.each<ItemId>([
+        "Lum-Berry",
+        "Rawst-Berry",
+    ])("%sは持ち主のやけどを治すこと", (itemId) => {
+        expect(curesBurnByItem(itemId)).toBe(true)
+    })
+
+    it("やけどを治さないもちものはfalseを返すこと", () => {
+        expect(curesBurnByItem("Sitrus-Berry")).toBe(false)
+    })
+
+    it("itemIdがundefinedのときはfalseを返すこと", () => {
+        expect(curesBurnByItem(undefined)).toBe(false)
+    })
+
+    it("未登録のitemIdはfalseを返すこと", () => {
+        expect(curesBurnByItem(uncheckedId("Unknown"))).toBe(false)
     })
 })
 

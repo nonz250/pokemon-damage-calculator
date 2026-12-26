@@ -22,6 +22,7 @@ import {
     type StatsValues,
     toWeightHg,
 } from "@/domain/pokemon"
+import type { StatusCondition } from "@/domain/status-condition"
 import { getTerrainAttackerPowerModifier } from "@/domain/terrain"
 import { uncheckedId } from "@/domain/test-helper"
 import { NO_EFFECT, TYPELESS } from "@/domain/type"
@@ -4841,6 +4842,383 @@ describe("じきゅうりょく", () => {
                 defender: stamina(),
             })?.formula?.defense,
         ).toBe(182)
+    })
+})
+
+describe("とびだすハバネロ", () => {
+    // 能力ポイント H32・がんばりやのメガスコヴィランは HP 172・ぼうぎょ 105
+    const SCOVILLAIN_MAX_HP = 172
+    const ONE_HIT = 1
+    const TWO_HITS = 2
+    const THREE_HITS = 3
+    const AS = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
+    const HA = { h: 32, a: 32, b: 2, c: 0, d: 0, s: 0 }
+    const adamant = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+        sp: StatsValues,
+        itemId?: ItemId,
+    ) =>
+        pokemon({
+            pokemonId,
+            sp,
+            natureId: "Adamant",
+            abilityId,
+            ...(itemId !== undefined && { itemId }),
+        }) as PokemonReal
+    const scovillain = (abilityId: AbilityId) =>
+        pokemon({
+            pokemonId: "Mega-Scovillain",
+            sp: { h: 32, a: 0, b: 0, c: 0, d: 0, s: 0 },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const spicySpray = scovillain("Spicy-Spray")
+    // ダメージに関わる効果を持たないとくせい。やけどにしない計算の比較相手にする
+    const stench = scovillain("Stench")
+
+    type AttackInput = Omit<CalculateDamageInput, "defender">
+
+    const dualWingbeat = (abilityId: AbilityId = "Pressure", itemId?: ItemId) =>
+        ({
+            moveId: "Dual-Wingbeat",
+            attacker: adamant("Aerodactyl", abilityId, AS, itemId),
+        }) as const
+    const rockBlast = (abilityId: AbilityId = "Sand-Stream", itemId?: ItemId) =>
+        ({
+            moveId: "Rock-Blast",
+            attacker: adamant("Tyranitar", abilityId, HA, itemId),
+            hits: THREE_HITS,
+        }) as const
+    const scaleShot = {
+        moveId: "Scale-Shot",
+        attacker: adamant("Garchomp", "Rough-Skin", AS),
+        hits: THREE_HITS,
+    } as const
+    const megaKangaskhan = adamant("Mega-Kangaskhan", "Parental-Bond", AS)
+    const bulletSeed = {
+        moveId: "Bullet-Seed",
+        attacker: adamant("Leafeon", "Leaf-Guard", HA),
+        hits: THREE_HITS,
+    } as const
+
+    const rollsOn = (input: AttackInput, defender = spicySpray) =>
+        calculateDamage({ ...input, defender })
+    const rangeOf = (rolls: readonly number[]) => ({
+        min: Math.min(...rolls),
+        max: Math.max(...rolls),
+    })
+    const rangeOn = (input: AttackInput, defender?: PokemonReal) =>
+        rangeOf(rollsOn(input, defender))
+    const hitRangesOn = (input: AttackInput) =>
+        calculateKnockOutDamage({ ...input, defender: spicySpray }).hits.map(
+            ({ outcomes }) => rangeOf(outcomes.map(({ damage }) => damage)),
+        )
+    const expectSameAsStench = (input: AttackInput) =>
+        expect(rollsOn(input)).toStrictEqual(rollsOn(input, stench))
+
+    it.each<[string, AttackInput, { min: number; max: number }]>([
+        ["ダブルウイング", dualWingbeat(), { min: 111, max: 135 }],
+        ["接触しないロックブラスト3発", rockBlast(), { min: 112, max: 136 }],
+        ["接触しないスケイルショット3発", scaleShot, { min: 53, max: 65 }],
+        [
+            "おやこあいのすてみタックル",
+            { moveId: "Double-Edge", attacker: megaKangaskhan },
+            { min: 141, max: 166 },
+        ],
+        [
+            // 21〜25、10〜12、10〜12 の和
+            "ふくろだたき",
+            {
+                moveId: "Beat-Up",
+                attacker: rockBlast().attacker,
+                party: ["Tyranitar", "Garchomp", "Dragonite"],
+            },
+            { min: 41, max: 49 },
+        ],
+    ])("%sは、2発目からやけどで半減すること", (_name, input, expected) => {
+        expect(rangeOn(input)).toStrictEqual(expected)
+    })
+
+    it("攻撃側がかたやぶりでも、2発目からやけどで半減すること", () => {
+        expect(rangeOn(rockBlast("Mold-Breaker"))).toStrictEqual({
+            min: 112,
+            max: 136,
+        })
+    })
+
+    it("ほのおタイプの攻撃側はやけどにならないこと", () => {
+        const input = {
+            moveId: "Dual-Wingbeat",
+            attacker: adamant("Talonflame", "Flame-Body", AS),
+        } as const
+        expect(rangeOn(input)).toStrictEqual({ min: 132, max: 156 })
+        expectSameAsStench(input)
+    })
+
+    it.each<StatusCondition>([
+        "paralysis",
+        "poison",
+        "badly-poisoned",
+        "sleep",
+        "freeze",
+    ])("すでに%sの攻撃側はやけどにならないこと", (status) => {
+        const { moveId, attacker } = dualWingbeat()
+        const input = { moveId, attacker: { ...attacker, status } }
+        expect(rangeOn(input)).toStrictEqual({ min: 148, max: 180 })
+        expectSameAsStench(input)
+    })
+
+    it("はじめからやけどの攻撃側は、どの発も1回だけ半減すること", () => {
+        const { moveId, attacker } = dualWingbeat()
+        const input = {
+            moveId,
+            attacker: { ...attacker, status: "burn" },
+        } as const
+        expect(rangeOn(input)).toStrictEqual({ min: 74, max: 90 })
+        expectSameAsStench(input)
+    })
+
+    describe("やけどで変わる攻撃側", () => {
+        const gutsRockBlast = {
+            moveId: "Rock-Blast",
+            attacker: adamant("Machamp", "Guts", HA),
+            hits: THREE_HITS,
+        } as const
+
+        it("こんじょうの攻撃側は、2発目から半減せずこうげきが1.5倍になること", () => {
+            expect(hitRangesOn(gutsRockBlast)).toStrictEqual([
+                { min: 36, max: 44 },
+                { min: 56, max: 66 },
+                { min: 56, max: 66 },
+            ])
+            expect(rangeOn(gutsRockBlast)).toStrictEqual({ min: 148, max: 176 })
+        })
+
+        it("こんじょうの攻撃側の最終攻撃は、1発目の値を返すこと", () => {
+            const attackOn = (defender: PokemonReal) =>
+                calculateDamageFactors({ ...gutsRockBlast, defender })?.formula
+                    ?.attack
+            expect(attackOn(spicySpray)).toBe(attackOn(stench))
+        })
+
+        it("おやこあいのからげんきは、2発目の威力が2倍になり半減もしないこと", () => {
+            const input = {
+                moveId: "Facade",
+                attacker: megaKangaskhan,
+            } as const
+            expect(hitRangesOn(input)).toStrictEqual([
+                { min: 73, max: 87 },
+                { min: 36, max: 43 },
+            ])
+            expect(rangeOn(input)).toStrictEqual({ min: 109, max: 130 })
+        })
+    })
+
+    it("おやこあいのアクロバットは、1発目のやけどをラムのみで治すと2発目の威力が2倍になること", () => {
+        const factors = calculateDamageFactors({
+            moveId: "Acrobatics",
+            attacker: adamant(
+                "Mega-Kangaskhan",
+                "Parental-Bond",
+                AS,
+                "Lum-Berry",
+            ),
+            defender: spicySpray,
+        })
+        expect(factors?.formula?.hits.map(({ power }) => power)).toStrictEqual([
+            55, 110,
+        ])
+    })
+
+    it.each<[MoveId, number]>([
+        ["Water-Shuriken", THREE_HITS],
+        ["Twin-Beam", TWO_HITS],
+    ])("特殊の連続技%sは半減しないこと", (moveId, hits) => {
+        expectSameAsStench({ moveId, attacker: myEspathra(), hits })
+    })
+
+    describe("やけどを防ぐ条件", () => {
+        const UNCHANGED_WINGBEAT = { min: 148, max: 180 }
+        const BURNED_WINGBEAT = { min: 111, max: 135 }
+
+        it.each<AbilityId>([
+            "Water-Veil",
+            "Water-Bubble",
+            "Thermal-Exchange",
+            "Purifying-Salt",
+        ])("%sの攻撃側はやけどにならないこと", (abilityId) => {
+            const input = dualWingbeat(abilityId)
+            expect(rangeOn(input)).toStrictEqual(UNCHANGED_WINGBEAT)
+            expectSameAsStench(input)
+        })
+
+        it("リーフガードの攻撃側は、にほんばれのあいだやけどにならないこと", () => {
+            const input = { ...bulletSeed, weatherId: "Sunny" } as const
+            expect(rangeOn(input)).toStrictEqual({ min: 18, max: 21 })
+            expectSameAsStench(input)
+        })
+
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            ["天候が無い", {}],
+            ["あめの", { weatherId: "Rain" }],
+            [
+                "にほんばれの効果がノーてんきで消えている",
+                { weatherId: "Sunny", isWeatherNegated: true },
+            ],
+        ])("%sときは、リーフガードの攻撃側もやけどになること", (_name, field) => {
+            expect(rangeOn({ ...bulletSeed, ...field })).toStrictEqual({
+                min: 12,
+                max: 13,
+            })
+        })
+
+        it("ミストフィールドで接地している攻撃側はやけどにならないこと", () => {
+            const input = {
+                ...rockBlast(),
+                terrainId: "Misty-Terrain",
+            } as const
+            expect(rangeOn(input)).toStrictEqual({ min: 168, max: 204 })
+            expectSameAsStench(input)
+        })
+
+        it("ミストフィールドでも、接地していない攻撃側はやけどになること", () => {
+            expect(
+                rangeOn({ ...dualWingbeat(), terrainId: "Misty-Terrain" }),
+            ).toStrictEqual(BURNED_WINGBEAT)
+        })
+
+        it("ミストフィールドとじゅうりょくが重なると、ひこうタイプの攻撃側もやけどにならないこと", () => {
+            expect(
+                rangeOn({
+                    ...dualWingbeat(),
+                    terrainId: "Misty-Terrain",
+                    isGravity: true,
+                }),
+            ).toStrictEqual(UNCHANGED_WINGBEAT)
+        })
+
+        it("ほかのフィールドでは、接地している攻撃側もやけどになること", () => {
+            expect(
+                rangeOn({ ...rockBlast(), terrainId: "Grassy-Terrain" }),
+            ).toStrictEqual({ min: 112, max: 136 })
+        })
+
+        it.each<ItemId>([
+            "Lum-Berry",
+            "Rawst-Berry",
+        ])("%sは1回目のやけどだけを治し、3発目から半減すること", (itemId) => {
+            expect(rangeOn(dualWingbeat("Pressure", itemId))).toStrictEqual(
+                UNCHANGED_WINGBEAT,
+            )
+            // 56〜68 が 2 発と 28〜34 が 1 発
+            expect(rangeOn(rockBlast("Sand-Stream", itemId))).toStrictEqual({
+                min: 140,
+                max: 170,
+            })
+        })
+
+        it("ぶきようの攻撃側はラムのみでやけどが治らないこと", () => {
+            expect(rangeOn(rockBlast("Klutz", "Lum-Berry"))).toStrictEqual({
+                min: 112,
+                max: 136,
+            })
+        })
+    })
+
+    it.each<[string, AttackInput]>([
+        ["じしん", { moveId: "Earthquake", attacker: asMetagross() }],
+        [
+            "1回だけのネズミざん",
+            {
+                moveId: "Population-Bomb",
+                attacker: asMetagross(),
+                hits: ONE_HIT,
+            },
+        ],
+    ])("1発だけ当たる%sの乱数は変わらないこと", (_name, input) => {
+        expectSameAsStench(input)
+    })
+
+    it("確定数は、使用ごとに1発目をやけどの無い状態から数え直すこと", () => {
+        const PROBABILITY_DIGITS = 3
+        const { guaranteedHits, possibleHits, possibleHitsProbability } =
+            calculateKnockOut(
+                calculateKnockOutDamage({ ...scaleShot, defender: spicySpray }),
+                SCOVILLAIN_MAX_HP,
+            )
+        expect(guaranteedHits).toBe(4)
+        expect(possibleHits).toBe(3)
+        expect(possibleHitsProbability).toBeCloseTo(0.905, PROBABILITY_DIGITS)
+    })
+
+    describe("みがわり", () => {
+        const ONE_USE = 1
+        // 1 発目で必ず壊れるみがわりの残り HP
+        const FRAGILE_SUBSTITUTE_HP = 1
+        const behindSubstitute = (
+            input: AttackInput,
+        ): CalculateDamageInput => ({
+            ...input,
+            defender: spicySpray,
+            defenderState: {
+                substitute: true,
+                substituteHp: FRAGILE_SUBSTITUTE_HP,
+            },
+        })
+
+        it.each<[string, AttackInput, { min: number; max: number }]>([
+            [
+                "ダブルウイングの2発目は半減しない",
+                dualWingbeat(),
+                { min: 74, max: 90 },
+            ],
+            [
+                // 56〜68 と 28〜34 の和
+                "ロックブラスト3発は3発目だけ半減する",
+                rockBlast(),
+                { min: 84, max: 102 },
+            ],
+            [
+                // きのみは本体が受けた 2 発目のあとに無くなり、本体が受けるのは 56〜68 が 2 発
+                "ラムのみを持つロックブラスト3発は半減しない",
+                rockBlast("Sand-Stream", "Lum-Berry"),
+                { min: 112, max: 136 },
+            ],
+        ])("1発目をみがわりが受けると、%sこと", (_name, attack, {
+            min,
+            max,
+        }) => {
+            const damage = calculateKnockOutDamage(behindSubstitute(attack))
+            expect(isKnockOutGuaranteedWithin(damage, min, ONE_USE)).toBe(true)
+            expect(isKnockOutGuaranteedWithin(damage, min + 1, ONE_USE)).toBe(
+                false,
+            )
+            expect(isKnockOutPossibleWithin(damage, max, ONE_USE)).toBe(true)
+            expect(isKnockOutPossibleWithin(damage, max + 1, ONE_USE)).toBe(
+                false,
+            )
+        })
+
+        it.each<[string, AttackInput]>([
+            ["すりぬけがみがわりを無視する", dualWingbeat("Infiltrator")],
+            [
+                "1発だけ当たる",
+                { moveId: "Earthquake", attacker: asMetagross() },
+            ],
+            [
+                "特殊の連続技である",
+                {
+                    moveId: "Water-Shuriken",
+                    attacker: myEspathra(),
+                    hits: THREE_HITS,
+                },
+            ],
+        ])("%sなら、みがわりが受けた発の数で変わる分布を渡さないこと", (_name, attack) => {
+            expect(
+                calculateKnockOutDamage(behindSubstitute(attack)),
+            ).not.toHaveProperty("usesBySubstituteHits")
+        })
     })
 })
 

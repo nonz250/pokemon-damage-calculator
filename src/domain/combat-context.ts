@@ -477,6 +477,29 @@ export const changeDefenderRank = (
     }),
 })
 
+export const burnAttacker = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => ({
+    ...ctx,
+    attacker: resolveBattlePokemon("attacker", {
+        ...ctx.attacker,
+        status: "burn",
+    }),
+})
+
+export const consumeAttackerItem = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    const { itemId: _consumedItemId, ...withoutItem } = ctx.attacker
+    return {
+        ...ctx,
+        attacker: resolveBattlePokemon("attacker", {
+            ...withoutItem,
+            consumedItem: true,
+        }),
+    }
+}
+
 export const markDefenderDamaged = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => ({ ...ctx, defenderDamagedThisTurn: true })
