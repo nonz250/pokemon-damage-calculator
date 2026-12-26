@@ -433,10 +433,13 @@ describe("runSp", () => {
         })
     })
 
+    // 1 発を 2 回当てて HP 183 を倒すには、こうげき 183 が要る。A 27 で 183、A 26 で 182 になる
+    const ATTACK_POINTS_FOR_ONE_HIT = 27
+    const ATTACK_POINTS_FOR_TWO_HITS = 0
+
     it.each([
-        // 1 発を 2 回当てて HP 183 を倒すには、こうげき 183 が要る。A 27 で 183、A 26 で 182 になる
-        ["--hitsを省くと1発で数えて27", {}, 27],
-        ["--hits 2なら2発で数えて0", { hits: "2" }, 0],
+        ["--hitsを省くと1発で数えて27", {}, ATTACK_POINTS_FOR_ONE_HIT],
+        ["--hits 2なら2発で数えて0", { hits: "2" }, ATTACK_POINTS_FOR_TWO_HITS],
     ])("ダブルのドラゴンアローの火力調整は、%sになること", (_, hits, statPoints) => {
         expect(
             runSp(
