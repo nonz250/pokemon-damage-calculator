@@ -16,7 +16,7 @@ import { getTypeEffectiveness } from "@/domain/type-effectiveness"
 const ATTACK_NAME: Move["name"] = { ja: "", en: "" }
 const ATTACK_POWER = 50
 const CURRENT_HP = 1
-// 最大 HP のままだと、マルチスケイルのように満タンのときだけ働く効果が倍率に入る
+// マルチスケイルは LATER_HIT_INDEX で外れる。満タンかどうかだけで決まる効果が増えても倍率に入らないように、最大 HP より下げておく
 const HP_BELOW_FULL = 1
 const MAX_HP = CURRENT_HP + HP_BELOW_FULL
 
