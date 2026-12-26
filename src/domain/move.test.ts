@@ -4,6 +4,7 @@ import typesJson from "@/data/types.json"
 import { STATUS_CONDITIONS } from "@/domain/combat-context"
 import {
     assumesRepeatedFirstUseDamage,
+    type ChangedRank,
     COMBAT_SIDES,
     COMBAT_STAT_KEYS,
     type CombatStatKey,
@@ -1046,47 +1047,47 @@ const SELF_RANK_RAISING_MOVE_IDS: readonly MoveId[] = [
 ]
 // ゴールドラッシュはチャンピオンズの情報で確かめ、ほかの技は本家の仕様で判断した。どの技も実機では確かめていない
 const RANK_CHANGING_MOVES: Readonly<
-    Partial<Record<MoveId, readonly CombatStatRef[]>>
+    Partial<Record<MoveId, readonly ChangedRank[]>>
 > = {
-    "Draco-Meteor": [{ side: "attacker", key: "c" }],
-    Overheat: [{ side: "attacker", key: "c" }],
-    "Leaf-Storm": [{ side: "attacker", key: "c" }],
-    "Make-It-Rain": [{ side: "attacker", key: "c" }],
-    "Torch-Song": [{ side: "attacker", key: "c" }],
+    "Draco-Meteor": [{ side: "attacker", key: "c", stages: -2 }],
+    Overheat: [{ side: "attacker", key: "c", stages: -2 }],
+    "Leaf-Storm": [{ side: "attacker", key: "c", stages: -2 }],
+    "Make-It-Rain": [{ side: "attacker", key: "c", stages: -2 }],
+    "Torch-Song": [{ side: "attacker", key: "c", stages: 1 }],
     Superpower: [
-        { side: "attacker", key: "a" },
-        { side: "attacker", key: "b" },
+        { side: "attacker", key: "a", stages: -1 },
+        { side: "attacker", key: "b", stages: -1 },
     ],
     "Close-Combat": [
-        { side: "attacker", key: "b" },
-        { side: "attacker", key: "d" },
+        { side: "attacker", key: "b", stages: -1 },
+        { side: "attacker", key: "d", stages: -1 },
     ],
     "Armor-Cannon": [
-        { side: "attacker", key: "b" },
-        { side: "attacker", key: "d" },
+        { side: "attacker", key: "b", stages: -1 },
+        { side: "attacker", key: "d", stages: -1 },
     ],
     "Headlong-Rush": [
-        { side: "attacker", key: "b" },
-        { side: "attacker", key: "d" },
+        { side: "attacker", key: "b", stages: -1 },
+        { side: "attacker", key: "d", stages: -1 },
     ],
-    "Clanging-Scales": [{ side: "attacker", key: "b" }],
-    "Scale-Shot": [{ side: "attacker", key: "b" }],
-    "Psyshield-Bash": [{ side: "attacker", key: "b" }],
-    Lunge: [{ side: "defender", key: "a" }],
-    "Trop-Kick": [{ side: "defender", key: "a" }],
-    "Breaking-Swipe": [{ side: "defender", key: "a" }],
-    "Chilling-Water": [{ side: "defender", key: "a" }],
-    "Bitter-Malice": [{ side: "defender", key: "a" }],
-    "Skitter-Smack": [{ side: "defender", key: "c" }],
-    Snarl: [{ side: "defender", key: "c" }],
-    "Mystical-Fire": [{ side: "defender", key: "c" }],
-    "Struggle-Bug": [{ side: "defender", key: "c" }],
-    "Spirit-Break": [{ side: "defender", key: "c" }],
-    "Grav-Apple": [{ side: "defender", key: "b" }],
-    "Fire-Lash": [{ side: "defender", key: "b" }],
-    "Acid-Spray": [{ side: "defender", key: "d" }],
-    "Apple-Acid": [{ side: "defender", key: "d" }],
-    "Lumina-Crash": [{ side: "defender", key: "d" }],
+    "Clanging-Scales": [{ side: "attacker", key: "b", stages: -1 }],
+    "Scale-Shot": [{ side: "attacker", key: "b", stages: -1 }],
+    "Psyshield-Bash": [{ side: "attacker", key: "b", stages: 1 }],
+    Lunge: [{ side: "defender", key: "a", stages: -1 }],
+    "Trop-Kick": [{ side: "defender", key: "a", stages: -1 }],
+    "Breaking-Swipe": [{ side: "defender", key: "a", stages: -1 }],
+    "Chilling-Water": [{ side: "defender", key: "a", stages: -1 }],
+    "Bitter-Malice": [{ side: "defender", key: "a", stages: -1 }],
+    "Skitter-Smack": [{ side: "defender", key: "c", stages: -1 }],
+    Snarl: [{ side: "defender", key: "c", stages: -1 }],
+    "Mystical-Fire": [{ side: "defender", key: "c", stages: -1 }],
+    "Struggle-Bug": [{ side: "defender", key: "c", stages: -1 }],
+    "Spirit-Break": [{ side: "defender", key: "c", stages: -1 }],
+    "Grav-Apple": [{ side: "defender", key: "b", stages: -1 }],
+    "Fire-Lash": [{ side: "defender", key: "b", stages: -1 }],
+    "Acid-Spray": [{ side: "defender", key: "d", stages: -2 }],
+    "Apple-Acid": [{ side: "defender", key: "d", stages: -1 }],
+    "Lumina-Crash": [{ side: "defender", key: "d", stages: -2 }],
 }
 const EXPLOSIVE_MOVE_IDS: readonly MoveId[] = [
     "Self-Destruct",
@@ -1807,7 +1808,7 @@ describe("moves.json のデータ整合性", () => {
         expect(actual).toStrictEqual(RANK_CHANGING_MOVES)
     })
 
-    it("ランクが変わる能力は、側と能力値が既知のもので、空や重複が無いこと", () => {
+    it("ランクが変わる能力は、側と能力値が既知のもので、空や重複や0段階が無いこと", () => {
         const invalid = Object.entries(moves)
             .filter(([, { changedRanks }]) => {
                 if (changedRanks === undefined) return false
@@ -1818,9 +1819,10 @@ describe("moves.json のデータ整合性", () => {
                     refs.size === 0 ||
                     refs.size !== changedRanks.length ||
                     changedRanks.some(
-                        ({ side, key }) =>
+                        ({ side, key, stages }) =>
                             !COMBAT_SIDES.includes(side) ||
-                            !COMBAT_STAT_KEYS.includes(key),
+                            !COMBAT_STAT_KEYS.includes(key) ||
+                            stages === 0,
                     )
                 )
             })
@@ -2019,7 +2021,7 @@ describe("assumesRepeatedFirstUseDamage", () => {
     ])("分類と違う能力値を使う技は、%sとき、使う能力値かどうかで決まること", (_name, moveId, changedRank, expected) => {
         const move: Move = {
             ...(getMoves(moveId) as Move),
-            changedRanks: [changedRank],
+            changedRanks: [{ ...changedRank, stages: -1 }],
         }
         expect(assumesRepeatedFirstUseDamage(move)).toBe(expected)
     })

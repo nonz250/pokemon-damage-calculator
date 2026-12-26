@@ -130,6 +130,12 @@ export interface CombatStatRef {
     readonly key: CombatStatKey
 }
 
+/** 技を当てると変わる能力ランク。 */
+export interface ChangedRank extends CombatStatRef {
+    /** 変わる段階数。正が上昇、負が低下。 */
+    readonly stages: number
+}
+
 export interface Move {
     readonly name: { readonly ja: string; readonly en: string }
     readonly type: MoveTypeId
@@ -152,7 +158,7 @@ export interface Move {
      * 当てると必ずランクが変わる能力。確率や条件で変わる能力、素早さ、命中率は含めない。
      * 力をためるときに上がる能力は、当てる前に変わるので chargeRaisedStat で持つ
      */
-    readonly changedRanks?: readonly CombatStatRef[]
+    readonly changedRanks?: readonly ChangedRank[]
     readonly flags?: readonly MoveFlag[]
     /**
      * 対象範囲。省略時は相手 1 体だけに当たる技として扱う。
