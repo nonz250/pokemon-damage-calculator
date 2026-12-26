@@ -35,6 +35,7 @@ const real = (
 
 const garchomp = real("Garchomp", "Rough-Skin")
 const dragonite = real("Dragonite", "Inner-Focus")
+const scovillain = real("Mega-Scovillain", "Spicy-Spray")
 
 const premiseOf = (
     moveId: MoveId,
@@ -160,7 +161,6 @@ describe("getDamagePremise", () => {
     })
 
     describe("とびだすハバネロの相手への攻撃", () => {
-        const scovillain = real("Mega-Scovillain", "Spicy-Spray")
         const premiseOnScovillain = (
             moveId: MoveId,
             input: Partial<Omit<CalculateDamageInput, "moveId">> = {},
@@ -445,6 +445,45 @@ describe("getDamagePremise", () => {
                 },
             ],
         ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+    })
+
+    describe("使ったポケモンがひんしになる技", () => {
+        const withNormalGem = real("Garchomp", "Rough-Skin", "Normal-Gem")
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            [
+                "ノーマルジュエルを持つだいばくはつ",
+                "Explosion",
+                { attacker: withNormalGem },
+            ],
+            [
+                "ノーマルジュエルを持つじばく",
+                "Self-Destruct",
+                { attacker: withNormalGem },
+            ],
+            [
+                "とびだすハバネロの相手へのだいばくはつ",
+                "Explosion",
+                { defender: scovillain },
+            ],
+            [
+                "とびだすハバネロの相手へのじばく",
+                "Self-Destruct",
+                { defender: scovillain },
+            ],
+            [
+                "とびだすハバネロの相手へのミストバースト",
+                "Misty-Explosion",
+                { defender: scovillain },
+            ],
+            [
+                "とびだすハバネロの相手へのいのちがけ",
+                "Final-Gambit",
+                { defender: scovillain },
+            ],
+        ])("%sでは、2回目の使用が無いので undefined を返すこと", (_name, moveId, input) => {
             expect(premiseOf(moveId, input)).toBeUndefined()
         })
     })

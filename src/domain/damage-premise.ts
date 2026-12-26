@@ -132,5 +132,7 @@ export const getDamagePremise = (
     const { baseMove } = resolveCombatContext(toCombatContext(input))
     if (baseMove.failsWhenRepeated === true) return "later-uses-succeed"
     if (assumesRepeatedFirstUseDamage(baseMove)) return "first-use-repeats"
+    // 1 回目のあとの状態を比べないのは、使ったポケモンがひんしになり、2 回目の使用が無いため
+    if (baseMove.flags?.includes("explosive") === true) return undefined
     return getPremiseAfterFirstUse(input)
 }
