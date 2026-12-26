@@ -29,7 +29,6 @@ import { getContactHpChangeByItem, isLostOnHitByItem } from "@/domain/item"
 import type { ChangedRank } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
 
-/** ひんしになったポケモンの残り HP。 */
 const FAINTED_HP = 0
 
 const isContactMove = ({ move }: ResolvedCombatContext): boolean =>
@@ -162,14 +161,14 @@ const removeStateByMove = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
 ): ResolvedCombatContext => {
-    const { removesOnHit } = ctx.move
-    if (removesOnHit === "terrain") return changeTerrain(ctx, undefined)
-    if (!hitsBody) return ctx
-    if (removesOnHit === "defender-ranks") return resetDefenderRanks(ctx)
-    return isDefenderItemRemovedByMove(ctx) ? loseDefenderItem(ctx) : ctx
+    if (ctx.move.removesOnHit === "terrain")
+        return changeTerrain(ctx, undefined)
+    return hitsBody && isDefenderItemRemovedByMove(ctx)
+        ? loseDefenderItem(ctx)
+        : ctx
 }
 
-const changeStateByMove = (
+const changeRanksByMove = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
 ): ResolvedCombatContext => {
@@ -178,7 +177,9 @@ const changeStateByMove = (
     const ranked = (ctx.move.changedRanks ?? [])
         .filter(({ side }) => hitsBody || side === "attacker")
         .reduce(changeRankByMove, ctx)
-    return removeStateByMove(ranked, hitsBody)
+    return hitsBody && ctx.move.removesOnHit === "defender-ranks"
+        ? resetDefenderRanks(ranked)
+        : ranked
 }
 
 const changeAbilities = (ctx: ResolvedCombatContext): ResolvedCombatContext => {
@@ -201,9 +202,10 @@ export const contextAfterHit = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
 ): ResolvedCombatContext => {
-    const ranked = changeDefenseRank(ctx, hitsBody)
+    // 技が変えるランクをとくせいより先にしないと、上限にいるじきゅうりょくの上昇が消え、低下だけが残る
+    const ranked = changeDefenseRank(changeRanksByMove(ctx, hitsBody), hitsBody)
     // ふうせんは、みがわりが受けた発でも割れる
-    if (!hitsBody) return changeStateByMove(loseItemLostOnHit(ranked), hitsBody)
+    if (!hitsBody) return removeStateByMove(loseItemLostOnHit(ranked), hitsBody)
     // とくせいの変化を最後にしないと、ほかの変化が当たった時点のとくせいで決まらない
     return [
         reduceAttackerHpOnContact,
@@ -213,7 +215,7 @@ export const contextAfterHit = (
         changeBurnAfterBodyHit,
         loseItemLostOnHit,
         (current: ResolvedCombatContext) =>
-            changeStateByMove(current, hitsBody),
+            removeStateByMove(current, hitsBody),
         changeAbilities,
     ].reduce((current, change) => change(current), ranked)
 }

@@ -402,6 +402,25 @@ describe("contextAfterHit", () => {
             expect(contextAfterHit(ctx, false)).toBe(ctx)
         })
 
+        it.each<[string, MoveId, number, number]>([
+            [
+                "ぼうぎょが+6のとき、Gのちからで下がってから上がり+6に戻る",
+                "Grav-Apple",
+                6,
+                6,
+            ],
+            ["クリアスモッグで0に戻ってから上がり+1になる", "Clear-Smog", 2, 1],
+        ])("じきゅうりょくの相手は、%sこと", (_name, moveId, before, expected) => {
+            const after = contextAfterHit(
+                contextWithMove(moveId, {
+                    ...pokemonWith("Archaludon", "Stamina"),
+                    ranks: { b: before },
+                }),
+                true,
+            )
+            expect(after.defender.ranks.b).toBe(expected)
+        })
+
         it("自分の能力を変える技は、みがわりが受けた発でもランクを変えること", () => {
             const after = contextAfterHit(
                 contextWithMove("Draco-Meteor", goodra),
