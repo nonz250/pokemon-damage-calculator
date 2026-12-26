@@ -362,7 +362,6 @@ const PINCH_HP_DENOMINATOR = 3
 const WEAK_ARMOR_DEFENSE_RANK_CHANGE = -1
 /** じきゅうりょくが技を受けた発ごとに変えるぼうぎょの段階数。 */
 const STAMINA_DEFENSE_RANK_CHANGE = 1
-/** 能力ランクが変わらないときの段階数。 */
 export const NO_RANK_CHANGE = 0
 const GOOEY_SPEED_RANK_CHANGE = -1
 const INTIMIDATE_ATTACK_RANK_CHANGE = -1
