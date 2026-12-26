@@ -2010,6 +2010,16 @@ describe("runCalc", () => {
             defenderSp: "HB",
             defenderItem: "たべのこし",
         }
+        const dragonClawOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ガブリアス",
+            attackerAbility: "さめはだ",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "メガスコヴィラン",
+            defenderAbility: "とびだすハバネロ",
+            defenderSp: "32,0,0,0,0,0",
+        }
         const burnUpOptions: CalcOptions = {
             ...unspecifiedBuilds,
             attacker: "ウインディ",
@@ -2056,6 +2066,16 @@ describe("runCalc", () => {
                     "70 72 72 73 73 75 75 76 78 78 79 79 81 81 82 84",
                     "70 - 84 (35.4% - 42.4%)",
                     "確定 3 発",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "ドラゴンクロー",
+                dragonClawOptions,
+                [
+                    "87 88 90 90 91 93 93 94 96 96 97 99 99 100 102 103",
+                    "87 - 103 (50.6% - 59.9%)",
+                    "確定 2 発",
                 ],
                 FIRST_USE_STATE_REPEATS,
             ],
@@ -2126,6 +2146,20 @@ describe("runCalc", () => {
                 "26 - 31 (15.7% - 18.7%)",
                 "確定 4 発",
             ],
+            [
+                "すでにやけどの攻撃側の",
+                "ドラゴンクロー",
+                { ...dragonClawOptions, attackerStatus: "burn" },
+                "43 - 51 (25.0% - 29.7%)",
+                "確定 4 発",
+            ],
+            [
+                "やけどで半減しない特殊技の",
+                "りゅうのはどう",
+                dragonClawOptions,
+                "42 - 51 (24.4% - 29.7%)",
+                "確定 5 発 / 乱数 4 発 (99.7%)",
+            ],
         ])("補正が変わらない%s%sは、テキストにもjsonにも前提を出さないこと", (_reason, moveId, options, range, knockOut) => {
             const lines = linesOf(moveId, options)
             expect(lines).toContain(range)
@@ -2143,6 +2177,14 @@ describe("runCalc", () => {
             })
             expect(lines).toContain("効果なし")
             expect(lines).toContain(japanese)
+        })
+
+        it("前提が2つ当てはまる攻撃でも、前提の行を1つだけ出すこと", () => {
+            expect(
+                linesOf("ばかぢから", dragonClawOptions).filter((line) =>
+                    line.startsWith("前提: "),
+                ),
+            ).toStrictEqual([premiseLine])
         })
 
         it("当てて補正が変わる攻撃は、まもるで防がれると前提の行を出さないこと", () => {

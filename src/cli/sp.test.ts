@@ -657,6 +657,16 @@ describe("runSp", () => {
                 },
                 FIRST_USE_STATE_REPEATS,
             ],
+            [
+                "ドラゴンクロー",
+                {
+                    attacker: "ガブリアス",
+                    attackerAbility: "さめはだ",
+                    defender: "メガスコヴィラン",
+                    defenderAbility: "とびだすハバネロ",
+                },
+                FIRST_USE_STATE_REPEATS,
+            ],
         ]
 
         it.each(

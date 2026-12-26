@@ -155,6 +155,145 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("とびだすハバネロの相手への攻撃", () => {
+        const scovillain = real("Mega-Scovillain", "Spicy-Spray")
+        const premiseOnScovillain = (
+            moveId: MoveId,
+            input: Partial<Omit<CalculateDamageInput, "moveId">> = {},
+        ) => premiseOf(moveId, { defender: scovillain, ...input })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            ["物理技", "Dragon-Claw", {}],
+            ["接触しない物理技", "Rock-Slide", {}],
+            [
+                "かたやぶりの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Mold-Breaker") },
+            ],
+            [
+                "こんじょうの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Guts") },
+            ],
+            ["からげんき", "Facade", {}],
+            ["2発目から半減する連続技", "Dual-Wingbeat", {}],
+            [
+                "2発目からやけどのままになるラムのみの連続技",
+                "Dual-Wingbeat",
+                { attacker: real("Garchomp", "Rough-Skin", "Lum-Berry") },
+            ],
+            [
+                "ラムのみを使って威力が上がるアクロバット",
+                "Acrobatics",
+                { attacker: real("Garchomp", "Rough-Skin", "Lum-Berry") },
+            ],
+            [
+                "晴れでないときのリーフガードの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Leaf-Guard") },
+            ],
+            [
+                "ミストフィールドで接地していないポケモンの物理技",
+                "Rock-Slide",
+                {
+                    attacker: real("Aerodactyl", "Pressure"),
+                    terrainId: "Misty-Terrain",
+                },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, moveId, input) => {
+            expect(premiseOnScovillain(moveId, input)).toBe(
+                "first-use-state-repeats",
+            )
+        })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            ["特殊技", "Dragon-Pulse", {}],
+            ["固定ダメージの技", "Seismic-Toss", {}],
+            [
+                "使うたびのとくこうの上昇を確定数が数えている技",
+                "Meteor-Beam",
+                {},
+            ],
+            [
+                "ほのおタイプの物理技",
+                "Rock-Slide",
+                { attacker: real("Arcanine", "Intimidate") },
+            ],
+            [
+                "へんげんじざいでほのおタイプになる物理技",
+                "Fire-Punch",
+                { attacker: real("Garchomp", "Protean") },
+            ],
+            [
+                "まひの攻撃側の物理技",
+                "Dragon-Claw",
+                { attacker: { ...garchomp, status: "paralysis" } },
+            ],
+            [
+                "すでにやけどの攻撃側の物理技",
+                "Dragon-Claw",
+                { attacker: { ...garchomp, status: "burn" } },
+            ],
+            [
+                "みずのベールの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Water-Veil") },
+            ],
+            [
+                "すいほうの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Water-Bubble") },
+            ],
+            [
+                "ねつこうかんの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Thermal-Exchange") },
+            ],
+            [
+                "きよめのしおの物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Purifying-Salt") },
+            ],
+            [
+                "晴れのリーフガードの物理技",
+                "Dragon-Claw",
+                {
+                    attacker: real("Garchomp", "Leaf-Guard"),
+                    weatherId: "Sunny",
+                },
+            ],
+            [
+                "ミストフィールドで接地しているポケモンの物理技",
+                "Rock-Slide",
+                { terrainId: "Misty-Terrain" },
+            ],
+            [
+                "ラムのみですぐ治る1発の物理技",
+                "Dragon-Claw",
+                { attacker: real("Garchomp", "Rough-Skin", "Lum-Berry") },
+            ],
+            [
+                "まもるで防がれる物理技",
+                "Dragon-Claw",
+                { defenderState: { protected: true } },
+            ],
+            [
+                "サイコフィールドで防がれる先制技",
+                "Quick-Attack",
+                { terrainId: "Psychic-Terrain" },
+            ],
+        ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOnScovillain(moveId, input)).toBeUndefined()
+        })
+
+        it.each<MoveId>([
+            "Draco-Meteor",
+            "Superpower",
+        ])("使うたびにダメージが変わる%sでは、やけどになっても first-use-repeats を返すこと", (moveId) => {
+            expect(premiseOnScovillain(moveId)).toBe("first-use-repeats")
+        })
+    })
+
     describe("確定数が1回目だけに数えている効果", () => {
         it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
             [

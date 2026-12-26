@@ -1,4 +1,5 @@
 import { preventsItemRemovalByAbility } from "@/domain/ability"
+import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
     loseItem,
@@ -45,6 +46,23 @@ const settleInput = (input: CalculateDamageInput): CalculateDamageInput => ({
     isDefenderSwitchedIn: false,
 })
 
+const attackerAfterUse = (
+    { attacker }: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+    hitCount: number,
+): BattlePokemon => {
+    let current = ctx
+    for (let hitIndex = 0; hitIndex < hitCount; hitIndex++)
+        current = changeBurnAfterBodyHit(current)
+    if (current === ctx) return attacker
+    const { status, itemId } = current.attacker
+    // current.attacker をそのまま返さないのは、力をためる技で上がったランクが次の使用でもう一度上がるため
+    return {
+        ...(itemId === undefined ? loseItem(attacker) : attacker),
+        status,
+    }
+}
+
 const defenderAfterUse = (
     { defender }: CalculateDamageInput,
     ctx: ResolvedCombatContext,
@@ -59,8 +77,10 @@ const defenderAfterUse = (
 const inputAfterUse = (
     input: CalculateDamageInput,
     ctx: ResolvedCombatContext,
+    hitCount: number,
 ): CalculateDamageInput => ({
     ...input,
+    attacker: attackerAfterUse(input, ctx, hitCount),
     defender: defenderAfterUse(input, ctx),
 })
 
@@ -72,7 +92,9 @@ const changesDamageAfterFirstUse = (input: CalculateDamageInput): boolean => {
     const ctx = resolveCombatContext(toCombatContext(settled))
     return !isSameRolls(
         rolls,
-        calculateHitRollsAfterOneHitEffects(inputAfterUse(settled, ctx)),
+        calculateHitRollsAfterOneHitEffects(
+            inputAfterUse(settled, ctx, rolls.length),
+        ),
     )
 }
 
