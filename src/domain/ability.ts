@@ -262,6 +262,10 @@ interface AbilityHooks {
      * ばけのかわのように変わらないとくせいを区別しないのは、どれも攻撃側で持つときの補正が無く、変えてもダメージが同じになるため
      */
     contactAbilityChange?: ContactAbilityChange
+    /** 本体が技を受けた発で変わる、場の天候。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
+    weatherAfterBodyHit?: WeatherId
+    /** 本体が技を受けた発で変わる、場のフィールド。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
+    terrainAfterBodyHit?: TerrainId
     /** 持ち主がやけどになるのを防ぐ。相手のとくせいによるやけども防ぐので側のフックに分けない */
     preventsBurn?: BurnPreventionHook
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
@@ -301,6 +305,8 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     changesDefenseRankOnlyOnBodyHit: false,
     burnsAttackerOnBodyHit: false,
     contactAbilityChange: false,
+    weatherAfterBodyHit: false,
+    terrainAfterBodyHit: false,
     preventsBurn: false,
     blocksIndirectDamage: false,
     ignoresSandstorm: false,
@@ -1016,6 +1022,12 @@ const abilityHooks = {
     "Wandering-Spirit": {
         contactAbilityChange: "swap",
     },
+    "Sand-Spit": {
+        weatherAfterBodyHit: "Sandstorm",
+    },
+    "Seed-Sower": {
+        terrainAfterBodyHit: GRASSY_TERRAIN_ID,
+    },
     "Water-Veil": {
         preventsBurn: alwaysPreventsBurn,
     },
@@ -1577,6 +1589,20 @@ export const getContactAbilityChangeByAbility = (
     abilityId === undefined
         ? undefined
         : getAbilityHooks(abilityId)?.contactAbilityChange
+
+export const getWeatherAfterBodyHitByAbility = (
+    abilityId: AbilityId | undefined,
+): WeatherId | undefined =>
+    abilityId === undefined
+        ? undefined
+        : getAbilityHooks(abilityId)?.weatherAfterBodyHit
+
+export const getTerrainAfterBodyHitByAbility = (
+    abilityId: AbilityId | undefined,
+): TerrainId | undefined =>
+    abilityId === undefined
+        ? undefined
+        : getAbilityHooks(abilityId)?.terrainAfterBodyHit
 
 export const preventsBurnByAbility = (
     abilityId: AbilityId | undefined,

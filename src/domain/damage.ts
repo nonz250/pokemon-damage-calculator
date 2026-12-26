@@ -964,11 +964,15 @@ const resolveHitPlan = (
     const isMultiHitMove = move.hits !== undefined
     const hasSecondHit =
         !isMultiHitMove && !spreadHit && hitsTwiceByParentalBond
-    const contexts = contextsByHit(
-        combatCtx,
-        hasSecondHit ? hitPowers.length + 1 : hitPowers.length,
-        substituteHits,
-    )
+    // 効果の無い技は当たらないので、途中の値にも発ごとの変化を出さない
+    const contexts =
+        typeEffectiveness === NO_EFFECT
+            ? []
+            : contextsByHit(
+                  combatCtx,
+                  hasSecondHit ? hitPowers.length + 1 : hitPowers.length,
+                  substituteHits,
+              )
     const contextOnHit = (hitIndex: number) => contexts[hitIndex] ?? combatCtx
     // 耐久調整は候補ごとにこの計画を作るので、戦闘状態が前の発と同じ発まで求め直すと探索が遅くなる
     const factorsByContext = new Map([

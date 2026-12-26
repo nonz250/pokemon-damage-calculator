@@ -6038,6 +6038,200 @@ describe("ミイラ・さまようたましい", () => {
     })
 })
 
+describe("連続技とおやこあいの途中で変わる状態", () => {
+    // 期待値はどれもダメージ計算式から求めた
+    const THREE_HITS = 3
+    const AS = { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 }
+    const CS = { h: 2, a: 0, b: 0, c: 32, d: 0, s: 32 }
+
+    type DamageRange = { readonly min: number; readonly max: number }
+    type AttackCase = readonly [
+        name: string,
+        input: CalculateDamageInput,
+        total: DamageRange,
+        hits: readonly DamageRange[],
+    ]
+
+    const physicalAttacker = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+    ): BattlePokemon =>
+        pokemon({
+            pokemonId,
+            sp: AS,
+            natureId: "Adamant",
+            abilityId,
+        }) as PokemonReal
+    const specialAttacker = (
+        pokemonId: PokemonId,
+        abilityId: AbilityId,
+    ): BattlePokemon =>
+        pokemon({
+            pokemonId,
+            sp: CS,
+            natureId: "Modest",
+            abilityId,
+        }) as PokemonReal
+
+    const rangeOf = (rolls: readonly number[]): DamageRange => ({
+        min: Math.min(...rolls),
+        max: Math.max(...rolls),
+    })
+    const rangeOn = (input: CalculateDamageInput) =>
+        rangeOf(calculateDamage(input))
+    const toRanges = (hits: readonly DamageDistribution[]) =>
+        hits.map(({ outcomes }) =>
+            rangeOf(outcomes.map(({ damage }) => damage)),
+        )
+    const hitRangesOn = (input: CalculateDamageInput) =>
+        toRanges(calculateKnockOutDamage(input).hits)
+
+    const FRAGILE_SUBSTITUTE_HP = 1
+    /** 残り HP 1 のみがわりが 1 発目を受けたあとの、本体が受ける発の範囲 */
+    const bodyHitRangesBehindSubstitute = (input: CalculateDamageInput) => {
+        const [afterOneSubstituteHit] =
+            calculateKnockOutDamage({
+                ...input,
+                defenderState: {
+                    substitute: true,
+                    substituteHp: FRAGILE_SUBSTITUTE_HP,
+                },
+            }).usesBySubstituteHits ?? []
+        const [, ...bodyHits] = afterOneSubstituteHit?.hits ?? []
+        return toRanges(bodyHits)
+    }
+
+    const waterShuriken: CalculateDamageInput = {
+        moveId: "Water-Shuriken",
+        attacker: specialAttacker("Greninja", "Torrent"),
+        defender: unboostedPokemon("Sandaconda", "Sand-Spit"),
+        weatherId: "Rain",
+        hits: THREE_HITS,
+    }
+    const rockBlast: CalculateDamageInput = {
+        moveId: "Rock-Blast",
+        attacker: physicalAttacker("Excadrill", "Sand-Force"),
+        defender: unboostedPokemon("Sandaconda", "Sand-Spit"),
+        hits: THREE_HITS,
+    }
+    const bulletSeed: CalculateDamageInput = {
+        moveId: "Bullet-Seed",
+        attacker: physicalAttacker("Roserade", "Natural-Cure"),
+        defender: unboostedPokemon("Arboliva", "Seed-Sower"),
+        hits: THREE_HITS,
+    }
+    const earthquake: CalculateDamageInput = {
+        moveId: "Earthquake",
+        attacker: physicalAttacker("Mega-Kangaskhan", "Parental-Bond"),
+        defender: unboostedPokemon("Arboliva", "Seed-Sower"),
+    }
+
+    describe("天候とフィールド", () => {
+        it.each<AttackCase>([
+            [
+                "すなはきで、あめのみずしゅりけんは2発目からあめの1.5倍が無くなる",
+                waterShuriken,
+                { min: 114, max: 146 },
+                [
+                    { min: 50, max: 62 },
+                    { min: 32, max: 42 },
+                    { min: 32, max: 42 },
+                ],
+            ],
+            [
+                "すなはきで、すなのちからのロックブラストは2発目から1.3倍になる",
+                rockBlast,
+                { min: 25, max: 30 },
+                [
+                    { min: 7, max: 8 },
+                    { min: 9, max: 11 },
+                    { min: 9, max: 11 },
+                ],
+            ],
+            [
+                "こぼれダネで、タネマシンガンは2発目からグラスフィールドの1.3倍になる",
+                bulletSeed,
+                { min: 33, max: 39 },
+                [
+                    { min: 9, max: 11 },
+                    { min: 12, max: 14 },
+                    { min: 12, max: 14 },
+                ],
+            ],
+            [
+                "こぼれダネで、おやこあいのじしんは2発目がグラスフィールドで半減する",
+                earthquake,
+                { min: 37, max: 44 },
+                [
+                    { min: 33, max: 39 },
+                    { min: 4, max: 5 },
+                ],
+            ],
+            [
+                "こぼれダネでグラスシードが発動し、2発目から上がったぼうぎょで受ける",
+                {
+                    ...bulletSeed,
+                    defender: {
+                        ...bulletSeed.defender,
+                        itemId: "Grassy-Seed",
+                    },
+                },
+                { min: 25, max: 29 },
+                [
+                    { min: 9, max: 11 },
+                    { min: 8, max: 9 },
+                    { min: 8, max: 9 },
+                ],
+            ],
+        ])("%sこと", (_name, input, total, hits) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+        })
+
+        it("天候の効果が消えていれば、すなはきが発動しても乱数が変わらないこと", () => {
+            expect(
+                rangeOn({ ...rockBlast, isWeatherNegated: true }),
+            ).toStrictEqual({ min: 21, max: 24 })
+        })
+
+        it.each<[string, CalculateDamageInput, readonly DamageRange[]]>([
+            [
+                "すなはき",
+                waterShuriken,
+                [
+                    { min: 50, max: 62 },
+                    { min: 32, max: 42 },
+                ],
+            ],
+            [
+                "こぼれダネ",
+                bulletSeed,
+                [
+                    { min: 9, max: 11 },
+                    { min: 12, max: 14 },
+                ],
+            ],
+        ])("%sは、みがわりが受けた発では発動しないこと", (_name, input, bodyHits) => {
+            expect(bodyHitRangesBehindSubstitute(input)).toStrictEqual(bodyHits)
+        })
+    })
+
+    it.each<[string, CalculateDamageInput]>([
+        ["すなはき", { ...waterShuriken, moveId: "Surf" }],
+        ["こぼれダネ", { ...bulletSeed, moveId: "Seed-Bomb" }],
+    ])("%sの相手でも、1発だけの技の乱数は変わらないこと", (_name, {
+        hits: _hits,
+        ...input
+    }) => {
+        expect(calculateDamage(input)).toStrictEqual(
+            calculateDamage({
+                ...input,
+                defender: { ...input.defender, abilityId: "Stench" },
+            }),
+        )
+    })
+})
+
 describe("calculateDamage: ふくろだたき", () => {
     const soloHippowdon = [
         12, 12, 12, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14, 16,

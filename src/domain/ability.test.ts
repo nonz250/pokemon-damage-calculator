@@ -37,6 +37,8 @@ import {
     getSniperCriticalDamageModifier,
     getSpeedModifierByAbility,
     getStatusHpChangeByAbility,
+    getTerrainAfterBodyHitByAbility,
+    getWeatherAfterBodyHitByAbility,
     getWeatherFormIdByAbility,
     getWeatherHpChangeByAbility,
     guaranteesCriticalByAbility,
@@ -1481,6 +1483,48 @@ describe("burnsAttackerOnBodyHitByAbility", () => {
         expect(burnsAttackerOnBodyHitByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
+    })
+})
+
+describe("getWeatherAfterBodyHitByAbility", () => {
+    it("すなはきは、本体が受けた発で天候をすなあらしにすること", () => {
+        expect(getWeatherAfterBodyHitByAbility("Sand-Spit")).toBe("Sandstorm")
+    })
+
+    it("天候を変えないとくせいはundefinedを返すこと", () => {
+        expect(getWeatherAfterBodyHitByAbility("Stench")).toBeUndefined()
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getWeatherAfterBodyHitByAbility(undefined)).toBeUndefined()
+    })
+
+    it("未登録のabilityIdはundefinedを返すこと", () => {
+        expect(
+            getWeatherAfterBodyHitByAbility(uncheckedId("Unknown")),
+        ).toBeUndefined()
+    })
+})
+
+describe("getTerrainAfterBodyHitByAbility", () => {
+    it("こぼれダネは、本体が受けた発でグラスフィールドにすること", () => {
+        expect(getTerrainAfterBodyHitByAbility("Seed-Sower")).toBe(
+            "Grassy-Terrain",
+        )
+    })
+
+    it("フィールドを変えないとくせいはundefinedを返すこと", () => {
+        expect(getTerrainAfterBodyHitByAbility("Stench")).toBeUndefined()
+    })
+
+    it("abilityIdがundefinedのときはundefinedを返すこと", () => {
+        expect(getTerrainAfterBodyHitByAbility(undefined)).toBeUndefined()
+    })
+
+    it("未登録のabilityIdはundefinedを返すこと", () => {
+        expect(
+            getTerrainAfterBodyHitByAbility(uncheckedId("Unknown")),
+        ).toBeUndefined()
     })
 })
 
