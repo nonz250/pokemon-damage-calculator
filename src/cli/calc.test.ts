@@ -1589,6 +1589,56 @@ describe("runCalc", () => {
         })
     })
 
+    describe("ドラゴンアローの当たる回数", () => {
+        // 1 発は 96〜114 で、ガブリアスの HP は 183
+        const singles: CalcOptions = {
+            attacker: "ドラパルト",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            attackerAbility: "クリアボディ",
+            defender: "ガブリアス",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "さめはだ",
+        }
+        const doubles: CalcOptions = { ...singles, battleFormat: "doubles" }
+        const loneTarget: CalcOptions = { ...doubles, loneTarget: true }
+        const ONE_HIT_LINES = ["96 - 114 (52.5% - 62.3%)", "確定 2 発"]
+        const TWO_HIT_LINES = ["192 - 228 (104.9% - 124.6%)", "確定 1 発"]
+
+        it.each([
+            ["ダブルで--hitsを省くと1発", doubles, ONE_HIT_LINES],
+            ["ダブルの--hits 1は1発", { ...doubles, hits: "1" }, ONE_HIT_LINES],
+            ["ダブルの--hits 2は2発", { ...doubles, hits: "2" }, TWO_HIT_LINES],
+            ["ダブルの--lone-targetは2発", loneTarget, TWO_HIT_LINES],
+            ["シングルは2発", singles, TWO_HIT_LINES],
+        ])("%sで計算すること", (_, options, lines) => {
+            const result = runCalc("ドラゴンアロー", options, "ja")
+            expect(result.stdout.split("\n")).toEqual(
+                expect.arrayContaining(lines),
+            )
+            expect(result.stderr).toBe("")
+            expect(result.exitCode).toBe(0)
+        })
+
+        it.each([
+            ["ダブルの--hits 0", doubles, "0"],
+            ["ダブルの--hits 3", doubles, "3"],
+            ["ダブルで--lone-targetを付けた--hits 1", loneTarget, "1"],
+            ["シングルの--hits 1", singles, "1"],
+        ])("%sは標準エラーと終了コード2になること", (_, options, hits) => {
+            const input = { ...options, hits }
+            expect(runCalc("ドラゴンアロー", input, "ja")).toStrictEqual({
+                stdout: "",
+                stderr: `hits の値が正しくない: ${hits}`,
+                exitCode: EXIT_INPUT_ERROR,
+            })
+            expect(runCalc("ドラゴンアロー", input, "en").stderr).toBe(
+                `Invalid hits: ${hits}`,
+            )
+        })
+    })
+
     describe("確定数の前提", () => {
         const PREMISE_ID = "first-use-repeats"
         const FIXED_DAMAGE_CRITICAL_LINE =
