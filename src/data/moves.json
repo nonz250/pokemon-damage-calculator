@@ -968,7 +968,8 @@
     "accuracy": 100,
     "flags": ["contact"],
     "range": "all-foes",
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "inflictedStatus": "poison"
   },
   "Slash": {
     "name": { "ja": "きりさく", "en": "Slash" },
@@ -2420,7 +2421,8 @@
     "power": 120,
     "accuracy": 50,
     "flags": ["bullet"],
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "inflictedStatus": "paralysis"
   },
   "U-turn": {
     "name": { "ja": "とんぼがえり", "en": "U-turn" },
@@ -3524,7 +3526,8 @@
     "power": 20,
     "accuracy": 100,
     "flags": ["contact"],
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "inflictedStatus": "paralysis"
   },
   "Body-Press": {
     "name": { "ja": "ボディプレス", "en": "Body Press" },
@@ -4140,7 +4143,8 @@
     "category": "special",
     "power": 100,
     "accuracy": 50,
-    "sheerForceEligible": true
+    "sheerForceEligible": true,
+    "inflictedStatus": "burn"
   },
   "Lock-On": {
     "name": { "ja": "ロックオン", "en": "Lock-On" },

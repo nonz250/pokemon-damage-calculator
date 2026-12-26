@@ -11,6 +11,10 @@ import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import { getDefenseStatKey, type Move } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import type { KnockOutItem } from "@/domain/roll"
+import {
+    STATUS_CONDITIONS,
+    type StatusCondition,
+} from "@/domain/status-condition"
 import type { TerrainId } from "@/domain/terrain"
 import type { FirstInPriorityChance } from "@/domain/turn-order"
 import type { TypeId } from "@/domain/type"
@@ -89,8 +93,8 @@ interface ItemHooks {
     attackHpChange?: (maxHp: number) => number
     /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
     contactHpChange?: (contactorMaxHp: number) => number
-    /** 持ち主がやけどになるとすぐに治し、消費される。 */
-    curesBurn?: boolean
+    /** 持ち主がなるとすぐに治し、消費される状態異常。 */
+    curedStatuses?: readonly StatusCondition[]
 }
 
 /** たつじんのおびが効果抜群の技に掛けるダメージ補正。 */
@@ -363,10 +367,16 @@ const itemHooks = {
         terrainRankBoost: { terrainId: "Misty-Terrain", rankKey: "d" },
     },
     "Lum-Berry": {
-        curesBurn: true,
+        curedStatuses: STATUS_CONDITIONS,
+    },
+    "Cheri-Berry": {
+        curedStatuses: ["paralysis"],
+    },
+    "Pecha-Berry": {
+        curedStatuses: ["poison", "badly-poisoned"],
     },
     "Rawst-Berry": {
-        curesBurn: true,
+        curedStatuses: ["burn"],
     },
     Leftovers: {
         endOfTurnHpChange: (maxHp) =>
@@ -665,7 +675,10 @@ export const getContactHpChangeByItem = (
     return getItemHooks(itemId)?.contactHpChange?.(contactorMaxHp) ?? 0
 }
 
-export const curesBurnByItem = (itemId: ItemId | undefined): boolean => {
+export const curesStatusByItem = (
+    itemId: ItemId | undefined,
+    status: StatusCondition,
+): boolean => {
     if (itemId === undefined) return false
-    return getItemHooks(itemId)?.curesBurn === true
+    return getItemHooks(itemId)?.curedStatuses?.includes(status) === true
 }

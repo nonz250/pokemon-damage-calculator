@@ -8,6 +8,7 @@ import {
     type PokemonReal,
     pokemon,
 } from "@/domain/pokemon"
+import { STATUS_CONDITIONS } from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
 
 const real = (
@@ -446,6 +447,273 @@ describe("getDamagePremise", () => {
             ],
         ])("%sでは undefined を返すこと", (_name, moveId, input) => {
             expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+    })
+
+    describe("姿でタイプが変わるオーラぐるま", () => {
+        const morpeko = real("Morpeko", "Hunger-Switch")
+        const milotic = real("Milotic", "Competitive")
+        const premiseOfMorpeko = (
+            input: Partial<Omit<CalculateDamageInput, "moveId">>,
+            moveId: MoveId = "Aura-Wheel",
+        ) => premiseOf(moveId, { attacker: morpeko, ...input })
+
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            [
+                "でんきが2倍であくが等倍のミロカロスへの攻撃",
+                { defender: milotic },
+            ],
+            [
+                "はらぺこもようのモルペコのミロカロスへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: milotic,
+                },
+            ],
+            [
+                "でんきが効かないカバルドンへの攻撃",
+                { defender: real("Hippowdon", "Sand-Stream") },
+            ],
+            [
+                "ちくでんででんきが効かないサンダースへの攻撃",
+                { defender: real("Jolteon", "Volt-Absorb") },
+            ],
+            [
+                "はらぺこもようのモルペコが使ってもじゅうでん状態が残り、でんきの使用で威力が上がるカビゴンへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: real("Snorlax", "Immunity"),
+                    isAttackerCharged: true,
+                },
+            ],
+            [
+                "でんきが半減であくが等倍になり、やけどの半減と打ち消し合うメガスコヴィランへの攻撃",
+                { defender: scovillain },
+            ],
+            [
+                "2回目のあくタイプで初めてナモのみが働くヤドランへの攻撃",
+                { defender: real("Slowbro", "Own-Tempo", "Colbur-Berry") },
+            ],
+            [
+                "はらぺこもようのモルペコの、2回目のでんきタイプで初めてソクノのみが働くヤドランへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: real("Slowbro", "Own-Tempo", "Wacan-Berry"),
+                },
+            ],
+            [
+                "partyに姿が変わったあとのIDが無い攻撃",
+                { defender: milotic, party: ["Morpeko"] },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, input) => {
+            expect(premiseOfMorpeko(input)).toBe("first-use-state-repeats")
+        })
+
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            [
+                "どちらのタイプも等倍のカビゴンへの攻撃",
+                { defender: real("Snorlax", "Immunity") },
+            ],
+            [
+                "どちらのタイプも等倍のサーナイトへの攻撃",
+                { defender: real("Gardevoir", "Synchronize") },
+            ],
+            [
+                "はらぺこスイッチでないモルペコの攻撃",
+                {
+                    attacker: real("Morpeko", "Static"),
+                    defender: milotic,
+                },
+            ],
+            [
+                "1回目のでんきタイプでソクノのみが働くヤドランへの攻撃",
+                { defender: real("Slowbro", "Own-Tempo", "Wacan-Berry") },
+            ],
+            [
+                "はらぺこもようのモルペコの、1回目のあくタイプでナモのみが働くヤドランへの攻撃",
+                {
+                    attacker: real("Morpeko-Hangry-Mode", "Hunger-Switch"),
+                    defender: real("Slowbro", "Own-Tempo", "Colbur-Berry"),
+                },
+            ],
+            [
+                "ぶきようでナモのみが働かないヤドランへの攻撃",
+                { defender: real("Slowbro", "Klutz", "Colbur-Berry") },
+            ],
+            [
+                "きんちょうかんで姿が変わらず、ナモのみも使わせないモルペコのヤドランへの攻撃",
+                {
+                    attacker: real("Morpeko", "Unnerve"),
+                    defender: real("Slowbro", "Own-Tempo", "Colbur-Berry"),
+                },
+            ],
+            [
+                "ナモのみを持つヤドランがまもるで防ぐ攻撃",
+                {
+                    defender: real("Slowbro", "Own-Tempo", "Colbur-Berry"),
+                    defenderState: { protected: true },
+                },
+            ],
+            [
+                "まもるで防がれる攻撃",
+                { defender: milotic, defenderState: { protected: true } },
+            ],
+        ])("%sでは undefined を返すこと", (_name, input) => {
+            expect(premiseOfMorpeko(input)).toBeUndefined()
+        })
+
+        it("タイプが姿で変わらない技では undefined を返すこと", () => {
+            expect(
+                premiseOfMorpeko(
+                    { defender: real("Arcanine", "Intimidate") },
+                    "Earthquake",
+                ),
+            ).toBeUndefined()
+        })
+
+        it("partyの全員で攻撃するふくろだたきでは undefined を返すこと", () => {
+            expect(
+                premiseOfMorpeko(
+                    { defender: milotic, party: ["Morpeko", "Garchomp"] },
+                    "Beat-Up",
+                ),
+            ).toBeUndefined()
+        })
+    })
+
+    describe("状態異常にする技の、ふしぎなうろこの相手への攻撃", () => {
+        const pikachu = real("Pikachu", "Static")
+        const glimmora = real("Glimmora", "Toxic-Debris")
+        const miloticWith = (itemId?: Build["itemId"]) =>
+            real("Milotic", "Marvel-Scale", itemId)
+        const milotic = miloticWith()
+        const premiseOnMilotic = (
+            moveId: MoveId,
+            input: Partial<Omit<CalculateDamageInput, "moveId">> = {},
+        ) =>
+            premiseOf(moveId, {
+                attacker: pikachu,
+                defender: milotic,
+                ...input,
+            })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            ["まひにするほっぺすりすり", "Nuzzle", {}],
+            ["どくにするキラースピン", "Mortal-Spin", { attacker: glimmora }],
+            [
+                "ソクノのみが働く相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Wacan-Berry") },
+            ],
+            [
+                "まひを治さないモモンのみを持つ相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Pecha-Berry") },
+            ],
+            [
+                "きんちょうかんの攻撃側の、ラムのみを食べられない相手へのほっぺすりすり",
+                "Nuzzle",
+                {
+                    attacker: real("Pikachu", "Unnerve"),
+                    defender: miloticWith("Lum-Berry"),
+                },
+            ],
+            [
+                "みがわりのある相手へのほっぺすりすり",
+                "Nuzzle",
+                { defenderState: { substitute: true } },
+            ],
+            [
+                "ミストフィールドで接地していない相手へのほっぺすりすり",
+                "Nuzzle",
+                {
+                    defender: { ...milotic, magnetRisen: true },
+                    terrainId: "Misty-Terrain",
+                },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, moveId, input) => {
+            expect(premiseOnMilotic(moveId, input)).toBe(
+                "first-use-state-repeats",
+            )
+        })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            [
+                "ラムのみでまひがすぐ治る相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Lum-Berry") },
+            ],
+            [
+                "クラボのみでまひがすぐ治る相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: miloticWith("Cheri-Berry") },
+            ],
+            [
+                "モモンのみでどくがすぐ治る相手へのキラースピン",
+                "Mortal-Spin",
+                { attacker: glimmora, defender: miloticWith("Pecha-Berry") },
+            ],
+            [
+                "ぼうぎょの変わらないかちきの相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: real("Milotic", "Competitive") },
+            ],
+            [
+                "まひにならないでんきタイプの相手へのほっぺすりすり",
+                "Nuzzle",
+                { defender: real("Raichu", "Marvel-Scale") },
+            ],
+            [
+                "どくにならないどくタイプの相手へのキラースピン",
+                "Mortal-Spin",
+                {
+                    attacker: glimmora,
+                    defender: real("Toxapex", "Marvel-Scale"),
+                },
+            ],
+            [
+                "ミストフィールドで接地している相手へのほっぺすりすり",
+                "Nuzzle",
+                { terrainId: "Misty-Terrain" },
+            ],
+            [
+                "追加効果が無くなるちからずくの攻撃側のほっぺすりすり",
+                "Nuzzle",
+                { attacker: real("Pikachu", "Sheer-Force") },
+            ],
+            [
+                "ふしぎなうろこを無視するかたやぶりの攻撃側のほっぺすりすり",
+                "Nuzzle",
+                { attacker: real("Pikachu", "Mold-Breaker") },
+            ],
+            ["とくぼうで受けるでんじほう", "Zap-Cannon", {}],
+            ["とくぼうで受けるれんごく", "Inferno", {}],
+            [
+                "ひとでなしの攻撃側の、かちきの相手へのキラースピン",
+                "Mortal-Spin",
+                {
+                    attacker: real("Glimmora", "Merciless"),
+                    defender: real("Milotic", "Competitive"),
+                },
+            ],
+            [
+                "まもるで防がれるほっぺすりすり",
+                "Nuzzle",
+                { defenderState: { protected: true } },
+            ],
+            ["必ずは状態異常にしない10まんボルト", "Thunderbolt", {}],
+        ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOnMilotic(moveId, input)).toBeUndefined()
+        })
+
+        it.each(
+            STATUS_CONDITIONS,
+        )("すでに状態異常が%sの相手では undefined を返すこと", (status) => {
+            expect(
+                premiseOnMilotic("Nuzzle", {
+                    defender: { ...milotic, status },
+                }),
+            ).toBeUndefined()
         })
     })
 
