@@ -345,7 +345,7 @@ describe("runBatch", () => {
         expect(JSON.parse(result.stderr)).toStrictEqual({
             info: {
                 message:
-                    "defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+                    "defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性のあついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
             },
         })
     })
@@ -358,8 +358,8 @@ describe("runBatch", () => {
             ).stderr,
         ).toBe(
             [
-                "情報: attackers[1] のピカチュウは特性が指定されていないので、1 つ目の特性の せいでんきで計算した（持てる特性: せいでんき、ひらいしん）。",
-                "情報: defenders[1] のピカチュウは特性が指定されていないので、1 つ目の特性の せいでんきで計算した（持てる特性: せいでんき、ひらいしん）。",
+                "情報: attackers[1] のピカチュウは特性が指定されていないので、1 つ目の特性のせいでんきで計算した（持てる特性: せいでんき、ひらいしん）。",
+                "情報: defenders[1] のピカチュウは特性が指定されていないので、1 つ目の特性のせいでんきで計算した（持てる特性: せいでんき、ひらいしん）。",
             ].join("\n"),
         )
     })
@@ -423,7 +423,7 @@ describe("runBatch", () => {
         ])
         expect(JSON.parse(result.stderr)).toStrictEqual({
             warning: {
-                message: "defenders[0] のカバルドンは いかくを特性に持てない。",
+                message: "defenders[0] のカバルドンはいかくを特性に持てない。",
             },
         })
         expect(result.exitCode).toBe(0)

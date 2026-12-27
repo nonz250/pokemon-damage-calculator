@@ -26,7 +26,10 @@ import {
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import { meetsSuccessCondition } from "@/domain/power"
-import { getDefenseChangingInflictedStatus } from "@/domain/status-infliction"
+import {
+    getDefenseChangingInflictedStatus,
+    isDefenderThawedByMove,
+} from "@/domain/status-infliction"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
@@ -100,6 +103,10 @@ const defenderAfterUse = (
         isDefenderItemRemovedByMove(ctx) || eatsBerry || isCuredByBerry
             ? loseItem(defender)
             : defender
+    if (isDefenderThawedByMove(ctx)) {
+        const { status: _thawedStatus, ...thawedDefender } = nextDefender
+        return thawedDefender
+    }
     return status === undefined || isCuredByBerry
         ? nextDefender
         : { ...nextDefender, status }

@@ -81,7 +81,7 @@ describe("runSp", () => {
             ).stdout,
         )
         expect(result.stderr).toBe(
-            "情報: 防御側のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+            "情報: 防御側のマリルリは特性が指定されていないので、1 つ目の特性のあついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
         )
         expect(result.exitCode).toBe(0)
     })
@@ -95,7 +95,7 @@ describe("runSp", () => {
 
         expect(result.stdout).not.toBe("")
         expect(result.stderr).toBe(
-            "警告: 防御側のカバルドンは マルチスケイルを特性に持てない。",
+            "警告: 防御側のカバルドンはマルチスケイルを特性に持てない。",
         )
         expect(result.exitCode).toBe(0)
     })
@@ -751,6 +751,17 @@ describe("runSp", () => {
                     attackerAbility: "どくげしょう",
                     defender: "ミロカロス",
                     defenderAbility: "ふしぎなうろこ",
+                },
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "フレアドライブ",
+                {
+                    attacker: "ウインディ",
+                    attackerAbility: "いかく",
+                    defender: "ミロカロス",
+                    defenderAbility: "ふしぎなうろこ",
+                    defenderStatus: "freeze",
                 },
                 FIRST_USE_STATE_REPEATS,
             ],

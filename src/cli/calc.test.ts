@@ -996,8 +996,8 @@ describe("runCalc", () => {
                     "急所率: 1/24（ランク 0）",
                 ].join("\n"),
                 stderr: [
-                    "情報: 攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
-                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "情報: 攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性のすながくれで計算した（持てる特性: すながくれ、さめはだ）。",
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性のクリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
                 ].join("\n"),
                 exitCode: 0,
             })
@@ -1016,13 +1016,13 @@ describe("runCalc", () => {
                 {
                     info: {
                         message:
-                            "攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性の すながくれで計算した（持てる特性: すながくれ、さめはだ）。",
+                            "攻撃側のガブリアスは特性が指定されていないので、1 つ目の特性のすながくれで計算した（持てる特性: すながくれ、さめはだ）。",
                     },
                 },
                 {
                     info: {
                         message:
-                            "防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                            "防御側のメタグロスは特性が指定されていないので、1 つ目の特性のクリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
                     },
                 },
             ])
@@ -1064,8 +1064,8 @@ describe("runCalc", () => {
             )
             expect(result.stderr).toBe(
                 [
-                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
-                    "警告: 攻撃側のガブリアスは いかくを特性に持てない。",
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性のクリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "警告: 攻撃側のガブリアスはいかくを特性に持てない。",
                 ].join("\n"),
             )
             expect(result.exitCode).toBe(0)
@@ -1099,7 +1099,7 @@ describe("runCalc", () => {
                     },
                     "ja",
                 ).stderr,
-            ).toBe("警告: 攻撃側のガブリアスは いかくを特性に持てない。")
+            ).toBe("警告: 攻撃側のガブリアスはいかくを特性に持てない。")
         })
 
         it("英語では持てない特性の警告を英語名で出すこと", () => {
@@ -1127,7 +1127,7 @@ describe("runCalc", () => {
                 ).stderr,
             ).toBe(
                 [
-                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性の クリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
+                    "情報: 防御側のメタグロスは特性が指定されていないので、1 つ目の特性のクリアボディで計算した（持てる特性: クリアボディ、ライトメタル）。",
                     "警告: 攻撃側のガブリアスは ルミナコリジョンを覚えない。",
                 ].join("\n"),
             )
@@ -1334,7 +1334,7 @@ describe("runCalc", () => {
             ).toBe(
                 [
                     `情報: ${attackFormMessage}`,
-                    "情報: 防御側のサーナイトは特性が指定されていないので、1 つ目の特性の シンクロで計算した（持てる特性: シンクロ、トレース、テレパシー）。",
+                    "情報: 防御側のサーナイトは特性が指定されていないので、1 つ目の特性のシンクロで計算した（持てる特性: シンクロ、トレース、テレパシー）。",
                 ].join("\n"),
             )
         })
@@ -2315,6 +2315,16 @@ describe("runCalc", () => {
             defender: "ミロカロス",
             defenderAbility: "ふしぎなうろこ",
         }
+        const flareBlitzOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ウインディ",
+            attackerAbility: "いかく",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+            defenderStatus: "freeze",
+        }
 
         const laterUsesDifferCalculations: [
             string,
@@ -2394,6 +2404,16 @@ describe("runCalc", () => {
                     "21 21 21 21 22 22 22 22 22 22 24 24 24 24 24 25",
                     "21 - 25 (12.4% - 14.7%)",
                     "確定 9 発 / 乱数 7 発 (0.1% 未満)",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "フレアドライブ",
+                flareBlitzOptions,
+                [
+                    "41 41 42 42 42 43 44 44 45 45 45 46 47 47 48 48",
+                    "41 - 48 (24.1% - 28.2%)",
+                    "確定 5 発 / 乱数 4 発 (95.9%)",
                 ],
                 FIRST_USE_STATE_REPEATS,
             ],
@@ -2518,6 +2538,28 @@ describe("runCalc", () => {
             expect(jsonOf("ほっぺすりすり", input)).not.toHaveProperty(
                 "damagePremise",
             )
+        })
+
+        const { defenderStatus: _freeze, ...flareBlitzOnHealthyOptions } =
+            flareBlitzOptions
+        it.each<[string, string, CalcOptions]>([
+            [
+                "状態異常の無い相手への",
+                "フレアドライブ",
+                flareBlitzOnHealthyOptions,
+            ],
+            [
+                "ふしぎなうろこでない相手への",
+                "フレアドライブ",
+                { ...flareBlitzOptions, defenderAbility: "かちき" },
+            ],
+            ["こおりを解かない", "しんそく", flareBlitzOptions],
+            ["とくぼうで受ける", "かえんほうしゃ", flareBlitzOptions],
+        ])("%s%sは、テキストにもjsonにも前提を出さないこと", (_reason, moveId, options) => {
+            const { stdout, exitCode } = runCalc(moveId, options, "ja")
+            expect(exitCode).toBe(0)
+            expect(stdout).not.toContain("前提")
+            expect(jsonOf(moveId, options)).not.toHaveProperty("damagePremise")
         })
 
         it("オーラぐるまは、タイプの変化とやけどの半減が打ち消し合って2回目の乱数が変わらない相手でも、前提の行を出すこと", () => {
