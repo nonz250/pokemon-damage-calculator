@@ -405,7 +405,7 @@ describe("formatWarnings", () => {
         ]
 
         expect(formatWarnings(unowned, false, "ja")).toBe(
-            "警告: attackers[0] のガブリアスは いかくを特性に持てない。",
+            "警告: attackers[0] のガブリアスはいかくを特性に持てない。",
         )
         expect(formatWarnings(unowned, false, "en")).toBe(
             "Warning: attackers[0] (Garchomp) does not have Intimidate as an ability.",
@@ -439,7 +439,7 @@ describe("formatNotices", () => {
     it("情報を情報の接頭で先に、警告をそのあとに並べること", () => {
         expect(formatNotices(infos, warnings, false, "ja")).toBe(
             [
-                "情報: defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性の あついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
+                "情報: defenders[0] のマリルリは特性が指定されていないので、1 つ目の特性のあついしぼうで計算した（持てる特性: あついしぼう、ちからもち、そうしょく）。",
                 "警告: 攻撃側のクエスパトラは つじぎりを覚えない。",
             ].join("\n"),
         )

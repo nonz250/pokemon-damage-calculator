@@ -277,7 +277,7 @@ export const ja: Messages = {
     infos: {
         prefix: "情報: ",
         defaultAbility: (who, pokemon, ability, abilities) =>
-            `${whoOf(who)}${pokemon}は特性が指定されていないので、1 つ目の特性の ${ability}で計算した（持てる特性: ${abilities.join(LIST_SEPARATOR)}）。`,
+            `${whoOf(who)}${pokemon}は特性が指定されていないので、1 つ目の特性の${ability}で計算した（持てる特性: ${abilities.join(LIST_SEPARATOR)}）。`,
         attackForm: (who, pokemon, ability, attackForm) =>
             `${whoOf(who)}${pokemon}は、${ability}で${attackForm}に変わって攻撃するものとして計算した。`,
     },
@@ -286,7 +286,7 @@ export const ja: Messages = {
         notLearned: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}は ${move}を覚えない。`,
         unownedAbility: (who, pokemon, ability) =>
-            `${whoOf(who)}${pokemon}は ${ability}を特性に持てない。`,
+            `${whoOf(who)}${pokemon}は${ability}を特性に持てない。`,
     },
     errors: {
         invalidLanguageOption: (raw) =>

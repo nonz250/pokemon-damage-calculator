@@ -136,7 +136,7 @@ describe("runType", () => {
 
     it("持てない特性は倍率を出したうえで標準エラーに警告し、終了コードは 0 のままにすること", () => {
         const options = { ability: "ふゆう" }
-        const warning = "防御側のカイリューは ふゆうを特性に持てない。"
+        const warning = "防御側のカイリューはふゆうを特性に持てない。"
         expect(runType("カイリュー", "じめん", options, "ja")).toStrictEqual({
             stdout: "じめん: 0 倍",
             stderr: `警告: ${warning}`,
