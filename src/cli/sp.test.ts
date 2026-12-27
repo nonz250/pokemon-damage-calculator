@@ -754,6 +754,17 @@ describe("runSp", () => {
                 },
                 FIRST_USE_STATE_REPEATS,
             ],
+            [
+                "フレアドライブ",
+                {
+                    attacker: "ウインディ",
+                    attackerAbility: "いかく",
+                    defender: "ミロカロス",
+                    defenderAbility: "ふしぎなうろこ",
+                    defenderStatus: "freeze",
+                },
+                FIRST_USE_STATE_REPEATS,
+            ],
         ]
 
         it.each(

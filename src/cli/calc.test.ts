@@ -2315,6 +2315,16 @@ describe("runCalc", () => {
             defender: "ミロカロス",
             defenderAbility: "ふしぎなうろこ",
         }
+        const flareBlitzOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ウインディ",
+            attackerAbility: "いかく",
+            attackerNature: "いじっぱり",
+            attackerSp: "AS",
+            defender: "ミロカロス",
+            defenderAbility: "ふしぎなうろこ",
+            defenderStatus: "freeze",
+        }
 
         const laterUsesDifferCalculations: [
             string,
@@ -2394,6 +2404,16 @@ describe("runCalc", () => {
                     "21 21 21 21 22 22 22 22 22 22 24 24 24 24 24 25",
                     "21 - 25 (12.4% - 14.7%)",
                     "確定 9 発 / 乱数 7 発 (0.1% 未満)",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "フレアドライブ",
+                flareBlitzOptions,
+                [
+                    "41 41 42 42 42 43 44 44 45 45 45 46 47 47 48 48",
+                    "41 - 48 (24.1% - 28.2%)",
+                    "確定 5 発 / 乱数 4 発 (95.9%)",
                 ],
                 FIRST_USE_STATE_REPEATS,
             ],
@@ -2518,6 +2538,28 @@ describe("runCalc", () => {
             expect(jsonOf("ほっぺすりすり", input)).not.toHaveProperty(
                 "damagePremise",
             )
+        })
+
+        const { defenderStatus: _freeze, ...flareBlitzOnHealthyOptions } =
+            flareBlitzOptions
+        it.each<[string, string, CalcOptions]>([
+            [
+                "状態異常の無い相手への",
+                "フレアドライブ",
+                flareBlitzOnHealthyOptions,
+            ],
+            [
+                "ふしぎなうろこでない相手への",
+                "フレアドライブ",
+                { ...flareBlitzOptions, defenderAbility: "かちき" },
+            ],
+            ["こおりを解かない", "しんそく", flareBlitzOptions],
+            ["とくぼうで受ける", "かえんほうしゃ", flareBlitzOptions],
+        ])("%s%sは、テキストにもjsonにも前提を出さないこと", (_reason, moveId, options) => {
+            const { stdout, exitCode } = runCalc(moveId, options, "ja")
+            expect(exitCode).toBe(0)
+            expect(stdout).not.toContain("前提")
+            expect(jsonOf(moveId, options)).not.toHaveProperty("damagePremise")
         })
 
         it("オーラぐるまは、タイプの変化とやけどの半減が打ち消し合って2回目の乱数が変わらない相手でも、前提の行を出すこと", () => {

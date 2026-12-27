@@ -717,6 +717,116 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("こおりを解く技の、ふしぎなうろこの相手への攻撃", () => {
+        const arcanine = real("Arcanine", "Intimidate")
+        const frozenMilotic: CalculateDamageInput["defender"] = {
+            ...real("Milotic", "Marvel-Scale"),
+            status: "freeze",
+        }
+        const premiseOnFrozenMilotic = (
+            moveId: MoveId,
+            input: Partial<Omit<CalculateDamageInput, "moveId">> = {},
+        ) =>
+            premiseOf(moveId, {
+                attacker: arcanine,
+                defender: frozenMilotic,
+                ...input,
+            })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            ["ほのおタイプの物理技のフレアドライブ", "Flare-Blitz", {}],
+            [
+                "ほのおタイプに変わるパルデアケンタロス(ほのお)のレイジングブル",
+                "Raging-Bull",
+                { attacker: real("Paldean-Tauros-Blaze-Breed", "Intimidate") },
+            ],
+            [
+                "オッカのみを持つ相手へのフレアドライブ",
+                "Flare-Blitz",
+                {
+                    defender: {
+                        ...real("Milotic", "Marvel-Scale", "Occa-Berry"),
+                        status: "freeze",
+                    },
+                },
+            ],
+            [
+                "みがわりのある相手へのフレアドライブ",
+                "Flare-Blitz",
+                { defenderState: { substitute: true } },
+            ],
+        ])("%sでは first-use-state-repeats を返すこと", (_name, moveId, input) => {
+            expect(premiseOnFrozenMilotic(moveId, input)).toBe(
+                "first-use-state-repeats",
+            )
+        })
+
+        it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
+            [
+                "状態異常の無い相手へのフレアドライブ",
+                "Flare-Blitz",
+                { defender: real("Milotic", "Marvel-Scale") },
+            ],
+            [
+                "ぼうぎょの変わらないかちきの相手へのフレアドライブ",
+                "Flare-Blitz",
+                {
+                    defender: {
+                        ...real("Milotic", "Competitive"),
+                        status: "freeze",
+                    },
+                },
+            ],
+            ["こおりを解かない物理技のしんそく", "Extreme-Speed", {}],
+            [
+                "ぼうぎょで受けるがこおりを解かないサイコショック",
+                "Psyshock",
+                {},
+            ],
+            [
+                "ほのおタイプに変わらない通常のケンタロスのレイジングブル",
+                "Raging-Bull",
+                { attacker: real("Tauros", "Intimidate") },
+            ],
+            ["とくぼうで受けるかえんほうしゃ", "Flamethrower", {}],
+            ["とくぼうで受けるねっとう", "Scald", {}],
+            ["とくぼうで受けるねっさのだいち", "Scorching-Sands", {}],
+            ["とくぼうで受けるシャカシャカほう", "Matcha-Gotcha", {}],
+            [
+                "ふしぎなうろこを無視するかたやぶりの攻撃側のフレアドライブ",
+                "Flare-Blitz",
+                { attacker: real("Arcanine", "Mold-Breaker") },
+            ],
+            [
+                "まもるで防がれるフレアドライブ",
+                "Flare-Blitz",
+                { defenderState: { protected: true } },
+            ],
+        ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOnFrozenMilotic(moveId, input)).toBeUndefined()
+        })
+
+        it.each(
+            STATUS_CONDITIONS.filter((status) => status !== "freeze"),
+        )("状態異常がこおりでなく%sの相手では undefined を返すこと", (status) => {
+            expect(
+                premiseOnFrozenMilotic("Flare-Blitz", {
+                    defender: { ...frozenMilotic, status },
+                }),
+            ).toBeUndefined()
+        })
+
+        it("使うたびにダメージが変わるほのおのムチでは first-use-repeats を返すこと", () => {
+            expect(premiseOnFrozenMilotic("Fire-Lash")).toBe(
+                "first-use-repeats",
+            )
+        })
+
+        it("続けて使うと2回目が失敗するもえつきるでは later-uses-succeed を返すこと", () => {
+            expect(premiseOnFrozenMilotic("Burn-Up")).toBe("later-uses-succeed")
+        })
+    })
+
     describe("使ったポケモンがひんしになる技", () => {
         const withNormalGem = real("Garchomp", "Rough-Skin", "Normal-Gem")
 

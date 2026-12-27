@@ -35,6 +35,13 @@ export const isStatusPreventedByTypeOrTerrain = (
     (terrainId === "Misty-Terrain" &&
         isGrounded(pokemon, visibleAbilityId, gravity === true))
 
+// ねっとうのようにほのおタイプでなくてもこおりを解く技を見ないのは、どれもとくぼうで受け、続けて使ってもダメージが変わらないため
+export const isDefenderThawedByMove = ({
+    defender,
+    move,
+}: ResolvedCombatContext): boolean =>
+    defender.status === "freeze" && move.type === "Fire"
+
 /**
  * 技の追加効果で防御側がなり、防御側の特性による防御補正が変わる状態異常を取得する。無ければ undefined。
  * きのみですぐ治る場合も、状態異常にはなるので返す
