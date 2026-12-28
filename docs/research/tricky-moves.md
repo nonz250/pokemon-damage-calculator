@@ -123,7 +123,7 @@
 | もえつきる・でんこうそうげき | 当てると技と同じタイプを失い、続けて使うと失敗する | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。move.test.ts の「moves.json のデータ整合性」 |
 | なげつける・はきだす・アイアンローラー | 当てると、持ち物、たくわえた回数、フィールドがそれぞれ無くなり、続けて使うと失敗する | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。move.test.ts の「moves.json のデータ整合性」 |
 | ねこだまし・であいがしら | 場に出て最初のターンだけ成功するので、続けて使うと失敗する | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。move.test.ts の「moves.json のデータ整合性」 |
-| はたきおとす | 当てると相手の持ち物が無くなり、次に使うと 1.5 倍が掛からない。おやこあいの 2 発目にも掛からない。相手がねんちゃくなら持ち物は残る | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。damage.test.ts の「連続技とおやこあいの途中で変わる状態」。move.test.ts の「moves.json のデータ整合性」 |
+| はたきおとす | 当てると相手の持ち物が無くなり、次に使うと 1.5 倍が掛からない。おやこあいの 2 発目には掛かる。1 発目で相手がきのみを食べたとき、じゃくてんほけんを使い終わったとき、ふうせんが割れたときは掛からない。相手がねんちゃくなら持ち物は残る | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。damage.test.ts の「連続技とおやこあいの途中で変わる状態」。move.test.ts の「moves.json のデータ整合性」 |
 | クリアスモッグ | 当てると相手のランクがすべて 0 に戻る。おやこあいの 2 発目も、ランクが 0 に戻った状態で計算する。はがねタイプには効かず、ランクも戻らない | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。damage.test.ts の「連続技とおやこあいの途中で変わる状態」。move.test.ts の「moves.json のデータ整合性」 |
 | アイススピナー | 当てるとフィールドが消える。防御側のくさのけがわとぎたい、攻撃側のぎたいがフィールドで変えていた補正とタイプも、次に使うときには元に戻る。おやこあいの 2 発目も、フィールドが消えた状態で計算する。ただし、ぎたいで変わったタイプは 2 発目では元に戻さない | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」。damage.test.ts の「連続技とおやこあいの途中で変わる状態」。move.test.ts の「moves.json のデータ整合性」 |
 | じだんだ・やけっぱち | 前のターンに技が失敗したことによる 2 倍は、当てると次に使うときには掛からない | 本家の仕様で判断 | damage-premise.test.ts の「getDamagePremise」 |

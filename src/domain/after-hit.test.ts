@@ -7,6 +7,7 @@ import {
     type Ranks,
     resolveCombatContext,
 } from "@/domain/combat-context"
+import type { ItemId } from "@/domain/item"
 import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 
@@ -345,10 +346,6 @@ describe("contextAfterHit", () => {
                 ...overrides,
             })
         const goodra = pokemonWith("Goodra", "Stench")
-        const gardevoirWithBerry: BattlePokemon = {
-            ...pokemonWith("Gardevoir", "Stench"),
-            itemId: "Sitrus-Berry",
-        }
 
         it.each<AbilityId>([
             "Clear-Body",
@@ -480,9 +477,28 @@ describe("contextAfterHit", () => {
             expect(after.terrainId).toBeUndefined()
         })
 
-        it("はたきおとすは、相手の持ち物を無くすこと", () => {
+        it.each<[string, ItemId]>([
+            ["たべのこし", "Leftovers"],
+            ["とつげきチョッキ", "Assault-Vest"],
+            ["オボンのみ", "Sitrus-Berry"],
+        ])("はたきおとすは、相手の%sを無くさず、渡した状態をそのまま返すこと", (_name, itemId) => {
+            const ctx = contextWithMove("Knock-Off", { ...goodra, itemId })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        const metagrossWithColbur = (
+            abilityId: AbilityId = "Clear-Body",
+        ): BattlePokemon => ({
+            ...pokemonWith("Metagross", abilityId),
+            itemId: "Colbur-Berry",
+        })
+
+        it.each<[string, AbilityId]>([
+            ["クリアボディ", "Clear-Body"],
+            ["ねんちゃく", "Sticky-Hold"],
+        ])("はたきおとすを受けた%sの相手は、食べたナモのみが無くなること", (_name, abilityId) => {
             const { defender } = contextAfterHit(
-                contextWithMove("Knock-Off", gardevoirWithBerry),
+                contextWithMove("Knock-Off", metagrossWithColbur(abilityId)),
                 true,
             )
             expect(defender.itemId).toBeUndefined()
@@ -490,10 +506,36 @@ describe("contextAfterHit", () => {
             expect(defender.consumedItem).toBe(true)
         })
 
+        const metagrossWithPolicy: BattlePokemon = {
+            ...pokemonWith("Metagross", "Clear-Body"),
+            itemId: "Weakness-Policy",
+        }
+
+        it("はたきおとすを効果抜群で受けた相手は、じゃくてんほけんが無くなり、能力は上がらないこと", () => {
+            const { defender } = contextAfterHit(
+                contextWithMove("Knock-Off", metagrossWithPolicy),
+                true,
+            )
+            expect(defender.effectiveItemId).toBeUndefined()
+            expect(defender.consumedItem).toBe(true)
+            expect(defender.ranks).toMatchObject({ a: 0, c: 0 })
+        })
+
+        it.each<[string, BattlePokemon]>([
+            ["ナモのみを食べる", metagrossWithColbur()],
+            ["じゃくてんほけんが働く", metagrossWithPolicy],
+        ])("はたきおとすのほかのあくタイプの技では、%s相手でも、渡した状態をそのまま返すこと", (_name, defender) => {
+            const ctx = contextWithMove("Night-Slash", defender)
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
         it.each<[string, BattlePokemon, boolean]>([
             [
                 "ねんちゃくの相手",
-                { ...gardevoirWithBerry, abilityId: "Sticky-Hold" },
+                {
+                    ...pokemonWith("Gardevoir", "Sticky-Hold"),
+                    itemId: "Leftovers",
+                },
                 true,
             ],
             ["持ち物の無い相手", goodra, true],
@@ -505,7 +547,17 @@ describe("contextAfterHit", () => {
                 },
                 true,
             ],
-            ["みがわりが受けた発", gardevoirWithBerry, false],
+            [
+                "効果抜群でなく、じゃくてんほけんが働かない相手",
+                { ...goodra, itemId: "Weakness-Policy" },
+                true,
+            ],
+            ["みがわりが受けた1発目", metagrossWithColbur(), false],
+            [
+                "じゃくてんほけんを持つ相手のみがわりが受けた1発目",
+                metagrossWithPolicy,
+                false,
+            ],
         ])("はたきおとすは、%sでは、渡した状態をそのまま返すこと", (_name, defender, hitsBody) => {
             const ctx = contextWithMove("Knock-Off", defender)
             expect(contextAfterHit(ctx, hitsBody)).toBe(ctx)

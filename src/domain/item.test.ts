@@ -22,6 +22,7 @@ import {
     type ItemId,
     isGroundedByItem,
     isLostOnHitByItem,
+    isLostOnSuperEffectiveHitByItem,
     isUngroundedByItem,
     RESIST_BERRY_ITEM_IDS,
     resolveEffectiveItemId,
@@ -1166,6 +1167,35 @@ describe("isLostOnHitByItem", () => {
 
     it("未登録のitemIdはfalseを返すこと", () => {
         expect(isLostOnHitByItem(uncheckedId("Unknown"))).toBe(false)
+    })
+})
+
+describe("isLostOnSuperEffectiveHitByItem", () => {
+    it.each<[string, ItemId | undefined, number, boolean]>([
+        [
+            "じゃくてんほけんは、2倍の技を受けると無くなる",
+            "Weakness-Policy",
+            2,
+            true,
+        ],
+        [
+            "じゃくてんほけんは、等倍の技では無くならない",
+            "Weakness-Policy",
+            1,
+            false,
+        ],
+        [
+            "じゃくてんほけんは、半減の技では無くならない",
+            "Weakness-Policy",
+            0.5,
+            false,
+        ],
+        ["たべのこしは、2倍の技でも無くならない", "Leftovers", 2, false],
+        ["持ち物が無いときは、2倍の技でもfalseを返す", undefined, 2, false],
+    ])("%sこと", (_name, itemId, typeEffectiveness, expected) => {
+        expect(isLostOnSuperEffectiveHitByItem(itemId, typeEffectiveness)).toBe(
+            expected,
+        )
     })
 })
 

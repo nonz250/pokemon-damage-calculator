@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import type { CalculateDamageInput } from "@/domain/damage"
-import { getDamagePremise } from "@/domain/damage-premise"
+import { type DamagePremise, getDamagePremise } from "@/domain/damage-premise"
 import type { MoveId } from "@/domain/move"
 import {
     type Build,
@@ -127,6 +127,43 @@ describe("getDamagePremise", () => {
             ],
         ])("%s相手では undefined を返すこと", (_name, defender) => {
             expect(premiseOf("Knock-Off", { defender })).toBeUndefined()
+        })
+
+        it.each<[string, PokemonReal, DamagePremise | undefined]>([
+            [
+                "たべのこしを持つ",
+                real("Metagross", "Clear-Body", "Leftovers"),
+                "first-use-state-repeats",
+            ],
+            [
+                "ナモのみを持つ",
+                real("Metagross", "Clear-Body", "Colbur-Berry"),
+                "first-use-state-repeats",
+            ],
+            [
+                "オボンのみを持つ",
+                real("Metagross", "Clear-Body", "Sitrus-Berry"),
+                "first-use-state-repeats",
+            ],
+            [
+                "じゃくてんほけんを持つ",
+                real("Metagross", "Clear-Body", "Weakness-Policy"),
+                "first-use-state-repeats",
+            ],
+            ["持ち物が無い", real("Metagross", "Clear-Body"), undefined],
+            [
+                "ねんちゃくでたべのこしを持つ",
+                real("Metagross", "Sticky-Hold", "Leftovers"),
+                undefined,
+            ],
+        ])("おやこあいの攻撃側でも、%s相手での前提はおやこあいでないときと同じであること", (_name, defender, expected) => {
+            for (const abilityId of ["Parental-Bond", "Trace"] as const)
+                expect(
+                    premiseOf("Knock-Off", {
+                        attacker: real("Gardevoir", abilityId),
+                        defender,
+                    }),
+                ).toBe(expected)
         })
 
         it("シードが発動して持ち物が無くなった相手では undefined を返すこと", () => {

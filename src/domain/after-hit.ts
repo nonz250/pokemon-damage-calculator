@@ -25,11 +25,22 @@ import {
     type Ranks,
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
-import { getContactHpChangeByItem, isLostOnHitByItem } from "@/domain/item"
+import {
+    getContactHpChangeByItem,
+    isConsumedByDamageModifier,
+    isLostOnHitByItem,
+    isLostOnSuperEffectiveHitByItem,
+} from "@/domain/item"
 import type { ChangedRank } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const FAINTED_HP = 0
+
+const WEAKNESS_POLICY_RANK_CHANGES: readonly ChangedRank[] = [
+    { side: "defender", key: "a", stages: 2 },
+    { side: "defender", key: "c", stages: 2 },
+]
 
 const isContactMove = ({ move }: ResolvedCombatContext): boolean =>
     move.flags?.includes("contact") === true
@@ -150,6 +161,15 @@ const resetDefenderRanks = (
         ctx,
     )
 
+export const consumesDamageReducingItem = (
+    ctx: ResolvedCombatContext,
+): boolean =>
+    isConsumedByDamageModifier(
+        ctx.defender.effectiveItemId,
+        ctx,
+        getFinalTypeEffectiveness(ctx),
+    )
+
 export const isDefenderItemRemovedByMove = (
     ctx: ResolvedCombatContext,
 ): boolean =>
@@ -157,13 +177,25 @@ export const isDefenderItemRemovedByMove = (
     isPowerConditionMet("defender-has-removable-item", ctx) &&
     !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
 
+const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
+    isLostOnSuperEffectiveHitByItem(
+        ctx.defender.effectiveItemId,
+        getFinalTypeEffectiveness(ctx),
+    ) &&
+    WEAKNESS_POLICY_RANK_CHANGES.some(
+        (change) => changeRankByMove(ctx, change) !== ctx,
+    )
+
 const removeStateByMove = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
 ): ResolvedCombatContext => {
     if (ctx.move.removesOnHit === "terrain")
         return changeTerrain(ctx, undefined)
-    return hitsBody && isDefenderItemRemovedByMove(ctx)
+    // はたきおとすで持ち物が無くなるのは 2 発目のあとなので、ここでは相手が使い終わった持ち物だけを無くす
+    return ctx.move.removesOnHit === "defender-item" &&
+        hitsBody &&
+        (consumesDamageReducingItem(ctx) || usesUpWeaknessPolicy(ctx))
         ? loseDefenderItem(ctx)
         : ctx
 }
