@@ -79,6 +79,7 @@ import {
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import type { StatusCondition } from "@/domain/status-condition"
 import { uncheckedId } from "@/domain/test-helper"
+import type { TypeId } from "@/domain/type"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const main = pokemon({
@@ -3140,6 +3141,7 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes("Protean", {
                 move: psychicMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: false,
             }),
         ).toStrictEqual(["Psychic"])
@@ -3149,6 +3151,7 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes("Libero", {
                 move: dragonMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: false,
             }),
         ).toStrictEqual(["Dragon"])
@@ -3158,6 +3161,7 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes("Speed-Boost", {
                 move: psychicMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: false,
             }),
         ).toBe(undefined)
@@ -3167,6 +3171,7 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes(undefined, {
                 move: psychicMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: false,
             }),
         ).toBe(undefined)
@@ -3176,6 +3181,7 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes(uncheckedId("Unknown"), {
                 move: psychicMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: false,
             }),
         ).toBe(undefined)
@@ -3185,6 +3191,7 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes("Libero", {
                 move: dragonMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: true,
             }),
         ).toBe(undefined)
@@ -3194,9 +3201,90 @@ describe("getAttackerTypes", () => {
         expect(
             getAttackerTypes("Protean", {
                 move: psychicMove,
+                types: ["Normal"],
                 liberoOrProteanUsed: true,
             }),
         ).toBe(undefined)
+    })
+
+    describe("使用者が技のタイプを持たないと失敗する技", () => {
+        const TYPE_CHANGING_ABILITIES = [
+            { name: "へんげんじざい", abilityId: "Protean" },
+            { name: "リベロ", abilityId: "Libero" },
+        ] as const
+        const TYPE_REQUIRING_MOVES = [
+            { moveName: "もえつきる", moveId: "Burn-Up", type: "Fire" },
+            {
+                moveName: "でんこうそうげき",
+                moveId: "Double-Shock",
+                type: "Electric",
+            },
+        ] as const
+        const cases = TYPE_CHANGING_ABILITIES.flatMap((ability) =>
+            TYPE_REQUIRING_MOVES.map((move) => ({ ...ability, ...move })),
+        )
+        const typesAfter = (
+            abilityId: AbilityId,
+            moveId: MoveId,
+            types: readonly TypeId[],
+        ) =>
+            getAttackerTypes(abilityId, {
+                move: getMoves(moveId) as Move,
+                types,
+                liberoOrProteanUsed: false,
+            })
+
+        it.each(
+            cases,
+        )("$nameは、$moveNameのタイプを持たなければundefinedを返すこと", ({
+            abilityId,
+            moveId,
+        }) => {
+            expect(typesAfter(abilityId, moveId, ["Water", "Dark"])).toBe(
+                undefined,
+            )
+        })
+
+        it.each(
+            cases,
+        )("$nameは、タイプをすべて失っていても$moveNameでundefinedを返すこと", ({
+            abilityId,
+            moveId,
+        }) => {
+            expect(typesAfter(abilityId, moveId, [])).toBe(undefined)
+        })
+
+        it.each(
+            cases,
+        )("$nameは、$moveNameのタイプを含む複合タイプなら技のタイプだけを返すこと", ({
+            abilityId,
+            moveId,
+            type,
+        }) => {
+            expect(
+                typesAfter(abilityId, moveId, [type, "Flying"]),
+            ).toStrictEqual([type])
+        })
+
+        it.each(
+            TYPE_CHANGING_ABILITIES,
+        )("$nameは、失敗の条件が無いほのお技なら元のタイプに関係なくほのおを返すこと", ({
+            abilityId,
+        }) => {
+            expect(
+                typesAfter(abilityId, "Flamethrower", ["Water"]),
+            ).toStrictEqual(["Fire"])
+        })
+
+        it.each(
+            TYPE_CHANGING_ABILITIES,
+        )("$nameは、失敗の条件が使用者のタイプでないポルターガイストなら元のタイプに関係なくゴーストを返すこと", ({
+            abilityId,
+        }) => {
+            expect(
+                typesAfter(abilityId, "Poltergeist", ["Water"]),
+            ).toStrictEqual(["Ghost"])
+        })
     })
 })
 

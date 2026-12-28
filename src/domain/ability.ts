@@ -99,6 +99,8 @@ type WeatherHook = () => WeatherId
  */
 export interface AttackerTypesInput {
     readonly move: Move
+    /** 差し替える前の攻撃側のタイプ */
+    readonly types: readonly TypeId[]
     /** この登場でリベロ・へんげんじざいが発動済み。他のとくせいのタイプ変更は止めない */
     readonly liberoOrProteanUsed: boolean
 }
@@ -468,8 +470,21 @@ const piercesProtectOnContact: PredicateHook = ({ move }) =>
 // 登場するたび 1 回だけなので、発動済みの入力では差し替えない。
 // タイプを持たない技で差し替えるとポケモンのタイプに TYPELESS が入るので差し替えない。
 // 差し替えてもタイプ一致にはならず、ダメージは変わらない
-const becomesMoveType: AttackerTypesHook = ({ move, liberoOrProteanUsed }) =>
-    liberoOrProteanUsed || move.type === TYPELESS ? undefined : [move.type]
+const becomesMoveType: AttackerTypesHook = ({
+    move,
+    types,
+    liberoOrProteanUsed,
+}) => {
+    if (liberoOrProteanUsed || move.type === TYPELESS) return undefined
+    // 元から技のタイプを持つときまで差し替えをやめると、ひこうタイプが残って接地せず、
+    // フィールドの補正が掛からなくなるので、技のタイプを持たないときだけやめる
+    if (
+        move.failsUnless === "attacker-has-move-type" &&
+        !types.includes(move.type)
+    )
+        return undefined
+    return [move.type]
+}
 
 // 情報源の表記は「物理技の威力が2倍」だが、計算式では【3】攻撃補正の こうげき に乗る
 const doubledPhysicalAttack: ModifierHook = ({ move }) =>
