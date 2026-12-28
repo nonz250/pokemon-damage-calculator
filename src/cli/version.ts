@@ -2,7 +2,7 @@ import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import { DATA_VERSION } from "@/index"
 
-const CLI_VERSION = "0.0.6"
+const CLI_VERSION = "0.0.7"
 
 /**
  * ja: --version に出す、CLI の版と計算に使うデータの版の 1 行です。
