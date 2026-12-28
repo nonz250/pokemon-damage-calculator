@@ -222,11 +222,11 @@ describe("runBatch", () => {
             "Facade",
             "Round",
             "Aerial-Ace",
-            "Snore",
             "Steel-Wing",
             "U-turn",
             "Quick-Attack",
             "Thief",
+            "Snore",
         ])
     })
 
@@ -1533,6 +1533,35 @@ describe("runBatch", () => {
                 "attackers[0] ドラパルト → defenders[0] カイリュー",
                 "ゴーストダイブ: 63 - 75 (38.0% - 45.2%) 確定 3 発",
                 "シャドーボール: 0 - 0 (0.0% - 0.0%) 倒せない",
+            ].join("\n"),
+            stderr: "",
+            exitCode: 0,
+        })
+    })
+
+    it.each<[string, Omit<BatchOptions, "attackers" | "defenders">, string]>([
+        [
+            "ねむり状態でない攻撃側のいびきは倒せないと出す",
+            {},
+            "0 - 0 (0.0% - 0.0%) 倒せない",
+        ],
+        [
+            "ねむり状態の攻撃側のいびきは通常どおりの範囲と確定数を出す",
+            { attackerStatus: "sleep" },
+            "24 - 28 (14.1% - 16.5%) 確定 8 発 / 乱数 7 発 (99.8%)",
+        ],
+    ])("%sこと", (_name, options, expected) => {
+        const snorlax = {
+            pokemonId: "Snorlax",
+            abilityId: "Immunity",
+            moves: ["Snore"],
+        }
+        const clefable = { pokemonId: "Clefable", abilityId: "Cute-Charm" }
+
+        expect(batchOf([snorlax], [clefable], options)).toStrictEqual({
+            stdout: [
+                "attackers[0] カビゴン → defenders[0] ピクシー",
+                `いびき: ${expected}`,
             ].join("\n"),
             stderr: "",
             exitCode: 0,

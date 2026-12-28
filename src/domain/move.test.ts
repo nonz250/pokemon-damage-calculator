@@ -434,6 +434,10 @@ describe("getMoves", () => {
         expect(getMoves("Steel-Roller")?.power).toBe(130)
     })
 
+    it("いびきは使用者がねむり状態でないと失敗すること", () => {
+        expect(getMoves("Snore")?.failsUnless).toBe("attacker-asleep")
+    })
+
     it("もえつきるは使用者が技のタイプを持たないと失敗すること", () => {
         expect(getMoves("Burn-Up")?.failsUnless).toBe("attacker-has-move-type")
         expect(getMoves("Burn-Up")?.type).toBe("Fire")
@@ -1663,6 +1667,7 @@ describe("moves.json のデータ整合性", () => {
             .map(([id]) => id)
         expect(actual).toStrictEqual([
             "Steel-Roller",
+            "Snore",
             "Double-Shock",
             "Poltergeist",
             "Burn-Up",
