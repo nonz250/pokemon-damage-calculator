@@ -19,6 +19,7 @@ import {
 } from "@/domain/move"
 import type { NatureId } from "@/domain/nature"
 import {
+    MAXIMUM_STAT_POINT,
     type PokemonId,
     type PokemonReal,
     pokemon,
@@ -17695,7 +17696,6 @@ describe("calculateKnockOutDamage: メトロノーム", () => {
     // 能力ポイント 0・がんばりやのガブリアス（A150）のじしんを、HP とぼうぎょの能力ポイント 32・がんばりやのカビゴン（H267 B117）に撃つ。1 回目は 73〜87 になる
     const SECOND_CONSECUTIVE_USE = 2
     const SIXTH_CONSECUTIVE_USE = 6
-    const MAXIMUM_STAT_POINT = 32
     const metronomeGarchomp = (
         abilityId: AbilityId = "Rough-Skin",
     ): PokemonReal => ({
@@ -17961,6 +17961,101 @@ describe("calculateKnockOutDamage: メトロノーム", () => {
             [244, 288],
             [278, 328],
         ])
+    })
+})
+
+describe("calculateKnockOutDamage: ぶきようの攻撃側のメトロノーム", () => {
+    // こうげきの能力ポイント 32・がんばりやのミミロップ（A128）のトリプルアクセルを、HP とぼうぎょの能力ポイント 32・がんばりやのデスカーン（H165 B197）に撃つ。倍率が掛からなければ 5〜7、11〜13、16〜19 で、和は 32〜39 になる
+    const SINGLE_HIT = 1
+    const ROCK_BLAST_HITS = 3
+    const SIXTH_CONSECUTIVE_USE = 6
+    const lopunny = pokemon({
+        pokemonId: "Lopunny",
+        sp: { h: 0, a: MAXIMUM_STAT_POINT, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Klutz",
+        itemId: "Metronome",
+    }) as PokemonReal
+    const bulky = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: {
+                h: MAXIMUM_STAT_POINT,
+                a: 0,
+                b: MAXIMUM_STAT_POINT,
+                c: 0,
+                d: 0,
+                s: 0,
+            },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const tripleAxel: CalculateDamageInput = {
+        moveId: "Triple-Axel",
+        attacker: lopunny,
+        defender: bulky("Cofagrigus", "Mummy"),
+    }
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        )
+
+    it.each<[string, Partial<CalculateDamageInput>, number, number]>([
+        // どの使用も 5〜7 なので、33 回の最小 165 で必ず倒れ、24 回の最大 168 で初めて倒れうる
+        [
+            "ぶきようが無くなったあとの攻撃が無い、1発だけのトリプルアクセル",
+            { hits: SINGLE_HIT },
+            33,
+            24,
+        ],
+        // 6 回の最小は 192、5 回の最大は 195
+        [
+            "ミイラでもさまようたましいでもない相手へのトリプルアクセル",
+            { defender: bulky("Cofagrigus", "Pressure") },
+            6,
+            5,
+        ],
+        // 1 発は 7〜9 で、3 発の和は 21〜27。8 回の最小は 168、7 回の最大は 189
+        [
+            "接触しないロックブラスト",
+            { moveId: "Rock-Blast", hits: ROCK_BLAST_HITS },
+            8,
+            7,
+        ],
+        [
+            "効果なしのダブルアタック",
+            { moveId: "Double-Hit" },
+            MAXIMUM_HIT_COUNT,
+            MAXIMUM_HIT_COUNT,
+        ],
+        [
+            "まもるを使った相手へのトリプルアクセル",
+            { defenderState: { protected: true } },
+            MAXIMUM_HIT_COUNT,
+            MAXIMUM_HIT_COUNT,
+        ],
+        // どの使用も 5 + 22 + 32 = 59 から 7 + 26 + 38 = 71 なので、2 回の最大 142 で倒れず 3 回の最小 177 で倒れる
+        [
+            "倍率が2倍に達した6回目から数えるトリプルアクセル",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE },
+            3,
+            3,
+        ],
+        [
+            "倍率が2倍に達したあとの7回目から数えるトリプルアクセル",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE + 1 },
+            3,
+            3,
+        ],
+    ])("%sは、どの使用も同じ分布で数えること", (_name, input, guaranteed, possible) => {
+        const changed = { ...tripleAxel, ...input }
+        const { firstUse, laterUses } = calculateKnockOutDamage(changed)
+        expect(firstUse).toBeUndefined()
+        expect(laterUses).toBeUndefined()
+        const { guaranteedHits, possibleHits } = knockOutOf(changed)
+        expect(guaranteedHits).toBe(guaranteed)
+        expect(possibleHits).toBe(possible)
     })
 })
 
