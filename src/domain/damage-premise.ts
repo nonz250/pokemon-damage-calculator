@@ -46,6 +46,7 @@ export type DamagePremise =
     | "later-uses-succeed"
 
 const NO_DAMAGE = 0
+const NEXT_USE = 1
 
 /**
  * シードを発動させ、交代で出てきた扱いを外した入力。
@@ -260,7 +261,19 @@ const getPremiseAfterFirstUse = (
     if (!meetsSuccessCondition(abilityCtx)) return "later-uses-succeed"
     const startsConsumingItem =
         !nextConsumesItem && consumesDamageReducingItem(abilityCtx)
-    return startsConsumingItem || changesRolls(abilityInput)
+    if (startsConsumingItem || changesRolls(abilityInput))
+        return "first-use-state-repeats"
+    // 1 回目と同じ連続使用回数だけで比べないのは、1 回目のメトロノームの倍率が 1 倍で、ぶきようが無くなって働き始めた違いが出ないため
+    const gainsItemEffect =
+        ctx.attacker.effectiveItemId === undefined &&
+        abilityCtx.attacker.effectiveItemId !== undefined
+    const rollsOnNextUse = (next: CalculateDamageInput) =>
+        calculateHitRollsAfterOneHitEffects({
+            ...next,
+            consecutiveUses: ctx.attackerConsecutiveUses + NEXT_USE,
+        })
+    return gainsItemEffect &&
+        !isSameRolls(rollsOnNextUse(settled), rollsOnNextUse(abilityInput))
         ? "first-use-state-repeats"
         : undefined
 }

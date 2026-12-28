@@ -1051,6 +1051,108 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("ぶきようでメトロノームを持つ攻撃側", () => {
+        const SINGLE_HIT = 1
+        const SECOND_CONSECUTIVE_USE = 2
+        const attacker = real("Lopunny", "Klutz", "Metronome")
+        const cofagrigus = real("Cofagrigus", "Mummy")
+        const runerigus = real("Runerigus", "Wandering-Spirit")
+
+        it.each<
+            [string, MoveId, Partial<Omit<CalculateDamageInput, "moveId">>]
+        >([
+            [
+                "ミイラの相手への連続技のトリプルアクセル",
+                "Triple-Axel",
+                { defender: cofagrigus },
+            ],
+            [
+                "さまようたましいの相手への連続技のトリプルアクセル",
+                "Triple-Axel",
+                { defender: runerigus },
+            ],
+            [
+                "ミイラの相手への1発だけのトリプルアクセル",
+                "Triple-Axel",
+                { defender: cofagrigus, hits: SINGLE_HIT },
+            ],
+            [
+                "ミイラの相手への1回だけ当たるれいとうパンチ",
+                "Ice-Punch",
+                { defender: cofagrigus },
+            ],
+            [
+                "さまようたましいの相手への1回だけ当たるれいとうパンチ",
+                "Ice-Punch",
+                { defender: runerigus },
+            ],
+            [
+                "ミイラの相手へ2回目から数えるれいとうパンチ",
+                "Ice-Punch",
+                {
+                    defender: cofagrigus,
+                    consecutiveUses: SECOND_CONSECUTIVE_USE,
+                },
+            ],
+        ])("%sでは、2回目からメトロノームが働くので first-use-state-repeats を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, { attacker, ...input })).toBe(
+                "first-use-state-repeats",
+            )
+        })
+
+        it.each<
+            [string, MoveId, Partial<Omit<CalculateDamageInput, "moveId">>]
+        >([
+            [
+                "接触しないのでぶきようが無くならないいわなだれ",
+                "Rock-Slide",
+                { defender: cofagrigus },
+            ],
+            [
+                "ミイラでもさまようたましいでもない相手へのれいとうパンチ",
+                "Ice-Punch",
+                { defender: real("Cofagrigus", "Pressure") },
+            ],
+            [
+                "効果が無く、ミイラが働かないダブルアタック",
+                "Double-Hit",
+                { defender: cofagrigus },
+            ],
+            [
+                "まもるで防がれ、ミイラが働かないれいとうパンチ",
+                "Ice-Punch",
+                { defender: cofagrigus, defenderState: { protected: true } },
+            ],
+            [
+                "ぶきようでないので、倍率が上がるだけのれいとうパンチ",
+                "Ice-Punch",
+                {
+                    attacker: real("Lopunny", "Limber", "Metronome"),
+                    defender: cofagrigus,
+                },
+            ],
+            [
+                "ぶきようが無くなっても、持ち物がダメージに関わらないれいとうパンチ",
+                "Ice-Punch",
+                {
+                    attacker: real("Lopunny", "Klutz", "Leftovers"),
+                    defender: cofagrigus,
+                },
+            ],
+        ])("%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, { attacker, ...input })).toBeUndefined()
+        })
+
+        it("りゅうせいぐんとねこだましでは、技だけで決まる前提を返すこと", () => {
+            expect(
+                premiseOf("Draco-Meteor", { attacker, defender: cofagrigus }),
+            ).toBe("first-use-repeats")
+            expect(
+                premiseOf("Fake-Out", { attacker, defender: cofagrigus }),
+            ).toBe("later-uses-succeed")
+        })
+    })
+
     describe("攻撃を受けると変わる防御側の特性", () => {
         const RAISED_RANK = 1
         const LOWERED_RANK = -1

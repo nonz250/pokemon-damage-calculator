@@ -19,6 +19,7 @@ import {
 } from "@/domain/move"
 import type { NatureId } from "@/domain/nature"
 import {
+    MAXIMUM_STAT_POINT,
     type PokemonId,
     type PokemonReal,
     pokemon,
@@ -17695,7 +17696,6 @@ describe("calculateKnockOutDamage: メトロノーム", () => {
     // 能力ポイント 0・がんばりやのガブリアス（A150）のじしんを、HP とぼうぎょの能力ポイント 32・がんばりやのカビゴン（H267 B117）に撃つ。1 回目は 73〜87 になる
     const SECOND_CONSECUTIVE_USE = 2
     const SIXTH_CONSECUTIVE_USE = 6
-    const MAXIMUM_STAT_POINT = 32
     const metronomeGarchomp = (
         abilityId: AbilityId = "Rough-Skin",
     ): PokemonReal => ({
@@ -17961,6 +17961,262 @@ describe("calculateKnockOutDamage: メトロノーム", () => {
             [244, 288],
             [278, 328],
         ])
+    })
+})
+
+describe("calculateKnockOutDamage: ぶきようの攻撃側のメトロノーム", () => {
+    // こうげきの能力ポイント 32・がんばりやのミミロップ（A128）のトリプルアクセルを、HP とぼうぎょの能力ポイント 32・がんばりやのデスカーン（H165 B197）に撃つ。倍率が掛からなければ 5〜7、11〜13、16〜19 で、和は 32〜39 になる
+    const SINGLE_HIT = 1
+    const TWO_HITS = 2
+    const ROCK_BLAST_HITS = 3
+    const SECOND_CONSECUTIVE_USE = 2
+    const SIXTH_CONSECUTIVE_USE = 6
+    const BROKEN_BY_FIRST_HIT_HP = 1
+    const BROKEN_BY_LAST_HIT_HP = 32
+    const lopunny = pokemon({
+        pokemonId: "Lopunny",
+        sp: { h: 0, a: MAXIMUM_STAT_POINT, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Klutz",
+        itemId: "Metronome",
+    }) as PokemonReal
+    const bulky = (pokemonId: PokemonId, abilityId: AbilityId) =>
+        pokemon({
+            pokemonId,
+            sp: {
+                h: MAXIMUM_STAT_POINT,
+                a: 0,
+                b: MAXIMUM_STAT_POINT,
+                c: 0,
+                d: 0,
+                s: 0,
+            },
+            natureId: "Hardy",
+            abilityId,
+        }) as PokemonReal
+    const tripleAxel: CalculateDamageInput = {
+        moveId: "Triple-Axel",
+        attacker: lopunny,
+        defender: bulky("Cofagrigus", "Mummy"),
+    }
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.realStats.h,
+        )
+
+    it.each<[string, Partial<CalculateDamageInput>, number, number]>([
+        // どの使用も 5〜7 なので、33 回の最小 165 で必ず倒れ、24 回の最大 168 で初めて倒れうる
+        [
+            "ぶきようが無くなったあとの攻撃が無い、1発だけのトリプルアクセル",
+            { hits: SINGLE_HIT },
+            33,
+            24,
+        ],
+        // 6 回の最小は 192、5 回の最大は 195
+        [
+            "ミイラでもさまようたましいでもない相手へのトリプルアクセル",
+            { defender: bulky("Cofagrigus", "Pressure") },
+            6,
+            5,
+        ],
+        // 1 発は 7〜9 で、3 発の和は 21〜27。8 回の最小は 168、7 回の最大は 189
+        [
+            "接触しないロックブラスト",
+            { moveId: "Rock-Blast", hits: ROCK_BLAST_HITS },
+            8,
+            7,
+        ],
+        [
+            "効果なしのダブルアタック",
+            { moveId: "Double-Hit" },
+            MAXIMUM_HIT_COUNT,
+            MAXIMUM_HIT_COUNT,
+        ],
+        [
+            "まもるを使った相手へのトリプルアクセル",
+            { defenderState: { protected: true } },
+            MAXIMUM_HIT_COUNT,
+            MAXIMUM_HIT_COUNT,
+        ],
+        // どの使用も 5 + 22 + 32 = 59 から 7 + 26 + 38 = 71 なので、2 回の最大 142 で倒れず 3 回の最小 177 で倒れる
+        [
+            "倍率が2倍に達した6回目から数えるトリプルアクセル",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE },
+            3,
+            3,
+        ],
+        [
+            "倍率が2倍に達したあとの7回目から数えるトリプルアクセル",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE + 1 },
+            3,
+            3,
+        ],
+    ])("%sは、どの使用も同じ分布で数えること", (_name, input, guaranteed, possible) => {
+        const changed = { ...tripleAxel, ...input }
+        const { firstUse, laterUses } = calculateKnockOutDamage(changed)
+        expect(firstUse).toBeUndefined()
+        expect(laterUses).toBeUndefined()
+        const { guaranteedHits, possibleHits } = knockOutOf(changed)
+        expect(guaranteedHits).toBe(guaranteed)
+        expect(possibleHits).toBe(possible)
+    })
+
+    // 2 発目と 3 発目の範囲は、11〜13 と 16〜19 に 4915/4096、5734/4096、6553/4096、7372/4096、2 を掛けて五捨五超入した値から求める
+    const tripleAxelRanges = [
+        [
+            [5, 7],
+            [11, 13],
+            [16, 19],
+        ],
+        [
+            [5, 7],
+            [13, 16],
+            [19, 23],
+        ],
+        [
+            [5, 7],
+            [15, 18],
+            [22, 27],
+        ],
+        [
+            [5, 7],
+            [18, 21],
+            [26, 30],
+        ],
+        [
+            [5, 7],
+            [20, 23],
+            [29, 34],
+        ],
+        [
+            [5, 7],
+            [22, 26],
+            [32, 38],
+        ],
+    ]
+    const rangesOf = (use: { hits: readonly DamageDistribution[] }) =>
+        use.hits.map(({ outcomes }) => {
+            const damages = outcomes.map(({ damage }) => damage)
+            return [Math.min(...damages), Math.max(...damages)]
+        })
+    /** 使用ごとの、発ごとの範囲。最後の要素は、それより後の使用にも使う */
+    const hitRangesByUse = (input: CalculateDamageInput) => {
+        const damage = calculateKnockOutDamage(input)
+        return [
+            damage.firstUse ?? damage,
+            ...(damage.laterUses ?? []),
+            damage,
+        ].map(rangesOf)
+    }
+
+    it("どの使用でも、1発目には倍率を掛けず、ぶきようが無くなったあとの2発目と3発目にだけ使用ごとの倍率を掛けること", () => {
+        expect(hitRangesByUse(tripleAxel)).toStrictEqual(tripleAxelRanges)
+    })
+
+    it("2回目の使用から数えると、2回目の倍率から上げること", () => {
+        expect(
+            hitRangesByUse({
+                ...tripleAxel,
+                consecutiveUses: SECOND_CONSECUTIVE_USE,
+            }),
+        ).toStrictEqual(tripleAxelRanges.slice(1))
+    })
+
+    it("2倍に達する直前の5回目から数えると、2回目の使用から2倍になること", () => {
+        expect(
+            hitRangesByUse({
+                ...tripleAxel,
+                consecutiveUses: SIXTH_CONSECUTIVE_USE - 1,
+            }),
+        ).toStrictEqual(tripleAxelRanges.slice(-2))
+    })
+
+    it("ぶきようが無くなったあとの攻撃が1発だけでも、その攻撃の倍率を使用ごとに上げること", () => {
+        expect(hitRangesByUse({ ...tripleAxel, hits: TWO_HITS })).toStrictEqual(
+            tripleAxelRanges.map((hitRanges) => hitRanges.slice(0, TWO_HITS)),
+        )
+    })
+
+    it("1発目をみがわりが受けると、ぶきようが無くなるのが1発遅れ、3発目にだけその使用の倍率を掛けること", () => {
+        const { laterUses } = calculateKnockOutDamage({
+            ...tripleAxel,
+            defenderState: { substitute: true },
+        })
+        const secondUse = laterUses?.[0]?.usesBySubstituteHits?.[0]
+        expect(secondUse && rangesOf(secondUse)).toStrictEqual([
+            [5, 7],
+            [11, 13],
+            [19, 23],
+        ])
+    })
+
+    it.each<[string, Partial<CalculateDamageInput>, number, number]>([
+        // 使用ごとの和は 32〜39、37〜46、42〜52、49〜58、54〜64。3 回の最大は 137、4 回は 160〜195、5 回の最小は 214
+        ["ミイラの相手へのトリプルアクセル", {}, 5, 4],
+        // 3 回の最大は 156、4 回の最小は 182
+        [
+            "2回目から数えるトリプルアクセル",
+            { consecutiveUses: SECOND_CONSECUTIVE_USE },
+            4,
+            4,
+        ],
+        // 効果抜群で、使用ごとの和は 64〜78、74〜91、86〜103。2 回は 138〜169、3 回の最小は 224
+        [
+            "さまようたましいの相手へのトリプルアクセル",
+            { defender: bulky("Runerigus", "Wandering-Spirit") },
+            3,
+            2,
+        ],
+        // 1 回目は 2 発目から本体が受けて 27〜32 になる。3 回の最大は 130、4 回は 155〜188、5 回の最小は 209
+        [
+            "1発目でみがわりが壊れるトリプルアクセル",
+            {
+                defenderState: {
+                    substitute: true,
+                    substituteHp: BROKEN_BY_FIRST_HIT_HP,
+                },
+            },
+            5,
+            4,
+        ],
+        // 2 発の最大 20 で壊れず 3 発の最小 32 で壊れるので、本体は 2 回目から受ける。4 回目までの最大は 156、5 回目までの最小は 182
+        [
+            "1回目のすべてをみがわりが受けるトリプルアクセル",
+            {
+                defenderState: {
+                    substitute: true,
+                    substituteHp: BROKEN_BY_LAST_HIT_HP,
+                },
+            },
+            5,
+            5,
+        ],
+    ])("%sは、使用ごとの倍率で数えること", (_name, input, guaranteed, possible) => {
+        const { guaranteedHits, possibleHits } = knockOutOf({
+            ...tripleAxel,
+            ...input,
+        })
+        expect(guaranteedHits).toBe(guaranteed)
+        expect(possibleHits).toBe(possible)
+    })
+
+    it("倒せる確率も、使用ごとの倍率で数えること", () => {
+        // 3 回の最大は 137、4 回は 160〜195。生き残る組は、12 発の乱数 16 個ずつの組のうち和が 165 に届かないもの
+        const COUNTED_USES = 4
+        const HITS_IN_COUNTED_USES = 12
+        const SURVIVING_COMBINATIONS = 370_967_226_000
+        const damage = calculateKnockOutDamage(tripleAxel)
+        const hp = tripleAxel.defender.realStats.h
+        expect(calculateKnockOutProbability(damage, hp, COUNTED_USES - 1)).toBe(
+            0,
+        )
+        expect(calculateKnockOutProbability(damage, hp, COUNTED_USES)).toBe(
+            1 - SURVIVING_COMBINATIONS / ROLL_COUNT ** HITS_IN_COUNTED_USES,
+        )
+        expect(calculateKnockOutProbability(damage, hp, COUNTED_USES + 1)).toBe(
+            1,
+        )
     })
 })
 
