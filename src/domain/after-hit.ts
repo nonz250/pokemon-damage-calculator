@@ -37,7 +37,6 @@ import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const FAINTED_HP = 0
 
-/** じゃくてんほけんが上げる能力ランク。 */
 const WEAKNESS_POLICY_RANK_CHANGES: readonly ChangedRank[] = [
     { side: "defender", key: "a", stages: 2 },
     { side: "defender", key: "c", stages: 2 },
