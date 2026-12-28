@@ -640,6 +640,40 @@ describe("runCalc", () => {
         )
     })
 
+    it.each([
+        ["どく", "poison"],
+        ["もうどく", "badly-poisoned"],
+        ["やけど", "burn"],
+    ])("あめのうるおいボディでは%sのダメージを確定数にも定数ダメージの行にも出さないこと", (_, defenderStatus) => {
+        const { stdout, exitCode } = runCalc(
+            "じしん",
+            {
+                attacker: "ガブリアス",
+                attackerNature: "Hardy",
+                attackerSp: "0,0,0,0,0,0",
+                attackerAbility: "さめはだ",
+                defender: "シャワーズ",
+                defenderNature: "Hardy",
+                defenderAbility: "うるおいボディ",
+                defenderSp: "h32,b32",
+                defenderStatus,
+                weather: "Rain",
+                residualDamage: true,
+            },
+            "ja",
+        )
+        const lines = stdout.split("\n")
+        expect(exitCode).toBe(0)
+        expect(lines).toEqual(
+            expect.arrayContaining([
+                "76 - 90 (32.1% - 38.0%)",
+                "確定 4 発 / 乱数 3 発 (92.6%)",
+                "1 回目の使用の前の定数ダメージ: なし",
+                "1 回目以降の使用のあとの定数ダメージ: なし",
+            ]),
+        )
+    })
+
     it("定数ダメージを指定するとjsonにresidualDamageを足すこと", () => {
         expect(
             Object.keys(

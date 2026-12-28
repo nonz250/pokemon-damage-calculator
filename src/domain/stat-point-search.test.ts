@@ -197,6 +197,30 @@ describe("calculateSurvivalStatPoints", () => {
         })
     })
 
+    it("あめのうるおいボディはどくのダメージを足さずに耐える組を返すこと", () => {
+        const survivedUses = 2
+        const vaporeon = plainBuild("Vaporeon", "Hydration")
+        const { statPoints } = calculateSurvivalStatPoints(
+            {
+                moveId: "Earthquake",
+                attacker: real(plainGarchomp),
+                defender: { ...real(vaporeon), status: "poison" },
+                weatherId: "Rain",
+                residualDamage: {},
+            },
+            vaporeon,
+            survivedUses,
+        )
+        expect(statPoints[0]).toStrictEqual({
+            h: 0,
+            a: 0,
+            b: 19,
+            c: 0,
+            d: 0,
+            s: 0,
+        })
+    })
+
     it("オボンのみは探すHPごとに発動のHPと回復量を決め直すこと", () => {
         const sitrusEspathra: Build = {
             ...myEspathra,
@@ -790,6 +814,30 @@ describe("calculateKnockOutStatPoints", () => {
         ).toStrictEqual({
             attackStatKey: "a",
             statPoints: { h: 2, a: 0, b: 0, c: 0, d: 0, s: 32 },
+        })
+    })
+
+    it("あめのうるおいボディはどくのダメージを足さずに倒すこと", () => {
+        const usesToKnockOut = 3
+        const hbVaporeon: Build = {
+            ...plainBuild("Vaporeon", "Hydration"),
+            sp: { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+        }
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Earthquake",
+                    attacker: real(plainGarchomp),
+                    defender: { ...real(hbVaporeon), status: "poison" },
+                    weatherId: "Rain",
+                    residualDamage: {},
+                },
+                plainGarchomp,
+                usesToKnockOut,
+            ),
+        ).toStrictEqual({
+            attackStatKey: "a",
+            statPoints: { h: 0, a: 6, b: 0, c: 0, d: 0, s: 0 },
         })
     })
 
