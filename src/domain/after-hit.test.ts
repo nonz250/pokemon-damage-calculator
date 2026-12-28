@@ -562,6 +562,26 @@ describe("contextAfterHit", () => {
             const ctx = contextWithMove("Knock-Off", defender)
             expect(contextAfterHit(ctx, hitsBody)).toBe(ctx)
         })
+
+        it("ダメおしは、本体が受けると、相手がこのターンにダメージを受けた状態になること", () => {
+            const ctx = contextWithMove("Assurance", goodra)
+            expect(contextAfterHit(ctx, true)).toStrictEqual({
+                ...ctx,
+                defenderDamagedThisTurn: true,
+            })
+        })
+
+        it("ダメおしは、みがわりが受けると、渡した状態をそのまま返すこと", () => {
+            const ctx = contextWithMove("Assurance", goodra)
+            expect(contextAfterHit(ctx, false)).toBe(ctx)
+        })
+
+        it("ダメおしは、相手がすでにダメージを受けていると、渡した状態をそのまま返すこと", () => {
+            const ctx = contextWithMove("Assurance", goodra, {
+                defenderDamagedThisTurn: true,
+            })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
     })
 
     describe("さまようたましいで移ったいかく", () => {

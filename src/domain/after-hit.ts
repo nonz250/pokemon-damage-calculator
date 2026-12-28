@@ -22,6 +22,7 @@ import {
     changeTerrain,
     changeWeather,
     loseDefenderItem,
+    markDefenderDamaged,
     type Ranks,
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
@@ -32,7 +33,10 @@ import {
     isLostOnSuperEffectiveHitByItem,
 } from "@/domain/item"
 import type { ChangedRank } from "@/domain/move"
-import { isPowerConditionMet } from "@/domain/power"
+import {
+    changesPowerOnceDefenderDamaged,
+    isPowerConditionMet,
+} from "@/domain/power"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const FAINTED_HP = 0
@@ -204,6 +208,10 @@ const loseUsedUpItem = (ctx: ResolvedCombatContext): ResolvedCombatContext =>
         ? loseDefenderItem(ctx)
         : ctx
 
+// どの技でも状態を変えると、威力が変わらない技でも違う参照が返り、耐久調整が遅くなる
+const damageDefender = (ctx: ResolvedCombatContext): ResolvedCombatContext =>
+    changesPowerOnceDefenderDamaged(ctx) ? markDefenderDamaged(ctx) : ctx
+
 const changeRanksByMove = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
@@ -251,6 +259,7 @@ export const contextAfterHit = (
         loseItemLostOnHit,
         removeTerrainByMove,
         loseUsedUpItem,
+        damageDefender,
         changeAbilities,
     ].reduce((current, change) => change(current), ranked)
 }
