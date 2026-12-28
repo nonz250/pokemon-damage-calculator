@@ -2520,6 +2520,56 @@ describe("calculateDamageFactors", () => {
             ).toBe(attacker.realStats.c * LIGHT_BALL_MULTIPLIER)
         })
 
+        describe("ほのおのたてがみ", () => {
+            const FIRE_BLAST_POWER = 110
+            const FLAME_CHARGE_POWER = 50
+            /** とくこう 199 の 1.5 倍の 298.5 を五捨五超入した値。 */
+            const BOOSTED_SPECIAL_ATTACK = 298
+            /** こうげき 97 の 1.5 倍の 145.5 を五捨五超入した値。 */
+            const BOOSTED_ATTACK = 145
+            const SPECIAL_ATTACK = 199
+
+            it.each<{
+                name: string
+                moveId: MoveId
+                attack: number
+                power: number
+            }>([
+                {
+                    name: "特殊のほのお技はとくこうを1.5倍にし",
+                    moveId: "Fire-Blast",
+                    attack: BOOSTED_SPECIAL_ATTACK,
+                    power: FIRE_BLAST_POWER,
+                },
+                {
+                    name: "物理のほのお技はこうげきを1.5倍にし",
+                    moveId: "Flame-Charge",
+                    attack: BOOSTED_ATTACK,
+                    power: FLAME_CHARGE_POWER,
+                },
+                {
+                    name: "ほのお以外の技はとくこうを変えず",
+                    moveId: "Hyper-Voice",
+                    attack: SPECIAL_ATTACK,
+                    power: HYPER_VOICE_POWER,
+                },
+            ])("$name、威力の補正には含めないこと", ({
+                moveId,
+                attack,
+                power,
+            }) => {
+                const formula = formulaOf({
+                    moveId,
+                    attacker: csMegaPyroarFromMale(),
+                    defender: hdHippowdon(),
+                })
+                expect(formula.attack).toBe(attack)
+                expect(formula.hits).toStrictEqual([
+                    { power, powerModifier: NO_POWER_MODIFIER },
+                ])
+            })
+        })
+
         it("防御側のファーコートは物理技の防御を2倍にすること", () => {
             const defender = hdHippowdon({ abilityId: "Fur-Coat" })
             expect(
@@ -16046,6 +16096,144 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
             27, 27, 28, 28, 28, 28, 30, 30, 30, 30, 30, 31, 31, 31, 31, 33,
         ]
         expect(actual).toStrictEqual(expected)
+    })
+
+    describe("ほのおのたてがみの端数の処理", () => {
+        // 期待値は、1.5 倍をこうげき・とくこうに掛けて五捨五超入する仕様から手で計算した。
+        // どの組み合わせも、1.5 倍を威力に掛けると乱数が変わる
+        const MAX_SP = 32
+        const FLAMETHROWER_ATTACKER_SP = 17
+        const HEAT_WAVE_ATTACKER_SP = 9
+        const VENUSAUR_SPECIAL_DEFENSE_SP = 10
+        /** 16 個の乱数を 2 回引く組み合わせの数。 */
+        const TWO_USE_COMBINATIONS = ROLL_COUNT ** 2
+        /** 2 回の合計が最大 HP 187 に届かない、92 + 92 の組み合わせの数。 */
+        const SURVIVING_COMBINATIONS = 4
+
+        const modestMegaPyroar = (specialAttackSp: number) =>
+            pokemon({
+                pokemonId: "Mega-Pyroar",
+                sp: { h: 0, a: 0, b: 0, c: specialAttackSp, d: 0, s: MAX_SP },
+                natureId: "Modest",
+                abilityId: "Fire-Mane",
+            }) as PokemonReal
+        const galarianSlowking = () =>
+            pokemon({
+                pokemonId: "Galarian-Slowking",
+                sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+                natureId: "Serious",
+                abilityId: "Own-Tempo",
+            }) as PokemonReal
+        const thickFatMegaVenusaur = () =>
+            pokemon({
+                pokemonId: "Mega-Venusaur",
+                sp: {
+                    h: MAX_SP,
+                    a: 0,
+                    b: 0,
+                    c: 0,
+                    d: VENUSAUR_SPECIAL_DEFENSE_SP,
+                    s: 0,
+                },
+                natureId: "Serious",
+                abilityId: "Thick-Fat",
+            }) as PokemonReal
+
+        it.each<{ name: string; input: CalculateDamageInput; rolls: number[] }>(
+            [
+                {
+                    name: "特殊技のだいもんじ",
+                    input: {
+                        moveId: "Fire-Blast",
+                        attacker: modestMegaPyroar(MAX_SP),
+                        defender: galarianSlowking(),
+                    },
+                    rolls: [
+                        142, 144, 145, 147, 148, 150, 151, 154, 156, 157, 159,
+                        160, 162, 163, 165, 168,
+                    ],
+                },
+                {
+                    name: "物理技のニトロチャージ",
+                    input: {
+                        moveId: "Flame-Charge",
+                        attacker: modestMegaPyroar(MAX_SP),
+                        defender: galarianSlowking(),
+                    },
+                    rolls: [
+                        42, 42, 42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48, 48,
+                        48, 49,
+                    ],
+                },
+            ],
+        )("$nameは、能力に1.5倍を掛けて丸めたダメージになること", ({
+            input,
+            rolls,
+        }) => {
+            expect(calculateDamage(input)).toStrictEqual(rolls)
+        })
+
+        it.each<{
+            name: string
+            moveId: MoveId
+            specialAttackSp: number
+            rolls: number[]
+            knockOut: {
+                guaranteedHits: number
+                possibleHits: number
+                possibleHitsProbability: number
+            }
+        }>([
+            {
+                name: "かえんほうしゃは92〜110で、確定3発・乱数2発",
+                moveId: "Flamethrower",
+                specialAttackSp: FLAMETHROWER_ATTACKER_SP,
+                rolls: [
+                    92, 92, 96, 96, 96, 98, 98, 102, 102, 102, 104, 104, 104,
+                    108, 108, 110,
+                ],
+                knockOut: {
+                    guaranteedHits: 3,
+                    possibleHits: 2,
+                    possibleHitsProbability:
+                        (TWO_USE_COMBINATIONS - SURVIVING_COMBINATIONS) /
+                        TWO_USE_COMBINATIONS,
+                },
+            },
+            {
+                name: "ねっぷうは96〜114で、確定2発",
+                moveId: "Heat-Wave",
+                specialAttackSp: HEAT_WAVE_ATTACKER_SP,
+                rolls: [
+                    96, 96, 98, 98, 98, 102, 102, 102, 104, 104, 108, 108, 108,
+                    110, 110, 114,
+                ],
+                knockOut: {
+                    guaranteedHits: 2,
+                    possibleHits: 2,
+                    possibleHitsProbability: 1,
+                },
+            },
+        ])("あついしぼうの0.5倍と重なる$nameになること", ({
+            moveId,
+            specialAttackSp,
+            rolls,
+            knockOut,
+        }) => {
+            const defender = thickFatMegaVenusaur()
+            const input: CalculateDamageInput = {
+                moveId,
+                attacker: modestMegaPyroar(specialAttackSp),
+                defender,
+            }
+            expect(calculateDamage(input)).toStrictEqual(rolls)
+            expect(
+                calculateKnockOut(
+                    calculateKnockOutDamage(input),
+                    defender.realStats.h,
+                ),
+            ).toStrictEqual(knockOut)
+        })
     })
 
     it("メガシビルドンのうなぎのぼりがじめん技を無効にすること", () => {
