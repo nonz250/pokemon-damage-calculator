@@ -892,6 +892,63 @@ describe("runBatch", () => {
         )
     })
 
+    describe("トリプルアクセルの当たる回数", () => {
+        const weavile = {
+            pokemonId: "Weavile",
+            natureId: "Adamant",
+            sp: "a32",
+            abilityId: "Pressure",
+        }
+        const tripleAxelWeavile = { ...weavile, moves: ["Triple-Axel"] }
+        const sylveon = { pokemonId: "Sylveon", abilityId: "Cute-Charm" }
+        const defaultHitsInfoOf = (position: string) =>
+            `情報: ${position} のマニューラのトリプルアクセルは当たる回数が指定されていないので、3 発とも当たる前提で計算した。`
+
+        it("回数を省くと、防御側がいくつあっても、使う攻撃側の要素ごとに情報を1行だけ出すこと", () => {
+            expect(
+                batchOf(
+                    [tripleAxelWeavile, lumina, tripleAxelWeavile],
+                    [sylveon, hippowdon],
+                ).stderr,
+            ).toBe(
+                ["attackers[0]", "attackers[2]"]
+                    .map(defaultHitsInfoOf)
+                    .join("\n"),
+            )
+        })
+
+        it("技を省いた要素でも、習得技にトリプルアクセルがあれば情報を出すこと", () => {
+            expect(batchOf([weavile], [sylveon]).stderr).toBe(
+                defaultHitsInfoOf("attackers[0]"),
+            )
+        })
+
+        it("--hits 2ではcalcと同じ値になり、情報を出さないこと", () => {
+            const result = batchOf([tripleAxelWeavile], [sylveon], {
+                json: true,
+                hits: "2",
+            })
+            const [row] = rowsOf(result)
+            expect(row?.summary).toMatchObject({ minDamage: 76, maxDamage: 92 })
+            expect(summaryAndKnockOut(row)).toStrictEqual(
+                summaryAndKnockOut(
+                    calcOf("Triple-Axel", {
+                        attacker: weavile.pokemonId,
+                        attackerNature: weavile.natureId,
+                        attackerSp: weavile.sp,
+                        attackerAbility: weavile.abilityId,
+                        defender: sylveon.pokemonId,
+                        defenderNature: "Hardy",
+                        defenderSp: "0,0,0,0,0,0",
+                        defenderAbility: sylveon.abilityId,
+                        hits: "2",
+                    }),
+                ),
+            )
+            expect(result.stderr).toBe("")
+        })
+    })
+
     it("攻撃側を含む参加者は組み合わせに反映されること", () => {
         expect(
             summaryAndKnockOut(

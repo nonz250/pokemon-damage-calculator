@@ -9,6 +9,7 @@ import {
     addDamageInputOptions,
     attackerBuildOptions,
     type CalcOptions,
+    defaultHitsInfosOf,
     defenderBuildOptions,
     learnsetWarningsOf,
     parseMoveId,
@@ -260,6 +261,12 @@ export const runCalc = (
                     ...attackFormInfosOf("attacker", input.attacker, [
                         input.moveId,
                     ]),
+                    ...defaultHitsInfosOf(
+                        "attacker",
+                        input.attacker.pokemonId,
+                        options,
+                        [input.moveId],
+                    ),
                     ...defaultAbilityInfosOf(
                         "defender",
                         defenderBuildOptions(options),

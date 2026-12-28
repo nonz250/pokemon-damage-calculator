@@ -206,6 +206,13 @@ export type CliInfo =
           readonly abilityId: AbilityId
           readonly attackFormId: PokemonId
       }
+    | {
+          readonly kind: "defaultHits"
+          readonly who: Who
+          readonly pokemonId: PokemonId
+          readonly moveId: MoveId
+          readonly hits: number
+      }
 
 const infoMessage = (info: CliInfo, language: Language): string => {
     const { infos } = messagesOf(language)
@@ -225,6 +232,13 @@ const infoMessage = (info: CliInfo, language: Language): string => {
                 displayNameOf("pokemon", info.pokemonId, language),
                 displayNameOf("ability", info.abilityId, language),
                 displayNameOf("pokemon", info.attackFormId, language),
+            )
+        case "defaultHits":
+            return infos.defaultHits(
+                info.who,
+                displayNameOf("pokemon", info.pokemonId, language),
+                displayNameOf("move", info.moveId, language),
+                info.hits,
             )
     }
 }

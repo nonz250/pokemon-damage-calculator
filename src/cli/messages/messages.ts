@@ -191,6 +191,13 @@ export interface Messages {
             ability: string,
             attackForm: string,
         ) => string
+        /** 当たる回数の省略を、データの省略時の回数で補って計算した。hits はその回数 */
+        readonly defaultHits: (
+            who: Who,
+            pokemon: string,
+            move: string,
+            hits: number,
+        ) => string
     }
     readonly warnings: {
         /** 警告の行の頭に付ける語 */
