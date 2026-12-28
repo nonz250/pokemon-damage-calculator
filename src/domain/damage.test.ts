@@ -7066,6 +7066,102 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
             ).toStrictEqual([BOOSTED_SECOND_HIT])
         })
 
+        describe("技を使う前に受けるダメージ", () => {
+            const SECOND_HIT_NOT_BOOSTED = { min: 6, max: 8 }
+            // メタグロスは、まきびし 3 層で 38、1 層で 19、ステルスロックで 9 を受ける
+            const THREE_LAYERS = { spikesLayers: 3 }
+            const ONE_LAYER = { spikesLayers: 1 }
+            const STEALTH_ROCK = { stealthRock: true }
+            const STEALTH_ROCK_DAMAGE = 9
+
+            it.each<[string, BattlePokemon, ResidualDamageInput, DamageRange]>([
+                [
+                    "まきびし3層で、1発目のあとに必ずオボンのみを食べる相手には、2発目に1.5倍が掛からない",
+                    holding("Sitrus-Berry"),
+                    THREE_LAYERS,
+                    SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    "まきびし3層で、1発目のあとに必ずオレンのみを食べる相手には、2発目に1.5倍が掛からない",
+                    holding("Oran-Berry"),
+                    THREE_LAYERS,
+                    SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    "まきびし1層で、食べない乱数がある相手には、2発目にも1.5倍が掛かる",
+                    holding("Sitrus-Berry"),
+                    ONE_LAYER,
+                    BOOSTED_SECOND_HIT,
+                ],
+                [
+                    "ステルスロックを引くと必ず食べる残りHPの相手には、2発目に1.5倍が掛からない",
+                    holding("Sitrus-Berry", {
+                        currentHp:
+                            HIGHEST_HP_ALWAYS_EATING + STEALTH_ROCK_DAMAGE,
+                    }),
+                    STEALTH_ROCK,
+                    SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    "ステルスロックを引いても食べない乱数がある残りHPの相手には、2発目にも1.5倍が掛かる",
+                    holding("Sitrus-Berry", {
+                        currentHp:
+                            LOWEST_HP_SOMETIMES_NOT_EATING +
+                            STEALTH_ROCK_DAMAGE,
+                    }),
+                    STEALTH_ROCK,
+                    BOOSTED_SECOND_HIT,
+                ],
+                [
+                    "ステルスロックだけでオボンのみを食べる相手には、回復する前のHPが1発目のダメージより少なくても、2発目に1.5倍が掛からない",
+                    holding("Sitrus-Berry", {
+                        currentHp:
+                            HP_BELOW_LOWEST_FIRST_HIT + STEALTH_ROCK_DAMAGE,
+                    }),
+                    STEALTH_ROCK,
+                    SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    "まきびしでHPが満タンでなくなったがんじょうの相手は、1発目で倒れるので、2発目にも1.5倍が掛かる",
+                    holding("Sitrus-Berry", {
+                        abilityId: "Sturdy",
+                        realStats: {
+                            ...metagross.realStats,
+                            h: LOWEST_FIRST_HIT,
+                        },
+                        currentHp: LOWEST_FIRST_HIT,
+                    }),
+                    ONE_LAYER,
+                    BOOSTED_SECOND_HIT,
+                ],
+                [
+                    "マジックガードでまきびしのダメージを受けない相手には、2発目にも1.5倍が掛かる",
+                    holding("Sitrus-Berry", { abilityId: "Magic-Guard" }),
+                    THREE_LAYERS,
+                    BOOSTED_SECOND_HIT,
+                ],
+            ])("確定数では、%sこと", (_name, defender, residualDamage, expected) => {
+                const [, secondHit] = hitRangesOn({
+                    ...knockOffBy(gardevoir, defender),
+                    residualDamage,
+                })
+                expect(secondHit).toStrictEqual(expected)
+            })
+
+            it("乱数16個と途中の値は、まきびしがあっても変わらないこと", () => {
+                const input = knockOffBy(gardevoir, holding("Sitrus-Berry"))
+                const withSpikes = { ...input, residualDamage: THREE_LAYERS }
+                expect(rangeOn(withSpikes)).toStrictEqual(BOOSTED_TOTAL)
+                expect(calculateDamage(withSpikes)).toStrictEqual(
+                    calculateDamage(input),
+                )
+                expect(powerModifiersOn(withSpikes)).toStrictEqual([
+                    BOOSTED,
+                    BOOSTED,
+                ])
+            })
+        })
+
         it("急所を混ぜる確定数では、急所でない1発目で食べない乱数があれば、急所の2発目にも1.5倍が掛かること", () => {
             const input = knockOffBy(
                 gardevoir,
