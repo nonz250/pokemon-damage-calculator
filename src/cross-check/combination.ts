@@ -70,7 +70,7 @@ export const crossCheckMovesOf = (
         const move = getMoves(moveId)
         if (move === undefined || !common.moveIds.has(moveId)) return false
         if (move.category === "status") return false
-        // 回数の既定が両者で違う（pdc は最小回数、ai-rotom は 3 回）ので、比べても既定の差しか出ない
+        // 省略時の回数がデータに無い技は、回数の既定が両者で違う（pdc は最小回数、ai-rotom は 3 回）ので、比べても既定の差しか出ない
         if (
             move.hits !== undefined &&
             move.hits.min !== move.hits.max &&
