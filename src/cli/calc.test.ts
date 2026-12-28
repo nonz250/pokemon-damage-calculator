@@ -1958,6 +1958,64 @@ describe("runCalc", () => {
         })
     })
 
+    describe("使用者がねむり状態でないと失敗するいびき", () => {
+        // 24〜28 で、ピクシーの HP は 170。8 回の最小 192 で必ず届き、7 回は最小 168 だけが届かない
+        const onClefable: CalcOptions = {
+            attacker: "カビゴン",
+            attackerNature: "Hardy",
+            attackerSp: "0,0,0,0,0,0",
+            attackerAbility: "めんえき",
+            defender: "ピクシー",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "メロメロボディ",
+        }
+        const asleep: CalcOptions = { ...onClefable, attackerStatus: "sleep" }
+        const DAMAGE_LINES = [
+            "24 - 28 (14.1% - 16.5%)",
+            "確定 8 発 / 乱数 7 発 (99.8%)",
+        ]
+        const FAILURE_LINES = ["0 - 0 (0.0% - 0.0%)", "倒せない"]
+        const NO_EFFECT_LINES = ["0 - 0 (0.0% - 0.0%)", "効果なし"]
+
+        it.each<[string, CalcOptions, string[]]>([
+            [
+                "ねむり状態の使用者なら通常どおりの範囲と確定数を出す",
+                asleep,
+                DAMAGE_LINES,
+            ],
+            [
+                "状態異常の無い使用者なら倒せないと出す",
+                onClefable,
+                FAILURE_LINES,
+            ],
+            [
+                "まひ状態の使用者なら倒せないと出す",
+                { ...onClefable, attackerStatus: "paralysis" },
+                FAILURE_LINES,
+            ],
+            [
+                "相手だけがねむり状態なら倒せないと出す",
+                { ...onClefable, defenderStatus: "sleep" },
+                FAILURE_LINES,
+            ],
+            [
+                "ねむり状態の使用者でもゴーストタイプの相手には効果なしと出す",
+                {
+                    ...asleep,
+                    defender: "ゲンガー",
+                    defenderAbility: "のろわれボディ",
+                },
+                NO_EFFECT_LINES,
+            ],
+        ])("%sこと", (_name, options, lines) => {
+            const result = runCalc("いびき", options, "ja")
+            expect(result.stdout.split("\n").slice(1, -1)).toStrictEqual(lines)
+            expect(result.stderr).toBe("")
+            expect(result.exitCode).toBe(0)
+        })
+    })
+
     describe("ドラゴンアローの当たる回数", () => {
         // 1 発は 96〜114 で、ガブリアスの HP は 183
         const singles: CalcOptions = {
