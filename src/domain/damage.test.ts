@@ -87,6 +87,21 @@ const zeroSpBuild = (pokemonId: PokemonId, abilityId: AbilityId) =>
         abilityId,
     }) as PokemonReal
 
+/** 使う技に合わせてタイプが変わるとくせい */
+const TYPE_CHANGING_ABILITIES = [
+    { name: "へんげんじざい", abilityId: "Protean" },
+    { name: "リベロ", abilityId: "Libero" },
+] as const satisfies readonly { name: string; abilityId: AbilityId }[]
+
+/** がんばりやで、こうげきととくこうの能力ポイントが 32 のポケモン */
+const mixedAttacker = (pokemonId: PokemonId, abilityId: AbilityId) =>
+    pokemon({
+        pokemonId,
+        sp: { h: 0, a: 32, b: 0, c: 32, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId,
+    }) as PokemonReal
+
 const myEspathra = (options?: buildOptions) =>
     pokemon({
         pokemonId: "Espathra",
@@ -16421,17 +16436,18 @@ describe("calculateDamage: いびき", () => {
 })
 
 describe("calculateDamage: もえつきる", () => {
+    const charizardRolls = [
+        96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109, 111, 112,
+        114,
+    ]
+
     it("ほのおタイプのリザードンのもえつきるは通常どおりダメージを与えること", () => {
         const actual = calculateDamage({
             moveId: "Burn-Up",
             attacker: csCharizard(),
             defender: hdHippowdon(),
         })
-        const expected = [
-            96, 97, 99, 99, 100, 102, 103, 103, 105, 106, 108, 108, 109, 111,
-            112, 114,
-        ]
-        expect(actual).toStrictEqual(expected)
+        expect(actual).toStrictEqual(charizardRolls)
     })
 
     it("ほのおタイプを失ったリザードンのもえつきるは失敗すること", () => {
@@ -16451,19 +16467,82 @@ describe("calculateDamage: もえつきる", () => {
         })
         expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
     })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameでも、元からほのおタイプの使用者のもえつきるはもうかのときと同じダメージになること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Burn-Up",
+            attacker: csCharizard({ abilityId }),
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(charizardRolls)
+    })
+
+    describe("へんげんじざい・リベロが発動済みのとき", () => {
+        it.each(
+            TYPE_CHANGING_ABILITIES,
+        )("$nameのゲッコウガのもえつきるは失敗すること", ({ abilityId }) => {
+            const actual = calculateDamage({
+                moveId: "Burn-Up",
+                attacker: mixedAttacker("Greninja", abilityId),
+                defender: zeroSpBuild("Metagross", "Clear-Body"),
+                isAttackerLiberoOrProteanUsed: true,
+            })
+            expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+        })
+
+        it.each(
+            TYPE_CHANGING_ABILITIES,
+        )("$nameのリザードンのもえつきるはもうかのときと同じダメージになること", ({
+            abilityId,
+        }) => {
+            const actual = calculateDamage({
+                moveId: "Burn-Up",
+                attacker: csCharizard({ abilityId }),
+                defender: hdHippowdon(),
+                isAttackerLiberoOrProteanUsed: true,
+            })
+            expect(actual).toStrictEqual(charizardRolls)
+        })
+
+        it.each(
+            TYPE_CHANGING_ABILITIES,
+        )("$nameでほのおタイプに変わっているゲッコウガのもえつきるはタイプ一致で当たること", ({
+            abilityId,
+        }) => {
+            const input: CalculateDamageInput = {
+                moveId: "Burn-Up",
+                attacker: {
+                    ...mixedAttacker("Greninja", abilityId),
+                    types: ["Fire"],
+                },
+                defender: zeroSpBuild("Metagross", "Clear-Body"),
+                isAttackerLiberoOrProteanUsed: true,
+            }
+            expect(calculateDamage(input)).toStrictEqual([
+                206, 210, 212, 216, 216, 218, 222, 224, 228, 230, 230, 234, 236,
+                240, 242, 246,
+            ])
+            expect(calculateDamageFactors(input)?.isStab).toBe(true)
+        })
+    })
 })
 
 describe("calculateDamage: でんこうそうげき", () => {
+    const pikachuRolls = [
+        31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
+    ]
+
     it("でんきタイプのピカチュウのでんこうそうげきは通常どおりダメージを与えること", () => {
         const actual = calculateDamage({
             moveId: "Double-Shock",
             attacker: csPikachu(),
             defender: asMetagross(),
         })
-        const expected = [
-            31, 31, 31, 33, 33, 33, 33, 34, 34, 34, 34, 36, 36, 36, 36, 37,
-        ]
-        expect(actual).toStrictEqual(expected)
+        expect(actual).toStrictEqual(pikachuRolls)
     })
 
     it("でんきタイプでない使用者のでんこうそうげきは失敗すること", () => {
@@ -16473,6 +16552,49 @@ describe("calculateDamage: でんこうそうげき", () => {
             defender: hdHippowdon(),
         })
         expect(actual).toStrictEqual(Array.from({ length: 16 }, () => 0))
+    })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameでも、元からでんきタイプの使用者のでんこうそうげきは同じダメージになること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Double-Shock",
+            attacker: csPikachu({ abilityId }),
+            defender: asMetagross(),
+        })
+        expect(actual).toStrictEqual(pikachuRolls)
+    })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameのエモンガはでんきタイプだけになって接地し、でんこうそうげきにエレキフィールドの補正が掛かること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Double-Shock",
+            attacker: mixedAttacker("Emolga", abilityId),
+            defender: zeroSpBuild("Metagross", "Clear-Body"),
+            terrainId: "Electric-Terrain",
+        })
+        expect(actual).toStrictEqual([
+            76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
+        ])
+    })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameが発動済みのゲッコウガのでんこうそうげきは失敗すること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Double-Shock",
+            attacker: mixedAttacker("Greninja", abilityId),
+            defender: zeroSpBuild("Metagross", "Clear-Body"),
+            isAttackerLiberoOrProteanUsed: true,
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
     })
 })
 
