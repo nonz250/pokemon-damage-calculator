@@ -25,9 +25,14 @@ import {
     type Ranks,
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
-import { getContactHpChangeByItem, isLostOnHitByItem } from "@/domain/item"
+import {
+    getContactHpChangeByItem,
+    isConsumedByDamageModifier,
+    isLostOnHitByItem,
+} from "@/domain/item"
 import type { ChangedRank } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
+import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const FAINTED_HP = 0
 
@@ -148,6 +153,15 @@ const resetDefenderRanks = (
         (current, key) =>
             changeRank(current, "defender", key, -current.defender.ranks[key]),
         ctx,
+    )
+
+export const consumesDamageReducingItem = (
+    ctx: ResolvedCombatContext,
+): boolean =>
+    isConsumedByDamageModifier(
+        ctx.defender.effectiveItemId,
+        ctx,
+        getFinalTypeEffectiveness(ctx),
     )
 
 export const isDefenderItemRemovedByMove = (

@@ -2,7 +2,10 @@ import {
     getAlternateFormIdByAbility,
     negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
-import { isDefenderItemRemovedByMove } from "@/domain/after-hit"
+import {
+    consumesDamageReducingItem,
+    isDefenderItemRemovedByMove,
+} from "@/domain/after-hit"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
@@ -18,11 +21,7 @@ import {
     isSameRolls,
     toCombatContext,
 } from "@/domain/damage"
-import {
-    curesStatusByItem,
-    isConsumedByDamageModifier,
-    isConsumedByPowerModifier,
-} from "@/domain/item"
+import { curesStatusByItem, isConsumedByPowerModifier } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import { meetsSuccessCondition } from "@/domain/power"
@@ -30,7 +29,6 @@ import {
     getDefenseChangingInflictedStatus,
     isDefenderThawedByMove,
 } from "@/domain/status-infliction"
-import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 /**
  * ja: 確定数や能力ポイントが置いている前提の ID です。
@@ -79,13 +77,6 @@ const attackerAfterUse = (
         status,
     }
 }
-
-const consumesDamageReducingItem = (ctx: ResolvedCombatContext): boolean =>
-    isConsumedByDamageModifier(
-        ctx.defender.effectiveItemId,
-        ctx,
-        getFinalTypeEffectiveness(ctx),
-    )
 
 const defenderAfterUse = (
     { defender }: CalculateDamageInput,
