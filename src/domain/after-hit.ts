@@ -45,6 +45,9 @@ const WEAKNESS_POLICY_RANK_CHANGES: readonly ChangedRank[] = [
 const isContactMove = ({ move }: ResolvedCombatContext): boolean =>
     move.flags?.includes("contact") === true
 
+const changesStateOnEveryHit = ({ move }: ResolvedCombatContext): boolean =>
+    move.stateChangeTiming === "every-hit"
+
 const changeDefenseRank = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
@@ -186,26 +189,26 @@ const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
         (change) => changeRankByMove(ctx, change) !== ctx,
     )
 
-const removeStateByMove = (
+const removeTerrainByMove = (
     ctx: ResolvedCombatContext,
-    hitsBody: boolean,
-): ResolvedCombatContext => {
-    if (ctx.move.removesOnHit === "terrain")
-        return changeTerrain(ctx, undefined)
-    // はたきおとすで持ち物が無くなるのは 2 発目のあとなので、ここでは相手が使い終わった持ち物だけを無くす
-    return ctx.move.removesOnHit === "defender-item" &&
-        hitsBody &&
-        (consumesDamageReducingItem(ctx) || usesUpWeaknessPolicy(ctx))
+): ResolvedCombatContext =>
+    changesStateOnEveryHit(ctx) && ctx.move.removesOnHit === "terrain"
+        ? changeTerrain(ctx, undefined)
+        : ctx
+
+// 使い終わった持ち物は、本来どの技でも無くなる。はたきおとすに絞るのは、
+// ほかの技では持ち物が無くなったことによる威力の変化を、feature-coverage の 3-27 で対象外と決めているため
+const loseUsedUpItem = (ctx: ResolvedCombatContext): ResolvedCombatContext =>
+    ctx.move.removesOnHit === "defender-item" &&
+    (consumesDamageReducingItem(ctx) || usesUpWeaknessPolicy(ctx))
         ? loseDefenderItem(ctx)
         : ctx
-}
 
 const changeRanksByMove = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
 ): ResolvedCombatContext => {
-    // スケイルショットのような連続技が能力を変えるのは最後の発のあとなので、途中の発には反映しない
-    if (ctx.move.hits !== undefined) return ctx
+    if (!changesStateOnEveryHit(ctx)) return ctx
     const ranked = (ctx.move.changedRanks ?? [])
         .filter(({ side }) => hitsBody || side === "attacker")
         .reduce(changeRankByMove, ctx)
@@ -237,7 +240,7 @@ export const contextAfterHit = (
     // 技が変えるランクをとくせいより先にしないと、上限にいるじきゅうりょくの上昇が消え、低下だけが残る
     const ranked = changeDefenseRank(changeRanksByMove(ctx, hitsBody), hitsBody)
     // ふうせんは、みがわりが受けた発でも割れる
-    if (!hitsBody) return removeStateByMove(loseItemLostOnHit(ranked), hitsBody)
+    if (!hitsBody) return removeTerrainByMove(loseItemLostOnHit(ranked))
     // とくせいの変化を最後にしないと、ほかの変化が当たった時点のとくせいで決まらない
     return [
         reduceAttackerHpOnContact,
@@ -246,8 +249,8 @@ export const contextAfterHit = (
         lowerAttackerSpeedOnContact,
         changeBurnAfterBodyHit,
         loseItemLostOnHit,
-        (current: ResolvedCombatContext) =>
-            removeStateByMove(current, hitsBody),
+        removeTerrainByMove,
+        loseUsedUpItem,
         changeAbilities,
     ].reduce((current, change) => change(current), ranked)
 }
