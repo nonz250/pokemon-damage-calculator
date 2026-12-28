@@ -17683,6 +17683,88 @@ describe("calculateKnockOutDamage: 使うたびにとくこうが上がる技", 
     })
 })
 
+describe("calculateKnockOutDamage: メトロノーム", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（A150）のじしんを、HP とぼうぎょの能力ポイント 32・がんばりやのカビゴン（H267 B117）に撃つ。1 回目は 73〜87 になる
+    const SECOND_CONSECUTIVE_USE = 2
+    const SIXTH_CONSECUTIVE_USE = 6
+    const MAXIMUM_STAT_POINT = 32
+    const metronomeGarchomp = (
+        abilityId: AbilityId = "Rough-Skin",
+    ): PokemonReal => ({
+        ...zeroSpBuild("Garchomp", abilityId),
+        itemId: "Metronome",
+    })
+    const bulkySnorlax = pokemon({
+        pokemonId: "Snorlax",
+        sp: {
+            h: MAXIMUM_STAT_POINT,
+            a: 0,
+            b: MAXIMUM_STAT_POINT,
+            c: 0,
+            d: 0,
+            s: 0,
+        },
+        natureId: "Hardy",
+        abilityId: "Immunity",
+    }) as PokemonReal
+    const earthquake: CalculateDamageInput = {
+        moveId: "Earthquake",
+        attacker: metronomeGarchomp(),
+        defender: bulkySnorlax,
+    }
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.currentHp ?? input.defender.realStats.h,
+        )
+
+    it.each<[string, Partial<CalculateDamageInput>, number]>([
+        // 倒せない計算の発数は上限になる
+        [
+            "効果なしのじしん",
+            { defender: zeroSpBuild("Corviknight", "Pressure") },
+            MAXIMUM_HIT_COUNT,
+        ],
+        // 固定の 50 ずつなので、5 回の 250 で倒れず 6 回の 300 で倒れる
+        ["固定ダメージのちきゅうなげ", { moveId: "Seismic-Toss" }, 6],
+        ["一撃必殺のじわれ", { moveId: "Fissure" }, 1],
+        // どの使用も 73〜87 なので、3 回の最大 261 で倒れず 4 回の最小 292 で倒れる
+        [
+            "ぶきようの攻撃側のじしん",
+            { attacker: metronomeGarchomp("Klutz") },
+            4,
+        ],
+        // どの使用も 146〜174 なので、2 回の最小 292 で倒れる
+        [
+            "2倍に達した6回目から数えるじしん",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE },
+            2,
+        ],
+        [
+            "2倍に達したあとの7回目から数えるじしん",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE + 1 },
+            2,
+        ],
+        // メトロノームが無ければ、続けて使った回数を渡しても 73〜87 のままになる
+        [
+            "メトロノームを持たない攻撃側のじしん",
+            {
+                attacker: zeroSpBuild("Garchomp", "Rough-Skin"),
+                consecutiveUses: SECOND_CONSECUTIVE_USE,
+            },
+            4,
+        ],
+    ])("%sは、どの使用も同じ分布で数えること", (_name, input, expected) => {
+        const changed = { ...earthquake, ...input }
+        const { firstUse, laterUses } = calculateKnockOutDamage(changed)
+        expect(firstUse).toBeUndefined()
+        expect(laterUses).toBeUndefined()
+        const { guaranteedHits, possibleHits } = knockOutOf(changed)
+        expect(guaranteedHits).toBe(expected)
+        expect(possibleHits).toBe(expected)
+    })
+})
+
 describe("calculateKnockOutDamage: がんじょう", () => {
     const pikachuMaxHp = 112
     const sturdyPikachu = csPikachu({ abilityId: "Sturdy" })
