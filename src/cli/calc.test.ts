@@ -1959,7 +1959,7 @@ describe("runCalc", () => {
     })
 
     describe("使用者がねむり状態でないと失敗するいびき", () => {
-        // 24〜28 で、ピクシーの HP は 170。8 回の最小 192 で必ず届き、7 回は最小 168 だけが届かない
+        // 24〜28 で、ピクシーの HP は 170。8 回の最小 192 で必ず届き、7 回は合計 168 と 169 だけが届かない
         const onClefable: CalcOptions = {
             attacker: "カビゴン",
             attackerNature: "Hardy",
