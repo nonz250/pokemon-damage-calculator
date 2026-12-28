@@ -177,7 +177,10 @@ const removeStateByMove = (
 ): ResolvedCombatContext => {
     if (ctx.move.removesOnHit === "terrain")
         return changeTerrain(ctx, undefined)
-    return hitsBody && isDefenderItemRemovedByMove(ctx)
+    // はたきおとすで持ち物が無くなるのは 2 発目のあとなので、ここでは食べたきのみだけを無くす
+    return ctx.move.removesOnHit === "defender-item" &&
+        hitsBody &&
+        consumesDamageReducingItem(ctx)
         ? loseDefenderItem(ctx)
         : ctx
 }

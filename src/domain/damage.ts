@@ -34,6 +34,7 @@ import type {
     ResolvedCombatContext,
 } from "@/domain/combat-context"
 import {
+    loseDefenderItem,
     markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
@@ -91,8 +92,10 @@ import {
 } from "@/domain/residual"
 import {
     type DamageDistribution,
+    KNOCKED_OUT_HP,
     type KnockOutDamage,
     type KnockOutItem,
+    SURVIVED_HP,
     toDamageDistribution,
     toWeightedDamageDistribution,
     validateSubstituteHp,
@@ -871,13 +874,48 @@ const contextsByHit = (
     return contexts
 }
 
+const survivesAtFullHp = (ctx: ResolvedCombatContext): boolean =>
+    ctx.defender.currentHp === ctx.defender.realStats.h &&
+    survivesAtFullHpByAbility(ctx.effectiveDefenderAbilityId, ctx)
+
+const healingBerryOnFirstHitOf = (ctx: ResolvedCombatContext) => {
+    // 1 発目を防ぐばけのかわは、乱数のとおりに HP が減らない
+    if (
+        ctx.move.removesOnHit !== "defender-item" ||
+        getDefenderSurvival(ctx.effectiveDefenderAbilityId, ctx) !== undefined
+    )
+        return undefined
+    const item = getDefenderKnockOutItem(ctx.defender.effectiveItemId, ctx)
+    return item?.kind === "heal-at-hp" ? item : undefined
+}
+
+const eatsHealingBerryOnFirstHit = (
+    ctx: ResolvedCombatContext,
+    triggerHp: number,
+    defenderState: DefenderTransientState | undefined,
+    firstHitRolls: readonly number[],
+): boolean => {
+    const lowestHp =
+        defenderState?.endured === true || survivesAtFullHp(ctx)
+            ? SURVIVED_HP
+            : KNOCKED_OUT_HP
+    const survivedHps = firstHitRolls
+        .map((roll) => Math.max(ctx.defender.currentHp - roll, lowestHp))
+        .filter((hp) => hp !== KNOCKED_OUT_HP)
+    // 食べるかが乱数で分かれるときに 1.5 倍を残すのは、2 発目の乱数を 1 発目と独立に扱うため
+    return survivedHps.length > 0 && survivedHps.every((hp) => hp <= triggerHp)
+}
+
 /**
  * 乱数を作る側と途中の値を返す側で早期 return の順番を食い違わせないため、両方がこの計画を共有する。
  * substituteHits は、この使用で本体より先にみがわりが受ける発の数
  */
 const resolveHitPlan = (
     combatCtx: ResolvedCombatContext,
-    {
+    input: CalculateDamageInput,
+    substituteHits: number,
+): HitPlan => {
+    const {
         battleFormat,
         isLoneTarget,
         screens,
@@ -887,9 +925,7 @@ const resolveHitPlan = (
         criticalStage,
         defenderState,
         hits,
-    }: CalculateDamageInput,
-    substituteHits: number,
-): HitPlan => {
+    } = input
     const { move, attacker } = combatCtx
     const hitCount = resolveHitCount(
         combatCtx,
@@ -1000,8 +1036,11 @@ const resolveHitPlan = (
         factorsByContext.set(hitCtx, factors)
         return factors
     }
-    const plannedHit = (power: Power, hitIndex: number) => {
-        const hitCtx = contextOnHit(hitIndex)
+    const plannedHit = (
+        power: Power,
+        hitIndex: number,
+        hitCtx: ResolvedCombatContext,
+    ) => {
         const factors = factorsOn(hitCtx)
         return {
             ...factors,
@@ -1025,13 +1064,37 @@ const resolveHitPlan = (
         typeEffectiveness,
     } as const
     const plannedHits = hitPowers.map((power, hitIndex) => ({
-        ...plannedHit(power, hitIndex),
+        ...plannedHit(power, hitIndex, contextOnHit(hitIndex)),
         parentalBondModifier: 1.0,
     }))
     if (!hasSecondHit) return { ...formula, hits: plannedHits }
 
+    const eatsHealingBerry = () => {
+        const berry = healingBerryOnFirstHitOf(combatCtx)
+        if (berry === undefined || substituteHits > NO_SUBSTITUTE_HITS)
+            return false
+        // 急所を混ぜるときに急所の 1 発目で決めると、急所でない 1 発目のあとの 2 発目まで、食べたものとして計算する
+        const firstHitPlan =
+            input.isCriticalByChance === true && isCritical === true
+                ? resolveHitPlan(
+                      combatCtx,
+                      { ...input, isCritical: false },
+                      substituteHits,
+                  )
+                : ({ ...formula, hits: plannedHits } as const)
+        const [firstHitRolls = []] = hitRollsOf(firstHitPlan, FIRST_HIT_EFFECTS)
+        return eatsHealingBerryOnFirstHit(
+            combatCtx,
+            berry.triggerHp,
+            defenderState,
+            firstHitRolls,
+        )
+    }
     // basePower を使い回すと、1 発目を本体が受けて威力が上がるダメおしの 2 発目が等倍のままになる
-    const secondHitCtx = contextOnHit(plannedHits.length)
+    const ctxAfterFirstHit = contextOnHit(plannedHits.length)
+    const secondHitCtx = eatsHealingBerry()
+        ? loseDefenderItem(ctxAfterFirstHit)
+        : ctxAfterFirstHit
     const [secondHitPower = basePower] = resolveHitPowers(
         substituteHits < hitCount
             ? markDefenderDamaged(secondHitCtx)
@@ -1039,7 +1102,7 @@ const resolveHitPlan = (
         hitCount,
     )
     const secondHit = {
-        ...plannedHit(secondHitPower, plannedHits.length),
+        ...plannedHit(secondHitPower, plannedHits.length, secondHitCtx),
         parentalBondModifier: getParentalBondSecondHitModifier(
             attacker.abilityId,
         ),
@@ -1419,7 +1482,8 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
     const variesBySubstituteHits =
         use.rolls.plain.length > SINGLE_HIT_RANGE.max &&
         (changesPowerOnceDefenderDamaged(combatCtx) ||
-            contextAfterHit(combatCtx, true) !== combatCtx) &&
+            contextAfterHit(combatCtx, true) !== combatCtx ||
+            healingBerryOnFirstHitOf(combatCtx) !== undefined) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>

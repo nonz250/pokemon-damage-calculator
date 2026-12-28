@@ -6614,7 +6614,7 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
 
         it.each<AttackCase>([
             [
-                "はたきおとすは、2発目に1.5倍が掛からない",
+                "1発目でオボンのみを食べた相手には、はたきおとすの2発目に1.5倍が掛からない",
                 {
                     moveId: "Knock-Off",
                     attacker: physicalAttacker("Incineroar", "Parental-Bond"),
@@ -6624,6 +6624,22 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                 [
                     { min: 118, max: 139 },
                     { min: 19, max: 24 },
+                ],
+            ],
+            [
+                "たべのこしを持つ相手には、はたきおとすの2発目にも1.5倍が掛かる",
+                {
+                    moveId: "Knock-Off",
+                    attacker: physicalAttacker("Incineroar", "Parental-Bond"),
+                    defender: {
+                        ...unboostedPokemon("Gardevoir", "Trace"),
+                        itemId: "Leftovers",
+                    },
+                },
+                { min: 146, max: 173 },
+                [
+                    { min: 118, max: 139 },
+                    { min: 28, max: 34 },
                 ],
             ],
             [
@@ -6782,6 +6798,268 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                     defender: gardevoirWithBerry,
                 }),
             ).toStrictEqual([{ min: 28, max: 34 }])
+        })
+    })
+
+    describe("おやこあいのはたきおとすと相手の持ち物", () => {
+        const BOOSTED = 1.5
+        const NOT_BOOSTED = 1
+        const BOOSTED_TOTAL = { min: 54, max: 64 }
+        const SECOND_HIT_NOT_BOOSTED_TOTAL = { min: 50, max: 60 }
+        const BOOSTED_SECOND_HIT = { min: 10, max: 12 }
+        // メタグロスの最大 HP は 155 で、オボンのみとオレンのみは残り HP 77 以下で食べる。
+        // 1 発目は 44〜52 なので、残り HP が 121 なら必ず食べ、122 なら食べない乱数がある
+        const HIGHEST_HP_ALWAYS_EATING = 121
+        const LOWEST_HP_SOMETIMES_NOT_EATING = 122
+        const FULL_HP = 155
+        const LOWEST_FIRST_HIT = 44
+        const HP_BELOW_LOWEST_FIRST_HIT = 40
+        const TWO_USES = 2
+        const THREE_USES = 3
+
+        const knockOffBy = (
+            attacker: BattlePokemon,
+            defender: BattlePokemon,
+        ): CalculateDamageInput => ({ moveId: "Knock-Off", attacker, defender })
+        const gardevoir = unboostedPokemon("Gardevoir", "Parental-Bond")
+        const metagross = unboostedPokemon("Metagross", "Clear-Body")
+        const holding = (
+            itemId: ItemId,
+            overrides: Partial<BattlePokemon> = {},
+        ): BattlePokemon => ({ ...metagross, itemId, ...overrides })
+        const powerModifiersOn = (input: CalculateDamageInput) =>
+            calculateDamageFactors(input)?.formula?.hits.map(
+                ({ powerModifier }) => powerModifier,
+            )
+
+        it.each<
+            [
+                name: string,
+                input: CalculateDamageInput,
+                total: DamageRange,
+                hits: readonly DamageRange[],
+                guaranteedUses: number,
+            ]
+        >([
+            [
+                "サーナイトからたべのこしのメタグロス",
+                knockOffBy(gardevoir, holding("Leftovers")),
+                BOOSTED_TOTAL,
+                [{ min: 44, max: 52 }, BOOSTED_SECOND_HIT],
+                THREE_USES,
+            ],
+            [
+                "サーナイトからこだわりハチマキのドラパルト",
+                knockOffBy(gardevoir, {
+                    ...unboostedPokemon("Dragapult", "Clear-Body"),
+                    itemId: "Choice-Band",
+                }),
+                { min: 84, max: 100 },
+                [
+                    { min: 68, max: 80 },
+                    { min: 16, max: 20 },
+                ],
+                TWO_USES,
+            ],
+            [
+                "いじっぱりのゲンガーからたべのこしのメタグロス",
+                knockOffBy(
+                    physicalAttacker("Gengar", "Parental-Bond"),
+                    holding("Leftovers"),
+                ),
+                { min: 78, max: 94 },
+                [
+                    { min: 64, max: 76 },
+                    { min: 14, max: 18 },
+                ],
+                TWO_USES,
+            ],
+        ])("%sへは、2発とも1.5倍が掛かること", (_name, input, total, hits, guaranteedUses) => {
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(hitRangesOn(input)).toStrictEqual(hits)
+            expect(powerModifiersOn(input)).toStrictEqual([BOOSTED, BOOSTED])
+            const damage = calculateKnockOutDamage(input)
+            const { h: hp } = input.defender.realStats
+            expect(isKnockOutGuaranteedWithin(damage, hp, guaranteedUses)).toBe(
+                true,
+            )
+            expect(
+                isKnockOutGuaranteedWithin(damage, hp, guaranteedUses - 1),
+            ).toBe(false)
+        })
+
+        it.each<[string, BattlePokemon, DamageRange]>([
+            [
+                "ナモのみを食べた相手",
+                holding("Colbur-Berry"),
+                { min: 28, max: 34 },
+            ],
+            [
+                "ねんちゃくでも、ナモのみを食べた相手",
+                holding("Colbur-Berry", { abilityId: "Sticky-Hold" }),
+                { min: 28, max: 34 },
+            ],
+            [
+                "どの乱数でもオボンのみを食べる相手",
+                holding("Sitrus-Berry", {
+                    currentHp: HIGHEST_HP_ALWAYS_EATING,
+                }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "どの乱数でもオレンのみを食べる相手",
+                holding("Oran-Berry", { currentHp: HIGHEST_HP_ALWAYS_EATING }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "倒れない乱数ではオボンのみを食べる相手",
+                holding("Sitrus-Berry", { currentHp: LOWEST_FIRST_HIT + 1 }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "ふうせんが割れた相手",
+                holding("Air-Balloon"),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+        ])("%sには、2発目に1.5倍が掛からないこと", (_name, defender, total) => {
+            const input = knockOffBy(gardevoir, defender)
+            expect(rangeOn(input)).toStrictEqual(total)
+            expect(powerModifiersOn(input)).toStrictEqual([
+                BOOSTED,
+                NOT_BOOSTED,
+            ])
+        })
+
+        it.each<[string, BattlePokemon]>([
+            [
+                "オボンのみを食べない乱数がある相手",
+                holding("Sitrus-Berry", {
+                    currentHp: LOWEST_HP_SOMETIMES_NOT_EATING,
+                }),
+            ],
+            [
+                "HPが満タンで、オボンのみを食べない相手",
+                holding("Sitrus-Berry", { currentHp: FULL_HP }),
+            ],
+            [
+                "1発目で必ず倒れて、オボンのみを食べない相手",
+                holding("Sitrus-Berry", { currentHp: LOWEST_FIRST_HIT }),
+            ],
+            [
+                "ぶきようで、オボンのみを食べない相手",
+                holding("Sitrus-Berry", {
+                    abilityId: "Klutz",
+                    currentHp: HIGHEST_HP_ALWAYS_EATING,
+                }),
+            ],
+            [
+                // ばけのかわが 1 発目を防ぐので、残り HP は 1/8 の 19 だけ減って 102 になる
+                "ばけのかわが1発目を防いで、オボンのみを食べない相手",
+                holding("Sitrus-Berry", {
+                    abilityId: "Disguise",
+                    currentHp: HIGHEST_HP_ALWAYS_EATING,
+                }),
+            ],
+        ])("%sには、2発目にも1.5倍が掛かること", (_name, defender) => {
+            const input = knockOffBy(gardevoir, defender)
+            expect(rangeOn(input)).toStrictEqual(BOOSTED_TOTAL)
+            expect(powerModifiersOn(input)).toStrictEqual([BOOSTED, BOOSTED])
+        })
+
+        it("こらえてHPが1残った相手は、オボンのみを食べるので、2発目に1.5倍が掛からないこと", () => {
+            const input = knockOffBy(
+                gardevoir,
+                holding("Sitrus-Berry", {
+                    currentHp: HP_BELOW_LOWEST_FIRST_HIT,
+                }),
+            )
+            expect(rangeOn(input)).toStrictEqual(BOOSTED_TOTAL)
+            expect(
+                rangeOn({ ...input, defenderState: { endured: true } }),
+            ).toStrictEqual(SECOND_HIT_NOT_BOOSTED_TOTAL)
+        })
+
+        it.each<[string, AbilityId, DamageRange]>([
+            [
+                "がんじょうでHPが1残った相手は、オボンのみを食べるので、2発目に1.5倍が掛からない",
+                "Sturdy",
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "クリアボディの相手は、1発目で倒れるので、2発目にも1.5倍が掛かる",
+                "Clear-Body",
+                BOOSTED_TOTAL,
+            ],
+        ])("1発目の最小のダメージが最大HPと同じとき、%sこと", (_name, abilityId, total) => {
+            const defender = holding("Sitrus-Berry", {
+                abilityId,
+                realStats: { ...metagross.realStats, h: LOWEST_FIRST_HIT },
+                currentHp: LOWEST_FIRST_HIT,
+            })
+            expect(rangeOn(knockOffBy(gardevoir, defender))).toStrictEqual(
+                total,
+            )
+        })
+
+        it("HPが満タンでないがんじょうの相手は、1発目で倒れるので、2発目にも1.5倍が掛かること", () => {
+            const defender = holding("Sitrus-Berry", {
+                abilityId: "Sturdy",
+                currentHp: LOWEST_FIRST_HIT,
+            })
+            expect(rangeOn(knockOffBy(gardevoir, defender))).toStrictEqual(
+                BOOSTED_TOTAL,
+            )
+        })
+
+        it("持ち物の無い相手には、2発とも1.5倍が掛からないこと", () => {
+            const input = knockOffBy(gardevoir, metagross)
+            expect(rangeOn(input)).toStrictEqual({ min: 36, max: 44 })
+            expect(powerModifiersOn(input)).toStrictEqual([
+                NOT_BOOSTED,
+                NOT_BOOSTED,
+            ])
+        })
+
+        it("おやこあいでない攻撃側では、1発だけ当たること", () => {
+            const input = knockOffBy(
+                unboostedPokemon("Gardevoir", "Trace"),
+                holding("Leftovers"),
+            )
+            expect(rangeOn(input)).toStrictEqual({ min: 44, max: 52 })
+            expect(powerModifiersOn(input)).toStrictEqual([BOOSTED])
+        })
+
+        it.each<[string, BattlePokemon]>([
+            [
+                "オボンのみ",
+                holding("Sitrus-Berry", {
+                    currentHp: HIGHEST_HP_ALWAYS_EATING,
+                }),
+            ],
+            ["ナモのみ", holding("Colbur-Berry")],
+        ])("みがわりが1発目を受けた相手は%sを食べず、2発目に1.5倍が掛かること", (_name, defender) => {
+            expect(
+                bodyHitRangesBehindSubstitute(knockOffBy(gardevoir, defender)),
+            ).toStrictEqual([BOOSTED_SECOND_HIT])
+        })
+
+        it("急所を混ぜる確定数では、急所でない1発目で食べない乱数があれば、急所の2発目にも1.5倍が掛かること", () => {
+            const input = knockOffBy(
+                gardevoir,
+                holding("Sitrus-Berry", {
+                    currentHp: LOWEST_HP_SOMETIMES_NOT_EATING,
+                }),
+            )
+            // 急所の 1 発目は 66〜78 で必ず食べるが、急所でない 1 発目では食べないことがある
+            const [, secondHit] = hitRangesOn({
+                ...input,
+                isCriticalByChance: true,
+            })
+            const HIGHEST_BOOSTED_CRITICAL_SECOND_HIT = 18
+            expect(secondHit).toStrictEqual({
+                min: BOOSTED_SECOND_HIT.min,
+                max: HIGHEST_BOOSTED_CRITICAL_SECOND_HIT,
+            })
         })
     })
 

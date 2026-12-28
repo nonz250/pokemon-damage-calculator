@@ -341,10 +341,10 @@ const NO_SUBSTITUTE_HP = 0
 const MINIMUM_SUBSTITUTE_HP = 1
 
 /** こらえる・がんじょう・耐える持ち物で倒れずに本体に残る HP。 */
-const SURVIVED_HP = 1
+export const SURVIVED_HP = 1
 
 /** 本体が倒れた状態の残り HP。 */
-const KNOCKED_OUT_HP = 0
+export const KNOCKED_OUT_HP = 0
 
 /** 使用の前やあいだに続けて受ける増減の数の上限。ターン終わりと防御側の行動の効果を合わせた数より多く取り、撃破判定の計算量を抑える */
 const MAXIMUM_HP_CHANGE_COUNT = 16
