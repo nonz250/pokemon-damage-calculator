@@ -480,6 +480,63 @@ describe("能力ポイントの逆算: メトロノーム", () => {
     })
 })
 
+describe("能力ポイントの逆算: 技の途中でぶきようが無くなる攻撃側のメトロノーム", () => {
+    const THREE_USES = 3
+    const FIVE_USES = 5
+    const plainCofagrigus = plainBuild("Cofagrigus", "Mummy")
+    const bulkyCofagrigus: Build = {
+        ...plainCofagrigus,
+        sp: {
+            ...plainCofagrigus.sp,
+            h: MAXIMUM_STAT_POINT,
+            b: MAXIMUM_STAT_POINT,
+        },
+    }
+    const klutzLopunny: Build = {
+        ...plainBuild("Lopunny", "Klutz"),
+        itemId: "Metronome",
+    }
+    const strongLopunny: Build = {
+        ...klutzLopunny,
+        sp: { ...klutzLopunny.sp, a: MAXIMUM_STAT_POINT },
+    }
+
+    it("耐久調整は、使用ごとに倍率が上がる最大の和を耐える組を返すこと", () => {
+        // 期待値は、使用ごとの最大のダメージの和を、すべての組の HP と比べて求めた。1 回目が続くものとして数えると (0, 4) と (3, 0) になる
+        const { statPoints } = calculateSurvivalStatPoints(
+            {
+                moveId: "Triple-Axel",
+                attacker: real(strongLopunny),
+                defender: real(plainCofagrigus),
+            },
+            plainCofagrigus,
+            THREE_USES,
+        )
+        expect(statPoints.map(({ h, b }) => [h, b])).toStrictEqual([
+            [5, 23],
+            [15, 13],
+            [18, 9],
+            [21, 4],
+            [25, 0],
+        ])
+    })
+
+    it("火力調整は、使用ごとに倍率が上がる最小の和で倒す能力ポイントを返すこと", () => {
+        // 期待値は、使用ごとの最小のダメージの和を、すべての能力ポイントで HP と比べて求めた。1 回目が続くものとして数えると、どの能力ポイントでも倒せない
+        expect(
+            calculateKnockOutStatPoints(
+                {
+                    moveId: "Triple-Axel",
+                    attacker: real(klutzLopunny),
+                    defender: real(bulkyCofagrigus),
+                },
+                klutzLopunny,
+                FIVE_USES,
+            ).statPoints?.a,
+        ).toBe(2)
+    })
+})
+
 describe("calculateSurvivalStatPoints: 入力の検証", () => {
     const hippowdonInput: CalculateDamageInput = {
         moveId: "Lumina-Crash",

@@ -1585,6 +1585,23 @@ interface KnockOutUsesRolls {
     readonly rest: KnockOutUseRolls
 }
 
+/** 使用のどの発でも、攻撃側のもちものの補正が変わらなくなる連続使用回数。 */
+const steadyConsecutiveUsesOf = ({
+    combatCtx,
+    rolls,
+}: KnockOutUseRolls): number => {
+    const steadyUses = getSteadyConsecutiveUsesByItem(combatCtx.attacker.itemId)
+    // 回数で補正が変わらない持ち物でも発ごとの状態を作ると、能力ポイントの逆算が遅くなる
+    if (steadyUses <= combatCtx.attackerConsecutiveUses) return steadyUses
+    // 技を使う前の状態だけで決めないのは、連続技の途中でぶきようが無くなると、残りの発に補正が掛かるため
+    return Math.max(
+        ...contextsByHit(combatCtx, rolls.plain.length, NO_SUBSTITUTE_HITS).map(
+            ({ attacker }) =>
+                getSteadyConsecutiveUsesByItem(attacker.effectiveItemId),
+        ),
+    )
+}
+
 /**
  * 撃破判定の使用ごとの乱数を返す。
  * 力をためるときに能力が上がる技は、前の使用で上がったランクから次の使用を始める。続けて使うと補正が変わる持ち物では、連続使用回数を使用ごとに進める。
@@ -1600,9 +1617,7 @@ const knockOutUsesRollsOf = (
             ? { ...input, isDefenderSwitchedIn: false }
             : input
     const rankKey = first.combatCtx.baseMove.chargeRaisedStat
-    const steadyConsecutiveUses = getSteadyConsecutiveUsesByItem(
-        first.combatCtx.attacker.effectiveItemId,
-    )
+    const steadyConsecutiveUses = steadyConsecutiveUsesOf(first)
     const firstConsecutiveUses = first.combatCtx.attackerConsecutiveUses
     // 補正が変わらない持ち物でも回数を進めると、同じ乱数を作り直して能力ポイントの逆算が遅くなる
     if (rankKey === undefined && firstConsecutiveUses >= steadyConsecutiveUses)
@@ -1686,7 +1701,7 @@ export const isSameRolls = (
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
  * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージ・急所率で混ぜる急所は、何回の使用で倒れるかの側の情報になる。
  * メテオビームのように力をためるときに能力が上がる技は、使うたびにランクを重ねて数える。n 回目の使用は、入力のランクから n 段階上がったランクで計算し、上限か下限で止まる。
- * 攻撃側がメトロノームを持つときは、n 回目の使用に consecutiveUses + n - 1 回目の倍率を掛け、6 回目から上がらない。
+ * 攻撃側がメトロノームを持つときは、n 回目の使用に consecutiveUses + n - 1 回目の倍率を掛け、6 回目から上がらない。連続技の途中でぶきようが無くなるときは、どの使用もぶきようの状態から始め、無くなったあとの攻撃にだけ倍率を掛ける。
  * 使用ごとにダメージが変わるときの hits は、1 回目ではなく、変化が止まったあとの使用の分布になる。1 回目は firstUse、2 回目からは laterUses に入る
  * @throws isCritical と isCriticalByChance を一緒に指定した場合。
  */
