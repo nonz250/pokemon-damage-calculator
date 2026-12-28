@@ -249,6 +249,11 @@ describe("pokemons.json の体重", () => {
         expect(weightHgOf("Mega-Drampa", "Berserk")).toBe(MEGA_DRAMPA_WEIGHT_HG)
     })
 
+    it("ジジーロンの体重はメガシンカ後と違う 185kg であること", () => {
+        const DRAMPA_WEIGHT_HG = 1850
+        expect(weightHgOf("Drampa", "Berserk")).toBe(DRAMPA_WEIGHT_HG)
+    })
+
     it("イッカネズミの 3 びきかぞくの体重はチャンピオンズの仕様の 2.3kg であること", () => {
         expect(weightHgOf("Maushold", "Technician")).toBe(23)
     })

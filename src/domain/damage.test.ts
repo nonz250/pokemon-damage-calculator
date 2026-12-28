@@ -14028,6 +14028,14 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
         expect(resolvePower(ctx)).toBe(expected)
     })
 
+    it("ヒートスタンプ: メガヒードラン（570kg）からメガジジーロン（240.5kg）は威力 60 になること", () => {
+        // 570kg は 240.5kg の 2 倍の 481kg 以上で、3 倍の 721.5kg に届かない
+        const TWICE_AS_HEAVY_POWER = 60
+        const megaHeatran = realOf("Mega-Heatran", "Water-Compaction")
+        const ctx = contextOf("Heat-Crash", megaHeatran, megaDrampa())
+        expect(resolvePower(ctx)).toBe(TWICE_AS_HEAVY_POWER)
+    })
+
     const mausholdOfThree = () => realOf("Maushold", "Technician")
     const mausholdOfFour = () => realOf("Maushold-Family-of-Four", "Technician")
 
