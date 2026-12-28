@@ -18,6 +18,7 @@ import {
     learnsetWarningsOf,
     parseMoveId,
     parsePokemonReal,
+    powerDoublingInfosOf,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
@@ -362,6 +363,12 @@ const parseAttacker = (
                     options,
                     moves,
                 ),
+                ...powerDoublingInfosOf(
+                    { position },
+                    real.pokemonId,
+                    options,
+                    moves,
+                ),
             ],
             warnings: [
                 ...warnings,
@@ -379,6 +386,12 @@ const parseAttacker = (
             ...infos,
             ...attackFormInfosOf({ position }, real, damagingMoves),
             ...defaultHitsInfosOf(
+                { position },
+                real.pokemonId,
+                options,
+                damagingMoves,
+            ),
+            ...powerDoublingInfosOf(
                 { position },
                 real.pokemonId,
                 options,

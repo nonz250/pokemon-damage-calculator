@@ -198,6 +198,16 @@ export interface Messages {
             move: string,
             hits: number,
         ) => string
+        readonly powerDoubled: (
+            who: Who,
+            pokemon: string,
+            move: string,
+        ) => string
+        readonly powerNotDoubled: (
+            who: Who,
+            pokemon: string,
+            move: string,
+        ) => string
     }
     readonly warnings: {
         /** 警告の行の頭に付ける語 */

@@ -14,6 +14,7 @@ import {
     learnsetWarningsOf,
     parseMoveId,
     parseTurns,
+    powerDoublingInfosOf,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
@@ -262,6 +263,12 @@ export const runCalc = (
                         input.moveId,
                     ]),
                     ...defaultHitsInfosOf(
+                        "attacker",
+                        input.attacker.pokemonId,
+                        options,
+                        [input.moveId],
+                    ),
+                    ...powerDoublingInfosOf(
                         "attacker",
                         input.attacker.pokemonId,
                         options,

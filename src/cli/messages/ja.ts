@@ -157,6 +157,8 @@ export const ja: Messages = {
                 "攻撃側がもらいびでほのおの威力が上がっている。メガシンカのあとも続く。",
             attackerLiberoOrProteanUsed:
                 "攻撃側が場に出てからリベロかへんげんじざいをすでに使った。タイプは育成したポケモンのままにする。",
+            powerDoubled:
+                "確率で威力が 2 倍になる技（きまぐレーザー）の威力を 2 倍にする。省くと 2 倍にならないものとして計算する。ほかの技には使えない。",
             hits: "連続技の当たる回数。トリプルアクセルは 1〜3 で、省くと 3。ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときのドラゴンアローは 2 だけ。",
             consecutiveUses:
                 "計算する使用が、同じ技を続けて使った何回目か。確定数はこの回数から数える。省くと 1。",
@@ -283,6 +285,10 @@ export const ja: Messages = {
             `${whoOf(who)}${pokemon}は、${ability}で${attackForm}に変わって攻撃するものとして計算した。`,
         defaultHits: (who, pokemon, move, hits) =>
             `${whoOf(who)}${pokemon}の${move}は当たる回数が指定されていないので、${hits} 発とも当たる前提で計算した。`,
+        powerDoubled: (who, pokemon, move) =>
+            `${whoOf(who)}${pokemon}の${move}は、2 回目以降の使用も威力が 2 倍になる前提で計算した。`,
+        powerNotDoubled: (who, pokemon, move) =>
+            `${whoOf(who)}${pokemon}の${move}は威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。`,
     },
     warnings: {
         prefix: "警告: ",
@@ -339,6 +345,7 @@ export const ja: Messages = {
         libraryPhrases: {
             "no substitute": "みがわりが無い",
             "always critical": "必ず急所に当たる",
+            "no chance to double": "確率で威力が 2 倍になる技ではない",
             "not badly poisoned": "もうどくではない",
             "not bound": "バインドされていない",
             "no attack": "攻撃しない",

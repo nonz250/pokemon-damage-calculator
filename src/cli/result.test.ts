@@ -213,6 +213,10 @@ describe("errorResult of the errors from the library", () => {
             "isCriticalByChance の値が正しくない: 必ず急所に当たる",
         ],
         [
+            "Invalid isPowerDoubled: no chance to double",
+            "isPowerDoubled の値が正しくない: 確率で威力が 2 倍になる技ではない",
+        ],
+        [
             "Invalid toxicTurns: not badly poisoned",
             "toxicTurns の値が正しくない: もうどくではない",
         ],
@@ -487,6 +491,33 @@ describe("formatNotices", () => {
         expect(formatNotices(defaultHits, [], false, "en")).toBe(
             "Info: attacker (Weavile) has no hit count given for Triple Axel; calculated assuming all 3 hits land.",
         )
+    })
+
+    it.each([
+        [
+            "2倍にならない前提",
+            "powerNotDoubled",
+            "情報: 攻撃側のカミツオロチのきまぐレーザーは威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。",
+            "Info: attacker (Hydrapple) may use Fickle Beam with doubled power; calculated assuming the power is not doubled.",
+        ],
+        [
+            "使うたびに2倍になる前提",
+            "powerDoubled",
+            "情報: 攻撃側のカミツオロチのきまぐレーザーは、2 回目以降の使用も威力が 2 倍になる前提で計算した。",
+            "Info: attacker (Hydrapple) was calculated assuming the power of Fickle Beam is doubled on every use.",
+        ],
+    ] as const)("%sで計算した情報を、表示の言語の名前で出すこと", (_, kind, ja, en) => {
+        const powerDoubling: readonly CliInfo[] = [
+            {
+                kind,
+                who: "attacker",
+                pokemonId: "Hydrapple",
+                moveId: "Fickle-Beam",
+            },
+        ]
+
+        expect(formatNotices(powerDoubling, [], false, "ja")).toBe(ja)
+        expect(formatNotices(powerDoubling, [], false, "en")).toBe(en)
     })
 
     it("jsonのときは情報をinfo、警告をwarningの1行のJSONにすること", () => {

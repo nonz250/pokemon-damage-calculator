@@ -22,6 +22,7 @@ import {
     type Gender,
     getLearnset,
     getMoves,
+    hasChanceToDoublePower,
     isMoveId,
     isPokemonId,
     isTerrainId,
@@ -112,6 +113,7 @@ export interface CalcOptions {
     attackerCharged?: boolean
     attackerFireBoosted?: boolean
     attackerLiberoOrProteanUsed?: boolean
+    powerDoubled?: boolean
     hits?: string
     consecutiveUses?: string
     timesHit?: string
@@ -360,6 +362,24 @@ export const defaultHitsInfosOf = (
 }
 
 /**
+ * ja: 確率で威力が 2 倍になる技を、どちらの威力の前提で計算したかの情報を、技ごとに返します。
+ * en: Tells, for each move that may double its power by chance, which power the calculation assumed.
+ */
+export const powerDoublingInfosOf = (
+    who: Who,
+    pokemonId: PokemonId,
+    options: Pick<CalcOptions, "powerDoubled">,
+    moveIds: readonly MoveId[],
+): readonly CliInfo[] =>
+    moveIds.flatMap((moveId): readonly CliInfo[] => {
+        const move = getMoves(moveId)
+        if (move === undefined || !hasChanceToDoublePower(move)) return []
+        const kind =
+            options.powerDoubled === true ? "powerDoubled" : "powerNotDoubled"
+        return [{ kind, who, pokemonId, moveId }]
+    })
+
+/**
  * ja: 育成内容と計算時点の状態からポケモンを作ります。未指定はキーごと省きます。
  * en: Builds the Pokémon with its battle state. Omits unset keys.
  */
@@ -495,6 +515,7 @@ export const toCalculateDamageInput = (
         ...(options.moveAlreadyUsedThisTurn === true && {
             isMoveAlreadyUsedThisTurn: true,
         }),
+        ...(options.powerDoubled === true && { isPowerDoubled: true }),
         ...(options.attackerCharged === true && { isAttackerCharged: true }),
         ...(options.attackerFireBoosted === true && {
             isAttackerFireBoosted: true,
@@ -630,6 +651,7 @@ export const addSituationOptions = (
             options.attackerLiberoOrProteanUsed,
         )
         .optionsGroup(groups.move)
+        .option("--power-doubled", options.powerDoubled)
         .option("--hits <n>", options.hits)
         .option("--consecutive-uses <n>", options.consecutiveUses)
         .option("--times-hit <n>", options.timesHit)
