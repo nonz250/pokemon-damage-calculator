@@ -26,6 +26,7 @@ import {
     POWER_CONDITION_IDS,
     POWER_FORMULA_IDS,
     type PowerFormulaId,
+    STATE_CHANGE_TIMINGS,
     STATUS_POWER_SIDES,
 } from "@/domain/move"
 import { isPokemonId } from "@/domain/pokemon"
@@ -1865,6 +1866,25 @@ describe("moves.json のデータ整合性", () => {
             })
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("能力ランクを変える技と状態を無くす技だけが、既知のタイミングを持つこと", () => {
+        const invalid = Object.entries(moves)
+            .filter(([, { changedRanks, removesOnHit, stateChangeTiming }]) =>
+                changedRanks === undefined && removesOnHit === undefined
+                    ? stateChangeTiming !== undefined
+                    : stateChangeTiming === undefined ||
+                      !STATE_CHANGE_TIMINGS.includes(stateChangeTiming),
+            )
+            .map(([id]) => id)
+        expect(invalid).toStrictEqual([])
+    })
+
+    it("効果が最後の攻撃のあとに起きる技は、スケイルショットとはたきおとすだけであること", () => {
+        const actual = Object.entries(moves)
+            .filter(([, move]) => move.stateChangeTiming === "last-hit")
+            .map(([id]) => id)
+        expect(actual.toSorted()).toStrictEqual(["Knock-Off", "Scale-Shot"])
     })
 
     it("ぼうぎょに使う能力値を宣言する技が出典どおりであること", () => {

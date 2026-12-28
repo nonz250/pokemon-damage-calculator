@@ -78,6 +78,9 @@ export const REMOVED_ON_HIT_IDS = [
     "terrain",
 ] as const
 export type RemovedOnHitId = (typeof REMOVED_ON_HIT_IDS)[number]
+/** 1 回の使用で 2 回以上当たるときに、技の効果が起きる既知のタイミング。last-hit は最後の攻撃のあとに 1 回だけ起きる */
+export const STATE_CHANGE_TIMINGS = ["every-hit", "last-hit"] as const
+export type StateChangeTiming = (typeof STATE_CHANGE_TIMINGS)[number]
 export type InflictedStatus = Extract<
     StatusCondition,
     "burn" | "paralysis" | "poison"
@@ -227,6 +230,11 @@ export interface Move {
     readonly failsWhenRepeated?: boolean
     /** 当てると必ず無くなる、この技自身のダメージを変える状態。壁のように、当てる前に無くなる状態は含めない */
     readonly removesOnHit?: RemovedOnHitId
+    /**
+     * changedRanks と removesOnHit の変化が起きるタイミング。どちらかを持つ技には必ず書く。
+     * 技のデータは JSON を型変換して読み込むので、書き忘れても型チェックでは見つからない
+     */
+    readonly stateChangeTiming?: StateChangeTiming
     /**
      * 当てると追加効果で必ず相手がなる状態異常。タイプや特性で防がれることは含めない。
      * しっとのほのおのように、確率や相手の行動で決まる状態異常は含めない
