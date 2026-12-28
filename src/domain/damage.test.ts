@@ -20147,6 +20147,156 @@ describe("calculateKnockOutDamage: ターン終わりの定数ダメージ", () 
     })
 })
 
+/** 能力ポイントが HP とぼうぎょに 32 ずつのシャワーズ。最大 HP 237・ぼうぎょ 112 */
+const hbVaporeon = (options?: buildOptions) =>
+    pokemon({
+        pokemonId: "Vaporeon",
+        sp: options?.sp ?? { h: 32, a: 0, b: 32, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: options?.abilityId ?? "Hydration",
+        ...(options?.itemId !== undefined && { itemId: options.itemId }),
+    }) as PokemonReal
+
+/** シャワーズの最大 HP の 1/8 と 1/16 の切り捨て */
+const VAPOREON_ONE_EIGHTH_HP = 29
+const VAPOREON_ONE_SIXTEENTH_HP = 14
+const MINIMUM_TOXIC_TURNS = 1
+const MAXIMUM_TOXIC_TURNS = 15
+
+/** じしん（攻撃側はこうげき 150 のガブリアス）を、うるおいボディのシャワーズに使う。 */
+const earthquakeOnHydration = (
+    status: StatusCondition | undefined,
+    input: Partial<CalculateDamageInput> = {},
+): CalculateDamageInput => ({
+    moveId: "Earthquake",
+    attacker: zeroSpBuild("Garchomp", "Rough-Skin"),
+    defender: { ...hbVaporeon(), ...(status !== undefined && { status }) },
+    weatherId: "Rain",
+    residualDamage: {},
+    ...input,
+})
+
+describe("calculateResidualDamage: うるおいボディ", () => {
+    it.each<[string, Partial<CalculateDamageInput>]>([
+        ["天候が無い", { weatherId: undefined }],
+        ["にほんばれの", { weatherId: "Sunny" }],
+        ["ゆきの", { weatherId: "Snow" }],
+        [
+            "攻撃側のノーてんきであめの効果が消えた",
+            { attacker: zeroSpBuild("Garchomp", "Cloud-Nine") },
+        ],
+        [
+            "場の第三者のノーてんきであめの効果が消えた",
+            { isWeatherNegated: true },
+        ],
+    ])("%sときはどくで削られること", (_, input) => {
+        expect(
+            calculateResidualDamage(earthquakeOnHydration("poison", input))
+                ?.betweenUses[0],
+        ).toStrictEqual([
+            { effectId: "poison", hpChange: -VAPOREON_ONE_EIGHTH_HP },
+        ])
+    })
+
+    it("すなあらしのときはすなあらしとどくで削られること", () => {
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", { weatherId: "Sandstorm" }),
+            )?.betweenUses[0],
+        ).toStrictEqual([
+            { effectId: "sandstorm", hpChange: -VAPOREON_ONE_SIXTEENTH_HP },
+            { effectId: "poison", hpChange: -VAPOREON_ONE_EIGHTH_HP },
+        ])
+    })
+
+    it("ほかのとくせいはあめでもどくで削られること", () => {
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", {
+                    defender: {
+                        ...hbVaporeon({ abilityId: "Water-Absorb" }),
+                        status: "poison",
+                    },
+                }),
+            )?.betweenUses[0],
+        ).toStrictEqual([
+            { effectId: "poison", hpChange: -VAPOREON_ONE_EIGHTH_HP },
+        ])
+    })
+
+    it.each([
+        ["まひ", "paralysis"],
+        ["ねむり", "sleep"],
+        ["こおり", "freeze"],
+    ] as const)("あめで%sのときは何も受けないこと", (_, status) => {
+        expect(
+            calculateResidualDamage(earthquakeOnHydration(status))
+                ?.betweenUses[0],
+        ).toStrictEqual([])
+    })
+
+    it("定数ダメージを入れない入力はundefinedを返すこと", () => {
+        const { residualDamage: _, ...input } = earthquakeOnHydration("poison")
+        expect(calculateResidualDamage(input)).toBe(undefined)
+    })
+
+    it("あめでももうどくでないのに経過ターンを渡すと例外になること", () => {
+        expect(() =>
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", {
+                    residualDamage: { toxicTurns: MINIMUM_TOXIC_TURNS },
+                }),
+            ),
+        ).toThrow("Invalid toxicTurns: not badly poisoned")
+    })
+
+    it.each([
+        MINIMUM_TOXIC_TURNS - 1,
+        MAXIMUM_TOXIC_TURNS + 1,
+    ])("あめでももうどくの経過ターンが範囲の外の%dは例外になること", (toxicTurns) => {
+        expect(() =>
+            calculateResidualDamage(
+                earthquakeOnHydration("badly-poisoned", {
+                    residualDamage: { toxicTurns },
+                }),
+            ),
+        ).toThrow(`Invalid toxicTurns: ${toxicTurns}`)
+    })
+})
+
+describe("calculateKnockOutDamage: うるおいボディ", () => {
+    const VAPOREON_MAX_HP = 237
+    /** じしんの 76〜90 の乱数 3 回の合計が 237 以上になる組み合わせの割合 */
+    const THREE_USES_PROBABILITY = 3792 / 4096
+    const withoutStatusDamage = {
+        guaranteedHits: 4,
+        possibleHits: 3,
+        possibleHitsProbability: THREE_USES_PROBABILITY,
+    }
+
+    it("定数ダメージを入れなければどくでも確定数が変わらないこと", () => {
+        const { residualDamage: _, ...input } = earthquakeOnHydration("poison")
+        expect(
+            calculateKnockOut(calculateKnockOutDamage(input), VAPOREON_MAX_HP),
+        ).toStrictEqual(withoutStatusDamage)
+    })
+
+    it("あめの効果が消えていればどくを数えて確定3発になること", () => {
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage(
+                    earthquakeOnHydration("poison", { isWeatherNegated: true }),
+                ),
+                VAPOREON_MAX_HP,
+            ),
+        ).toStrictEqual({
+            guaranteedHits: 3,
+            possibleHits: 3,
+            possibleHitsProbability: 1,
+        })
+    })
+})
+
 describe("calculateResidualDamage: 防御側の行動", () => {
     const rockyHelmetAttacker = myEspathra({ itemId: "Rocky-Helmet" })
     const contacting = {
