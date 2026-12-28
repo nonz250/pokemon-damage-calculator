@@ -13990,12 +13990,12 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
             megaCrabominable,
         ],
         [
-            "メガジジーロン（185kg）へのくさむすび",
-            100,
+            "メガジジーロン（240.5kg）へのくさむすび",
+            120,
             "Grass-Knot",
             megaDrampa,
         ],
-        ["メガジジーロン（185kg）へのけたぐり", 100, "Low-Kick", megaDrampa],
+        ["メガジジーロン（240.5kg）へのけたぐり", 120, "Low-Kick", megaDrampa],
     ])("%s は威力 %i の段になること", (_case, expected, moveId, defender) => {
         const ctx = contextOf(moveId, myTyranitar(), defender())
         expect(resolvePower(ctx)).toBe(expected)
@@ -14009,10 +14009,10 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
             snorlax,
             megaCrabominable,
         ],
-        // 460kg は 185kg の 2 倍以上で 3 倍に届かない
+        // 460kg は 240.5kg の 2 倍の 481kg に届かない
         [
-            "カビゴン（460kg）からメガジジーロン（185kg）",
-            60,
+            "カビゴン（460kg）からメガジジーロン（240.5kg）",
+            40,
             snorlax,
             megaDrampa,
         ],
@@ -14026,6 +14026,14 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
     ])("ヘビーボンバー: %s は威力 %i になること", (_case, expected, attacker, defender) => {
         const ctx = contextOf("Heavy-Slam", attacker(), defender())
         expect(resolvePower(ctx)).toBe(expected)
+    })
+
+    it("ヒートスタンプ: メガヒードラン（570kg）からメガジジーロン（240.5kg）は威力 60 になること", () => {
+        // 570kg は 240.5kg の 2 倍の 481kg 以上で、3 倍の 721.5kg に届かない
+        const TWICE_AS_HEAVY_POWER = 60
+        const megaHeatran = realOf("Mega-Heatran", "Water-Compaction")
+        const ctx = contextOf("Heat-Crash", megaHeatran, megaDrampa())
+        expect(resolvePower(ctx)).toBe(TWICE_AS_HEAVY_POWER)
     })
 
     const mausholdOfThree = () => realOf("Maushold", "Technician")

@@ -5263,7 +5263,7 @@
   "Mega-Drampa": {
     "name": { "ja": "メガジジーロン", "en": "Mega Drampa" },
     "types": ["Normal", "Dragon"],
-    "weight": 185.0,
+    "weight": 240.5,
     "baseStats": {
       "h": 78,
       "a": 85,

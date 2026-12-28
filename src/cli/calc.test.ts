@@ -2027,6 +2027,34 @@ describe("runCalc", () => {
         })
     })
 
+    describe("相手の体重で威力が決まるけたぐり", () => {
+        it("240.5kgのメガジジーロンには威力120のダメージと確定数を出すこと", () => {
+            const result = runCalc(
+                "Low-Kick",
+                {
+                    attacker: "Sneasler",
+                    attackerNature: "Jolly",
+                    attackerSp: "AS",
+                    attackerAbility: "Pressure",
+                    defender: "Mega-Drampa",
+                    defenderNature: "Modest",
+                    defenderSp: "HC",
+                },
+                "ja",
+            )
+            expect(result).toStrictEqual({
+                stdout: [
+                    "186 188 192 194 194 198 200 204 204 206 210 212 212 216 218 222",
+                    "186 - 222 (100.5% - 120.0%)",
+                    "確定 1 発",
+                    "急所率: 1/24（ランク 0）",
+                ].join("\n"),
+                stderr: "",
+                exitCode: 0,
+            })
+        })
+    })
+
     describe("使用者がねむり状態でないと失敗するいびき", () => {
         // 24〜28 で、ピクシーの HP は 170。8 回の最小 192 で必ず届き、7 回は合計 168 と 169 だけが届かない
         const onClefable: CalcOptions = {
