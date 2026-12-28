@@ -60,18 +60,29 @@ const settleInput = (input: CalculateDamageInput): CalculateDamageInput => ({
     isDefenderSwitchedIn: false,
 })
 
-const attackerAfterUse = (
-    { attacker }: CalculateDamageInput,
+const contextAfterPowerModifierItem = (
     ctx: ResolvedCombatContext,
-    hitCount: number,
-): BattlePokemon => {
-    let current = isConsumedByPowerModifier(ctx.attacker.effectiveItemId, ctx)
+): ResolvedCombatContext =>
+    isConsumedByPowerModifier(ctx.attacker.effectiveItemId, ctx)
         ? consumeAttackerItem(ctx)
         : ctx
+
+const contextAfterBurn = (
+    ctx: ResolvedCombatContext,
+    hitCount: number,
+): ResolvedCombatContext => {
+    let current = ctx
     for (let hitIndex = 0; hitIndex < hitCount; hitIndex++)
         current = changeBurnAfterBodyHit(current)
-    const { status, itemId } = current.attacker
-    // current.attacker をそのまま返さないのは、力をためる技で上がったランクが次の使用でもう一度上がるため
+    return current
+}
+
+const attackerAfterUse = (
+    { attacker }: CalculateDamageInput,
+    after: ResolvedCombatContext,
+): BattlePokemon => {
+    const { status, itemId } = after.attacker
+    // after.attacker をそのまま返さないのは、力をためる技で上がったランクが次の使用でもう一度上がるため
     return {
         ...(itemId === undefined ? loseItem(attacker) : attacker),
         status,
@@ -106,12 +117,12 @@ const defenderAfterUse = (
 const inputAfterUse = (
     input: CalculateDamageInput,
     ctx: ResolvedCombatContext,
-    hitCount: number,
+    after: ResolvedCombatContext,
 ): CalculateDamageInput => {
     const { terrainId: _removedTerrainId, ...withoutTerrain } = input
     return {
         ...(ctx.move.removesOnHit === "terrain" ? withoutTerrain : input),
-        attacker: attackerAfterUse(input, ctx, hitCount),
+        attacker: attackerAfterUse(input, after),
         defender: defenderAfterUse(input, ctx),
         // ほかのタイプの技でも残すのは、オーラぐるまのように次の使用がでんき技になる技に、じゅうでんの補正が掛かるため
         isAttackerCharged:
@@ -150,7 +161,14 @@ const getPremiseAfterFirstUse = (
     if (dealsNoDamage && nextFormId === undefined) return undefined
     const sameFormInput = dealsNoDamage
         ? settled
-        : inputAfterUse(settled, ctx, rolls.length)
+        : inputAfterUse(
+              settled,
+              ctx,
+              contextAfterBurn(
+                  contextAfterPowerModifierItem(ctx),
+                  rolls.length,
+              ),
+          )
     const nextInput =
         nextFormId === undefined
             ? sameFormInput
