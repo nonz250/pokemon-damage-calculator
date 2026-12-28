@@ -1864,7 +1864,7 @@ describe("calculateDamageFactors", () => {
     const RAISED_RANK = 2
     const LOWERED_RANK = -1
     const OUT_OF_RANGE_RANK = 7
-    const TRIPLE_AXEL_INVALID_HITS = 2
+    const TRIPLE_AXEL_INVALID_HITS = 4
 
     /** 有利ランクは (2 + ランク) / 2、不利ランクは 2 / (2 - ランク) を掛けて切り捨てる。 */
     const ranked = (stat: number, rank: number) =>
@@ -2282,6 +2282,24 @@ describe("calculateDamageFactors", () => {
                     powerModifier: NO_POWER_MODIFIER,
                 })),
             )
+        })
+
+        it.each([
+            { hits: 1, powers: [20] },
+            { hits: 2, powers: [20, 40] },
+            { hits: 3, powers: TRIPLE_AXEL_POWERS },
+        ])("トリプルアクセルに$hits回を指定すると威力が$powersになること", ({
+            hits,
+            powers,
+        }) => {
+            expect(
+                powersOf({
+                    moveId: "Triple-Axel",
+                    attacker: asMetagross(),
+                    defender: hdHippowdon(),
+                    hits,
+                }),
+            ).toStrictEqual(powers)
         })
 
         it("てだすけの1.5倍は威力補正に入り、威力は変えないこと", () => {
@@ -4412,6 +4430,122 @@ describe("calculateDamage: 連続技", () => {
                 defender: hdHippowdon(),
             }),
         )
+    })
+
+    describe("トリプルアクセルの当たる回数", () => {
+        // こうげき 189 のマニューラが、ぼうぎょ 85、HP 170 のニンフィアに使う
+        const weavileOnSylveon: CalculateDamageInput = {
+            moveId: "Triple-Axel",
+            attacker: adamantAttacker("Weavile", "Pressure"),
+            defender: unboostedPokemon("Sylveon", "Cute-Charm"),
+        }
+        const skillLinkWeavileOnSylveon: CalculateDamageInput = {
+            ...weavileOnSylveon,
+            attacker: adamantAttacker("Weavile", "Skill-Link"),
+        }
+        const ONE_HIT_RANGE = { min: 25, max: 31 }
+        const TWO_HIT_RANGE = { min: 76, max: 92 }
+        const THREE_HIT_RANGE = { min: 152, max: 182 }
+        const ALL_HITS = 3
+        const ONE_USE_KNOCK_OUT_PROBABILITY = 0.3
+        const PROBABILITY_DIGITS = 3
+
+        const rangeOf = (input: CalculateDamageInput) => {
+            const rolls = calculateDamage(input)
+            return { min: Math.min(...rolls), max: Math.max(...rolls) }
+        }
+        const knockOutOf = (input: CalculateDamageInput) =>
+            calculateKnockOut(
+                calculateKnockOutDamage(input),
+                input.defender.realStats.h,
+            )
+
+        it.each([
+            { hits: 1, range: ONE_HIT_RANGE },
+            { hits: 2, range: TWO_HIT_RANGE },
+            { hits: 3, range: THREE_HIT_RANGE },
+        ])("$hits回を指定すると、その回数だけ当たったダメージになること", ({
+            hits,
+            range,
+        }) => {
+            expect(rangeOf({ ...weavileOnSylveon, hits })).toStrictEqual(range)
+        })
+
+        it("回数を省略すると、3回を指定したときと同じダメージと確定数になること", () => {
+            const allHits = { ...weavileOnSylveon, hits: ALL_HITS }
+            expect(rangeOf(weavileOnSylveon)).toStrictEqual(THREE_HIT_RANGE)
+            expect(calculateDamage(weavileOnSylveon)).toStrictEqual(
+                calculateDamage(allHits),
+            )
+            expect(calculateKnockOutDamage(weavileOnSylveon)).toStrictEqual(
+                calculateKnockOutDamage(allHits),
+            )
+        })
+
+        it("回数を省略すると、確定2発、乱数1発30.0%になること", () => {
+            const knockOut = knockOutOf(weavileOnSylveon)
+            expect(knockOut).toMatchObject({
+                guaranteedHits: 2,
+                possibleHits: 1,
+            })
+            expect(knockOut?.possibleHitsProbability).toBeCloseTo(
+                ONE_USE_KNOCK_OUT_PROBABILITY,
+                PROBABILITY_DIGITS,
+            )
+        })
+
+        it.each([
+            { hits: 1, guaranteedHits: 7, possibleHits: 6 },
+            { hits: 2, guaranteedHits: 3, possibleHits: 2 },
+        ])("$hits回を指定すると、2回目以降の使用も同じ回数だけ当たる確定数になること", ({
+            hits,
+            ...knockOut
+        }) => {
+            expect(knockOutOf({ ...weavileOnSylveon, hits })).toMatchObject(
+                knockOut,
+            )
+        })
+
+        it.each([
+            0,
+            4,
+            1.5,
+            -1,
+            Number.NaN,
+        ])("%d回を指定すると例外になること", (hits) => {
+            expect(() =>
+                calculateDamage({ ...weavileOnSylveon, hits }),
+            ).toThrow(`Invalid hits: ${hits}`)
+        })
+
+        it.each([
+            ["回数を省略しても", {}],
+            ["1回を指定しても", { hits: 1 }],
+            ["2回を指定しても", { hits: 2 }],
+            ["3回を指定しても", { hits: 3 }],
+        ])("スキルリンクでは、%s3回当たること", (_, hits) => {
+            expect(
+                rangeOf({ ...skillLinkWeavileOnSylveon, ...hits }),
+            ).toStrictEqual(THREE_HIT_RANGE)
+        })
+
+        it.each([
+            0, 4,
+        ])("スキルリンクでも、%d回を指定すると例外になること", (hits) => {
+            expect(() =>
+                calculateDamage({ ...skillLinkWeavileOnSylveon, hits }),
+            ).toThrow(`Invalid hits: ${hits}`)
+        })
+
+        it("1回を指定しても、おやこあいの2発目が付かないこと", () => {
+            expect(
+                rangeOf({
+                    ...weavileOnSylveon,
+                    attacker: adamantAttacker("Weavile", "Parental-Bond"),
+                    hits: 1,
+                }),
+            ).toStrictEqual(ONE_HIT_RANGE)
+        })
     })
 
     it("ネズミざんは5回ぶん各回同じ威力で合算されること", () => {
@@ -12818,6 +12952,12 @@ describe("resolveHitCount", () => {
         expect(() =>
             resolveHitCount(contextOf(moveId, asMetagross()), hits),
         ).toThrow(`Invalid hits: ${hits}`)
+    })
+
+    it("ネズミざんはhits省略時に最小回数の1回になること", () => {
+        expect(
+            resolveHitCount(contextOf("Population-Bomb", asMetagross())),
+        ).toBe(1)
     })
 
     it("スケイルショットはhits省略時に最小回数の2回になること", () => {

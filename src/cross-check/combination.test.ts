@@ -53,6 +53,15 @@ describe("crossCheckMovesOf", () => {
         expect(crossCheckMovesOf("Dragapult", common)).toContain("Dragon-Darts")
     })
 
+    it("回数に幅があっても、省略時の回数を持つ連続技は残すこと", () => {
+        expect(
+            crossCheckMovesOf("Weavile", {
+                ...common,
+                moveIds: new Set<MoveId>(["Triple-Axel"]),
+            }),
+        ).toStrictEqual(["Triple-Axel"])
+    })
+
     it("共通の技が無ければ空にすること", () => {
         expect(
             crossCheckMovesOf("Garchomp", { ...common, moveIds: new Set() }),

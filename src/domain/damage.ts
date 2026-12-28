@@ -246,6 +246,7 @@ export interface CalculateDamageInput {
     isAttackerLiberoOrProteanUsed?: boolean
     /**
      * 連続技の回数。省略時は最小回数、スキルリンク持ちは最高回数。
+     * トリプルアクセルは 1〜3 で、省略時は 3 発とも当たるものとして 3 回
      * ダブルのドラゴンアローは 1 か 2 で、とくせいによらず省略時は 1 回。もう片方の相手に当たらず 2 発とも防御側に当たるときは 2 を渡す。isLoneTarget のときは 2 回だけになる
      */
     hits?: number
