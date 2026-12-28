@@ -882,13 +882,8 @@ const survivesAtFullHp = (
     hpBeforeHit === ctx.defender.realStats.h &&
     survivesAtFullHpByAbility(ctx.effectiveDefenderAbilityId, ctx)
 
-const healingBerryOnFirstHitOf = (ctx: ResolvedCombatContext) => {
-    // 1 発目を防ぐばけのかわは、乱数のとおりに HP が減らない
-    if (
-        ctx.move.removesOnHit !== "defender-item" ||
-        getDefenderSurvival(ctx.effectiveDefenderAbilityId, ctx) !== undefined
-    )
-        return undefined
+const healingBerryOf = (ctx: ResolvedCombatContext) => {
+    if (ctx.move.removesOnHit !== "defender-item") return undefined
     const item = getDefenderKnockOutItem(ctx.defender.effectiveItemId, ctx)
     return item?.kind === "heal-at-hp" ? item : undefined
 }
@@ -1077,7 +1072,7 @@ const resolveHitPlan = (
     if (!hasSecondHit) return { ...formula, hits: plannedHits }
 
     const eatsHealingBerry = () => {
-        const berry = healingBerryOnFirstHitOf(combatCtx)
+        const berry = healingBerryOf(combatCtx)
         if (berry === undefined) return false
         let hpBeforeHit = combatCtx.defender.currentHp
         for (const { hpChange } of hpChangesBeforeUse()) {
@@ -1086,7 +1081,15 @@ const resolveHitPlan = (
             // 食べて回復した HP から 1 発目を受けるので、回復する前の HP で倒れるかを見ない
             if (hpBeforeHit <= berry.triggerHp) return true
         }
-        if (substituteHits > NO_SUBSTITUTE_HITS) return false
+        // 1 発目を防ぐばけのかわは、乱数のとおりに HP が減らない
+        if (
+            substituteHits > NO_SUBSTITUTE_HITS ||
+            getDefenderSurvival(
+                combatCtx.effectiveDefenderAbilityId,
+                combatCtx,
+            ) !== undefined
+        )
+            return false
         // 急所を混ぜるときに急所の 1 発目で決めると、急所でない 1 発目のあとの 2 発目まで、食べたものとして計算する
         const firstHitPlan =
             input.isCriticalByChance === true && isCritical === true
@@ -1509,7 +1512,7 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
         use.rolls.plain.length > SINGLE_HIT_RANGE.max &&
         (changesPowerOnceDefenderDamaged(combatCtx) ||
             contextAfterHit(combatCtx, true) !== combatCtx ||
-            healingBerryOnFirstHitOf(combatCtx) !== undefined) &&
+            healingBerryOf(combatCtx) !== undefined) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
         ? use.rolls.plain.map((_, hitIndex) =>

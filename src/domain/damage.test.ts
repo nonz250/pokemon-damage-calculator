@@ -7102,6 +7102,7 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
             const ONE_LAYER = { spikesLayers: 1 }
             const STEALTH_ROCK = { stealthRock: true }
             const STEALTH_ROCK_DAMAGE = 9
+            const HIGHEST_HP_EATING = 77
 
             it.each<[string, BattlePokemon, ResidualDamageInput, DamageRange]>([
                 [
@@ -7149,6 +7150,24 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                     }),
                     STEALTH_ROCK,
                     SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    "ばけのかわが残っていても、ステルスロックだけでオボンのみを食べる相手には、2発目に1.5倍が掛からない",
+                    holding("Sitrus-Berry", {
+                        abilityId: "Disguise",
+                        currentHp: HIGHEST_HP_EATING + STEALTH_ROCK_DAMAGE,
+                    }),
+                    STEALTH_ROCK,
+                    SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    "ばけのかわが残っていて、ステルスロックだけではオボンのみを食べない相手には、2発目にも1.5倍が掛かる",
+                    holding("Sitrus-Berry", {
+                        abilityId: "Disguise",
+                        currentHp: HIGHEST_HP_EATING + STEALTH_ROCK_DAMAGE + 1,
+                    }),
+                    STEALTH_ROCK,
+                    BOOSTED_SECOND_HIT,
                 ],
                 [
                     "まきびしでHPが満タンでなくなったがんじょうの相手は、1発目で倒れるので、2発目にも1.5倍が掛かる",
