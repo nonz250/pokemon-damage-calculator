@@ -10,6 +10,7 @@ import {
     blocksPriorityMovesByAbility,
     burnsAttackerOnBodyHitByAbility,
     changesDefenseRankOnlyOnBodyHitByAbility,
+    changesToMoveTypeAfterUseByAbility,
     curesStatusAtEndOfTurnByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
@@ -1562,6 +1563,26 @@ describe("getTerrainAfterBodyHitByAbility", () => {
         expect(
             getTerrainAfterBodyHitByAbility(uncheckedId("Unknown")),
         ).toBeUndefined()
+    })
+})
+
+describe("changesToMoveTypeAfterUseByAbility", () => {
+    it("へんしょくは、技を受けたあとに技のタイプに変わること", () => {
+        expect(changesToMoveTypeAfterUseByAbility("Color-Change")).toBe(true)
+    })
+
+    it("技のタイプに変わらないとくせいはfalseを返すこと", () => {
+        expect(changesToMoveTypeAfterUseByAbility("Stench")).toBe(false)
+    })
+
+    it("abilityIdがundefinedのときはfalseを返すこと", () => {
+        expect(changesToMoveTypeAfterUseByAbility(undefined)).toBe(false)
+    })
+
+    it("未登録のabilityIdはfalseを返すこと", () => {
+        expect(changesToMoveTypeAfterUseByAbility(uncheckedId("Unknown"))).toBe(
+            false,
+        )
     })
 })
 

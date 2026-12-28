@@ -1,6 +1,7 @@
 import {
     blocksIndirectDamageByAbility,
     changesDefenseRankOnlyOnBodyHitByAbility,
+    changesToMoveTypeAfterUseByAbility,
     getAttackerSpeedRankChangeOnContactByAbility,
     getAttackRankChangeOnLoweredByAbility,
     getContactAbilityChangeByAbility,
@@ -13,11 +14,13 @@ import {
     NO_RANK_CHANGE,
     preventsItemRemovalByAbility,
     preventsRankLoweringByAbility,
+    removesAddedEffectsByAbility,
 } from "@/domain/ability"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     changeAbilitiesOnContact,
     changeAttackerHp,
+    changeDefenderTypes,
     changeRank,
     changeTerrain,
     changeWeather,
@@ -37,6 +40,7 @@ import {
     changesPowerOnceDefenderDamaged,
     isPowerConditionMet,
 } from "@/domain/power"
+import { TYPELESS } from "@/domain/type"
 import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const FAINTED_HP = 0
@@ -264,6 +268,21 @@ export const contextAfterHit = (
     ].reduce((current, change) => change(current), ranked)
 }
 
+const changeDefenderToMoveType = (
+    ctx: ResolvedCombatContext,
+): ResolvedCombatContext => {
+    const { attacker, defender, move } = ctx
+    if (
+        !changesToMoveTypeAfterUseByAbility(defender.abilityId) ||
+        move.type === TYPELESS ||
+        defender.types.includes(move.type) ||
+        (move.sheerForceEligible === true &&
+            removesAddedEffectsByAbility(attacker.abilityId))
+    )
+        return ctx
+    return changeDefenderTypes(ctx, [move.type])
+}
+
 /**
  * 1 回の使用のあとの、防御側の特性による変化だけを反映した戦闘状態。
  * contextAfterHit を繰り返さないのは、ふうせんや反撃で減る HP など、確定数の前提に反映しない変化も含むため（feature-coverage の 5-7）
@@ -283,5 +302,6 @@ export const contextAfterUseByDefenderAbility = (
             (changed, change) => change(changed),
             changeDefenseRank(current, true),
         )
-    return current
+    // 攻撃が当たるたびに変えないのは、連続技とおやこあいでも、へんしょくが最後の攻撃のあとに 1 回だけ発動するため
+    return changeDefenderToMoveType(current)
 }

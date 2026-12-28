@@ -146,6 +146,11 @@ const defenderAfterUse = (
     const nextDefender = {
         ...(losesItem ? loseItem(defender) : defender),
         abilityId: after.defender.abilityId,
+        // いつも写すと、ぎたいやてんきやで変わったタイプが、フィールドや天候が変わっても残る
+        types:
+            after.defender.types === ctx.defender.types
+                ? defender.types
+                : after.defender.types,
         ranks:
             ctx.move.removesOnHit === "defender-ranks"
                 ? {}

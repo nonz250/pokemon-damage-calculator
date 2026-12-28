@@ -583,6 +583,14 @@ export const changeTerrain = (
               ),
           }
 
+export const changeDefenderTypes = (
+    ctx: ResolvedCombatContext,
+    types: readonly TypeId[],
+): ResolvedCombatContext => ({
+    ...ctx,
+    defender: resolveBattlePokemon("defender", { ...ctx.defender, types }),
+})
+
 export const loseDefenderItem = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => ({

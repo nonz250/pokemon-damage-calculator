@@ -1029,6 +1029,7 @@ describe("getDamagePremise", () => {
         const RANK_BEFORE_HIGHEST = 5
         const RANK_BEFORE_LOWEST = -5
 
+        const kecleon = real("Kecleon", "Color-Change")
         const cofagrigus = real("Cofagrigus", "Mummy")
         const runerigus = real("Runerigus", "Wandering-Spirit")
         const arboliva = real("Arboliva", "Seed-Sower")
@@ -1054,6 +1055,22 @@ describe("getDamagePremise", () => {
         }
 
         it.each<[string, MoveId, PremiseInput, PremiseInput, string, string]>([
+            [
+                "へんしょくでドラゴンタイプになり、効果抜群になるドラゴンクロー",
+                "Dragon-Claw",
+                { defender: kecleon },
+                { defender: { ...kecleon, types: ["Dragon"] } },
+                "76〜90",
+                "152〜180",
+            ],
+            [
+                "へんしょくでほのおタイプになり、半減するほのおのパンチ",
+                "Fire-Punch",
+                { defender: kecleon },
+                { defender: { ...kecleon, types: ["Fire"] } },
+                "48〜57",
+                "24〜28",
+            ],
             [
                 "ミイラで攻撃側のちからもちが無くなるかみくだく",
                 "Crunch",
@@ -1203,6 +1220,29 @@ describe("getDamagePremise", () => {
 
         it.each<[string, MoveId, PremiseInput]>([
             [
+                "へんしょくでじめんタイプになっても等倍のじしん",
+                "Earthquake",
+                { defender: kecleon },
+            ],
+            [
+                "へんしょくの相手がすでに技のタイプを持つのしかかり",
+                "Body-Slam",
+                { defender: kecleon },
+            ],
+            [
+                "タイプを持たず、へんしょくが働かないわるあがき",
+                "Struggle",
+                { defender: kecleon },
+            ],
+            [
+                "ちからずくで追加効果が無くなり、へんしょくが働かないほのおのパンチ",
+                "Fire-Punch",
+                {
+                    attacker: real("Garchomp", "Sheer-Force"),
+                    defender: kecleon,
+                },
+            ],
+            [
                 "ミイラで無くなる特性がダメージに関わらないかみくだく",
                 "Crunch",
                 { defender: cofagrigus },
@@ -1328,6 +1368,7 @@ describe("getDamagePremise", () => {
         })
 
         it.each<[string, MoveId, PremiseInput]>([
+            ["へんしょく", "Dragon-Claw", { defender: kecleon }],
             ["ミイラ", "Crunch", { attacker: mawile, defender: cofagrigus }],
             [
                 "さまようたましい",
@@ -1352,6 +1393,11 @@ describe("getDamagePremise", () => {
         })
 
         it.each<[string, MoveId, PremiseInput]>([
+            [
+                "へんしょくのカクレオンへのシャドークロー",
+                "Shadow-Claw",
+                { defender: kecleon },
+            ],
             [
                 "ミイラのデスカーンへののしかかり",
                 "Body-Slam",
@@ -1382,25 +1428,25 @@ describe("getDamagePremise", () => {
             )
         })
 
-        it.each<[string, MoveId, PremiseInput, DamagePremise | undefined]>([
-            [
-                "使うたびにダメージが変わるりゅうせいぐん",
-                "Draco-Meteor",
-                { defender: mudsdale },
+        it.each<[string, PokemonReal]>([
+            ["へんしょく", kecleon],
+            ["ミイラ", cofagrigus],
+            ["さまようたましい", runerigus],
+            ["こぼれダネ", arboliva],
+            ["すなはき", sandaconda],
+            ["じきゅうりょく", mudsdale],
+            ["くだけるよろい", skarmory],
+        ])("%sの相手でも、技だけで決まる前提は変わらないこと", (_name, defender) => {
+            expect(premiseOf("Draco-Meteor", { defender })).toBe(
                 "first-use-repeats",
-            ],
-            [
-                "2回目が失敗するもえつきる",
-                "Burn-Up",
-                { attacker: arcanine, defender: mudsdale },
+            )
+            expect(premiseOf("Burn-Up", { defender })).toBe(
                 "later-uses-succeed",
-            ],
-            [
-                "使ったポケモンがひんしになるだいばくはつ",
-                "Explosion",
-                { defender: mudsdale },
-                undefined,
-            ],
+            )
+            expect(premiseOf("Explosion", { defender })).toBeUndefined()
+        })
+
+        it.each<[string, MoveId, PremiseInput, DamagePremise | undefined]>([
             [
                 "こぼれダネで発動したグラスシードが無くなり、2回目が失敗するポルターガイスト",
                 "Poltergeist",

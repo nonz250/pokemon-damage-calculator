@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest"
 import type { AbilityId } from "@/domain/ability"
-import { contextAfterHit } from "@/domain/after-hit"
+import {
+    contextAfterHit,
+    contextAfterUseByDefenderAbility,
+} from "@/domain/after-hit"
 import {
     type BattlePokemon,
     type CombatContext,
@@ -616,6 +619,156 @@ describe("contextAfterHit", () => {
                 true,
             )
             expect(after.attacker.ranks.a).toBe(0)
+        })
+    })
+})
+
+describe("contextAfterUseByDefenderAbility", () => {
+    const SINGLE_HIT = 1
+    const TWO_HITS = 2
+    const kecleon = pokemonWith("Kecleon", "Color-Change")
+
+    it("何も変わらない相手では、渡した状態をそのまま返すこと", () => {
+        const ctx = contextOf()
+        expect(contextAfterUseByDefenderAbility(ctx, TWO_HITS)).toBe(ctx)
+    })
+
+    it("じきゅうりょくは、当たった回数だけぼうぎょを上げること", () => {
+        const ctx = contextOf({ defender: pokemonWith("Mudsdale", "Stamina") })
+        expect(
+            contextAfterUseByDefenderAbility(ctx, TWO_HITS).defender.ranks.b,
+        ).toBe(TWO_HITS)
+    })
+
+    it.each<[string, Partial<CombatContext>]>([
+        [
+            "ふうせん",
+            {
+                defender: {
+                    ...pokemonWith("Sandaconda", "Stench"),
+                    itemId: "Air-Balloon",
+                },
+            },
+        ],
+        [
+            "さめはだの反撃",
+            {
+                moveId: "Dragon-Claw",
+                defender: pokemonWith("Garchomp", "Rough-Skin"),
+            },
+        ],
+        [
+            "ぬめぬめ",
+            {
+                moveId: "Dragon-Claw",
+                defender: pokemonWith("Goodra", "Gooey"),
+            },
+        ],
+    ])("%sによる変化は反映せず、渡した状態をそのまま返すこと", (_name, overrides) => {
+        const ctx = contextOf(overrides)
+        expect(contextAfterUseByDefenderAbility(ctx, SINGLE_HIT)).toBe(ctx)
+    })
+
+    describe("へんしょく", () => {
+        it.each<[string, Partial<CombatContext>, number, string]>([
+            [
+                "1発の技",
+                { moveId: "Dragon-Claw", defender: kecleon },
+                SINGLE_HIT,
+                "Dragon",
+            ],
+            [
+                "連続技",
+                { moveId: "Scale-Shot", defender: kecleon },
+                TWO_HITS,
+                "Dragon",
+            ],
+            [
+                "おやこあいの技",
+                {
+                    moveId: "Dragon-Claw",
+                    attacker: pokemonWith("Excadrill", "Parental-Bond"),
+                    defender: kecleon,
+                },
+                TWO_HITS,
+                "Dragon",
+            ],
+            [
+                "複合タイプの相手が受けた技",
+                {
+                    moveId: "Dragon-Claw",
+                    defender: pokemonWith("Skarmory", "Color-Change"),
+                },
+                SINGLE_HIT,
+                "Dragon",
+            ],
+            [
+                "フェアリースキンでタイプが変わった技",
+                {
+                    moveId: "Body-Slam",
+                    attacker: pokemonWith("Excadrill", "Pixilate"),
+                    defender: kecleon,
+                },
+                SINGLE_HIT,
+                "Fairy",
+            ],
+            [
+                "かたやぶりの技",
+                {
+                    moveId: "Dragon-Claw",
+                    attacker: pokemonWith("Excadrill", "Mold-Breaker"),
+                    defender: kecleon,
+                },
+                SINGLE_HIT,
+                "Dragon",
+            ],
+        ])("%sのあとに、技のタイプ1つになること", (_name, overrides, hitCount, expected) => {
+            expect(
+                contextAfterUseByDefenderAbility(contextOf(overrides), hitCount)
+                    .defender.types,
+            ).toStrictEqual([expected])
+        })
+
+        it("途中の攻撃では、相手のタイプを変えないこと", () => {
+            const ctx = contextOf({ moveId: "Scale-Shot", defender: kecleon })
+            expect(contextAfterHit(ctx, true)).toBe(ctx)
+        })
+
+        it.each<[string, Partial<CombatContext>]>([
+            [
+                "技のタイプを片方に持つ複合タイプの相手",
+                {
+                    moveId: "Air-Slash",
+                    defender: pokemonWith("Skarmory", "Color-Change"),
+                },
+            ],
+            [
+                "タイプを持たないわるあがき",
+                { moveId: "Struggle", defender: kecleon },
+            ],
+            [
+                "ちからずくで追加効果が無くなる技",
+                {
+                    moveId: "Fire-Punch",
+                    attacker: pokemonWith("Excadrill", "Sheer-Force"),
+                    defender: kecleon,
+                },
+            ],
+        ])("%sでは、渡した状態をそのまま返すこと", (_name, overrides) => {
+            const ctx = contextOf(overrides)
+            expect(contextAfterUseByDefenderAbility(ctx, SINGLE_HIT)).toBe(ctx)
+        })
+
+        it("ちからずくでも、追加効果の無い技のあとはタイプが変わること", () => {
+            const ctx = contextOf({
+                moveId: "Dragon-Claw",
+                attacker: pokemonWith("Excadrill", "Sheer-Force"),
+                defender: kecleon,
+            })
+            expect(
+                contextAfterUseByDefenderAbility(ctx, SINGLE_HIT).defender
+                    .types,
+            ).toStrictEqual(["Dragon"])
         })
     })
 })
