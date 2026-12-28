@@ -12,7 +12,7 @@ import { resolveId, unknownIdError } from "@/cli/id"
 import { InputError, invalidValueError } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
-import type { CliWarning, Who } from "@/cli/result"
+import type { CliInfo, CliWarning, Who } from "@/cli/result"
 import {
     type BattleFormat,
     type BattlePokemon,
@@ -338,6 +338,25 @@ export const learnsetWarningsOf = (
     // 覚えない技も計算はできるので止めない。技の打ち間違いや取り違えに気づけるようにする
     if (learnset === undefined || learnset.includes(moveId)) return []
     return [{ kind: "notLearned", who, pokemonId, moveId }]
+}
+
+/**
+ * ja: 当たる回数を省略し、技のデータにある省略時の回数で計算したことの情報を、技ごとに返します。
+ * en: Tells, for each move, that the default hit count in its data was used for an omitted hit count.
+ */
+export const defaultHitsInfosOf = (
+    who: Who,
+    pokemonId: PokemonId,
+    options: Pick<CalcOptions, "hits">,
+    moveIds: readonly MoveId[],
+): readonly CliInfo[] => {
+    if (options.hits !== undefined) return []
+    return moveIds.flatMap((moveId): readonly CliInfo[] => {
+        const hits = getMoves(moveId)?.hits?.default
+        return hits === undefined
+            ? []
+            : [{ kind: "defaultHits", who, pokemonId, moveId, hits }]
+    })
 }
 
 /**

@@ -157,7 +157,7 @@ export const ja: Messages = {
                 "攻撃側がもらいびでほのおの威力が上がっている。メガシンカのあとも続く。",
             attackerLiberoOrProteanUsed:
                 "攻撃側が場に出てからリベロかへんげんじざいをすでに使った。タイプは育成したポケモンのままにする。",
-            hits: "連続技の当たる回数。ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときは 2 だけ。",
+            hits: "連続技の当たる回数。トリプルアクセルは 1〜3 で、省くと 3。ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときのドラゴンアローは 2 だけ。",
             consecutiveUses: "技を続けて使った回数。",
             timesHit: "攻撃側がこのバトルで攻撃を受けた回数。",
             faintedAllies: "攻撃側の陣営の倒れたポケモンの数。",
@@ -280,6 +280,8 @@ export const ja: Messages = {
             `${whoOf(who)}${pokemon}は特性が指定されていないので、1 つ目の特性の${ability}で計算した（持てる特性: ${abilities.join(LIST_SEPARATOR)}）。`,
         attackForm: (who, pokemon, ability, attackForm) =>
             `${whoOf(who)}${pokemon}は、${ability}で${attackForm}に変わって攻撃するものとして計算した。`,
+        defaultHits: (who, pokemon, move, hits) =>
+            `${whoOf(who)}${pokemon}の${move}は当たる回数が指定されていないので、${hits} 発とも当たる前提で計算した。`,
     },
     warnings: {
         prefix: "警告: ",

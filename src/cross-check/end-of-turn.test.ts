@@ -133,6 +133,17 @@ describe("hasEndOfTurnEffect", () => {
             ).toBe(false)
         })
 
+        it.each<[string, MoveId, boolean]>([
+            ["3 回", "Triple-Axel", true],
+            ["1 回", "Population-Bomb", false],
+        ])("回数を省くと%sになる技（%s）は %s にすること", (_, moveId, expected) => {
+            expect(
+                hasEndOfTurnEffect(
+                    entitiesOf(moveId, { defenderAbilityId: "Seed-Sower" }),
+                ),
+            ).toBe(expected)
+        })
+
         it("防御側がふうせんで浮いていれば false にすること", () => {
             expect(
                 hasEndOfTurnEffect(

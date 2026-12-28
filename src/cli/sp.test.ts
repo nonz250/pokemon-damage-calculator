@@ -467,6 +467,38 @@ describe("runSp", () => {
         })
     })
 
+    describe("トリプルアクセルの当たる回数", () => {
+        const weavileOnSylveon: SpOptions = {
+            attacker: "マニューラ",
+            attackerNature: "いじっぱり",
+            attackerSp: "a32",
+            attackerAbility: "プレッシャー",
+            defender: "ニンフィア",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "メロメロボディ",
+            goal: "survive",
+            turns: "1",
+        }
+
+        it.each([
+            ["耐久調整", "survive"],
+            ["火力調整", "knock-out"],
+        ])("%sは、回数を省くと--hits 3と同じ答えになり、3発とも当たる前提の情報を出すこと", (_, goal) => {
+            const options = { ...weavileOnSylveon, goal }
+            const allHits = runSp(
+                "トリプルアクセル",
+                { ...options, hits: "3" },
+                "ja",
+            )
+            expect(allHits).toMatchObject({ stderr: "", exitCode: 0 })
+            expect(runSp("トリプルアクセル", options, "ja")).toStrictEqual({
+                ...allHits,
+                stderr: "情報: 攻撃側のマニューラのトリプルアクセルは当たる回数が指定されていないので、3 発とも当たる前提で計算した。",
+            })
+        })
+    })
+
     describe("まもるの効果を受けない技", () => {
         // ドラパルトのこうげきは 140、カイリューは HP 166 + H、ぼうぎょ 115 + B になる
         const phantomForceOnProtectedDragonite: SpOptions = {

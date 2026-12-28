@@ -14,6 +14,7 @@ import {
 import {
     addSituationOptions,
     type CalcOptions,
+    defaultHitsInfosOf,
     learnsetWarningsOf,
     parseMoveId,
     parsePokemonReal,
@@ -337,7 +338,11 @@ interface Attacker {
     readonly sortsMoves: boolean
 }
 
-const parseAttacker = (element: unknown, index: number): Attacker => {
+const parseAttacker = (
+    options: BatchOptions,
+    element: unknown,
+    index: number,
+): Attacker => {
     const { build, real, moves, infos, warnings } = parseMember(
         "attackers",
         index,
@@ -348,7 +353,16 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
         return {
             build,
             moves,
-            infos: [...infos, ...attackFormInfosOf({ position }, real, moves)],
+            infos: [
+                ...infos,
+                ...attackFormInfosOf({ position }, real, moves),
+                ...defaultHitsInfosOf(
+                    { position },
+                    real.pokemonId,
+                    options,
+                    moves,
+                ),
+            ],
             warnings: [
                 ...warnings,
                 ...moves.flatMap((moveId) =>
@@ -364,6 +378,12 @@ const parseAttacker = (element: unknown, index: number): Attacker => {
         infos: [
             ...infos,
             ...attackFormInfosOf({ position }, real, damagingMoves),
+            ...defaultHitsInfosOf(
+                { position },
+                real.pokemonId,
+                options,
+                damagingMoves,
+            ),
         ],
         warnings,
         sortsMoves: true,
@@ -470,7 +490,7 @@ export const runBatch = (
             "attackers",
             options.attackers,
             readStdinOnce,
-        ).map((element, index) => parseAttacker(element, index))
+        ).map((element, index) => parseAttacker(options, element, index))
         const defenderMembers = readList(
             "defenders",
             options.defenders,

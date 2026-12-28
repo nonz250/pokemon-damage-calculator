@@ -58,8 +58,8 @@ const toForm = (formId: PokemonId, common: CommonEntries): Form | undefined => {
 }
 
 /**
- * ja: 姿が使える技のうち、突き合わせる技を返します。変化技と、回数が決まらない連続技は除きます。
- * en: Returns the moves of the form to cross-check, excluding status moves and moves with a variable hit count.
+ * ja: 姿が使える技のうち、突き合わせる技を返します。変化技と、省略時の回数がデータに無く、回数が決まらない連続技は除きます。
+ * en: Returns the moves of the form to cross-check, excluding status moves and moves with a variable hit count and no default count in the data.
  */
 export const crossCheckMovesOf = (
     formId: PokemonId,
@@ -70,8 +70,12 @@ export const crossCheckMovesOf = (
         const move = getMoves(moveId)
         if (move === undefined || !common.moveIds.has(moveId)) return false
         if (move.category === "status") return false
-        // 回数の既定が両者で違う（pdc は最小回数、ai-rotom は 3 回）ので、比べても既定の差しか出ない
-        if (move.hits !== undefined && move.hits.min !== move.hits.max)
+        // 省略時の回数がデータに無い技は、回数の既定が両者で違う（pdc は最小回数、ai-rotom は 3 回）ので、比べても既定の差しか出ない
+        if (
+            move.hits !== undefined &&
+            move.hits.min !== move.hits.max &&
+            move.hits.default === undefined
+        )
             return false
         return move.hitPowerFormula === undefined
     })

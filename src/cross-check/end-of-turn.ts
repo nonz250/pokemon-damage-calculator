@@ -60,7 +60,7 @@ const recoversBySeedSowerTerrain = ({
 }: EndOfTurnEntities): boolean =>
     defenderAbilityId === "Seed-Sower" &&
     defenderItemId !== "Air-Balloon" &&
-    ((move.hits?.min ?? SINGLE_HIT) > SINGLE_HIT ||
+    ((move.hits?.default ?? move.hits?.min ?? SINGLE_HIT) > SINGLE_HIT ||
         attackerAbilityId === "Parental-Bond")
 
 /**

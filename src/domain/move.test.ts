@@ -206,10 +206,11 @@ describe("getMoves", () => {
         })
     })
 
-    it("トリプルアクセルは3回固定で1回ごとに威力が上がること", () => {
+    it("トリプルアクセルは1〜3回の連続技で、省略時は3回、1回ごとに威力が上がること", () => {
         expect(getMoves("Triple-Axel")?.hits).toStrictEqual({
-            min: 3,
+            min: 1,
             max: 3,
+            default: 3,
         })
         expect(getMoves("Triple-Axel")?.powerIncrement).toBe(20)
     })
@@ -1441,6 +1442,23 @@ describe("moves.json のデータ整合性", () => {
             })
             .map(([id]) => id)
         expect(invalid).toStrictEqual([])
+    })
+
+    it("省略時の回数を持つ連続技はトリプルアクセルだけで、回数が範囲の中の整数であること", () => {
+        const movesWithDefaultHits = Object.entries(moves).flatMap(
+            ([id, { hits }]) =>
+                hits?.default === undefined
+                    ? []
+                    : [{ id, ...hits, default: hits.default }],
+        )
+        expect(movesWithDefaultHits.map(({ id }) => id)).toStrictEqual([
+            "Triple-Axel",
+        ])
+        for (const hits of movesWithDefaultHits) {
+            expect(Number.isInteger(hits.default)).toBe(true)
+            expect(hits.default).toBeGreaterThanOrEqual(hits.min)
+            expect(hits.default).toBeLessThanOrEqual(hits.max)
+        }
     })
 
     it("威力の式と固定ダメージを持つのが攻撃技だけであること", () => {

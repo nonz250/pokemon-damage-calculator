@@ -2066,6 +2066,144 @@ describe("runCalc", () => {
         })
     })
 
+    describe("トリプルアクセルの当たる回数", () => {
+        // ニンフィアの HP は 170
+        const weavileOnSylveon: CalcOptions = {
+            attacker: "マニューラ",
+            attackerNature: "いじっぱり",
+            attackerSp: "a32",
+            attackerAbility: "プレッシャー",
+            defender: "ニンフィア",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "メロメロボディ",
+        }
+        const defaultHitsMessage =
+            "攻撃側のマニューラのトリプルアクセルは当たる回数が指定されていないので、3 発とも当たる前提で計算した。"
+        const THREE_HIT_LINES = [
+            "152 - 182 (89.4% - 107.1%)",
+            "確定 2 発 / 乱数 1 発 (30.0%)",
+        ]
+
+        it("回数を省くと3発で計算し、3発とも当たる前提の情報を出すこと", () => {
+            const result = runCalc("トリプルアクセル", weavileOnSylveon, "ja")
+            expect(result.stdout.split("\n")).toEqual(
+                expect.arrayContaining(THREE_HIT_LINES),
+            )
+            expect(result.stderr).toBe(`情報: ${defaultHitsMessage}`)
+            expect(result.exitCode).toBe(0)
+        })
+
+        it("英語では、3発とも当たる前提の情報を英語名で出すこと", () => {
+            expect(
+                runCalc("トリプルアクセル", weavileOnSylveon, "en").stderr,
+            ).toBe(
+                "Info: attacker (Weavile) has no hit count given for Triple Axel; calculated assuming all 3 hits land.",
+            )
+        })
+
+        it.each([
+            ["1", ["25 - 31 (14.7% - 18.2%)", "確定 7 発 / 乱数 6 発 (46.0%)"]],
+            ["2", ["76 - 92 (44.7% - 54.1%)", "確定 3 発 / 乱数 2 発 (39.8%)"]],
+            ["3", THREE_HIT_LINES],
+        ])("--hits %sを指定するとその回数で計算し、情報を出さないこと", (hits, lines) => {
+            const result = runCalc(
+                "トリプルアクセル",
+                { ...weavileOnSylveon, hits },
+                "ja",
+            )
+            expect(result.stdout.split("\n")).toEqual(
+                expect.arrayContaining(lines),
+            )
+            expect(result.stderr).toBe("")
+            expect(result.exitCode).toBe(0)
+        })
+
+        it("jsonでは情報を標準エラーに1行のJSONで出し、標準出力は--hits 3と変わらないこと", () => {
+            const options = { ...weavileOnSylveon, json: true }
+            const result = runCalc("トリプルアクセル", options, "ja")
+            expect(JSON.parse(result.stderr)).toStrictEqual({
+                info: { message: defaultHitsMessage },
+            })
+            expect(result.stdout).toBe(
+                runCalc("トリプルアクセル", { ...options, hits: "3" }, "ja")
+                    .stdout,
+            )
+        })
+
+        it.each([
+            "0",
+            "4",
+            "1.5",
+        ])("--hits %sは標準エラーと終了コード2になること", (hits) => {
+            expect(
+                runCalc(
+                    "トリプルアクセル",
+                    { ...weavileOnSylveon, hits },
+                    "ja",
+                ),
+            ).toStrictEqual({
+                stdout: "",
+                stderr: `hits の値が正しくない: ${hits}`,
+                exitCode: EXIT_INPUT_ERROR,
+            })
+        })
+
+        it("3発とも当たる前提の情報を、防御側の特性の情報より先に出すこと", () => {
+            const { defenderAbility: _, ...withoutDefenderAbility } =
+                weavileOnSylveon
+            const [first, second] = runCalc(
+                "トリプルアクセル",
+                withoutDefenderAbility,
+                "ja",
+            ).stderr.split("\n")
+            expect(first).toBe(`情報: ${defaultHitsMessage}`)
+            expect(second).toContain(
+                "防御側のニンフィアは特性が指定されていない",
+            )
+        })
+
+        it("確定数の前提の行が出る相手でも、3発とも当たる前提の情報を出すこと", () => {
+            const result = runCalc(
+                "トリプルアクセル",
+                {
+                    ...weavileOnSylveon,
+                    defender: "メガスコヴィラン",
+                    defenderAbility: "とびだすハバネロ",
+                },
+                "ja",
+            )
+            expect(result.stdout).toContain(
+                "前提: この攻撃は当てたあとに補正が変わり",
+            )
+            expect(result.stderr).toBe(`情報: ${defaultHitsMessage}`)
+        })
+
+        it("特性がスキルリンクでも、回数を省くと情報を出すこと", () => {
+            expect(
+                runCalc(
+                    "トリプルアクセル",
+                    { ...weavileOnSylveon, attackerAbility: "スキルリンク" },
+                    "ja",
+                ).stderr,
+            ).toContain(defaultHitsMessage)
+        })
+
+        it("ネズミざんは、回数を省いても当たる回数の情報を出さないこと", () => {
+            expect(
+                runCalc(
+                    "ネズミざん",
+                    {
+                        ...weavileOnSylveon,
+                        attacker: "イッカネズミ",
+                        attackerAbility: "テクニシャン",
+                    },
+                    "ja",
+                ),
+            ).toMatchObject({ stderr: "", exitCode: 0 })
+        })
+    })
+
     describe("確定数の前提", () => {
         const PREMISE_ID = "first-use-repeats"
         const FIXED_DAMAGE_CRITICAL_LINE =
@@ -3708,13 +3846,15 @@ describe("calc --help", () => {
             (create) =>
                 (
                     [
+                        ["ja", "トリプルアクセルは 1〜3 で、省くと 3。"],
+                        ["en", "Triple Axel takes 1 to 3 and defaults to 3."],
                         [
                             "ja",
-                            "ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときは 2 だけ。",
+                            "ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときのドラゴンアローは 2 だけ。",
                         ],
                         [
                             "en",
-                            "Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target it is always 2.",
+                            "Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target Dragon Darts is always 2.",
                         ],
                     ] as const
                 ).map(
@@ -3727,7 +3867,7 @@ describe("calc --help", () => {
                         ] as const,
                 ),
         ),
-    )("%sの--hitsにドラゴンアローの当たる回数を%sで出すこと", (_, language, text, create) => {
+    )("%sの--hitsに、技で決まる当たる回数の範囲と既定を%sで出すこと", (_, language, text, create) => {
         const option = create(language).options.find(
             (candidate) => candidate.long === "--hits",
         )

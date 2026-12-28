@@ -164,7 +164,7 @@ export const en: Messages = {
                 "The attacker is fire boosted by Flash Fire. It stays after Mega Evolution.",
             attackerLiberoOrProteanUsed:
                 "The attacker already used Libero or Protean since it switched in. Types stay as built.",
-            hits: "Hit count of a multi hit move. Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target it is always 2.",
+            hits: "Hit count of a multi hit move. Triple Axel takes 1 to 3 and defaults to 3. Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target Dragon Darts is always 2.",
             consecutiveUses: "Times the move was used in a row.",
             timesHit: "Times the attacker was hit this battle.",
             faintedAllies: "Fainted Pokemon on the attacker's side.",
@@ -289,6 +289,8 @@ export const en: Messages = {
             `${whoText(who)} (${pokemon}) has no ability given; calculated with ${ability}, the first of ${abilities.join(LIST_SEPARATOR)}.`,
         attackForm: (who, pokemon, ability, attackForm) =>
             `${whoText(who)} (${pokemon}) was calculated as attacking in the form of ${attackForm} because of ${ability}.`,
+        defaultHits: (who, pokemon, move, hits) =>
+            `${whoText(who)} (${pokemon}) has no hit count given for ${move}; calculated assuming all ${hits} hits land.`,
     },
     warnings: {
         prefix: "Warning: ",

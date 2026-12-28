@@ -470,6 +470,25 @@ describe("formatNotices", () => {
         )
     })
 
+    it("省略した当たる回数を補った情報を、補った回数と表示の言語の名前で出すこと", () => {
+        const defaultHits: readonly CliInfo[] = [
+            {
+                kind: "defaultHits",
+                who: "attacker",
+                pokemonId: "Weavile",
+                moveId: "Triple-Axel",
+                hits: 3,
+            },
+        ]
+
+        expect(formatNotices(defaultHits, [], false, "ja")).toBe(
+            "情報: 攻撃側のマニューラのトリプルアクセルは当たる回数が指定されていないので、3 発とも当たる前提で計算した。",
+        )
+        expect(formatNotices(defaultHits, [], false, "en")).toBe(
+            "Info: attacker (Weavile) has no hit count given for Triple Axel; calculated assuming all 3 hits land.",
+        )
+    })
+
     it("jsonのときは情報をinfo、警告をwarningの1行のJSONにすること", () => {
         expect(
             formatNotices(infos, warnings, true, "ja")
