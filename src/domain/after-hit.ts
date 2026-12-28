@@ -263,3 +263,25 @@ export const contextAfterHit = (
         changeAbilities,
     ].reduce((current, change) => change(current), ranked)
 }
+
+/**
+ * 1 回の使用のあとの、防御側の特性による変化だけを反映した戦闘状態。
+ * contextAfterHit を繰り返さないのは、ふうせんや反撃で減る HP など、確定数の前提に反映しない変化も含むため（feature-coverage の 5-7）
+ */
+export const contextAfterUseByDefenderAbility = (
+    ctx: ResolvedCombatContext,
+    hitCount: number,
+): ResolvedCombatContext => {
+    let current = ctx
+    for (let hitIndex = 0; hitIndex < hitCount; hitIndex++)
+        current = [
+            changeWeatherByAbility,
+            changeTerrainByAbility,
+            changeBurnAfterBodyHit,
+            changeAbilities,
+        ].reduce(
+            (changed, change) => change(changed),
+            changeDefenseRank(current, true),
+        )
+    return current
+}

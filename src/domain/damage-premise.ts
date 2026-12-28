@@ -1,9 +1,11 @@
 import {
     getAlternateFormIdByAbility,
+    getAttackerTypes,
     negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
 import {
     consumesDamageReducingItem,
+    contextAfterUseByDefenderAbility,
     isDefenderItemRemovedByMove,
 } from "@/domain/after-hit"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
@@ -11,6 +13,7 @@ import {
     type BattlePokemon,
     consumeAttackerItem,
     loseItem,
+    type Ranks,
     type ResolvedCombatContext,
     resolveBattlePokemonWithTerrain,
     resolveCombatContext,
@@ -29,6 +32,7 @@ import {
     getDefenseChangingInflictedStatus,
     isDefenderThawedByMove,
 } from "@/domain/status-infliction"
+import type { TypeId } from "@/domain/type"
 
 /**
  * ja: 確定数や能力ポイントが置いている前提の ID です。
@@ -77,34 +81,76 @@ const contextAfterBurn = (
     return current
 }
 
-const attackerAfterUse = (
+const attackerRanksAfterUse = (
     { attacker }: CalculateDamageInput,
+    { move, attacker: { ranks } }: ResolvedCombatContext,
+): Ranks => {
+    const chargedKey = move.chargeRaisedStat
+    // 使用前のランクに戻すのは、力をためる技で上がったランクが次の使用でもう一度上がるため
+    return chargedKey === undefined
+        ? ranks
+        : { ...ranks, [chargedKey]: attacker.ranks?.[chargedKey] }
+}
+
+const attackerTypesAfterUse = (
+    { attacker }: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
+    after: ResolvedCombatContext,
+): readonly TypeId[] => {
+    // へんげんじざいで変わったタイプは特性を失っても残る。
+    // 特性が残るときに写さないのは、次の使用で決め直すためで、写すと次の技を使う前の接地まで変わる
+    if (after.attacker.abilityId === ctx.attacker.abilityId)
+        return attacker.types
+    return (
+        getAttackerTypes(ctx.attacker.abilityId, {
+            move: ctx.move,
+            types: attacker.types,
+            liberoOrProteanUsed: ctx.attackerLiberoOrProteanUsed === true,
+        }) ?? attacker.types
+    )
+}
+
+const attackerAfterUse = (
+    input: CalculateDamageInput,
+    ctx: ResolvedCombatContext,
     after: ResolvedCombatContext,
 ): BattlePokemon => {
-    const { status, itemId } = after.attacker
-    // after.attacker をそのまま返さないのは、力をためる技で上がったランクが次の使用でもう一度上がるため
+    const { attacker } = input
+    const { status, itemId, abilityId, realStats } = after.attacker
     return {
         ...(itemId === undefined ? loseItem(attacker) : attacker),
         status,
+        abilityId,
+        // 実数値も写すのは、特性が変わっても、ギルガルドがシールドフォルムに戻らないため
+        realStats,
+        types: attackerTypesAfterUse(input, ctx, after),
+        ranks: attackerRanksAfterUse(input, after),
     }
 }
 
 const defenderAfterUse = (
     { defender }: CalculateDamageInput,
     ctx: ResolvedCombatContext,
+    after: ResolvedCombatContext,
 ): BattlePokemon => {
-    if (ctx.move.removesOnHit === "defender-ranks")
-        return { ...defender, ranks: {} }
-    const eatsBerry = consumesDamageReducingItem(ctx)
     const status = getDefenseChangingInflictedStatus(ctx)
     const isCuredByBerry =
         status !== undefined &&
         curesStatusByItem(ctx.defender.effectiveItemId, status) &&
         !negatesOpponentBerriesByAbility(ctx.attacker.abilityId)
-    const nextDefender =
-        isDefenderItemRemovedByMove(ctx) || eatsBerry || isCuredByBerry
-            ? loseItem(defender)
-            : defender
+    const losesItem =
+        after.defender.itemId === undefined ||
+        isDefenderItemRemovedByMove(ctx) ||
+        consumesDamageReducingItem(ctx) ||
+        isCuredByBerry
+    const nextDefender = {
+        ...(losesItem ? loseItem(defender) : defender),
+        abilityId: after.defender.abilityId,
+        ranks:
+            ctx.move.removesOnHit === "defender-ranks"
+                ? {}
+                : after.defender.ranks,
+    }
     if (isDefenderThawedByMove(ctx)) {
         const { status: _thawedStatus, ...thawedDefender } = nextDefender
         return thawedDefender
@@ -119,11 +165,19 @@ const inputAfterUse = (
     ctx: ResolvedCombatContext,
     after: ResolvedCombatContext,
 ): CalculateDamageInput => {
-    const { terrainId: _removedTerrainId, ...withoutTerrain } = input
+    const { terrainId: _previousTerrainId, ...withoutTerrain } = input
+    const { terrainId, fieldWeatherId } = after
+    const keepsTerrain =
+        terrainId !== undefined && ctx.move.removesOnHit !== "terrain"
+    // weatherId で比べると、いつも晴れとして技を使うメガソーラーの攻撃側で、場の天候の変化がわからない
+    const changesWeather =
+        fieldWeatherId !== undefined && fieldWeatherId !== ctx.fieldWeatherId
     return {
-        ...(ctx.move.removesOnHit === "terrain" ? withoutTerrain : input),
-        attacker: attackerAfterUse(input, after),
-        defender: defenderAfterUse(input, ctx),
+        ...withoutTerrain,
+        ...(keepsTerrain && { terrainId }),
+        ...(changesWeather && { weatherId: fieldWeatherId }),
+        attacker: attackerAfterUse(input, ctx, after),
+        defender: defenderAfterUse(input, ctx, after),
         // ほかのタイプの技でも残すのは、オーラぐるまのように次の使用がでんき技になる技に、じゅうでんの補正が掛かるため
         isAttackerCharged:
             input.isAttackerCharged === true && ctx.move.type !== "Electric",
@@ -156,38 +210,49 @@ const getPremiseAfterFirstUse = (
     const rolls = calculateHitRollsAfterOneHitEffects(settled)
     const ctx = resolveCombatContext(toCombatContext(settled))
     const nextFormId = getNextAttackerFormId(ctx)
+    const changeForm = (next: CalculateDamageInput): CalculateDamageInput =>
+        nextFormId === undefined ? next : changeAttackerForm(next, nextFormId)
+    const changesRolls = (next: CalculateDamageInput): boolean =>
+        !isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(next))
     const dealsNoDamage = rolls.flat().every((roll) => roll === NO_DAMAGE)
-    // 姿が変わるときだけ 0 でも比べるのは、技が当たらなくてもターンの終わりに姿が変わるため
-    if (dealsNoDamage && nextFormId === undefined) return undefined
-    const sameFormInput = dealsNoDamage
-        ? settled
-        : inputAfterUse(
-              settled,
-              ctx,
-              contextAfterBurn(
-                  contextAfterPowerModifierItem(ctx),
-                  rolls.length,
-              ),
-          )
-    const nextInput =
-        nextFormId === undefined
-            ? sameFormInput
-            : changeAttackerForm(sameFormInput, nextFormId)
+    if (dealsNoDamage)
+        // 姿が変わるときだけ 0 でも比べるのは、技が当たらなくてもターンの終わりに姿が変わるため
+        return nextFormId !== undefined && changesRolls(changeForm(settled))
+            ? "first-use-state-repeats"
+            : undefined
+
+    const itemUsedCtx = contextAfterPowerModifierItem(ctx)
+    const sameFormInput = inputAfterUse(
+        settled,
+        ctx,
+        contextAfterBurn(itemUsedCtx, rolls.length),
+    )
+    const nextInput = changeForm(sameFormInput)
     const nextCtx = resolveCombatContext(toCombatContext(nextInput))
     if (!meetsSuccessCondition(nextCtx)) return "later-uses-succeed"
+    const nextConsumesItem = consumesDamageReducingItem(nextCtx)
     // 乱数で比べないのは、比べる乱数が半減きのみを除いていて、姿が変わって初めて働く半減きのみの違いが出ないため
-    if (
-        nextFormId !== undefined &&
-        !dealsNoDamage &&
-        consumesDamageReducingItem(nextCtx)
-    )
+    if (nextFormId !== undefined && nextConsumesItem)
         return "first-use-state-repeats"
     // 姿を変えない入力とも比べるのは、タイプの変化とやけどの半減が打ち消し合っても、姿が戻る 3 回目にはやけどの半減だけが残るため
-    return [sameFormInput, nextInput].every((later) =>
-        isSameRolls(rolls, calculateHitRollsAfterOneHitEffects(later)),
+    if ([sameFormInput, nextInput].some(changesRolls))
+        return "first-use-state-repeats"
+
+    // 防御側の特性による変化を分けて比べるのは、持ち物の消失と打ち消し合って 2 回目が同じでも、3 回目からはダメージが変わるため
+    const abilityInput = changeForm(
+        inputAfterUse(
+            settled,
+            ctx,
+            contextAfterUseByDefenderAbility(itemUsedCtx, rolls.length),
+        ),
     )
-        ? undefined
-        : "first-use-state-repeats"
+    const abilityCtx = resolveCombatContext(toCombatContext(abilityInput))
+    if (!meetsSuccessCondition(abilityCtx)) return "later-uses-succeed"
+    const startsConsumingItem =
+        !nextConsumesItem && consumesDamageReducingItem(abilityCtx)
+    return startsConsumingItem || changesRolls(abilityInput)
+        ? "first-use-state-repeats"
+        : undefined
 }
 
 /**
