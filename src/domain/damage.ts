@@ -147,7 +147,7 @@ const DAMAGE_ROLL_MINIMUM_PERCENT = 85
 /** 乱数を百分率で表すときの基準値。 */
 const DAMAGE_ROLL_PERCENT_SCALE = 100
 /** 連続技でない技に適用する攻撃回数の範囲。 */
-const SINGLE_HIT_RANGE = { min: 1, max: 1 }
+const SINGLE_HIT_RANGE: NonNullable<Move["hits"]> = { min: 1, max: 1 }
 /** 攻撃が当たらなかったことを表すダメージ。 */
 const NO_DAMAGE = 0
 /** てんねんか技が無視したランク。補正が 1.0 になる段階 */
@@ -1701,7 +1701,11 @@ export const resolveHitCount = (
     const splitsHits =
         ctx.move.splitsHitsAmongFoes === true &&
         hasSeveralTargetsInDoubles(battleFormat, isLoneTarget)
-    const { min: minByMove, max } = ctx.move.hits ?? SINGLE_HIT_RANGE
+    const {
+        min: minByMove,
+        max,
+        default: defaultHits,
+    } = ctx.move.hits ?? SINGLE_HIT_RANGE
     const min = splitsHits ? SINGLE_HIT_RANGE.min : minByMove
     if (
         hits !== undefined &&
@@ -1712,7 +1716,7 @@ export const resolveHitCount = (
     // 発を分けるときに最高回数にしないのは、スキルリンクが発の総数を決めるだけで、相手ごとの割り振りを変えないため
     if (!splitsHits && forcesMaxHitsByAbility(ctx.attacker.abilityId, ctx))
         return max
-    return hits ?? min
+    return hits ?? defaultHits ?? min
 }
 
 const isExplosiveMoveBlocked = (ctx: ResolvedCombatContext): boolean =>

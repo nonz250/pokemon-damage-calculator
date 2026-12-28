@@ -171,8 +171,15 @@ export interface Move {
     readonly range?: MoveRange
     /** 急所ランクの加算段階。3 以上で確定急所になる */
     readonly criticalStage?: number
-    /** 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う */
-    readonly hits?: { readonly min: number; readonly max: number }
+    /**
+     * 連続技の回数の範囲。省略時は 1 回だけ当たる技として扱う。
+     * default は回数を指定しないときの回数で、無ければ min を使う
+     */
+    readonly hits?: {
+        readonly min: number
+        readonly max: number
+        readonly default?: number
+    }
     /** ダブルで相手が 2 匹いると、発を 1 匹に 1 発ずつ分けて当てる */
     readonly splitsHitsAmongFoes?: boolean
     /** 連続技で 1 回ごとに加算される威力。1 回目は power そのもの */
