@@ -37,6 +37,12 @@ import { getFinalTypeEffectiveness } from "@/domain/type-effectiveness"
 
 const FAINTED_HP = 0
 
+/** じゃくてんほけんが上げる能力ランク。 */
+const WEAKNESS_POLICY_RANK_CHANGES: readonly ChangedRank[] = [
+    { side: "defender", key: "a", stages: 2 },
+    { side: "defender", key: "c", stages: 2 },
+]
+
 const isContactMove = ({ move }: ResolvedCombatContext): boolean =>
     move.flags?.includes("contact") === true
 
@@ -172,6 +178,15 @@ export const isDefenderItemRemovedByMove = (
     isPowerConditionMet("defender-has-removable-item", ctx) &&
     !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
 
+const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
+    isLostOnSuperEffectiveHitByItem(
+        ctx.defender.effectiveItemId,
+        getFinalTypeEffectiveness(ctx),
+    ) &&
+    WEAKNESS_POLICY_RANK_CHANGES.some(
+        (change) => changeRankByMove(ctx, change) !== ctx,
+    )
+
 const removeStateByMove = (
     ctx: ResolvedCombatContext,
     hitsBody: boolean,
@@ -181,11 +196,7 @@ const removeStateByMove = (
     // はたきおとすで持ち物が無くなるのは 2 発目のあとなので、ここでは相手が使い終わった持ち物だけを無くす
     return ctx.move.removesOnHit === "defender-item" &&
         hitsBody &&
-        (consumesDamageReducingItem(ctx) ||
-            isLostOnSuperEffectiveHitByItem(
-                ctx.defender.effectiveItemId,
-                getFinalTypeEffectiveness(ctx),
-            ))
+        (consumesDamageReducingItem(ctx) || usesUpWeaknessPolicy(ctx))
         ? loseDefenderItem(ctx)
         : ctx
 }

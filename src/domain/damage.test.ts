@@ -6927,6 +6927,24 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                 SECOND_HIT_NOT_BOOSTED_TOTAL,
             ],
             [
+                "こうげきだけが+6で、じゃくてんほけんを使い終わった相手",
+                holding("Weakness-Policy", { ranks: { a: 6 } }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "とくこうだけが+6で、じゃくてんほけんを使い終わった相手",
+                holding("Weakness-Policy", { ranks: { c: 6 } }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "あまのじゃくで、こうげきととくこうが+6から下がり、じゃくてんほけんを使い終わった相手",
+                holding("Weakness-Policy", {
+                    abilityId: "Contrary",
+                    ranks: { a: 6, c: 6 },
+                }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
                 "ふうせんが割れた相手",
                 holding("Air-Balloon"),
                 SECOND_HIT_NOT_BOOSTED_TOTAL,
@@ -6973,6 +6991,17 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
             [
                 "ぶきようで、じゃくてんほけんが働かない相手",
                 holding("Weakness-Policy", { abilityId: "Klutz" }),
+            ],
+            [
+                "こうげきととくこうがどちらも+6で、じゃくてんほけんが働かない相手",
+                holding("Weakness-Policy", { ranks: { a: 6, c: 6 } }),
+            ],
+            [
+                "あまのじゃくでこうげきととくこうがどちらも-6で、じゃくてんほけんが働かない相手",
+                holding("Weakness-Policy", {
+                    abilityId: "Contrary",
+                    ranks: { a: -6, c: -6 },
+                }),
             ],
         ])("%sには、2発目にも1.5倍が掛かること", (_name, defender) => {
             const input = knockOffBy(gardevoir, defender)
