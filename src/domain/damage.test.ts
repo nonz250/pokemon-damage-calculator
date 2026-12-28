@@ -7164,6 +7164,25 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                     BOOSTED_SECOND_HIT,
                 ],
                 [
+                    "まきびしでHPが満タンでなくなったマルチスケイルの相手は、半減しない1発目のあとに必ずオボンのみを食べるので、2発目に1.5倍が掛からない",
+                    holding("Sitrus-Berry", { abilityId: "Multiscale" }),
+                    THREE_LAYERS,
+                    SECOND_HIT_NOT_BOOSTED,
+                ],
+                [
+                    // 1 発目は半減すると 22〜26 で残り HP が 44 を超え、半減しなければ必ず 44 以下になる
+                    "HPが満タンのままのマルチスケイルの相手は、半減した1発目のあとにオボンのみを食べないので、2発目にも1.5倍が掛かる",
+                    holding("Sitrus-Berry", {
+                        abilityId: "Multiscale",
+                        realStats: {
+                            ...metagross.realStats,
+                            h: LOWEST_FIRST_HIT * 2,
+                        },
+                    }),
+                    {},
+                    BOOSTED_SECOND_HIT,
+                ],
+                [
                     "マジックガードでまきびしのダメージを受けない相手には、2発目にも1.5倍が掛かる",
                     holding("Sitrus-Berry", { abilityId: "Magic-Guard" }),
                     THREE_LAYERS,

@@ -1096,7 +1096,13 @@ const resolveHitPlan = (
                       substituteHits,
                   )
                 : ({ ...formula, hits: plannedHits } as const)
-        const [firstHitRolls = []] = hitRollsOf(firstHitPlan, FIRST_HIT_EFFECTS)
+        const [firstHitRolls = []] = hitRollsOf(firstHitPlan, {
+            ...FIRST_HIT_EFFECTS,
+            ability:
+                hpBeforeHit === combatCtx.defender.realStats.h
+                    ? FIRST_HIT_EFFECTS.ability
+                    : "no-hit",
+        })
         return eatsHealingBerryOnFirstHit(
             combatCtx,
             berry.triggerHp,
