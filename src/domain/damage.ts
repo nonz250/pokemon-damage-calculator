@@ -35,7 +35,6 @@ import type {
 } from "@/domain/combat-context"
 import {
     loseDefenderItem,
-    markDefenderDamaged,
     rankMultiplier,
     resolveBattlePokemon,
     resolveCombatContext,
@@ -80,7 +79,6 @@ import {
 } from "@/domain/move"
 import type { PokemonId, PokemonReal } from "@/domain/pokemon"
 import {
-    changesPowerOnceDefenderDamaged,
     getConditionalPowerModifier,
     meetsSuccessCondition,
     resolveHitPowers,
@@ -1121,9 +1119,7 @@ const resolveHitPlan = (
         ? loseDefenderItem(ctxAfterFirstHit)
         : ctxAfterFirstHit
     const [secondHitPower = basePower] = resolveHitPowers(
-        substituteHits < hitCount
-            ? markDefenderDamaged(secondHitCtx)
-            : secondHitCtx,
+        secondHitCtx,
         hitCount,
     )
     const secondHit = {
@@ -1511,8 +1507,7 @@ const knockOutUseRollsOf = (input: CalculateDamageInput): KnockOutUseRolls => {
     const use = knockOutHitRollsOf(combatCtx, input, NO_SUBSTITUTE_HITS)
     const variesBySubstituteHits =
         use.rolls.plain.length > SINGLE_HIT_RANGE.max &&
-        (changesPowerOnceDefenderDamaged(combatCtx) ||
-            contextAfterHit(combatCtx, true) !== combatCtx ||
+        (contextAfterHit(combatCtx, true) !== combatCtx ||
             healingBerryOf(combatCtx) !== undefined) &&
         resolveSubstituteHp(combatCtx, input.defenderState) !== undefined
     const bySubstituteHits = variesBySubstituteHits
