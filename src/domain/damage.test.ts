@@ -2992,6 +2992,28 @@ describe("calculateDamageFactors", () => {
             ).toBeUndefined()
         })
 
+        it.each(
+            TYPE_CHANGING_ABILITIES,
+        )("$nameでもほのおタイプでない使用者のもえつきるは失敗し、タイプ一致にならず、ダメージ式の値を持たないこと", ({
+            abilityId,
+        }) => {
+            expect(
+                calculateDamageFactors({
+                    moveId: "Burn-Up",
+                    attacker: mixedAttacker("Greninja", abilityId),
+                    defender: zeroSpBuild("Metagross", "Clear-Body"),
+                }),
+            ).toStrictEqual({
+                moveType: "Fire",
+                moveCategory: "special",
+                isStab: false,
+                stab: NO_STAB,
+                weatherId: undefined,
+                terrainId: undefined,
+                formula: undefined,
+            })
+        })
+
         it("タイプ相性で無効な技もダメージ式は通るので、ダメージ式の値を持つこと", () => {
             expect(
                 calculateDamageFactors({
@@ -16481,6 +16503,50 @@ describe("calculateDamage: もえつきる", () => {
         expect(actual).toStrictEqual(charizardRolls)
     })
 
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameでも、ほのおタイプでない使用者のもえつきるは失敗すること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Burn-Up",
+            attacker: mixedAttacker("Greninja", abilityId),
+            defender: zeroSpBuild("Metagross", "Clear-Body"),
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameでも、タイプをすべて失った使用者のもえつきるは失敗すること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Burn-Up",
+            attacker: { ...csCharizard({ abilityId }), types: [] },
+            defender: hdHippowdon(),
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameの、ほのおタイプでない使用者のもえつきるでは何回使っても倒せないこと", ({
+        abilityId,
+    }) => {
+        const defender = zeroSpBuild("Metagross", "Clear-Body")
+        const damage = calculateKnockOutDamage({
+            moveId: "Burn-Up",
+            attacker: mixedAttacker("Greninja", abilityId),
+            defender,
+        })
+        expect(calculateKnockOut(damage, defender.realStats.h)).toStrictEqual({
+            guaranteedHits: MAXIMUM_HIT_COUNT,
+            possibleHits: MAXIMUM_HIT_COUNT,
+            possibleHitsProbability: 0,
+        })
+    })
+
     describe("へんげんじざい・リベロが発動済みのとき", () => {
         it.each(
             TYPE_CHANGING_ABILITIES,
@@ -16581,6 +16647,19 @@ describe("calculateDamage: でんこうそうげき", () => {
         expect(actual).toStrictEqual([
             76, 76, 78, 78, 79, 81, 81, 82, 82, 84, 85, 85, 87, 87, 88, 90,
         ])
+    })
+
+    it.each(
+        TYPE_CHANGING_ABILITIES,
+    )("$nameでも、でんきタイプでない使用者のでんこうそうげきは失敗すること", ({
+        abilityId,
+    }) => {
+        const actual = calculateDamage({
+            moveId: "Double-Shock",
+            attacker: mixedAttacker("Greninja", abilityId),
+            defender: zeroSpBuild("Metagross", "Clear-Body"),
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
     })
 
     it.each(

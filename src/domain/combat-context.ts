@@ -779,6 +779,7 @@ export const resolveCombatContext = (
     } = resolveEffectiveMove(weatherContext, baseMove, attacker, defender)
     const attackerTypes = getAttackerTypes(attacker.abilityId, {
         move,
+        types: attacker.types,
         liberoOrProteanUsed: ctx.attackerLiberoOrProteanUsed === true,
     })
     const effectiveDefenderAbilityId = ignoresAbilitiesByAbility(
