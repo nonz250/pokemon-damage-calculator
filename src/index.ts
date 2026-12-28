@@ -37,6 +37,7 @@ export { getMega, type Mega, megaPokemon } from "@/domain/mega"
 export {
     assumesRepeatedFirstUseDamage,
     getMoves,
+    hasChanceToDoublePower,
     isMoveId,
     type Move,
     type MoveId,

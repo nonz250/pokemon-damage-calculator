@@ -950,7 +950,8 @@
     "type": "Dragon",
     "category": "special",
     "power": 80,
-    "accuracy": 100
+    "accuracy": 100,
+    "conditionalPowerModifier": { "condition": "power-doubled", "modifier": 2 }
   },
   "Leech-Life": {
     "name": { "ja": "きゅうけつ", "en": "Leech Life" },

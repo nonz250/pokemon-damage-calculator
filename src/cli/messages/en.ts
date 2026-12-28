@@ -164,6 +164,8 @@ export const en: Messages = {
                 "The attacker is fire boosted by Flash Fire. It stays after Mega Evolution.",
             attackerLiberoOrProteanUsed:
                 "The attacker already used Libero or Protean since it switched in. Types stay as built.",
+            powerDoubled:
+                "Double the power of a move that may double it by chance (Fickle Beam). Without it, the power is not doubled. Can't be used with other moves.",
             hits: "Hit count of a multi hit move. Triple Axel takes 1 to 3 and defaults to 3. Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target Dragon Darts is always 2.",
             consecutiveUses:
                 "Which use in a row of the same move to calculate. KO counts start from this use. Defaults to 1.",
@@ -292,6 +294,10 @@ export const en: Messages = {
             `${whoText(who)} (${pokemon}) was calculated as attacking in the form of ${attackForm} because of ${ability}.`,
         defaultHits: (who, pokemon, move, hits) =>
             `${whoText(who)} (${pokemon}) has no hit count given for ${move}; calculated assuming all ${hits} hits land.`,
+        powerDoubled: (who, pokemon, move) =>
+            `${whoText(who)} (${pokemon}) was calculated assuming the power of ${move} is doubled on every use.`,
+        powerNotDoubled: (who, pokemon, move) =>
+            `${whoText(who)} (${pokemon}) may use ${move} with doubled power; calculated assuming the power is not doubled.`,
     },
     warnings: {
         prefix: "Warning: ",

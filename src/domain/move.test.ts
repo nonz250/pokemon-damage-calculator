@@ -15,6 +15,7 @@ import {
     getMoveMatchup,
     getMoves,
     HIT_POWER_FORMULA_IDS,
+    hasChanceToDoublePower,
     isMoveCategory,
     MOVE_FLAGS,
     MOVE_RANGES,
@@ -1191,6 +1192,25 @@ describe("moves.json のデータ整合性", () => {
             )
             .map(([id]) => id)
         expect(boostedByGravity).toStrictEqual(["Grav-Apple"])
+    })
+
+    it("確率で威力が2倍になる技はきまぐレーザーだけで、倍率が2倍であること", () => {
+        const POWER_BEFORE_DOUBLING = 80
+        const DOUBLE_POWER_MODIFIER = 2
+        const doubledByChance = Object.entries(moves)
+            .filter(([, move]) => hasChanceToDoublePower(move))
+            .map(([id, { power, conditionalPowerModifier }]) => ({
+                id,
+                power,
+                modifier: conditionalPowerModifier?.modifier,
+            }))
+        expect(doubledByChance).toStrictEqual([
+            {
+                id: "Fickle-Beam",
+                power: POWER_BEFORE_DOUBLING,
+                modifier: DOUBLE_POWER_MODIFIER,
+            },
+        ])
     })
 
     it("威力の条件は既知のものだけであること", () => {

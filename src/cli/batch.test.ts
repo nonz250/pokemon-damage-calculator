@@ -1042,6 +1042,89 @@ describe("runBatch", () => {
         })
     })
 
+    describe("確率で威力が2倍になるきまぐレーザー", () => {
+        const hydrapple = {
+            pokemonId: "Hydrapple",
+            natureId: "Modest",
+            sp: "HC",
+            abilityId: "Regenerator",
+        }
+        const fickleBeamHydrapple = { ...hydrapple, moves: ["Fickle-Beam"] }
+        const garchomp = {
+            pokemonId: "Garchomp",
+            sp: "AS",
+            abilityId: "Rough-Skin",
+        }
+        const notDoubledInfoOf = (position: string) =>
+            `情報: ${position} のカミツオロチのきまぐレーザーは威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。`
+
+        it("--power-doubledを渡すとcalcと同じ値になり、2回目以降も2倍になる前提の情報を出すこと", () => {
+            const result = batchOf([fickleBeamHydrapple], [garchomp], {
+                json: true,
+                powerDoubled: true,
+            })
+            const [row] = rowsOf(result)
+            expect(row?.summary).toMatchObject({
+                minDamage: 324,
+                maxDamage: 384,
+            })
+            expect(summaryAndKnockOut(row)).toStrictEqual(
+                summaryAndKnockOut(
+                    calcOf("Fickle-Beam", {
+                        attacker: hydrapple.pokemonId,
+                        attackerNature: hydrapple.natureId,
+                        attackerSp: hydrapple.sp,
+                        attackerAbility: hydrapple.abilityId,
+                        defender: garchomp.pokemonId,
+                        defenderNature: "Hardy",
+                        defenderSp: garchomp.sp,
+                        defenderAbility: garchomp.abilityId,
+                        powerDoubled: true,
+                    }),
+                ),
+            )
+            expect(JSON.parse(result.stderr)).toStrictEqual({
+                info: {
+                    message:
+                        "attackers[0] のカミツオロチのきまぐレーザーは、2 回目以降の使用も威力が 2 倍になる前提で計算した。",
+                },
+            })
+        })
+
+        it("指定を省くと、防御側がいくつあっても、使う攻撃側の要素ごとに情報を1行だけ出すこと", () => {
+            expect(
+                batchOf(
+                    [fickleBeamHydrapple, lumina, fickleBeamHydrapple],
+                    [garchomp, hippowdon],
+                ).stderr,
+            ).toBe(
+                ["attackers[0]", "attackers[2]"]
+                    .map(notDoubledInfoOf)
+                    .join("\n"),
+            )
+        })
+
+        it("技を省いた要素でも、習得技にきまぐレーザーがあれば情報を出すこと", () => {
+            expect(batchOf([hydrapple], [garchomp]).stderr).toBe(
+                notDoubledInfoOf("attackers[0]"),
+            )
+        })
+
+        it("2倍にならない技が混ざる要素に--power-doubledを渡すと、場所を付けた入力の誤りと終了コード2になること", () => {
+            expect(
+                batchOf(
+                    [{ ...hydrapple, moves: ["Fickle-Beam", "Dragon-Pulse"] }],
+                    [garchomp],
+                    { powerDoubled: true },
+                ),
+            ).toStrictEqual({
+                stdout: "",
+                stderr: "attackers[0] りゅうのはどう → defenders[0]: isPowerDoubled の値が正しくない: 確率で威力が 2 倍になる技ではない",
+                exitCode: EXIT_INPUT_ERROR,
+            })
+        })
+    })
+
     it("攻撃側を含む参加者は組み合わせに反映されること", () => {
         expect(
             summaryAndKnockOut(

@@ -998,6 +998,36 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("確率で威力が2倍になるきまぐレーザー", () => {
+        const attacker = real("Hydrapple", "Regenerator")
+
+        it.each([
+            false,
+            true,
+        ])("2倍の指定が%sのとき、使ってもダメージが変わらない相手では undefined を返すこと", (isPowerDoubled) => {
+            expect(
+                premiseOf("Fickle-Beam", {
+                    attacker,
+                    defender: garchomp,
+                    isPowerDoubled,
+                }),
+            ).toBeUndefined()
+        })
+
+        it.each([
+            false,
+            true,
+        ])("2倍の指定が%sのとき、へんしょくの相手では first-use-state-repeats を返すこと", (isPowerDoubled) => {
+            expect(
+                premiseOf("Fickle-Beam", {
+                    attacker,
+                    defender: real("Kecleon", "Color-Change"),
+                    isPowerDoubled,
+                }),
+            ).toBe("first-use-state-repeats")
+        })
+    })
+
     describe("メトロノームを持つ攻撃側", () => {
         const attacker = real("Garchomp", "Rough-Skin", "Metronome")
 

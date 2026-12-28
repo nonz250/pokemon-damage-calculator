@@ -2301,6 +2301,156 @@ describe("runCalc", () => {
         })
     })
 
+    describe("確率で威力が2倍になるきまぐレーザー", () => {
+        // AS は H にも 2 振るので、ガブリアスの HP は 185
+        const hydrappleOnGarchomp: CalcOptions = {
+            attacker: "カミツオロチ",
+            attackerNature: "ひかえめ",
+            attackerSp: "HC",
+            attackerAbility: "さいせいりょく",
+            defender: "ガブリアス",
+            defenderNature: "Hardy",
+            defenderSp: "AS",
+            defenderAbility: "さめはだ",
+        }
+        const doubled: CalcOptions = {
+            ...hydrappleOnGarchomp,
+            powerDoubled: true,
+        }
+        const notDoubledMessage =
+            "攻撃側のカミツオロチのきまぐレーザーは威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。"
+        const doubledMessage =
+            "攻撃側のカミツオロチのきまぐレーザーは、2 回目以降の使用も威力が 2 倍になる前提で計算した。"
+        const CASES: readonly (readonly [
+            string,
+            CalcOptions,
+            readonly string[],
+            string,
+            string,
+        ])[] = [
+            [
+                "--power-doubledを省くと",
+                hydrappleOnGarchomp,
+                ["164 - 194 (88.6% - 104.9%)", "確定 2 発 / 乱数 1 発 (31.3%)"],
+                notDoubledMessage,
+                "Info: attacker (Hydrapple) may use Fickle Beam with doubled power; calculated assuming the power is not doubled.",
+            ],
+            [
+                "--power-doubledを渡すと",
+                doubled,
+                ["324 - 384 (175.1% - 207.6%)", "確定 1 発"],
+                doubledMessage,
+                "Info: attacker (Hydrapple) was calculated assuming the power of Fickle Beam is doubled on every use.",
+            ],
+        ]
+
+        it.each(
+            CASES,
+        )("%s、指定に合うダメージと確定数になり、その前提の情報だけを出すこと", (_, options, lines, message) => {
+            const result = runCalc("きまぐレーザー", options, "ja")
+            expect(result.stdout.split("\n")).toEqual(
+                expect.arrayContaining([...lines]),
+            )
+            expect(result.stderr).toBe(`情報: ${message}`)
+            expect(result.exitCode).toBe(0)
+        })
+
+        it.each(
+            CASES,
+        )("英語でも、%sその前提の情報だけを出すこと", (_, options, _lines, _message, english) => {
+            expect(runCalc("きまぐレーザー", options, "en").stderr).toBe(
+                english,
+            )
+        })
+
+        it.each(
+            CASES,
+        )("jsonでは、%sその前提の情報を標準エラーに1行のJSONで出すこと", (_, options, _lines, message) => {
+            const result = runCalc(
+                "きまぐレーザー",
+                { ...options, json: true },
+                "ja",
+            )
+            expect(JSON.parse(result.stderr)).toStrictEqual({
+                info: { message },
+            })
+            expect(result.exitCode).toBe(0)
+        })
+
+        describe.each<[string, Partial<CalcOptions>]>([
+            [
+                "効果なしの相手",
+                { defender: "ニンフィア", defenderAbility: "メロメロボディ" },
+            ],
+            ["まもるを使った相手", { defenderProtected: true }],
+        ])("%s", (_target, target) => {
+            it.each(
+                CASES,
+            )("%s、ダメージは0で、その前提の情報を出すこと", (_, options, _lines, message) => {
+                const result = runCalc(
+                    "きまぐレーザー",
+                    { ...options, ...target },
+                    "ja",
+                )
+                expect(result.stdout).toContain("0 - 0 (0.0% - 0.0%)")
+                expect(result.stderr).toBe(`情報: ${message}`)
+            })
+        })
+
+        it.each(
+            CASES,
+        )("へんしょくの相手では、%s確定数の前提の行と情報の両方を出すこと", (_, options, _lines, message) => {
+            const result = runCalc(
+                "きまぐレーザー",
+                {
+                    ...options,
+                    defender: "カクレオン",
+                    defenderAbility: "へんしょく",
+                },
+                "ja",
+            )
+            expect(result.stdout).toContain(
+                "前提: この攻撃は当てたあとに補正が変わり",
+            )
+            expect(result.stderr).toBe(`情報: ${message}`)
+        })
+
+        it.each([
+            [
+                "日本語",
+                "ja",
+                false,
+                "isPowerDoubled の値が正しくない: 確率で威力が 2 倍になる技ではない",
+            ],
+            [
+                "英語",
+                "en",
+                false,
+                "Invalid isPowerDoubled: no chance to double",
+            ],
+            [
+                "json",
+                "ja",
+                true,
+                '{"error":{"code":2,"message":"isPowerDoubled の値が正しくない: 確率で威力が 2 倍になる技ではない"}}',
+            ],
+        ] as const)("りゅうのはどうに--power-doubledを渡すと、%sの入力の誤りと終了コード2になること", (_, language, json, stderr) => {
+            expect(
+                runCalc("りゅうのはどう", { ...doubled, json }, language),
+            ).toStrictEqual({
+                stdout: "",
+                stderr,
+                exitCode: EXIT_INPUT_ERROR,
+            })
+        })
+
+        it("2倍にならないりゅうのはどうでは、指定を省いても情報を出さないこと", () => {
+            expect(
+                runCalc("りゅうのはどう", hydrappleOnGarchomp, "ja"),
+            ).toMatchObject({ stderr: "", exitCode: 0 })
+        })
+    })
+
     describe("確定数の前提", () => {
         const PREMISE_ID = "first-use-repeats"
         const FIXED_DAMAGE_CRITICAL_LINE =
@@ -4005,6 +4155,31 @@ describe("calc --help", () => {
     )("%sの--hitsに、技で決まる当たる回数の範囲と既定を%sで出すこと", (_, language, text, create) => {
         const option = create(language).options.find(
             (candidate) => candidate.long === "--hits",
+        )
+        expect(option?.description).toContain(text)
+    })
+
+    it.each(
+        [createCalcCommand, createBatchCommand, createSpCommand].flatMap(
+            (create) =>
+                (
+                    [
+                        ["ja", "省くと 2 倍にならないものとして計算する。"],
+                        ["en", "Without it, the power is not doubled."],
+                    ] as const
+                ).map(
+                    ([language, text]) =>
+                        [
+                            create(language).name(),
+                            language,
+                            text,
+                            create,
+                        ] as const,
+                ),
+        ),
+    )("%sの--power-doubledに、省いたときの前提を%sで出すこと", (_, language, text, create) => {
+        const option = create(language).options.find(
+            (candidate) => candidate.long === "--power-doubled",
         )
         expect(option?.description).toContain(text)
     })

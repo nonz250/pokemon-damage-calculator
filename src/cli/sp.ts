@@ -13,6 +13,7 @@ import {
     defenderBuildOptions,
     learnsetWarningsOf,
     parseTurns,
+    powerDoublingInfosOf,
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import {
@@ -92,6 +93,12 @@ export const runSp = (
                     input.moveId,
                 ]),
                 ...defaultHitsInfosOf(
+                    "attacker",
+                    input.attacker.pokemonId,
+                    options,
+                    [input.moveId],
+                ),
+                ...powerDoublingInfosOf(
                     "attacker",
                     input.attacker.pokemonId,
                     options,

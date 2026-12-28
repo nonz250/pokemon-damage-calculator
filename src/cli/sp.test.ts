@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { createCalcCommand } from "@/cli/calc"
+import { createCalcCommand, runCalc } from "@/cli/calc"
 import type { Language } from "@/cli/language"
-import { EXIT_USAGE_ERROR } from "@/cli/result"
+import { EXIT_INPUT_ERROR, EXIT_USAGE_ERROR } from "@/cli/result"
 import { createSpCommand, runSp, type SpOptions } from "@/cli/sp"
 
 const premiseLine =
@@ -528,6 +528,71 @@ describe("runSp", () => {
             expect(runSp("トリプルアクセル", options, "ja")).toStrictEqual({
                 ...allHits,
                 stderr: "情報: 攻撃側のマニューラのトリプルアクセルは当たる回数が指定されていないので、3 発とも当たる前提で計算した。",
+            })
+        })
+    })
+
+    describe("確率で威力が2倍になるきまぐレーザー", () => {
+        // 能力ポイント 0・がんばりやのカビゴンは HP 235・とくぼう 130。
+        // 2 倍のとき、1 回の最小は C 13 で 117、C 14 で 118 なので、2 回で必ず倒せるのは C 14 から。
+        // 2 倍にしないと、C 32 でも 1 回の最大が 79 で、2 回では倒せない
+        const hydrappleOnSnorlax: SpOptions = {
+            attacker: "カミツオロチ",
+            attackerNature: "ひかえめ",
+            attackerSp: "0,0,0,0,0,0",
+            attackerAbility: "さいせいりょく",
+            defender: "カビゴン",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "めんえき",
+            goal: "knock-out",
+            turns: "2",
+        }
+        const doubled: SpOptions = { ...hydrappleOnSnorlax, powerDoubled: true }
+
+        it.each([
+            ["省くと、倒せる配分が無く", hydrappleOnSnorlax, "なし"],
+            ["渡すと、2倍の威力で倒せる配分になり", doubled, "14"],
+        ])("火力調整で--power-doubledを%s、calcと同じ情報を出すこと", (_, options, statPoints) => {
+            const { goal: _goal, turns: _turns, ...calcOptions } = options
+            expect(runSp("きまぐレーザー", options, "ja")).toStrictEqual({
+                stdout: `2 回の使用までに確定で倒す C の能力ポイント: ${statPoints}`,
+                stderr: runCalc("きまぐレーザー", calcOptions, "ja").stderr,
+                exitCode: 0,
+            })
+        })
+
+        it.each([
+            ["1つ少ない13", "c13", "確定 3 発"],
+            ["求めた14", "c14", "確定 2 発"],
+        ])("火力調整の答えより%sのcalcは、%sで%sになること", (_, attackerSp, knockOut) => {
+            const { goal: _goal, turns: _turns, ...calcOptions } = doubled
+            expect(
+                runCalc("きまぐレーザー", { ...calcOptions, attackerSp }, "ja")
+                    .stdout,
+            ).toContain(knockOut)
+        })
+
+        it("耐久調整は、--power-doubledを渡すと2倍の威力を耐える配分を求めること", () => {
+            // とくぼう 130 のままでは、C 0 の 1 回の最大は 2 倍で 127、2 倍にしないと 64。
+            // 2 回の使用は、2 倍にしなければ能力ポイント 0 で耐え、2 倍では H 235 に 254 が届く
+            const survive = { goal: "survive", json: true }
+            const unassigned = { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 }
+            const pairsOf = (options: SpOptions) =>
+                JSON.parse(
+                    runSp("きまぐレーザー", { ...options, ...survive }, "ja")
+                        .stdout,
+                ).statPoints
+            expect(pairsOf(hydrappleOnSnorlax)).toStrictEqual([unassigned])
+            expect(pairsOf(doubled)).not.toContainEqual(unassigned)
+            expect(pairsOf(doubled)).not.toStrictEqual([])
+        })
+
+        it("りゅうのはどうに--power-doubledを渡すと、入力の誤りと終了コード2になること", () => {
+            expect(runSp("りゅうのはどう", doubled, "ja")).toStrictEqual({
+                stdout: "",
+                stderr: "isPowerDoubled の値が正しくない: 確率で威力が 2 倍になる技ではない",
+                exitCode: EXIT_INPUT_ERROR,
             })
         })
     })

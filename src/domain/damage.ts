@@ -241,6 +241,8 @@ export interface CalculateDamageInput {
     isAttackerMoveFailedLastTurn?: boolean
     /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
     isMoveAlreadyUsedThisTurn?: boolean
+    /** 確率で威力が 2 倍になる技の威力が、2 倍になった状態。確定数では 2 回目以降の使用も 2 倍になる。2 倍にならない技に渡すと例外になる */
+    isPowerDoubled?: boolean
     /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になる */
     isAttackerCharged?: boolean
     /** 攻撃側がほのお威力アップ状態。もらいびで入り、メガシンカしても残る。いまのとくせいは見ない */
@@ -759,6 +761,7 @@ export const toCombatContext = ({
     isAttackerRanksLoweredThisTurn,
     isAttackerMoveFailedLastTurn,
     isMoveAlreadyUsedThisTurn,
+    isPowerDoubled,
     isAttackerCharged,
     isAttackerFireBoosted,
     isAttackerLiberoOrProteanUsed,
@@ -789,6 +792,7 @@ export const toCombatContext = ({
     attackerRanksLoweredThisTurn: isAttackerRanksLoweredThisTurn === true,
     attackerMoveFailedLastTurn: isAttackerMoveFailedLastTurn === true,
     moveAlreadyUsedThisTurn: isMoveAlreadyUsedThisTurn === true,
+    powerDoubled: isPowerDoubled === true,
     attackerCharged: isAttackerCharged === true,
     attackerFireBoosted: isAttackerFireBoosted === true,
     attackerLiberoOrProteanUsed: isAttackerLiberoOrProteanUsed === true,
