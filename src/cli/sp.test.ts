@@ -207,6 +207,39 @@ describe("runSp", () => {
         ).toBe("3 回の使用までに確定で倒す A の能力ポイント: なし")
     })
 
+    it("メトロノームを持つ攻撃側では、使用ごとに上がる倍率で逆算すること", () => {
+        const metronome: SpOptions = {
+            attacker: "ガブリアス",
+            attackerNature: "がんばりや",
+            attackerSp: "0,0,0,0,0,0",
+            attackerAbility: "さめはだ",
+            attackerItem: "メトロノーム",
+            defender: "カビゴン",
+            defenderNature: "がんばりや",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "めんえき",
+            goal: "survive",
+            turns: "2",
+        }
+        expect(runSp("じしん", metronome, "ja").stdout).toBe(
+            [
+                "2 回の使用まで確定で耐える H と B の能力ポイント",
+                "H 0 + B 10 = 10 (最小)",
+                "H 4 + B 8 = 12",
+                "H 6 + B 7 = 13",
+                "H 10 + B 6 = 16",
+                "H 12 + B 5 = 17",
+                "H 17 + B 4 = 21",
+                "H 19 + B 2 = 21",
+                "H 23 + B 1 = 24",
+                "H 26 + B 0 = 26",
+            ].join("\n"),
+        )
+        expect(
+            runSp("じしん", { ...metronome, goal: "knock-out" }, "ja").stdout,
+        ).toBe("2 回の使用までに確定で倒す A の能力ポイント: 11")
+    })
+
     it("テイルアーマーの相手に先制技で倒す能力ポイントはなしと出すこと", () => {
         const aquaJetOnFarigiraf: SpOptions = {
             attacker: "Basculegion",

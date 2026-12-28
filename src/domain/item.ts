@@ -53,6 +53,8 @@ interface AttackerItemHooks {
     firstInPriorityChance?: FirstInPriorityChanceHook
     /** powerModifier を掛けた技で無くなる。 */
     consumedByPowerModifier?: boolean
+    /** 同じ技を続けて使う回数で変わる補正が、この回数から変わらなくなる。省略時は回数で変わらない */
+    steadyConsecutiveUses?: number
 }
 
 interface DefenderItemHooks {
@@ -125,6 +127,8 @@ const METRONOME_DAMAGE_MODIFIERS: readonly number[] = [
     7372 / 4096,
 ]
 const METRONOME_MAX_DAMAGE_MODIFIER = 8192 / 4096
+const METRONOME_STEADY_CONSECUTIVE_USES = METRONOME_DAMAGE_MODIFIERS.length + 1
+const FIRST_CONSECUTIVE_USE = 1
 /** ピントレンズが急所ランクに加える補正値。 */
 const SCOPE_LENS_CRITICAL_STAGE = 1
 /** ながねぎが対象ポケモンの急所ランクに加える補正値。 */
@@ -357,6 +361,7 @@ const itemHooks = {
             damageModifier: ({ attackerConsecutiveUses }) =>
                 METRONOME_DAMAGE_MODIFIERS[attackerConsecutiveUses - 1] ??
                 METRONOME_MAX_DAMAGE_MODIFIER,
+            steadyConsecutiveUses: METRONOME_STEADY_CONSECUTIVE_USES,
         },
     },
     "Electric-Seed": {
@@ -526,6 +531,17 @@ export const getAttackerItemAttackModifier = (
     itemId: ItemId | undefined,
     ctx: ItemContext,
 ) => callModifier(itemId, (h) => h.attacker?.attackModifier, ctx)
+
+/** 攻撃側のもちものの補正が変わらなくなる、同じ技の連続使用回数を取得する。回数で変わらなければ 1。 */
+export const getSteadyConsecutiveUsesByItem = (
+    itemId: ItemId | undefined,
+): number => {
+    if (itemId === undefined) return FIRST_CONSECUTIVE_USE
+    return (
+        getItemHooks(itemId)?.attacker?.steadyConsecutiveUses ??
+        FIRST_CONSECUTIVE_USE
+    )
+}
 
 /** 攻撃側のもちものによる最終ダメージの補正値を取得する。 */
 export const getAttackerItemDamageModifier = (

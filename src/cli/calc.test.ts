@@ -516,6 +516,41 @@ describe("runCalc", () => {
         })
     })
 
+    it.each<[string, Partial<CalcOptions>, string, string]>([
+        [
+            "回数を省くと1回目から",
+            {},
+            "73 - 87 (27.3% - 32.6%)",
+            "確定 4 発 / 乱数 3 発 (99.1%)",
+        ],
+        [
+            "--consecutive-uses 2では2回目から",
+            { consecutiveUses: "2" },
+            "88 - 104 (33.0% - 39.0%)",
+            "確定 3 発",
+        ],
+    ])("メトロノームの確定数は、%s倍率を上げて数え、前提の行を出さないこと", (_name, options, expectedRange, expectedKnockOut) => {
+        const [, range, knockOut, ...rest] = runCalc(
+            "じしん",
+            {
+                attacker: "ガブリアス",
+                attackerNature: "がんばりや",
+                attackerSp: "0,0,0,0,0,0",
+                attackerAbility: "さめはだ",
+                attackerItem: "メトロノーム",
+                defender: "カビゴン",
+                defenderNature: "がんばりや",
+                defenderAbility: "めんえき",
+                defenderSp: "h32,b32",
+                ...options,
+            },
+            "ja",
+        ).stdout.split("\n")
+        expect(range).toBe(expectedRange)
+        expect(knockOut).toBe(expectedKnockOut)
+        expect(rest).toStrictEqual(["急所率: 1/24（ランク 0）"])
+    })
+
     it("がんじょうの防御側は確定数が1発増えること", () => {
         const parsed = JSON.parse(
             runCalc(

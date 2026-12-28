@@ -169,6 +169,51 @@ describe("runBatch", () => {
         )
     })
 
+    it.each<[string, Pick<CalcOptions, "consecutiveUses">, string]>([
+        ["回数を省くと1回目から", {}, "確定 4 発 / 乱数 3 発 (99.1%)"],
+        [
+            "--consecutive-uses 2では2回目から",
+            { consecutiveUses: "2" },
+            "確定 3 発",
+        ],
+    ])("メトロノームを持つ攻撃側では、%s倍率を上げて数え、calcと同じ確定数を出すこと", (_name, options, expected) => {
+        const garchomp = {
+            pokemonId: "Garchomp",
+            natureId: "Hardy",
+            sp: "0,0,0,0,0,0",
+            abilityId: "Rough-Skin",
+            itemId: "Metronome",
+            moves: ["Earthquake"],
+        }
+        const snorlax = {
+            pokemonId: "Snorlax",
+            natureId: "Hardy",
+            sp: "h32,b32",
+            abilityId: "Immunity",
+        }
+        const text = batchOf([garchomp], [snorlax], options).stdout
+        expect(text).toMatch(new RegExp(`${RegExp.escape(expected)}$`))
+        const [row] = rowsOf(
+            batchOf([garchomp], [snorlax], { ...options, json: true }),
+        )
+        expect(summaryAndKnockOut(row)).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Earthquake", {
+                    attacker: garchomp.pokemonId,
+                    attackerNature: garchomp.natureId,
+                    attackerSp: garchomp.sp,
+                    attackerAbility: garchomp.abilityId,
+                    attackerItem: garchomp.itemId,
+                    defender: snorlax.pokemonId,
+                    defenderNature: snorlax.natureId,
+                    defenderAbility: snorlax.abilityId,
+                    defenderSp: snorlax.sp,
+                    ...options,
+                }),
+            ),
+        )
+    })
+
     it("技を省いた攻撃側は変化技を除いた習得技をダメージの最大値の大きい順に計算すること", () => {
         expect(
             rowsOf(batchOf([pidgeot], [gengar], { json: true })).map((row) => [
