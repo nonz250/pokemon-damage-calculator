@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { CalculateDamageInput } from "@/domain/damage"
+import { type CalculateDamageInput, calculateDamage } from "@/domain/damage"
 import { type DamagePremise, getDamagePremise } from "@/domain/damage-premise"
 import type { MoveId } from "@/domain/move"
 import {
@@ -131,6 +131,24 @@ describe("getDamagePremise", () => {
             ],
         ])("%s相手では undefined を返すこと", (_name, defender) => {
             expect(premiseOf("Knock-Off", { defender })).toBeUndefined()
+        })
+
+        it("1.5倍の消失がくだけるよろいのぼうぎょの低下と打ち消し合う相手でも、first-use-state-repeats を返すこと", () => {
+            const defender = real("Skarmory", "Weak-Armor", "Leftovers")
+            const { itemId: _knockedOffItemId, ...withoutItem } = defender
+            const loweredDefense = -1
+            const rollsOn = (target: CalculateDamageInput["defender"]) =>
+                calculateDamage({
+                    moveId: "Knock-Off",
+                    attacker: garchomp,
+                    defender: target,
+                })
+            expect(
+                rollsOn({ ...withoutItem, ranks: { b: loweredDefense } }),
+            ).toStrictEqual(rollsOn(defender))
+            expect(premiseOf("Knock-Off", { defender })).toBe(
+                "first-use-state-repeats",
+            )
         })
 
         it.each<[string, PokemonReal, DamagePremise | undefined]>([
