@@ -20162,6 +20162,18 @@ const VAPOREON_ONE_EIGHTH_HP = 29
 const VAPOREON_ONE_SIXTEENTH_HP = 14
 const MINIMUM_TOXIC_TURNS = 1
 const MAXIMUM_TOXIC_TURNS = 15
+/** betweenUses に並べる使用の回数。 */
+const RESIDUAL_USE_COUNT = 15
+/** すべての使用のあとに同じ増減を受ける betweenUses */
+const everyUse = <T>(changes: readonly T[]) =>
+    Array.from({ length: RESIDUAL_USE_COUNT }, () => changes)
+/** バインドの残りターンを省略したときのターン数 */
+const DEFAULT_BOUND_TURNS = 4
+const DAMAGING_STATUSES = [
+    ["どく", "poison"],
+    ["もうどく", "badly-poisoned"],
+    ["やけど", "burn"],
+] as const
 
 /** じしん（攻撃側はこうげき 150 のガブリアス）を、うるおいボディのシャワーズに使う。 */
 const earthquakeOnHydration = (
@@ -20177,6 +20189,100 @@ const earthquakeOnHydration = (
 })
 
 describe("calculateResidualDamage: うるおいボディ", () => {
+    it.each(
+        DAMAGING_STATUSES,
+    )("あめでは%sのダメージをどの使用のあとにも受けないこと", (_, status) => {
+        expect(
+            calculateResidualDamage(earthquakeOnHydration(status)),
+        ).toStrictEqual({ beforeFirstUse: [], betweenUses: everyUse([]) })
+    })
+
+    it.each([
+        ["下限", MINIMUM_TOXIC_TURNS],
+        ["上限", MAXIMUM_TOXIC_TURNS],
+    ])("あめではもうどくの経過ターンが%sの%dでも受けないこと", (_, toxicTurns) => {
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("badly-poisoned", {
+                    residualDamage: { toxicTurns },
+                }),
+            )?.betweenUses,
+        ).toStrictEqual(everyUse([]))
+    })
+
+    it.each([
+        ["かたやぶり", "Mold-Breaker"],
+        ["メガソーラー", "Mega-Sol"],
+    ] as const)("攻撃側が%sでもあめではどくを受けないこと", (_, abilityId) => {
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", {
+                    attacker: zeroSpBuild("Garchomp", abilityId),
+                }),
+            )?.betweenUses,
+        ).toStrictEqual(everyUse([]))
+    })
+
+    it("あめでも状態異常でない増減は受けること", () => {
+        const leftovers = {
+            itemId: "Leftovers",
+            hpChange: VAPOREON_ONE_SIXTEENTH_HP,
+        }
+        const bind = { effectId: "bind", hpChange: -VAPOREON_ONE_EIGHTH_HP }
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", {
+                    defender: {
+                        ...hbVaporeon({ itemId: "Leftovers" }),
+                        status: "poison",
+                    },
+                    residualDamage: { stealthRock: true, bound: true },
+                }),
+            ),
+        ).toStrictEqual({
+            beforeFirstUse: [
+                { effectId: "stealth-rock", hpChange: -VAPOREON_ONE_EIGHTH_HP },
+            ],
+            betweenUses: [
+                ...everyUse([leftovers, bind]).slice(0, DEFAULT_BOUND_TURNS),
+                ...everyUse([leftovers]).slice(DEFAULT_BOUND_TURNS),
+            ],
+        })
+    })
+
+    it("ミイラの攻撃側に接触してもうるおいボディが続くものとして数えること", () => {
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", {
+                    attacker: zeroSpBuild("Garchomp", "Mummy"),
+                    residualDamage: {
+                        defenderAttacks: true,
+                        defenderContacts: true,
+                    },
+                }),
+            )?.betweenUses,
+        ).toStrictEqual(everyUse([]))
+    })
+
+    it("攻撃側のうるおいボディがさまようたましいの防御側に移る場面ではどくを数え続けること", () => {
+        expect(
+            calculateResidualDamage(
+                earthquakeOnHydration("poison", {
+                    moveId: "Zen-Headbutt",
+                    attacker: zeroSpBuild("Garchomp", "Hydration"),
+                    defender: {
+                        ...hbVaporeon({ abilityId: "Wandering-Spirit" }),
+                        status: "poison",
+                    },
+                }),
+            )?.betweenUses,
+        ).toStrictEqual(
+            everyUse([
+                { effectId: "poison", hpChange: -VAPOREON_ONE_EIGHTH_HP },
+            ]),
+        )
+    })
+
     it.each<[string, Partial<CalculateDamageInput>]>([
         ["天候が無い", { weatherId: undefined }],
         ["にほんばれの", { weatherId: "Sunny" }],
@@ -20273,6 +20379,17 @@ describe("calculateKnockOutDamage: うるおいボディ", () => {
         possibleHits: 3,
         possibleHitsProbability: THREE_USES_PROBABILITY,
     }
+
+    it.each(
+        DAMAGING_STATUSES,
+    )("あめでは%sのダメージを数えないこと", (_, status) => {
+        expect(
+            calculateKnockOut(
+                calculateKnockOutDamage(earthquakeOnHydration(status)),
+                VAPOREON_MAX_HP,
+            ),
+        ).toStrictEqual(withoutStatusDamage)
+    })
 
     it("定数ダメージを入れなければどくでも確定数が変わらないこと", () => {
         const { residualDamage: _, ...input } = earthquakeOnHydration("poison")

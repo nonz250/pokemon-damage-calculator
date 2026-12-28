@@ -289,6 +289,8 @@ interface AbilityHooks {
     weatherHpChange?: WeatherHpChangeHook
     /** 状態異常による、ターン終わりの持ち主の HP の増減を置き換える。置き換えなければ undefined */
     statusHpChange?: StatusHpChangeHook
+    /** ターン終わりのダメージより先に、持ち主の状態異常が治る場の天候。 */
+    statusCuringWeatherId?: WeatherId
     /** 持ち主に接触した相手の HP の増減。相手の最大 HP から決まる */
     contactHpChange?: ContactHpChangeHook
     /** 持ち主がきのみを食べたときに、きのみの効果に加えて回復する HP。持ち主の最大 HP から決まる。持ち主自身の HP に効くので側のフックに分けない */
@@ -331,6 +333,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     ignoresSandstorm: false,
     weatherHpChange: false,
     statusHpChange: false,
+    statusCuringWeatherId: false,
     contactHpChange: false,
     berryHpRecovery: false,
 } satisfies Record<keyof AbilityHooks, boolean>
@@ -1120,6 +1123,9 @@ const abilityHooks = {
                 ? Math.floor(maxHp / POISON_HEAL_DENOMINATOR)
                 : undefined,
     },
+    Hydration: {
+        statusCuringWeatherId: "Rain",
+    },
     "Rough-Skin": {
         contactHpChange: (contactorMaxHp) =>
             -Math.floor(contactorMaxHp / ROUGH_SKIN_DENOMINATOR),
@@ -1760,6 +1766,15 @@ export const getStatusHpChangeByAbility = (
 ): number | undefined => {
     if (abilityId === undefined) return undefined
     return getAbilityHooks(abilityId)?.statusHpChange?.(status, maxHp)
+}
+
+/** とくせいにより、場の天候でターン終わりに持ち主の状態異常が治るか判定する。 */
+export const curesStatusAtEndOfTurnByAbility = (
+    abilityId: AbilityId | undefined,
+    fieldWeatherId: WeatherId | undefined,
+): boolean => {
+    if (abilityId === undefined || fieldWeatherId === undefined) return false
+    return getAbilityHooks(abilityId)?.statusCuringWeatherId === fieldWeatherId
 }
 
 /** とくせいの持ち主に接触した相手の HP の増減を取得する。 */

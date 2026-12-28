@@ -10,6 +10,7 @@ import {
     blocksPriorityMovesByAbility,
     burnsAttackerOnBodyHitByAbility,
     changesDefenseRankOnlyOnBodyHitByAbility,
+    curesStatusAtEndOfTurnByAbility,
     doublesBerryEffectByAbility,
     forcesMaxHitsByAbility,
     getAbility,
@@ -1884,6 +1885,56 @@ describe("getStatusHpChangeByAbility", () => {
         expect(
             getStatusHpChangeByAbility(uncheckedId("Unknown"), "poison", 112),
         ).toBe(undefined)
+    })
+})
+
+describe("curesStatusAtEndOfTurnByAbility", () => {
+    it("うるおいボディはあめで状態異常が治ること", () => {
+        expect(curesStatusAtEndOfTurnByAbility("Hydration", "Rain")).toBe(true)
+    })
+
+    it.each([
+        ["にほんばれ", "Sunny"],
+        ["すなあらし", "Sandstorm"],
+        ["ゆき", "Snow"],
+    ] as const)("うるおいボディは%sで状態異常が治らないこと", (_, weatherId) => {
+        expect(curesStatusAtEndOfTurnByAbility("Hydration", weatherId)).toBe(
+            false,
+        )
+    })
+
+    it("うるおいボディは天候が無いと状態異常が治らないこと", () => {
+        expect(curesStatusAtEndOfTurnByAbility("Hydration", undefined)).toBe(
+            false,
+        )
+    })
+
+    it("フックを持たないとくせいはあめで状態異常が治らないこと", () => {
+        expect(curesStatusAtEndOfTurnByAbility("Speed-Boost", "Rain")).toBe(
+            false,
+        )
+    })
+
+    it("フックを持たないとくせいは天候が無くても状態異常が治らないこと", () => {
+        expect(curesStatusAtEndOfTurnByAbility("Speed-Boost", undefined)).toBe(
+            false,
+        )
+    })
+
+    it("abilityIdがundefinedのときは状態異常が治らないこと", () => {
+        expect(curesStatusAtEndOfTurnByAbility(undefined, "Rain")).toBe(false)
+    })
+
+    it("abilityIdも天候もundefinedのときは状態異常が治らないこと", () => {
+        expect(curesStatusAtEndOfTurnByAbility(undefined, undefined)).toBe(
+            false,
+        )
+    })
+
+    it("未登録のabilityIdは状態異常が治らないこと", () => {
+        expect(
+            curesStatusAtEndOfTurnByAbility(uncheckedId("Unknown"), "Rain"),
+        ).toBe(false)
     })
 })
 

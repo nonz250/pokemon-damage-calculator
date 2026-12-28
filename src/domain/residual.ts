@@ -1,6 +1,7 @@
 import {
     type AbilityId,
     blocksIndirectDamageByAbility,
+    curesStatusAtEndOfTurnByAbility,
     getContactHpChangeByAbility,
     getStatusHpChangeByAbility,
     getWeatherHpChangeByAbility,
@@ -271,6 +272,7 @@ export const resolveResidualDamage = (
     const statusChanges = (turn: number): ResidualHpChange[] => {
         const { status, abilityId } = defender
         if (status === undefined) return []
+        if (curesStatusAtEndOfTurnByAbility(abilityId, weatherId)) return []
         const replaced = getStatusHpChangeByAbility(abilityId, status, maxHp)
         if (replaced !== undefined) return [{ abilityId, hpChange: replaced }]
         if (status === "poison")

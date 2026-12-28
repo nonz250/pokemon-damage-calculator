@@ -783,6 +783,54 @@ describe("runBatch", () => {
         )
     })
 
+    it("あめのうるおいボディの確定数はcalcと同じくもうどくのダメージを含めないこと", () => {
+        const shared = {
+            defenderStatus: "badly-poisoned",
+            weather: "Rain",
+            residualDamage: true,
+        }
+        const row = summaryAndKnockOut(
+            rowsOf(
+                batchOf(
+                    [
+                        {
+                            pokemonId: "Garchomp",
+                            abilityId: "Rough-Skin",
+                            moves: ["Earthquake"],
+                        },
+                    ],
+                    [
+                        {
+                            pokemonId: "Vaporeon",
+                            sp: "32,0,32,0,0,0",
+                            abilityId: "Hydration",
+                        },
+                    ],
+                    { json: true, ...shared },
+                ),
+            )[0],
+        )
+        expect(row.knockOut).toMatchObject({
+            guaranteedHits: 4,
+            possibleHits: 3,
+        })
+        expect(row).toStrictEqual(
+            summaryAndKnockOut(
+                calcOf("Earthquake", {
+                    attacker: "Garchomp",
+                    attackerNature: "Hardy",
+                    attackerSp: "0,0,0,0,0,0",
+                    attackerAbility: "Rough-Skin",
+                    defender: "Vaporeon",
+                    defenderNature: "Hardy",
+                    defenderSp: "32,0,32,0,0,0",
+                    defenderAbility: "Hydration",
+                    ...shared,
+                }),
+            ),
+        )
+    })
+
     it("防御側の要素の技は計算に使わないこと", () => {
         expect(
             batchOf([lumina], [{ ...hippowdon, moves: ["Earthquake"] }]),
