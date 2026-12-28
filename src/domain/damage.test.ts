@@ -25543,3 +25543,137 @@ describe("calculateDamage: バトルスイッチ", () => {
         ])
     })
 })
+
+describe("calculateDamage: 確率で威力が2倍になるきまぐレーザー", () => {
+    // とくこう 189 のカミツオロチから、HP 185・とくぼう 105 のガブリアスへ、タイプ一致で効果抜群
+    const hydrapple = (options?: buildOptions) =>
+        pokemon({
+            pokemonId: "Hydrapple",
+            sp: { h: 32, a: 0, b: 0, c: 32, d: 0, s: 0 },
+            natureId: "Modest",
+            abilityId: options?.abilityId ?? "Regenerator",
+            ...(options?.itemId !== undefined && { itemId: options.itemId }),
+        }) as PokemonReal
+    const garchomp = () =>
+        pokemon({
+            pokemonId: "Garchomp",
+            sp: { h: 2, a: 32, b: 0, c: 0, d: 0, s: 32 },
+            natureId: "Hardy",
+            abilityId: "Rough-Skin",
+        }) as PokemonReal
+    const fickleBeam = (
+        input: Partial<CalculateDamageInput> = {},
+    ): CalculateDamageInput => ({
+        moveId: "Fickle-Beam",
+        attacker: hydrapple(),
+        defender: garchomp(),
+        ...input,
+    })
+
+    it.each<[string, Partial<CalculateDamageInput>]>([
+        ["省略", {}],
+        ["false", { isPowerDoubled: false }],
+    ])("2倍の指定が%sなら威力80で計算すること", (_name, input) => {
+        expect(calculateDamage(fickleBeam(input))).toStrictEqual([
+            164, 164, 168, 170, 170, 174, 176, 176, 180, 182, 182, 186, 188,
+            188, 192, 194,
+        ])
+    })
+
+    it("2倍を指定すると威力160で計算すること", () => {
+        expect(
+            calculateDamage(fickleBeam({ isPowerDoubled: true })),
+        ).toStrictEqual([
+            324, 330, 332, 336, 338, 344, 348, 350, 356, 360, 362, 366, 372,
+            374, 378, 384,
+        ])
+    })
+
+    it("りゅうのキバの補正と2倍を掛けてから威力を丸めること", () => {
+        // 補正は 4915 → 9830。威力は 80 × 9830 / 4096 = 191.99 → 192。
+        // りゅうのキバだけの 198〜234 を 2 倍した値にはならない
+        expect(
+            calculateDamage(
+                fickleBeam({
+                    attacker: hydrapple({ itemId: "Dragon-Fang" }),
+                    isPowerDoubled: true,
+                }),
+            ),
+        ).toStrictEqual([
+            390, 396, 398, 404, 410, 414, 420, 422, 428, 432, 438, 440, 446,
+            450, 456, 462,
+        ])
+    })
+
+    it("アナライズの補正と2倍を掛けてから威力を丸めること", () => {
+        // 補正は 5325 → 10650。威力は 80 × 10650 / 4096 = 208.01 → 208
+        expect(
+            calculateDamage(
+                fickleBeam({
+                    attacker: hydrapple({ abilityId: "Analytic" }),
+                    isAttackerMovingLast: true,
+                    isPowerDoubled: true,
+                }),
+            ),
+        ).toStrictEqual([
+            422, 426, 432, 438, 440, 446, 452, 456, 462, 468, 470, 476, 482,
+            486, 492, 498,
+        ])
+    })
+
+    it("りゅうのキバ・てだすけ・ミストフィールドの補正を丸めながら掛けたあとに2倍にすること", () => {
+        // 補正は 4915 → 7372.5 → 7373 → 3686.5 → 3687 → 7374。威力は 80 × 7374 / 4096 = 144.02 → 144
+        expect(
+            calculateDamage(
+                fickleBeam({
+                    attacker: hydrapple({ itemId: "Dragon-Fang" }),
+                    isHelpingHand: true,
+                    terrainId: "Misty-Terrain",
+                    isPowerDoubled: true,
+                }),
+            ),
+        ).toStrictEqual([
+            294, 296, 300, 306, 308, 312, 314, 318, 320, 326, 330, 332, 336,
+            338, 342, 348,
+        ])
+    })
+
+    it.each<[string, Partial<CalculateDamageInput>]>([
+        [
+            "効果なしのフェアリータイプの相手",
+            { defender: zeroSpBuild("Sylveon", "Cute-Charm") },
+        ],
+        ["まもるを使った相手", { defenderState: { protected: true } }],
+    ])("2倍を指定しても%sには0になること", (_name, input) => {
+        expect(
+            calculateDamage(fickleBeam({ ...input, isPowerDoubled: true })),
+        ).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it("確定数は2回目以降の使用も2倍で数えること", () => {
+        const UMBREON_MAX_HP = 202
+        const TWO_USES = 2
+        const THREE_USES = 3
+        // 乱数 16 個は 85〜102。2 回で 202 以上になるのは 100 と 102、102 と 100、102 と 102 の 3 通り
+        const KNOCK_OUT_PAIRS = 3
+        const umbreon = pokemon({
+            pokemonId: "Umbreon",
+            sp: { h: 32, a: 0, b: 0, c: 0, d: 32, s: 0 },
+            natureId: "Calm",
+            abilityId: "Synchronize",
+        }) as PokemonReal
+
+        const actual = calculateKnockOut(
+            calculateKnockOutDamage(
+                fickleBeam({ defender: umbreon, isPowerDoubled: true }),
+            ),
+            UMBREON_MAX_HP,
+        )
+
+        expect(actual).toMatchObject({
+            guaranteedHits: THREE_USES,
+            possibleHits: TWO_USES,
+            possibleHitsProbability: KNOCK_OUT_PAIRS / ROLL_COUNT ** TWO_USES,
+        })
+    })
+})

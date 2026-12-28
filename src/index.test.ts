@@ -69,6 +69,7 @@ describe("公開 API", () => {
             "getTerrain",
             "getType",
             "getWeather",
+            "hasChanceToDoublePower",
             "isAbilityId",
             "isItemId",
             "isMoveId",

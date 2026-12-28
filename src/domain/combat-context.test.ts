@@ -10,6 +10,7 @@ import {
     resolveConsecutiveUses,
     resolveCurrentHp,
 } from "@/domain/combat-context"
+import type { MoveId } from "@/domain/move"
 import { type PokemonId, type PokemonReal, pokemon } from "@/domain/pokemon"
 import { uncheckedId } from "@/domain/test-helper"
 import type { TypeId } from "@/domain/type"
@@ -1581,5 +1582,37 @@ describe("resolveCombatContext: てんきや", () => {
                 typesOf({ attacker: form, defender: form, weatherId }),
             ).toStrictEqual({ attacker: [typeId], defender: [typeId] })
         }
+    })
+})
+
+describe("resolveCombatContext: 確率で威力が2倍になった状態", () => {
+    const resolve = (moveId: MoveId, powerDoubled?: boolean) =>
+        resolveCombatContext({
+            moveId,
+            attacker: espathra(),
+            defender: espathra(),
+            ...(powerDoubled !== undefined && { powerDoubled }),
+        })
+
+    it.each<[string, MoveId]>([
+        ["威力が変わらないりゅうのはどう", "Dragon-Pulse"],
+        ["状態異常で2倍になるからげんき", "Facade"],
+        ["持ち物が無いと2倍になるアクロバット", "Acrobatics"],
+        ["変化技のまもる", "Protect"],
+    ])("%sに2倍を指定すると例外になること", (_name, moveId) => {
+        expect(() => resolve(moveId, true)).toThrow(
+            "Invalid isPowerDoubled: no chance to double",
+        )
+    })
+
+    it.each([
+        false,
+        undefined,
+    ])("りゅうのはどうに2倍の指定が%sなら例外にならないこと", (powerDoubled) => {
+        expect(() => resolve("Dragon-Pulse", powerDoubled)).not.toThrow()
+    })
+
+    it("きまぐレーザーに2倍を指定できること", () => {
+        expect(resolve("Fickle-Beam", true).powerDoubled).toBe(true)
     })
 })

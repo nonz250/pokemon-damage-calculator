@@ -287,6 +287,7 @@ const powerConditionRules = {
     "attacker-has-move-type": ({ attacker, baseMove }) =>
         baseMove.type !== TYPELESS && attacker.types.includes(baseMove.type),
     "attacker-asleep": ({ attacker }) => attacker.status === "sleep",
+    "power-doubled": ({ powerDoubled }) => powerDoubled === true,
 } satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */

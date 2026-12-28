@@ -107,6 +107,7 @@ export const POWER_CONDITION_IDS = [
     "gravity-active",
     "attacker-has-move-type",
     "attacker-asleep",
+    "power-doubled",
 ] as const
 export type PowerConditionId = (typeof POWER_CONDITION_IDS)[number]
 
@@ -287,6 +288,9 @@ export const getMoves = (id: MoveId): Move | undefined => {
     // Object.prototype 由来のキー("constructor" など)を技として拾わないため
     return isMoveId(id) ? moves[id] : undefined
 }
+
+export const hasChanceToDoublePower = (move: Move): boolean =>
+    move.conditionalPowerModifier?.condition === "power-doubled"
 
 /**
  * 技固有の相性上書き・追加タイプを反映し、防御側の単一タイプへの倍率を取得する。

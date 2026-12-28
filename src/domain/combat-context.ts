@@ -25,6 +25,7 @@ import {
     type CombatSide,
     type CombatStatKey,
     getMoves,
+    hasChanceToDoublePower,
     type Move,
     type MoveId,
     type MoveRange,
@@ -113,6 +114,8 @@ export interface CombatContext {
     readonly attackerMoveFailedLastTurn?: boolean
     /** この技をこのターン他のポケモンが先に使った状態。味方でも相手でも数える */
     readonly moveAlreadyUsedThisTurn?: boolean
+    /** 確率で威力が 2 倍になる技の威力が、2 倍になった状態 */
+    readonly powerDoubled?: boolean
     /** 攻撃側がじゅうでん状態。でんきにかえる でも技の じゅうでん でも同じ状態になるので、とくせいではなく状態で持つ */
     readonly attackerCharged?: boolean
     /** 攻撃側がほのお威力アップ状態。メガシンカでもらいびを失っても残るので、とくせいではなく状態で持つ */
@@ -758,6 +761,8 @@ export const resolveCombatContext = (
         throw new Error(`Invalid weatherId: ${ctx.weatherId}`)
     if (ctx.terrainId !== undefined && !isTerrainId(ctx.terrainId))
         throw new Error(`Invalid terrainId: ${ctx.terrainId}`)
+    if (ctx.powerDoubled === true && !hasChanceToDoublePower(baseMove))
+        throw new Error("Invalid isPowerDoubled: no chance to double")
 
     const { weatherId, fieldWeatherId } = resolveWeather(ctx, ctx.weatherId)
     const weatherContext = { ...ctx, weatherId }
