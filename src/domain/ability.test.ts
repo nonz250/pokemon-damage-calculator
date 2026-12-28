@@ -2261,6 +2261,29 @@ describe("getAttackerAttackModifier: タイプで決まるとくせい", () => {
             getAttackerAttackModifier("Dragons-Maw", ctxOf("Flamethrower")),
         ).toBe(1.0)
     })
+
+    describe("ほのおのたてがみ", () => {
+        const FIRE_MANE_ATTACK_MODIFIER = 6144 / 4096
+        const NO_ATTACK_MODIFIER = 1
+
+        it("ほのおのたてがみはほのお技を1.5倍にすること", () => {
+            expect(
+                getAttackerAttackModifier("Fire-Mane", ctxOf("Flamethrower")),
+            ).toBe(FIRE_MANE_ATTACK_MODIFIER)
+        })
+
+        it("ほのおのたてがみは物理のほのお技も1.5倍にすること", () => {
+            expect(
+                getAttackerAttackModifier("Fire-Mane", ctxOf("Flame-Charge")),
+            ).toBe(FIRE_MANE_ATTACK_MODIFIER)
+        })
+
+        it("ほのおのたてがみはほのお以外の技を1.0倍にすること", () => {
+            expect(
+                getAttackerAttackModifier("Fire-Mane", ctxOf("Hyper-Voice")),
+            ).toBe(NO_ATTACK_MODIFIER)
+        })
+    })
 })
 
 describe("getAttackerAttackModifier: ピンチ特性", () => {
@@ -2878,26 +2901,6 @@ describe("getAttackerPowerModifier: はがねのせいしん", () => {
 
     it("はがねのせいしんははがね以外の技を1.5倍にしないこと", () => {
         expect(getMovePowerModifier("Steely-Spirit", ctx)).toBe(1.0)
-    })
-})
-
-describe("getAttackerPowerModifier: ほのおのたてがみ", () => {
-    it("ほのおのたてがみはほのお技を1.5倍にすること", () => {
-        expect(getMovePowerModifier("Fire-Mane", moveCtx("Flamethrower"))).toBe(
-            6144 / 4096,
-        )
-    })
-
-    it("ほのおのたてがみは物理のほのお技も1.5倍にすること", () => {
-        expect(getMovePowerModifier("Fire-Mane", moveCtx("Flame-Charge"))).toBe(
-            6144 / 4096,
-        )
-    })
-
-    it("ほのおのたてがみはほのお以外の技を1.5倍にしないこと", () => {
-        expect(getMovePowerModifier("Fire-Mane", moveCtx("Hyper-Voice"))).toBe(
-            1.0,
-        )
     })
 })
 
