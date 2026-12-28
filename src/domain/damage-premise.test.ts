@@ -1499,6 +1499,23 @@ describe("getDamagePremise", () => {
             ).toBeUndefined()
         })
 
+        it.each<[string, MoveId, string]>([
+            [
+                "フィールドのタイプと一致するかみなりパンチ",
+                "Thunder-Punch",
+                "34〜42",
+            ],
+            ["元のタイプと一致するアイアンヘッド", "Iron-Head", "19〜23"],
+        ])("ミイラでぎたいを失っても、フィールドで変わったタイプが残るので、%sでは undefined を返すこと", (_name, moveId, range) => {
+            const input: PremiseInput = {
+                attacker: real("Galarian-Stunfisk", "Mimicry"),
+                defender: cofagrigus,
+                terrainId: "Electric-Terrain",
+            }
+            expect(damageRange(moveId, input)).toBe(range)
+            expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+
         it("へんげんじざいを失わない攻撃側では、次の技のタイプを元のタイプの接地で決めるので undefined を返すこと", () => {
             expect(
                 premiseOf("Terrain-Pulse", {

@@ -1,4 +1,5 @@
 import {
+    applyTerrainTypesByAbility,
     getAlternateFormIdByAbility,
     getAttackerTypes,
     negatesOpponentBerriesByAbility,
@@ -98,16 +99,19 @@ const attackerTypesAfterUse = (
     ctx: ResolvedCombatContext,
     after: ResolvedCombatContext,
 ): readonly TypeId[] => {
-    // へんげんじざいで変わったタイプは特性を失っても残る。
+    // へんげんじざいとぎたいで変わったタイプは特性を失っても残る。
     // 特性が残るときに写さないのは、次の使用で決め直すためで、写すと次の技を使う前の接地まで変わる
     if (after.attacker.abilityId === ctx.attacker.abilityId)
         return attacker.types
-    return (
+    // ctx.attacker.types を写さないのは、てんきやで変わったタイプまで残るため
+    return applyTerrainTypesByAbility(
+        ctx.attacker.abilityId,
         getAttackerTypes(ctx.attacker.abilityId, {
             move: ctx.move,
             types: attacker.types,
             liberoOrProteanUsed: ctx.attackerLiberoOrProteanUsed === true,
-        }) ?? attacker.types
+        }) ?? attacker.types,
+        ctx.terrainId,
     )
 }
 
