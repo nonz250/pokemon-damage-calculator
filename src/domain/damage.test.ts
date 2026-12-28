@@ -13990,12 +13990,12 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
             megaCrabominable,
         ],
         [
-            "メガジジーロン（185kg）へのくさむすび",
-            100,
+            "メガジジーロン（240.5kg）へのくさむすび",
+            120,
             "Grass-Knot",
             megaDrampa,
         ],
-        ["メガジジーロン（185kg）へのけたぐり", 100, "Low-Kick", megaDrampa],
+        ["メガジジーロン（240.5kg）へのけたぐり", 120, "Low-Kick", megaDrampa],
     ])("%s は威力 %i の段になること", (_case, expected, moveId, defender) => {
         const ctx = contextOf(moveId, myTyranitar(), defender())
         expect(resolvePower(ctx)).toBe(expected)
@@ -14009,10 +14009,10 @@ describe("resolvePower: pokemons.json の体重で決まる威力の段", () => 
             snorlax,
             megaCrabominable,
         ],
-        // 460kg は 185kg の 2 倍以上で 3 倍に届かない
+        // 460kg は 240.5kg の 2 倍の 481kg に届かない
         [
-            "カビゴン（460kg）からメガジジーロン（185kg）",
-            60,
+            "カビゴン（460kg）からメガジジーロン（240.5kg）",
+            40,
             snorlax,
             megaDrampa,
         ],

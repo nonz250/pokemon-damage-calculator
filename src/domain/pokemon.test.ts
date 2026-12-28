@@ -244,9 +244,9 @@ describe("pokemons.json の体重", () => {
         expect(weightHgOf("Mega-Crabominable", "Iron-Fist")).toBe(2528)
     })
 
-    // メガジジーロンの体重はチャンピオンズと Z-A で違う。Z-A の 240.5kg ではなく、チャンピオンズの値を採った
-    it("メガジジーロンの体重はチャンピオンズの仕様の 185kg であること", () => {
-        expect(weightHgOf("Mega-Drampa", "Berserk")).toBe(1850)
+    it("メガジジーロンの体重はチャンピオンズの仕様の 240.5kg であること", () => {
+        const MEGA_DRAMPA_WEIGHT_HG = 2405
+        expect(weightHgOf("Mega-Drampa", "Berserk")).toBe(MEGA_DRAMPA_WEIGHT_HG)
     })
 
     it("イッカネズミの 3 びきかぞくの体重はチャンピオンズの仕様の 2.3kg であること", () => {
