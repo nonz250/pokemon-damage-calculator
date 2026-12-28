@@ -29,6 +29,7 @@ import {
     getContactHpChangeByItem,
     isConsumedByDamageModifier,
     isLostOnHitByItem,
+    isLostOnSuperEffectiveHitByItem,
 } from "@/domain/item"
 import type { ChangedRank } from "@/domain/move"
 import { isPowerConditionMet } from "@/domain/power"
@@ -177,10 +178,14 @@ const removeStateByMove = (
 ): ResolvedCombatContext => {
     if (ctx.move.removesOnHit === "terrain")
         return changeTerrain(ctx, undefined)
-    // はたきおとすで持ち物が無くなるのは 2 発目のあとなので、ここでは食べたきのみだけを無くす
+    // はたきおとすで持ち物が無くなるのは 2 発目のあとなので、ここでは相手が使い終わった持ち物だけを無くす
     return ctx.move.removesOnHit === "defender-item" &&
         hitsBody &&
-        consumesDamageReducingItem(ctx)
+        (consumesDamageReducingItem(ctx) ||
+            isLostOnSuperEffectiveHitByItem(
+                ctx.defender.effectiveItemId,
+                getFinalTypeEffectiveness(ctx),
+            ))
         ? loseDefenderItem(ctx)
         : ctx
 }

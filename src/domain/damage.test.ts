@@ -6917,6 +6917,16 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                 SECOND_HIT_NOT_BOOSTED_TOTAL,
             ],
             [
+                "効果抜群でじゃくてんほけんを使い終わった相手",
+                holding("Weakness-Policy"),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
+                "ねんちゃくでも、効果抜群でじゃくてんほけんを使い終わった相手",
+                holding("Weakness-Policy", { abilityId: "Sticky-Hold" }),
+                SECOND_HIT_NOT_BOOSTED_TOTAL,
+            ],
+            [
                 "ふうせんが割れた相手",
                 holding("Air-Balloon"),
                 SECOND_HIT_NOT_BOOSTED_TOTAL,
@@ -6960,9 +6970,21 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                     currentHp: HIGHEST_HP_ALWAYS_EATING,
                 }),
             ],
+            [
+                "ぶきようで、じゃくてんほけんが働かない相手",
+                holding("Weakness-Policy", { abilityId: "Klutz" }),
+            ],
         ])("%sには、2発目にも1.5倍が掛かること", (_name, defender) => {
             const input = knockOffBy(gardevoir, defender)
             expect(rangeOn(input)).toStrictEqual(BOOSTED_TOTAL)
+            expect(powerModifiersOn(input)).toStrictEqual([BOOSTED, BOOSTED])
+        })
+
+        it("効果抜群でなく、じゃくてんほけんが働かない相手には、2発目にも1.5倍が掛かること", () => {
+            const input = knockOffBy(gardevoir, {
+                ...unboostedPokemon("Gardevoir", "Trace"),
+                itemId: "Weakness-Policy",
+            })
             expect(powerModifiersOn(input)).toStrictEqual([BOOSTED, BOOSTED])
         })
 
@@ -7037,7 +7059,8 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
                 }),
             ],
             ["ナモのみ", holding("Colbur-Berry")],
-        ])("みがわりが1発目を受けた相手は%sを食べず、2発目に1.5倍が掛かること", (_name, defender) => {
+            ["じゃくてんほけん", holding("Weakness-Policy")],
+        ])("みがわりが1発目を受けた相手は%sを使わず、2発目に1.5倍が掛かること", (_name, defender) => {
             expect(
                 bodyHitRangesBehindSubstitute(knockOffBy(gardevoir, defender)),
             ).toStrictEqual([BOOSTED_SECOND_HIT])

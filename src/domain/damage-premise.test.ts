@@ -145,6 +145,11 @@ describe("getDamagePremise", () => {
                 real("Metagross", "Clear-Body", "Sitrus-Berry"),
                 "first-use-state-repeats",
             ],
+            [
+                "じゃくてんほけんを持つ",
+                real("Metagross", "Clear-Body", "Weakness-Policy"),
+                "first-use-state-repeats",
+            ],
             ["持ち物が無い", real("Metagross", "Clear-Body"), undefined],
             [
                 "ねんちゃくでたべのこしを持つ",

@@ -506,8 +506,26 @@ describe("contextAfterHit", () => {
             expect(defender.consumedItem).toBe(true)
         })
 
-        it("はたきおとすのほかのあくタイプの技では、ナモのみを食べる相手でも、渡した状態をそのまま返すこと", () => {
-            const ctx = contextWithMove("Night-Slash", metagrossWithColbur())
+        const metagrossWithPolicy: BattlePokemon = {
+            ...pokemonWith("Metagross", "Clear-Body"),
+            itemId: "Weakness-Policy",
+        }
+
+        it("はたきおとすを効果抜群で受けた相手は、じゃくてんほけんが無くなり、能力は上がらないこと", () => {
+            const { defender } = contextAfterHit(
+                contextWithMove("Knock-Off", metagrossWithPolicy),
+                true,
+            )
+            expect(defender.effectiveItemId).toBeUndefined()
+            expect(defender.consumedItem).toBe(true)
+            expect(defender.ranks).toMatchObject({ a: 0, c: 0 })
+        })
+
+        it.each<[string, BattlePokemon]>([
+            ["ナモのみを食べる", metagrossWithColbur()],
+            ["じゃくてんほけんが働く", metagrossWithPolicy],
+        ])("はたきおとすのほかのあくタイプの技では、%s相手でも、渡した状態をそのまま返すこと", (_name, defender) => {
+            const ctx = contextWithMove("Night-Slash", defender)
             expect(contextAfterHit(ctx, true)).toBe(ctx)
         })
 
@@ -529,7 +547,17 @@ describe("contextAfterHit", () => {
                 },
                 true,
             ],
+            [
+                "効果抜群でなく、じゃくてんほけんが働かない相手",
+                { ...goodra, itemId: "Weakness-Policy" },
+                true,
+            ],
             ["みがわりが受けた1発目", metagrossWithColbur(), false],
+            [
+                "じゃくてんほけんを持つ相手のみがわりが受けた1発目",
+                metagrossWithPolicy,
+                false,
+            ],
         ])("はたきおとすは、%sでは、渡した状態をそのまま返すこと", (_name, defender, hitsBody) => {
             const ctx = contextWithMove("Knock-Off", defender)
             expect(contextAfterHit(ctx, hitsBody)).toBe(ctx)
