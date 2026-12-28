@@ -3850,7 +3850,7 @@ describe("calc --help", () => {
                         ["en", "Triple Axel takes 1 to 3 and defaults to 3."],
                         [
                             "ja",
-                            "ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときは 2 だけ。",
+                            "ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときのドラゴンアローは 2 だけ。",
                         ],
                         [
                             "en",
