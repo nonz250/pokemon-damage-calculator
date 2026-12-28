@@ -365,6 +365,7 @@
     "power": 50,
     "accuracy": 100,
     "flags": ["sound"],
+    "failsUnless": "attacker-asleep",
     "sheerForceEligible": true
   },
   "Heal-Bell": {

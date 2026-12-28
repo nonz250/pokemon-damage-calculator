@@ -15707,6 +15707,65 @@ describe("calculateDamage: オーラぐるま", () => {
     })
 })
 
+describe("calculateDamage: いびき", () => {
+    const snorlax = () => zeroSpBuild("Snorlax", "Immunity")
+    const clefable = () => zeroSpBuild("Clefable", "Cute-Charm")
+
+    it("ねむり状態の使用者のいびきは通常どおりダメージを与えること", () => {
+        const actual = calculateDamage({
+            moveId: "Snore",
+            attacker: { ...snorlax(), status: "sleep" },
+            defender: clefable(),
+        })
+        const expected = [
+            24, 24, 24, 24, 24, 25, 25, 25, 25, 25, 27, 27, 27, 27, 27, 28,
+        ]
+        expect(actual).toStrictEqual(expected)
+    })
+
+    it("状態異常の無い使用者のいびきは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Snore",
+            attacker: snorlax(),
+            defender: clefable(),
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it.each<[string, StatusCondition]>([
+        ["やけど", "burn"],
+        ["どく", "poison"],
+        ["もうどく", "badly-poisoned"],
+        ["まひ", "paralysis"],
+        ["こおり", "freeze"],
+    ])("%s状態の使用者のいびきは失敗すること", (_name, status) => {
+        const actual = calculateDamage({
+            moveId: "Snore",
+            attacker: { ...snorlax(), status },
+            defender: clefable(),
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it("相手だけがねむり状態のときのいびきは失敗すること", () => {
+        const actual = calculateDamage({
+            moveId: "Snore",
+            attacker: snorlax(),
+            defender: { ...clefable(), status: "sleep" },
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+
+    it("ねむり状態の使用者のいびきもゴーストタイプの相手には効かないこと", () => {
+        const actual = calculateDamage({
+            moveId: "Snore",
+            attacker: { ...snorlax(), status: "sleep" },
+            defender: zeroSpBuild("Gengar", "Cursed-Body"),
+        })
+        expect(actual).toStrictEqual(NO_DAMAGE_ROLLS)
+    })
+})
+
 describe("calculateDamage: もえつきる", () => {
     it("ほのおタイプのリザードンのもえつきるは通常どおりダメージを与えること", () => {
         const actual = calculateDamage({
@@ -23823,7 +23882,11 @@ describe("calculateDamage: バトルスイッチ", () => {
             const [shield, blade] = FORMS.map((pokemonId) =>
                 resultOf({
                     moveId,
-                    attacker: aegislash(pokemonId, natureId, sp),
+                    // いびきは使用者がねむり状態でないと失敗する
+                    attacker: {
+                        ...aegislash(pokemonId, natureId, sp),
+                        status: "sleep",
+                    },
                     // ポルターガイストは相手が持ち物を持たないと失敗する
                     defender: { ...gardevoir(), itemId: "Leftovers" },
                 }),

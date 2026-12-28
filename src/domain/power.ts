@@ -286,6 +286,7 @@ const powerConditionRules = {
     // フィールドや天候でタイプが変わる技が同じ条件を持ったときに、場の状態で成否が変わらないよう素のタイプで見る
     "attacker-has-move-type": ({ attacker, baseMove }) =>
         baseMove.type !== TYPELESS && attacker.types.includes(baseMove.type),
+    "attacker-asleep": ({ attacker }) => attacker.status === "sleep",
 } satisfies Record<PowerConditionId, PowerConditionRule>
 
 /** 指定された威力条件が戦闘状態で満たされるか判定する。 */

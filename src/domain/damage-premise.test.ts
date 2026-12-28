@@ -925,6 +925,20 @@ describe("getDamagePremise", () => {
         })
     })
 
+    describe("ねむり状態で使ういびき", () => {
+        it.each<[string, Partial<CalculateDamageInput>]>([
+            ["攻撃側の状態を変えない相手", {}],
+            ["とびだすハバネロの相手", { defender: scovillain }],
+        ])("%sでは、2回目もねむり状態で使えるので undefined を返すこと", (_name, input) => {
+            expect(
+                premiseOf("Snore", {
+                    attacker: { ...garchomp, status: "sleep" },
+                    ...input,
+                }),
+            ).toBeUndefined()
+        })
+    })
+
     describe("確定数が1回目だけに数えている効果", () => {
         it.each<[string, MoveId, Partial<CalculateDamageInput>]>([
             [

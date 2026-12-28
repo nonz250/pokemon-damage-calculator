@@ -222,11 +222,11 @@ describe("runBatch", () => {
             "Facade",
             "Round",
             "Aerial-Ace",
-            "Snore",
             "Steel-Wing",
             "U-turn",
             "Quick-Attack",
             "Thief",
+            "Snore",
         ])
     })
 
