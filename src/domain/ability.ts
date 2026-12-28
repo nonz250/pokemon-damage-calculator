@@ -385,7 +385,8 @@ const SPEED_MODIFIER_HALF = 2048 / 4096
 /** 戦闘中のおもさの最小値（0.1kg）。 */
 const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
-const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
+export const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId =
+    "target-remaining-hp"
 /** ばけのかわが、本体が最初に受ける 1 発に通すダメージ。 */
 const DISGUISE_DAMAGE_CAP = 0
 /** ばけのかわが消費する最大 HP の分母。 */

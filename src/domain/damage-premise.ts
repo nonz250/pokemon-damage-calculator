@@ -2,6 +2,7 @@ import {
     getAlternateFormIdByAbility,
     getAttackerTypes,
     negatesOpponentBerriesByAbility,
+    ONE_HIT_KNOCK_OUT_FIXED_DAMAGE,
 } from "@/domain/ability"
 import {
     consumesDamageReducingItem,
@@ -272,5 +273,8 @@ export const getDamagePremise = (
     if (assumesRepeatedFirstUseDamage(baseMove)) return "first-use-repeats"
     // 1 回目のあとの状態を比べないのは、使ったポケモンがひんしになり、2 回目の使用が無いため
     if (baseMove.flags?.includes("explosive") === true) return undefined
+    // へんしょくで一撃必殺の効かないタイプに変わっても比べないのは、当たった相手がひんしになり、2 回目の使用が無いため
+    if (baseMove.fixedDamage === ONE_HIT_KNOCK_OUT_FIXED_DAMAGE)
+        return undefined
     return getPremiseAfterFirstUse(input)
 }

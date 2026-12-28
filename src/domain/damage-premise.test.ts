@@ -1446,6 +1446,15 @@ describe("getDamagePremise", () => {
             expect(premiseOf("Explosion", { defender })).toBeUndefined()
         })
 
+        it("一撃必殺のぜったいれいどでは、へんしょくの相手がこおりタイプになっても2回目の使用が無いので undefined を返すこと", () => {
+            const input = { attacker: milotic, defender: kecleon }
+            const remainingHp = kecleon.realStats.h
+            expect(damageRange("Sheer-Cold", input)).toBe(
+                `${remainingHp}〜${remainingHp}`,
+            )
+            expect(premiseOf("Sheer-Cold", input)).toBeUndefined()
+        })
+
         it.each<[string, MoveId, PremiseInput, DamagePremise | undefined]>([
             [
                 "こぼれダネで発動したグラスシードが無くなり、2回目が失敗するポルターガイスト",
