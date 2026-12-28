@@ -240,6 +240,33 @@ describe("runSp", () => {
         ).toBe("2 回の使用までに確定で倒す A の能力ポイント: 11")
     })
 
+    it("技の途中でぶきようが無くなるメトロノームの攻撃側では、使用ごとに上がる倍率で逆算し、前提の行を出すこと", () => {
+        const lines = runSp(
+            "トリプルアクセル",
+            {
+                attacker: "ミミロップ",
+                attackerNature: "がんばりや",
+                attackerSp: "a32",
+                attackerAbility: "ぶきよう",
+                attackerItem: "メトロノーム",
+                defender: "デスカーン",
+                defenderNature: "がんばりや",
+                defenderSp: "h32,b32",
+                defenderAbility: "ミイラ",
+                goal: "knock-out",
+                turns: "5",
+            },
+            "ja",
+        ).stdout.split("\n")
+        // 1 回目が続くものとして数えると、どの能力ポイントでも 5 回では倒せない
+        expect(lines).toContain(
+            "5 回の使用までに確定で倒す A の能力ポイント: 2",
+        )
+        expect(lines).toContain(
+            "前提: この攻撃は当てたあとに補正が変わり、2 回目からダメージが変わるが、1 回目のダメージが 2 回目以降も続くものとして数える",
+        )
+    })
+
     it("テイルアーマーの相手に先制技で倒す能力ポイントはなしと出すこと", () => {
         const aquaJetOnFarigiraf: SpOptions = {
             attacker: "Basculegion",

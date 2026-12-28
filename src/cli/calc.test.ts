@@ -551,6 +551,97 @@ describe("runCalc", () => {
         expect(rest).toStrictEqual(["急所率: 1/24（ランク 0）"])
     })
 
+    describe("技の途中でぶきようが無くなる攻撃側のメトロノーム", () => {
+        const statePremiseLine =
+            "前提: この攻撃は当てたあとに補正が変わり、2 回目からダメージが変わるが、1 回目のダメージが 2 回目以降も続くものとして数える"
+        const klutzLopunny: CalcOptions = {
+            attacker: "ミミロップ",
+            attackerNature: "がんばりや",
+            attackerSp: "a32",
+            attackerAbility: "ぶきよう",
+            attackerItem: "メトロノーム",
+            defender: "デスカーン",
+            defenderNature: "がんばりや",
+            defenderSp: "h32,b32",
+            defenderAbility: "ミイラ",
+        }
+
+        // 相手の HP はどれも 165 で、使用ごとの範囲の和と比べて確定数を求める
+        it.each<[string, Partial<CalcOptions>, string, string, boolean]>([
+            // 使用ごとに 32〜39、37〜46、42〜52、49〜58、54〜64。4 回の和は 160〜195、3 回の最大は 137、5 回の最小は 214
+            [
+                "ミイラの相手",
+                {},
+                "32 - 39",
+                "確定 5 発 / 乱数 4 発 (99.9%)",
+                true,
+            ],
+            // 3 回の最大は 156、4 回の最小は 182
+            [
+                "2回目から数えるミイラの相手",
+                { consecutiveUses: "2" },
+                "37 - 46",
+                "確定 4 発",
+                true,
+            ],
+            // 使用ごとに 64〜78、74〜91、86〜103。2 回の和は 138〜169、3 回の最小は 224
+            [
+                "さまようたましいの相手",
+                { defender: "デスバーン", defenderAbility: "さまようたましい" },
+                "64 - 78",
+                "確定 3 発 / 乱数 2 発 (0.1% 未満)",
+                true,
+            ],
+            // ぶきようが無くなったあとの攻撃が無く、どの使用も 5〜7 になる
+            [
+                "1発だけ当てるミイラの相手",
+                { hits: "1" },
+                "5 - 7",
+                "確定 33 発 / 乱数 24 発 (0.1% 未満)",
+                true,
+            ],
+            // ぶきようのままなので、どの使用も 32〜39 になる
+            [
+                "特性の無い相手",
+                { defenderAbility: "none" },
+                "32 - 39",
+                "確定 6 発 / 乱数 5 発 (99.9% 超)",
+                false,
+            ],
+        ])("%sへのトリプルアクセルで、確定数と前提の行が合うこと", (_name, options, expectedRange, expectedKnockOut, showsPremise) => {
+            const [, range, knockOut, ...rest] = runCalc(
+                "トリプルアクセル",
+                { ...klutzLopunny, ...options },
+                "ja",
+            ).stdout.split("\n")
+            expect(range?.startsWith(`${expectedRange} (`)).toBe(true)
+            expect(knockOut).toBe(expectedKnockOut)
+            expect(rest.includes(statePremiseLine)).toBe(showsPremise)
+        })
+
+        it("--turnsの倒せる確率も、使用ごとに上がる倍率で数えること", () => {
+            expect(
+                runCalc(
+                    "トリプルアクセル",
+                    { ...klutzLopunny, turns: "4" },
+                    "ja",
+                ).stdout.split("\n"),
+            ).toContain("4 回の使用までに倒せる確率: 99.9%")
+        })
+
+        it("jsonのdamagePremiseにfirst-use-state-repeatsを出すこと", () => {
+            expect(
+                JSON.parse(
+                    runCalc(
+                        "トリプルアクセル",
+                        { ...klutzLopunny, json: true },
+                        "ja",
+                    ).stdout,
+                ).damagePremise,
+            ).toBe("first-use-state-repeats")
+        })
+    })
+
     it("がんじょうの防御側は確定数が1発増えること", () => {
         const parsed = JSON.parse(
             runCalc(
