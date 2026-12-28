@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { CalculateDamageInput } from "@/domain/damage"
+import { type CalculateDamageInput, calculateDamage } from "@/domain/damage"
 import { type DamagePremise, getDamagePremise } from "@/domain/damage-premise"
 import type { MoveId } from "@/domain/move"
 import {
@@ -131,6 +131,24 @@ describe("getDamagePremise", () => {
             ],
         ])("%s相手では undefined を返すこと", (_name, defender) => {
             expect(premiseOf("Knock-Off", { defender })).toBeUndefined()
+        })
+
+        it("1.5倍の消失がくだけるよろいのぼうぎょの低下と打ち消し合う相手でも、first-use-state-repeats を返すこと", () => {
+            const defender = real("Skarmory", "Weak-Armor", "Leftovers")
+            const { itemId: _knockedOffItemId, ...withoutItem } = defender
+            const loweredDefense = -1
+            const rollsOn = (target: CalculateDamageInput["defender"]) =>
+                calculateDamage({
+                    moveId: "Knock-Off",
+                    attacker: garchomp,
+                    defender: target,
+                })
+            expect(
+                rollsOn({ ...withoutItem, ranks: { b: loweredDefense } }),
+            ).toStrictEqual(rollsOn(defender))
+            expect(premiseOf("Knock-Off", { defender })).toBe(
+                "first-use-state-repeats",
+            )
         })
 
         it.each<[string, PokemonReal, DamagePremise | undefined]>([
@@ -1000,6 +1018,541 @@ describe("getDamagePremise", () => {
             expect(
                 premiseOf("Earthquake", { attacker, defender }),
             ).toBeUndefined()
+        })
+    })
+
+    describe("攻撃を受けると変わる防御側の特性", () => {
+        const RAISED_RANK = 1
+        const LOWERED_RANK = -1
+        const HIGHEST_RANK = 6
+        const LOWEST_RANK = -6
+        const RANK_BEFORE_HIGHEST = 5
+        const RANK_BEFORE_LOWEST = -5
+
+        const kecleon = real("Kecleon", "Color-Change")
+        const cofagrigus = real("Cofagrigus", "Mummy")
+        const runerigus = real("Runerigus", "Wandering-Spirit")
+        const arboliva = real("Arboliva", "Seed-Sower")
+        const sandaconda = real("Sandaconda", "Sand-Spit")
+        const mudsdale = real("Mudsdale", "Stamina")
+        const skarmory = real("Skarmory", "Weak-Armor")
+        const mawile = real("Mega-Mawile", "Huge-Power")
+        const venusaur = real("Venusaur", "Overgrow")
+        const milotic = real("Milotic", "Competitive")
+        const arcanine = real("Arcanine", "Intimidate")
+        const snorlax = real("Snorlax", "Thick-Fat")
+        const gardevoir = real("Gardevoir", "Synchronize")
+
+        type PremiseInput = Partial<Omit<CalculateDamageInput, "moveId">>
+        const damageRange = (moveId: MoveId, input: PremiseInput): string => {
+            const rolls = calculateDamage({
+                moveId,
+                attacker: garchomp,
+                defender: dragonite,
+                ...input,
+            })
+            return `${Math.min(...rolls)}〜${Math.max(...rolls)}`
+        }
+
+        it.each<[string, MoveId, PremiseInput, PremiseInput, string, string]>([
+            [
+                "へんしょくでドラゴンタイプになり、効果抜群になるドラゴンクロー",
+                "Dragon-Claw",
+                { defender: kecleon },
+                { defender: { ...kecleon, types: ["Dragon"] } },
+                "76〜90",
+                "152〜180",
+            ],
+            [
+                "へんしょくでほのおタイプになり、半減するほのおのパンチ",
+                "Fire-Punch",
+                { defender: kecleon },
+                { defender: { ...kecleon, types: ["Fire"] } },
+                "48〜57",
+                "24〜28",
+            ],
+            [
+                "ミイラで攻撃側のちからもちが無くなるかみくだく",
+                "Crunch",
+                { attacker: mawile, defender: cofagrigus },
+                { attacker: { ...mawile, abilityId: "Mummy" } },
+                "92〜110",
+                "46〜56",
+            ],
+            [
+                "さまようたましいで攻撃側のちからもちが無くなるかみくだく",
+                "Crunch",
+                { attacker: mawile, defender: runerigus },
+                {
+                    attacker: { ...mawile, abilityId: "Wandering-Spirit" },
+                    defender: { ...runerigus, abilityId: "Huge-Power" },
+                },
+                "92〜110",
+                "46〜56",
+            ],
+            [
+                "さまようたましいで相手にあついしぼうが移るれいとうパンチ",
+                "Ice-Punch",
+                { attacker: snorlax, defender: runerigus },
+                {
+                    attacker: { ...snorlax, abilityId: "Wandering-Spirit" },
+                    defender: { ...runerigus, abilityId: "Thick-Fat" },
+                },
+                "46〜56",
+                "24〜30",
+            ],
+            [
+                "さまようたましいで相手に移ったいかくがこうげきを下げるかみくだく",
+                "Crunch",
+                { attacker: arcanine, defender: runerigus },
+                {
+                    attacker: {
+                        ...arcanine,
+                        abilityId: "Wandering-Spirit",
+                        ranks: { a: LOWERED_RANK },
+                    },
+                    defender: { ...runerigus, abilityId: "Intimidate" },
+                },
+                "48〜58",
+                "34〜40",
+            ],
+            [
+                "こぼれダネのグラスフィールドで威力が上がるエナジーボール",
+                "Energy-Ball",
+                { attacker: venusaur, defender: arboliva },
+                { terrainId: "Grassy-Terrain" },
+                "24〜28",
+                "30〜36",
+            ],
+            [
+                "こぼれダネのグラスフィールドで半減するじしん",
+                "Earthquake",
+                { defender: arboliva },
+                { terrainId: "Grassy-Terrain" },
+                "39〜46",
+                "20〜24",
+            ],
+            [
+                "こぼれダネでグラスシードが発動するドラゴンクロー",
+                "Dragon-Claw",
+                { defender: real("Arboliva", "Seed-Sower", "Grassy-Seed") },
+                {
+                    defender: { ...arboliva, ranks: { b: RAISED_RANK } },
+                    terrainId: "Grassy-Terrain",
+                },
+                "63〜75",
+                "42〜51",
+            ],
+            [
+                "すなはきのすなあらしで威力が下がるソーラービーム",
+                "Solar-Beam",
+                { attacker: venusaur, defender: sandaconda },
+                { weatherId: "Sandstorm" },
+                "182〜216",
+                "92〜110",
+            ],
+            [
+                "すなはきで雨の補正が無くなるなみのり",
+                "Surf",
+                {
+                    attacker: milotic,
+                    defender: sandaconda,
+                    weatherId: "Rain",
+                },
+                { weatherId: "Sandstorm" },
+                "204〜242",
+                "134〜162",
+            ],
+            [
+                "じきゅうりょくでぼうぎょが上がるじしん",
+                "Earthquake",
+                { defender: mudsdale },
+                { defender: { ...mudsdale, ranks: { b: RAISED_RANK } } },
+                "72〜85",
+                "48〜57",
+            ],
+            [
+                "じきゅうりょくでぼうぎょが上がるサイコショック",
+                "Psyshock",
+                { attacker: gardevoir, defender: mudsdale },
+                { defender: { ...mudsdale, ranks: { b: RAISED_RANK } } },
+                "55〜66",
+                "37〜45",
+            ],
+            [
+                "じきゅうりょくでぼうぎょが+5から+6に上がるじしん",
+                "Earthquake",
+                {
+                    defender: {
+                        ...mudsdale,
+                        ranks: { b: RANK_BEFORE_HIGHEST },
+                    },
+                },
+                { defender: { ...mudsdale, ranks: { b: HIGHEST_RANK } } },
+                "21〜25",
+                "18〜22",
+            ],
+            [
+                "くだけるよろいでぼうぎょが下がるドラゴンクロー",
+                "Dragon-Claw",
+                { defender: skarmory },
+                { defender: { ...skarmory, ranks: { b: LOWERED_RANK } } },
+                "21〜26",
+                "32〜38",
+            ],
+            [
+                "くだけるよろいでぼうぎょが-5から-6に下がるドラゴンクロー",
+                "Dragon-Claw",
+                {
+                    defender: { ...skarmory, ranks: { b: RANK_BEFORE_LOWEST } },
+                },
+                { defender: { ...skarmory, ranks: { b: LOWEST_RANK } } },
+                "75〜89",
+                "84〜100",
+            ],
+        ])("%sでは、2回目のダメージが変わるので first-use-state-repeats を返すこと", (_name, moveId, first, change, firstRange, secondRange) => {
+            expect(damageRange(moveId, first)).toBe(firstRange)
+            expect(damageRange(moveId, { ...first, ...change })).toBe(
+                secondRange,
+            )
+            expect(premiseOf(moveId, first)).toBe("first-use-state-repeats")
+        })
+
+        it.each<[string, MoveId, PremiseInput]>([
+            [
+                "へんしょくでじめんタイプになっても等倍のじしん",
+                "Earthquake",
+                { defender: kecleon },
+            ],
+            [
+                "へんしょくの相手がすでに技のタイプを持つのしかかり",
+                "Body-Slam",
+                { defender: kecleon },
+            ],
+            [
+                "タイプを持たず、へんしょくが働かないわるあがき",
+                "Struggle",
+                { defender: kecleon },
+            ],
+            [
+                "ちからずくで追加効果が無くなり、へんしょくが働かないほのおのパンチ",
+                "Fire-Punch",
+                {
+                    attacker: real("Garchomp", "Sheer-Force"),
+                    defender: kecleon,
+                },
+            ],
+            [
+                "ミイラで無くなる特性がダメージに関わらないかみくだく",
+                "Crunch",
+                { defender: cofagrigus },
+            ],
+            [
+                "接触しないのでミイラが働かないいわなだれ",
+                "Rock-Slide",
+                { attacker: mawile, defender: cofagrigus },
+            ],
+            [
+                "えんかくの攻撃側でミイラが働かないかみくだく",
+                "Crunch",
+                {
+                    attacker: real("Garchomp", "Long-Reach"),
+                    defender: cofagrigus,
+                },
+            ],
+            [
+                "さまようたましいで入れ替わる特性がダメージに関わらないかみくだく",
+                "Crunch",
+                { defender: runerigus },
+            ],
+            [
+                "接触しないのでさまようたましいが働かないいわなだれ",
+                "Rock-Slide",
+                { attacker: mawile, defender: runerigus },
+            ],
+            [
+                "こぼれダネのグラスフィールドで補正が変わらないドラゴンクロー",
+                "Dragon-Claw",
+                { defender: arboliva },
+            ],
+            [
+                "はじめからグラスフィールドで、こぼれダネの相手へのじしん",
+                "Earthquake",
+                { defender: arboliva, terrainId: "Grassy-Terrain" },
+            ],
+            [
+                "こぼれダネのグラスフィールドを消すアイススピナー",
+                "Ice-Spinner",
+                { defender: arboliva },
+            ],
+            [
+                "すなはきのすなあらしで補正が変わらないじしん",
+                "Earthquake",
+                { defender: sandaconda },
+            ],
+            [
+                "はじめからすなあらしで、すなはきの相手へのソーラービーム",
+                "Solar-Beam",
+                {
+                    attacker: venusaur,
+                    defender: sandaconda,
+                    weatherId: "Sandstorm",
+                },
+            ],
+            [
+                "ノーてんきの攻撃側の、すなはきの相手へのソーラービーム",
+                "Solar-Beam",
+                {
+                    attacker: real("Venusaur", "Cloud-Nine"),
+                    defender: sandaconda,
+                },
+            ],
+            [
+                "メガソーラーの攻撃側が晴れとして使う、すなはきの相手へのソーラービーム",
+                "Solar-Beam",
+                {
+                    attacker: real("Venusaur", "Mega-Sol"),
+                    defender: sandaconda,
+                },
+            ],
+            [
+                "とくぼうで受けるので、じきゅうりょくが関わらないりゅうのはどう",
+                "Dragon-Pulse",
+                { defender: mudsdale },
+            ],
+            [
+                "じきゅうりょくのぼうぎょがすでに+6のじしん",
+                "Earthquake",
+                { defender: { ...mudsdale, ranks: { b: HIGHEST_RANK } } },
+            ],
+            [
+                "じきゅうりょくの上昇を急所で無視するじしん",
+                "Earthquake",
+                { defender: mudsdale, isCritical: true },
+            ],
+            [
+                "じきゅうりょくの上昇をてんねんで無視するじしん",
+                "Earthquake",
+                {
+                    attacker: real("Garchomp", "Unaware"),
+                    defender: mudsdale,
+                },
+            ],
+            [
+                "じきゅうりょくの上昇を無視するせいなるつるぎ",
+                "Sacred-Sword",
+                { defender: mudsdale },
+            ],
+            [
+                "使うたびのとくこうの上昇を確定数が数えている、じきゅうりょくの相手へのメテオビーム",
+                "Meteor-Beam",
+                { defender: mudsdale },
+            ],
+            [
+                "特殊技なのでくだけるよろいが働かないかえんほうしゃ",
+                "Flamethrower",
+                { defender: skarmory },
+            ],
+            [
+                "ぼうぎょで受ける特殊技でもくだけるよろいが働かないサイコショック",
+                "Psyshock",
+                { defender: skarmory },
+            ],
+            [
+                "くだけるよろいのぼうぎょがすでに-6のドラゴンクロー",
+                "Dragon-Claw",
+                { defender: { ...skarmory, ranks: { b: LOWEST_RANK } } },
+            ],
+        ])("%sでは、2回目のダメージが変わらないので undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+
+        it.each<[string, MoveId, PremiseInput]>([
+            ["へんしょく", "Dragon-Claw", { defender: kecleon }],
+            ["ミイラ", "Crunch", { attacker: mawile, defender: cofagrigus }],
+            [
+                "さまようたましい",
+                "Crunch",
+                { attacker: mawile, defender: runerigus },
+            ],
+            ["こぼれダネ", "Earthquake", { defender: arboliva }],
+            [
+                "すなはき",
+                "Solar-Beam",
+                { attacker: venusaur, defender: sandaconda },
+            ],
+            ["じきゅうりょく", "Earthquake", { defender: mudsdale }],
+            ["くだけるよろい", "Dragon-Claw", { defender: skarmory }],
+        ])("%sの相手がまもるで防いで1回目のダメージが0なら undefined を返すこと", (_name, moveId, input) => {
+            expect(
+                premiseOf(moveId, {
+                    ...input,
+                    defenderState: { protected: true },
+                }),
+            ).toBeUndefined()
+        })
+
+        it.each<[string, MoveId, PremiseInput]>([
+            [
+                "へんしょくのカクレオンへのシャドークロー",
+                "Shadow-Claw",
+                { defender: kecleon },
+            ],
+            [
+                "ミイラのデスカーンへののしかかり",
+                "Body-Slam",
+                { attacker: mawile, defender: cofagrigus },
+            ],
+            [
+                "くだけるよろいのエアームドへのじしん",
+                "Earthquake",
+                { defender: skarmory },
+            ],
+        ])("効果の無い%sでは undefined を返すこと", (_name, moveId, input) => {
+            expect(damageRange(moveId, input)).toBe("0〜0")
+            expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+
+        it("みがわりのある相手でも、本体に当たったあとの状態で first-use-state-repeats を返すこと", () => {
+            expect(
+                premiseOf("Earthquake", {
+                    defender: mudsdale,
+                    defenderState: { substitute: true },
+                }),
+            ).toBe("first-use-state-repeats")
+        })
+
+        it("当たるたびにぼうぎょが変わる連続技でも first-use-state-repeats を返すこと", () => {
+            expect(premiseOf("Dual-Wingbeat", { defender: mudsdale })).toBe(
+                "first-use-state-repeats",
+            )
+        })
+
+        it.each<[string, PokemonReal]>([
+            ["へんしょく", kecleon],
+            ["ミイラ", cofagrigus],
+            ["さまようたましい", runerigus],
+            ["こぼれダネ", arboliva],
+            ["すなはき", sandaconda],
+            ["じきゅうりょく", mudsdale],
+            ["くだけるよろい", skarmory],
+        ])("%sの相手でも、技だけで決まる前提は変わらないこと", (_name, defender) => {
+            expect(premiseOf("Draco-Meteor", { defender })).toBe(
+                "first-use-repeats",
+            )
+            expect(premiseOf("Burn-Up", { defender })).toBe(
+                "later-uses-succeed",
+            )
+            expect(premiseOf("Explosion", { defender })).toBeUndefined()
+        })
+
+        it("一撃必殺のぜったいれいどでは、へんしょくの相手がこおりタイプになっても2回目の使用が無いので undefined を返すこと", () => {
+            const input = { attacker: milotic, defender: kecleon }
+            const remainingHp = kecleon.realStats.h
+            expect(damageRange("Sheer-Cold", input)).toBe(
+                `${remainingHp}〜${remainingHp}`,
+            )
+            expect(premiseOf("Sheer-Cold", input)).toBeUndefined()
+        })
+
+        it.each<[string, MoveId, PremiseInput, DamagePremise | undefined]>([
+            [
+                "こぼれダネで発動したグラスシードが無くなり、2回目が失敗するポルターガイスト",
+                "Poltergeist",
+                { defender: real("Metagross", "Seed-Sower", "Grassy-Seed") },
+                "later-uses-succeed",
+            ],
+            [
+                "ミイラで攻撃側のきんちょうかんが無くなり、2回目で初めてナモのみが働くかみくだく",
+                "Crunch",
+                {
+                    attacker: real("Tyranitar", "Unnerve"),
+                    defender: real("Cofagrigus", "Mummy", "Colbur-Berry"),
+                },
+                "first-use-state-repeats",
+            ],
+            [
+                "1回目でナモのみが無くなるだけの、ミイラの相手へのかみくだく",
+                "Crunch",
+                { defender: real("Cofagrigus", "Mummy", "Colbur-Berry") },
+                undefined,
+            ],
+        ])("防御側の特性の変化が重なる%sでは、決まった順番で前提を選ぶこと", (_name, moveId, input, expected) => {
+            expect(premiseOf(moveId, input)).toBe(expected)
+        })
+
+        it("ミイラでバトルスイッチを失っても、ブレードフォルムのままなので undefined を返すこと", () => {
+            expect(
+                premiseOf("Shadow-Claw", {
+                    attacker: real("Aegislash-Shield-Forme", "Stance-Change"),
+                    defender: cofagrigus,
+                }),
+            ).toBeUndefined()
+        })
+
+        it("ミイラでへんげんじざいを失っても、変わったタイプが残るので undefined を返すこと", () => {
+            expect(
+                premiseOf("Brick-Break", {
+                    attacker: real("Greninja", "Protean"),
+                    defender: real("Umbreon", "Mummy"),
+                }),
+            ).toBeUndefined()
+        })
+
+        it.each<[string, MoveId, string]>([
+            [
+                "フィールドのタイプと一致するかみなりパンチ",
+                "Thunder-Punch",
+                "34〜42",
+            ],
+            ["元のタイプと一致するアイアンヘッド", "Iron-Head", "19〜23"],
+        ])("ミイラでぎたいを失っても、フィールドで変わったタイプが残るので、%sでは undefined を返すこと", (_name, moveId, range) => {
+            const input: PremiseInput = {
+                attacker: real("Galarian-Stunfisk", "Mimicry"),
+                defender: cofagrigus,
+                terrainId: "Electric-Terrain",
+            }
+            expect(damageRange(moveId, input)).toBe(range)
+            expect(premiseOf(moveId, input)).toBeUndefined()
+        })
+
+        it("へんげんじざいを失わない攻撃側では、次の技のタイプを元のタイプの接地で決めるので undefined を返すこと", () => {
+            expect(
+                premiseOf("Terrain-Pulse", {
+                    attacker: real("Dragonite", "Protean"),
+                    defender: real("Snorlax", "Oblivious"),
+                    terrainId: "Grassy-Terrain",
+                }),
+            ).toBeUndefined()
+        })
+
+        it.each<[string, MoveId, PremiseInput]>([
+            [
+                "わるいてぐせで、攻撃側のりゅうのキバが盗まれること",
+                "Dragon-Claw",
+                {
+                    attacker: real("Garchomp", "Rough-Skin", "Dragon-Fang"),
+                    defender: real("Dragonite", "Pickpocket"),
+                },
+            ],
+            [
+                "マジシャンで、攻撃側が持ち物を持ち、アクロバットの威力が下がること",
+                "Acrobatics",
+                {
+                    attacker: real("Garchomp", "Magician"),
+                    defender: real("Dragonite", "Inner-Focus", "Leftovers"),
+                },
+            ],
+            [
+                "ふうせんが割れて、相手がミストフィールドで接地すること",
+                "Dragon-Claw",
+                {
+                    defender: real("Tyranitar", "Sand-Stream", "Air-Balloon"),
+                    terrainId: "Misty-Terrain",
+                },
+            ],
+        ])("%sは反映せず、undefined を返すこと", (_name, moveId, input) => {
+            expect(premiseOf(moveId, input)).toBeUndefined()
         })
     })
 

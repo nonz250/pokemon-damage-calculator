@@ -273,6 +273,8 @@ interface AbilityHooks {
     weatherAfterBodyHit?: WeatherId
     /** 本体が技を受けた発で変わる、場のフィールド。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
     terrainAfterBodyHit?: TerrainId
+    /** 技の最後の攻撃を本体が受けたあとに、持ち主のタイプを技のタイプ 1 つに変える。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
+    changesToMoveTypeAfterUse?: boolean
     /** 本体が接触する技を受けた発で変わる、攻撃側の素早さの段階数。かたやぶりで消えない扱いなので、DefenderHooks に置かない */
     attackerSpeedRankChangeOnContact?: number
     /** 持ち主がこの特性を得た時点で変わる、相手のこうげきの段階数。登場したときの変化は入力のランクに含まれるので、技の途中で特性が移ったときにだけ使う */
@@ -326,6 +328,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     contactAbilityChange: false,
     weatherAfterBodyHit: false,
     terrainAfterBodyHit: false,
+    changesToMoveTypeAfterUse: false,
     attackerSpeedRankChangeOnContact: false,
     opponentAttackRankChangeOnGain: false,
     attackRankChangeOnLowered: false,
@@ -382,7 +385,8 @@ const SPEED_MODIFIER_HALF = 2048 / 4096
 /** 戦闘中のおもさの最小値（0.1kg）。 */
 const MINIMUM_WEIGHT_HG: WeightHg = 1
 /** 一撃必殺技が持つ固定ダメージ種別。ちきゅうなげのような他の固定ダメージ技は無効にならない */
-const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId = "target-remaining-hp"
+export const ONE_HIT_KNOCK_OUT_FIXED_DAMAGE: FixedDamageId =
+    "target-remaining-hp"
 /** ばけのかわが、本体が最初に受ける 1 発に通すダメージ。 */
 const DISGUISE_DAMAGE_CAP = 0
 /** ばけのかわが消費する最大 HP の分母。 */
@@ -1085,6 +1089,9 @@ const abilityHooks = {
     "Seed-Sower": {
         terrainAfterBodyHit: GRASSY_TERRAIN_ID,
     },
+    "Color-Change": {
+        changesToMoveTypeAfterUse: true,
+    },
     Gooey: {
         attackerSpeedRankChangeOnContact: GOOEY_SPEED_RANK_CHANGE,
     },
@@ -1698,6 +1705,13 @@ export const getTerrainAfterBodyHitByAbility = (
     abilityId === undefined
         ? undefined
         : getAbilityHooks(abilityId)?.terrainAfterBodyHit
+
+export const changesToMoveTypeAfterUseByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.changesToMoveTypeAfterUse === true
+}
 
 export const getAttackerSpeedRankChangeOnContactByAbility = (
     abilityId: AbilityId | undefined,

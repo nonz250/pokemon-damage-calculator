@@ -2591,6 +2591,24 @@ describe("runCalc", () => {
             defenderStatus: "freeze",
         }
 
+        const colorChangeOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "ガブリアス",
+            attackerAbility: "さめはだ",
+            defender: "カクレオン",
+            defenderAbility: "へんしょく",
+            defenderNature: "わんぱく",
+            defenderSp: "h32,b32",
+        }
+        const mummyOptions: CalcOptions = {
+            ...unspecifiedBuilds,
+            attacker: "メガクチート",
+            attackerAbility: "ちからもち",
+            defender: "デスカーン",
+            defenderAbility: "ミイラ",
+            defenderSp: "h32,b32",
+        }
+
         const laterUsesDifferCalculations: [
             string,
             CalcOptions,
@@ -2679,6 +2697,26 @@ describe("runCalc", () => {
                     "41 41 42 42 42 43 44 44 45 45 45 46 47 47 48 48",
                     "41 - 48 (24.1% - 28.2%)",
                     "確定 5 発 / 乱数 4 発 (95.9%)",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "ドラゴンクロー",
+                colorChangeOptions,
+                [
+                    "51 52 52 54 54 54 55 55 57 57 57 58 58 60 60 61",
+                    "51 - 61 (30.5% - 36.5%)",
+                    "確定 4 発 / 乱数 3 発 (58.8%)",
+                ],
+                FIRST_USE_STATE_REPEATS,
+            ],
+            [
+                "かみくだく",
+                mummyOptions,
+                [
+                    "78 78 80 80 80 82 82 84 84 86 86 88 88 90 90 92",
+                    "78 - 92 (47.3% - 55.8%)",
+                    "確定 3 発 / 乱数 2 発 (69.9%)",
                 ],
                 FIRST_USE_STATE_REPEATS,
             ],
