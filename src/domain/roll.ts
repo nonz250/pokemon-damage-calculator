@@ -148,7 +148,7 @@ export interface KnockOutDamage {
     readonly firstUse?: SingleUseDamage
     /**
      * 2 回目からの使用に順に使う発ごとの分布。n 番目は n + 1 回目の使用に使い、列より後の使用は hits などを使う。99 個まで。
-     * 使うたびに能力ランクが上がる技のように、使用ごとにダメージが変わる場合を表す。省略時は 2 回目以降も hits などを使う
+     * 使うたびに能力ランクが上がる技や、続けて使うと倍率が上がるメトロノームのように、使用ごとにダメージが変わる場合を表す。省略時は 2 回目以降も hits などを使う
      */
     readonly laterUses?: readonly SingleUseDamage[]
 }

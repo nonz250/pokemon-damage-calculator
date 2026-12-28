@@ -18,6 +18,7 @@ import {
     getEndOfTurnHpChangeByItem,
     getItem,
     getSpeedModifierByItem,
+    getSteadyConsecutiveUsesByItem,
     getTerrainBoostedRankKeyByItem,
     type ItemId,
     isGroundedByItem,
@@ -807,6 +808,23 @@ describe("getAttackerItemDamageModifier: メトロノーム", () => {
                 NEUTRAL_EFFECTIVENESS,
             ),
         ).toBe(1.0)
+    })
+})
+
+describe("getSteadyConsecutiveUsesByItem", () => {
+    it("メトロノームの補正は6回目から変わらないこと", () => {
+        expect(getSteadyConsecutiveUsesByItem("Metronome")).toBe(6)
+    })
+
+    it("ほかの持ち物の補正は1回目から変わらないこと", () => {
+        const steadyConsecutiveUses = (Object.keys(itemsJson) as ItemId[])
+            .filter((itemId) => itemId !== "Metronome")
+            .map(getSteadyConsecutiveUsesByItem)
+        expect(new Set(steadyConsecutiveUses)).toStrictEqual(new Set([1]))
+    })
+
+    it("持ち物が無ければ1回目から変わらないこと", () => {
+        expect(getSteadyConsecutiveUsesByItem(undefined)).toBe(1)
     })
 })
 

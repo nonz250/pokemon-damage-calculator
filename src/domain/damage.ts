@@ -65,6 +65,7 @@ import {
     getDefenderItemDamageModifier,
     getDefenderItemDefenseModifier,
     getDefenderKnockOutItem,
+    getSteadyConsecutiveUsesByItem,
 } from "@/domain/item"
 import {
     type FixedDamageId,
@@ -252,7 +253,7 @@ export interface CalculateDamageInput {
      * ダブルのドラゴンアローは 1 か 2 で、とくせいによらず省略時は 1 回。もう片方の相手に当たらず 2 発とも防御側に当たるときは 2 を渡す。isLoneTarget のときは 2 回だけになる
      */
     hits?: number
-    /** 攻撃側が同じ技を連続で使った回数。1 以上の整数。省略時は 1 回目。途切れたときに 1 へ戻すのは呼び出し側の責務 */
+    /** これから計算する使用が、攻撃側が同じ技を続けて使った何回目か。1 以上の整数。省略時は 1 回目。確定数は、この回数から使用ごとに 1 つずつ進めて数える。途切れたときに 1 へ戻すのは呼び出し側の責務 */
     consecutiveUses?: number
     /** 攻撃側がこの戦闘で攻撃技に当たった回数。0 以上の整数。ダメージが 0 でも数え、みがわりで防いだ分は数えない。省略時は 0 回 */
     timesHit?: number
@@ -1586,7 +1587,8 @@ interface KnockOutUsesRolls {
 
 /**
  * 撃破判定の使用ごとの乱数を返す。
- * 力をためるときに能力が上がる技は、前の使用で上がったランクから次の使用を始め、ランクが上限か下限で止まった使用を rest にする
+ * 力をためるときに能力が上がる技は、前の使用で上がったランクから次の使用を始める。続けて使うと補正が変わる持ち物では、連続使用回数を使用ごとに進める。
+ * ランクと持ち物の補正の両方が変わらなくなった使用を rest にする
  */
 const knockOutUsesRollsOf = (
     input: CalculateDamageInput,
@@ -1598,23 +1600,41 @@ const knockOutUsesRollsOf = (
             ? { ...input, isDefenderSwitchedIn: false }
             : input
     const rankKey = first.combatCtx.baseMove.chargeRaisedStat
-    if (rankKey === undefined)
+    const steadyConsecutiveUses = getSteadyConsecutiveUsesByItem(
+        first.combatCtx.attacker.effectiveItemId,
+    )
+    const firstConsecutiveUses = first.combatCtx.attackerConsecutiveUses
+    // 補正が変わらない持ち物でも回数を進めると、同じ乱数を作り直して能力ポイントの逆算が遅くなる
+    if (rankKey === undefined && firstConsecutiveUses >= steadyConsecutiveUses)
         return {
             first,
             later: [],
             rest: laterInput === input ? first : knockOutUseRollsOf(laterInput),
         }
     const later: KnockOutUseRolls[] = []
-    let rank = first.combatCtx.attacker.ranks[rankKey]
+    const advance = (consecutiveUses: number): number =>
+        consecutiveUses < steadyConsecutiveUses
+            ? consecutiveUses + 1
+            : consecutiveUses
+    let ranks = first.combatCtx.attacker.ranks
+    let consecutiveUses = advance(firstConsecutiveUses)
     for (;;) {
+        const useInput = { ...laterInput, consecutiveUses }
         const next = knockOutUseRollsOf(
-            withAttackerRank(laterInput, rankKey, rank),
+            rankKey === undefined
+                ? useInput
+                : withAttackerRank(useInput, rankKey, ranks[rankKey]),
         )
-        const raisedRank = next.combatCtx.attacker.ranks[rankKey]
-        if (raisedRank === rank)
+        const nextRanks = next.combatCtx.attacker.ranks
+        const nextConsecutiveUses = advance(consecutiveUses)
+        if (
+            (rankKey === undefined || nextRanks[rankKey] === ranks[rankKey]) &&
+            nextConsecutiveUses === consecutiveUses
+        )
             return { first, later: dropTrailingSame(later, next), rest: next }
         later.push(next)
-        rank = raisedRank
+        ranks = nextRanks
+        consecutiveUses = nextConsecutiveUses
     }
 }
 
@@ -1665,7 +1685,9 @@ export const isSameRolls = (
 /**
  * 撃破判定に渡すダメージを、1 回の使用の発ごとに返す。
  * 乱数 16 個（calculateDamage）は変えない。生存系の防御側特性・防御側の持ち物・みがわり・こらえる・定数ダメージ・急所率で混ぜる急所は、何回の使用で倒れるかの側の情報になる。
- * メテオビームのように力をためるときに能力が上がる技は、使うたびにランクを重ねて数える。n 回目の使用は、入力のランクから n 段階上がったランクで計算し、上限か下限で止まる
+ * メテオビームのように力をためるときに能力が上がる技は、使うたびにランクを重ねて数える。n 回目の使用は、入力のランクから n 段階上がったランクで計算し、上限か下限で止まる。
+ * 攻撃側がメトロノームを持つときは、n 回目の使用に consecutiveUses + n - 1 回目の倍率を掛け、6 回目から上がらない。
+ * 使用ごとにダメージが変わるときの hits は、1 回目ではなく、変化が止まったあとの使用の分布になる。1 回目は firstUse、2 回目からは laterUses に入る
  * @throws isCritical と isCriticalByChance を一緒に指定した場合。
  */
 export const calculateKnockOutDamage = (

@@ -49,20 +49,24 @@ const premiseOf = (
         ...input,
     })
 
+const MOVES_FAILING_WHEN_REPEATED: readonly MoveId[] = [
+    "Burn-Up",
+    "Double-Shock",
+    "Fling",
+    "Spit-Up",
+    "Steel-Roller",
+    "Fake-Out",
+    "First-Impression",
+]
+
 describe("getDamagePremise", () => {
     it("使うたびにダメージが変わる技では first-use-repeats を返すこと", () => {
         expect(premiseOf("Draco-Meteor")).toBe("first-use-repeats")
     })
 
-    it.each<MoveId>([
-        "Burn-Up",
-        "Double-Shock",
-        "Fling",
-        "Spit-Up",
-        "Steel-Roller",
-        "Fake-Out",
-        "First-Impression",
-    ])("続けて使うと2回目が失敗する%sでは、1回目のダメージが0でも later-uses-succeed を返すこと", (moveId) => {
+    it.each(
+        MOVES_FAILING_WHEN_REPEATED,
+    )("続けて使うと2回目が失敗する%sでは、1回目のダメージが0でも later-uses-succeed を返すこと", (moveId) => {
         expect(premiseOf(moveId, { defenderState: { protected: true } })).toBe(
             "later-uses-succeed",
         )
@@ -972,6 +976,29 @@ describe("getDamagePremise", () => {
                     attacker: { ...garchomp, status: "sleep" },
                     ...input,
                 }),
+            ).toBeUndefined()
+        })
+    })
+
+    describe("メトロノームを持つ攻撃側", () => {
+        const attacker = real("Garchomp", "Rough-Skin", "Metronome")
+
+        it.each(
+            MOVES_FAILING_WHEN_REPEATED,
+        )("続けて使うと2回目が失敗する%sでは later-uses-succeed を返すこと", (moveId) => {
+            expect(premiseOf(moveId, { attacker })).toBe("later-uses-succeed")
+        })
+
+        it("使うたびにダメージが変わるりゅうせいぐんでは first-use-repeats を返すこと", () => {
+            expect(premiseOf("Draco-Meteor", { attacker })).toBe(
+                "first-use-repeats",
+            )
+        })
+
+        it("倍率が上がるだけのじしんでは undefined を返すこと", () => {
+            const defender = real("Snorlax", "Immunity")
+            expect(
+                premiseOf("Earthquake", { attacker, defender }),
             ).toBeUndefined()
         })
     })

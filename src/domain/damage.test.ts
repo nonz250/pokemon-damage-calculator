@@ -17683,6 +17683,279 @@ describe("calculateKnockOutDamage: 使うたびにとくこうが上がる技", 
     })
 })
 
+describe("calculateKnockOutDamage: メトロノーム", () => {
+    // 能力ポイント 0・がんばりやのガブリアス（A150）のじしんを、HP とぼうぎょの能力ポイント 32・がんばりやのカビゴン（H267 B117）に撃つ。1 回目は 73〜87 になる
+    const SECOND_CONSECUTIVE_USE = 2
+    const SIXTH_CONSECUTIVE_USE = 6
+    const MAXIMUM_STAT_POINT = 32
+    const metronomeGarchomp = (
+        abilityId: AbilityId = "Rough-Skin",
+    ): PokemonReal => ({
+        ...zeroSpBuild("Garchomp", abilityId),
+        itemId: "Metronome",
+    })
+    const bulkySnorlax = pokemon({
+        pokemonId: "Snorlax",
+        sp: {
+            h: MAXIMUM_STAT_POINT,
+            a: 0,
+            b: MAXIMUM_STAT_POINT,
+            c: 0,
+            d: 0,
+            s: 0,
+        },
+        natureId: "Hardy",
+        abilityId: "Immunity",
+    }) as PokemonReal
+    const earthquake: CalculateDamageInput = {
+        moveId: "Earthquake",
+        attacker: metronomeGarchomp(),
+        defender: bulkySnorlax,
+    }
+    const knockOutOf = (input: CalculateDamageInput) =>
+        calculateKnockOut(
+            calculateKnockOutDamage(input),
+            input.defender.currentHp ?? input.defender.realStats.h,
+        )
+
+    it.each<[string, Partial<CalculateDamageInput>, number]>([
+        // 倒せない計算の発数は上限になる
+        [
+            "効果なしのじしん",
+            { defender: zeroSpBuild("Corviknight", "Pressure") },
+            MAXIMUM_HIT_COUNT,
+        ],
+        // 固定の 50 ずつなので、5 回の 250 で倒れず 6 回の 300 で倒れる
+        ["固定ダメージのちきゅうなげ", { moveId: "Seismic-Toss" }, 6],
+        ["一撃必殺のじわれ", { moveId: "Fissure" }, 1],
+        // どの使用も 73〜87 なので、3 回の最大 261 で倒れず 4 回の最小 292 で倒れる
+        [
+            "ぶきようの攻撃側のじしん",
+            { attacker: metronomeGarchomp("Klutz") },
+            4,
+        ],
+        // どの使用も 146〜174 なので、2 回の最小 292 で倒れる
+        [
+            "2倍に達した6回目から数えるじしん",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE },
+            2,
+        ],
+        [
+            "2倍に達したあとの7回目から数えるじしん",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE + 1 },
+            2,
+        ],
+        // メトロノームが無ければ、続けて使った回数を渡しても 73〜87 のままになる
+        [
+            "メトロノームを持たない攻撃側のじしん",
+            {
+                attacker: zeroSpBuild("Garchomp", "Rough-Skin"),
+                consecutiveUses: SECOND_CONSECUTIVE_USE,
+            },
+            4,
+        ],
+    ])("%sは、どの使用も同じ分布で数えること", (_name, input, expected) => {
+        const changed = { ...earthquake, ...input }
+        const { firstUse, laterUses } = calculateKnockOutDamage(changed)
+        expect(firstUse).toBeUndefined()
+        expect(laterUses).toBeUndefined()
+        const { guaranteedHits, possibleHits } = knockOutOf(changed)
+        expect(guaranteedHits).toBe(expected)
+        expect(possibleHits).toBe(expected)
+    })
+
+    // 使用ごとの範囲は、1 回目の乱数に 4915/4096、5734/4096、6553/4096、7372/4096、2 を掛けて五捨五超入した値から求める
+    const earthquakeRanges = [
+        [73, 87],
+        [88, 104],
+        [102, 122],
+        [117, 139],
+        [131, 157],
+        [146, 174],
+    ]
+    const rangesOf = (use: { hits: readonly DamageDistribution[] }) =>
+        use.hits.map(({ outcomes }) => {
+            const damages = outcomes.map(({ damage }) => damage)
+            return [Math.min(...damages), Math.max(...damages)]
+        })
+    /** 使用ごとの、1 発目の範囲。最後の要素は、それより後の使用にも使う */
+    const firstHitRangesByUse = (input: CalculateDamageInput) => {
+        const damage = calculateKnockOutDamage(input)
+        return [
+            damage.firstUse ?? damage,
+            ...(damage.laterUses ?? []),
+            damage,
+        ].map((use) => rangesOf(use)[0])
+    }
+
+    it("使うたびに倍率を上げ、6回目からは2倍のまま数えること", () => {
+        expect(firstHitRangesByUse(earthquake)).toStrictEqual(earthquakeRanges)
+    })
+
+    it("使うたびに上がるダメージで数えて確定4発・乱数3発になること", () => {
+        // 3 回の最小は 73 + 88 + 102 = 263 で 267 に届かず、最大は 313 で届く。4 回の最小は 380 で必ず倒れる
+        const COUNTED_USES = 3
+        const SURVIVING_COMBINATIONS = 36
+        const { guaranteedHits, possibleHits, possibleHitsProbability } =
+            knockOutOf(earthquake)
+        expect(guaranteedHits).toBe(4)
+        expect(possibleHits).toBe(3)
+        expect(possibleHitsProbability).toBe(
+            1 - SURVIVING_COMBINATIONS / ROLL_COUNT ** COUNTED_USES,
+        )
+    })
+
+    it("2回目の使用から数えると、1回目が1.2倍、2回目が1.4倍になること", () => {
+        expect(
+            firstHitRangesByUse({
+                ...earthquake,
+                consecutiveUses: SECOND_CONSECUTIVE_USE,
+            }),
+        ).toStrictEqual(earthquakeRanges.slice(1))
+    })
+
+    it("2倍に達する直前の5回目から数えると、2回目の使用から2倍になること", () => {
+        expect(
+            firstHitRangesByUse({
+                ...earthquake,
+                consecutiveUses: SIXTH_CONSECUTIVE_USE - 1,
+            }),
+        ).toStrictEqual(earthquakeRanges.slice(-2))
+    })
+
+    const ROCK_BLAST_HITS = 3
+    const SNORLAX_SUBSTITUTE_HP = 66
+    const PARENTAL_BOND_TARGET_HP = 230
+
+    it.each<[string, Partial<CalculateDamageInput>, number, number]>([
+        // 2 回の最大 104 + 122 = 226、3 回の最小 88 + 102 + 117 = 307
+        [
+            "2回目から数えるじしん",
+            { consecutiveUses: SECOND_CONSECUTIVE_USE },
+            3,
+            3,
+        ],
+        // 2 回の最小 131 + 146 = 277
+        [
+            "5回目から数えるじしん",
+            { consecutiveUses: SIXTH_CONSECUTIVE_USE - 1 },
+            2,
+            2,
+        ],
+        // 1 回目は 20〜24。8 回の最小は 260、9 回の最小は 300。7 回目以降も上がり続けると 8 回で必ず倒れる
+        ["6回より多く使うねこだまし", { moveId: "Fake-Out" }, 9, 8],
+        // 1 発は 13〜16、16〜19、18〜22、21〜26、23〜29 と上がる。4 回の最大は 3 × 83 = 249、5 回の最小は 3 × 91 = 273
+        [
+            "3発の連続技のロックブラスト",
+            { moveId: "Rock-Blast", hits: ROCK_BLAST_HITS },
+            5,
+            5,
+        ],
+        // 2 発の和は、1 回目が 89〜108、2 回目が 107〜129。2 回の最小は 196、最大は 237
+        [
+            "2発とも倍率が掛かるおやこあい",
+            {
+                attacker: metronomeGarchomp("Parental-Bond"),
+                defender: {
+                    ...bulkySnorlax,
+                    currentHp: PARENTAL_BOND_TARGET_HP,
+                },
+            },
+            3,
+            2,
+        ],
+        // 1 回目はみがわりが受けて壊れる。本体は 2 回目から受け、3 回目までの最大は 226、4 回目までの最小は 307
+        [
+            "1回目をみがわりが受けるじしん",
+            {
+                defenderState: {
+                    substitute: true,
+                    substituteHp: SNORLAX_SUBSTITUTE_HP,
+                },
+            },
+            4,
+            4,
+        ],
+        // 使用のあいだに 16 ずつ減る。2 回の最大は 191 + 16 = 207、3 回の最小は 263 + 32 = 295
+        [
+            "すなあらしの定数ダメージを受ける相手へのじしん",
+            { weatherId: "Sandstorm", residualDamage: {} },
+            3,
+            3,
+        ],
+        // 急所の最大は 1 回目が 130、2 回目が 156 で、2 回の最大は 286
+        ["急所率を混ぜるじしん", { isCriticalByChance: true }, 4, 2],
+        // とくこうランクと倍率がどちらも上がり、52〜62、84〜100、122〜144 になる。HP は 235 で、2 回の最大は 162、3 回の最小は 258
+        [
+            "使うたびにとくこうも上がるメテオビーム",
+            {
+                moveId: "Meteor-Beam",
+                defender: zeroSpBuild("Snorlax", "Immunity"),
+            },
+            3,
+            3,
+        ],
+        // はりこみの 2 倍は 1 回目だけで 144〜171、2 回目は 88〜104。2 回の最小は 232、最大は 275
+        [
+            "交代で出てきた相手へのはりこみ",
+            {
+                attacker: metronomeGarchomp("Stakeout"),
+                isDefenderSwitchedIn: true,
+            },
+            3,
+            2,
+        ],
+    ])("%sは、使用ごとの倍率で数えること", (_name, input, guaranteed, possible) => {
+        const { guaranteedHits, possibleHits } = knockOutOf({
+            ...earthquake,
+            ...input,
+        })
+        expect(guaranteedHits).toBe(guaranteed)
+        expect(possibleHits).toBe(possible)
+    })
+
+    it("メテオビームのとくこうが1回目で上限に達しても、倍率は6回目まで上げること", () => {
+        const RANK_BEFORE_MAXIMUM = 5
+        // とくこうランク +6 の 139〜164 に、使用ごとの倍率を掛ける
+        expect(
+            firstHitRangesByUse({
+                moveId: "Meteor-Beam",
+                attacker: {
+                    ...metronomeGarchomp(),
+                    ranks: { c: RANK_BEFORE_MAXIMUM },
+                },
+                defender: zeroSpBuild("Snorlax", "Immunity"),
+            }),
+        ).toStrictEqual([
+            [139, 164],
+            [167, 197],
+            [195, 230],
+            [222, 262],
+            [250, 295],
+            [278, 328],
+        ])
+    })
+
+    it("倍率が先に上限に達しても、メテオビームのとくこうは上限まで上げること", () => {
+        // ランク +1〜+6 の等倍のダメージはそれぞれ 52〜62、70〜83、87〜103、104〜123、122〜144、139〜164 で、どれも 2 倍になる
+        expect(
+            firstHitRangesByUse({
+                moveId: "Meteor-Beam",
+                attacker: metronomeGarchomp(),
+                defender: zeroSpBuild("Snorlax", "Immunity"),
+                consecutiveUses: SIXTH_CONSECUTIVE_USE,
+            }),
+        ).toStrictEqual([
+            [104, 124],
+            [140, 166],
+            [174, 206],
+            [208, 246],
+            [244, 288],
+            [278, 328],
+        ])
+    })
+})
+
 describe("calculateKnockOutDamage: がんじょう", () => {
     const pikachuMaxHp = 112
     const sturdyPikachu = csPikachu({ abilityId: "Sturdy" })

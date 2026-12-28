@@ -439,6 +439,47 @@ describe("calculateSurvivalStatPoints", () => {
     })
 })
 
+describe("能力ポイントの逆算: メトロノーム", () => {
+    const TWO_USES = 2
+    const metronomeGarchomp: Build = {
+        ...plainBuild("Garchomp", "Rough-Skin"),
+        itemId: "Metronome",
+    }
+    const input: CalculateDamageInput = {
+        moveId: "Earthquake",
+        attacker: real(metronomeGarchomp),
+        defender: real(plainSnorlax),
+    }
+
+    it("耐久調整は、1回目と1.2倍の2回目の最大の和を耐える組を返すこと", () => {
+        // 期待値は、使用ごとの最大のダメージの和を、すべての組の HP と比べて求めた。1 回目が続くものとして数えると (0, 1) と (2, 0) になる
+        const { statPoints } = calculateSurvivalStatPoints(
+            input,
+            plainSnorlax,
+            TWO_USES,
+        )
+        expect(statPoints.map(({ h, b }) => [h, b])).toStrictEqual([
+            [0, 10],
+            [4, 8],
+            [6, 7],
+            [10, 6],
+            [12, 5],
+            [17, 4],
+            [19, 2],
+            [23, 1],
+            [26, 0],
+        ])
+    })
+
+    it("火力調整は、1回目と1.2倍の2回目の最小の和で倒す能力ポイントを返すこと", () => {
+        // 期待値は、使用ごとの最小のダメージの和を、すべての能力ポイントで HP と比べて求めた。1 回目が続くものとして数えると 26 になる
+        expect(
+            calculateKnockOutStatPoints(input, metronomeGarchomp, TWO_USES)
+                .statPoints?.a,
+        ).toBe(11)
+    })
+})
+
 describe("calculateSurvivalStatPoints: 入力の検証", () => {
     const hippowdonInput: CalculateDamageInput = {
         moveId: "Lumina-Crash",
