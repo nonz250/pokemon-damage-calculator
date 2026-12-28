@@ -165,7 +165,8 @@ export const en: Messages = {
             attackerLiberoOrProteanUsed:
                 "The attacker already used Libero or Protean since it switched in. Types stay as built.",
             hits: "Hit count of a multi hit move. Triple Axel takes 1 to 3 and defaults to 3. Dragon Darts in doubles takes 1 or 2 and defaults to 1. With --lone-target Dragon Darts is always 2.",
-            consecutiveUses: "Times the move was used in a row.",
+            consecutiveUses:
+                "Which use in a row of the same move to calculate. KO counts start from this use. Defaults to 1.",
             timesHit: "Times the attacker was hit this battle.",
             faintedAllies: "Fainted Pokemon on the attacker's side.",
             damageTakenThisTurn: "Damage the attacker took this turn.",

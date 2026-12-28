@@ -158,7 +158,8 @@ export const ja: Messages = {
             attackerLiberoOrProteanUsed:
                 "攻撃側が場に出てからリベロかへんげんじざいをすでに使った。タイプは育成したポケモンのままにする。",
             hits: "連続技の当たる回数。トリプルアクセルは 1〜3 で、省くと 3。ダブルのドラゴンアローは 1 か 2 で、省くと 1。--lone-target を付けたときのドラゴンアローは 2 だけ。",
-            consecutiveUses: "技を続けて使った回数。",
+            consecutiveUses:
+                "計算する使用が、同じ技を続けて使った何回目か。確定数はこの回数から数える。省くと 1。",
             timesHit: "攻撃側がこのバトルで攻撃を受けた回数。",
             faintedAllies: "攻撃側の陣営の倒れたポケモンの数。",
             damageTakenThisTurn: "攻撃側がこのターンに受けたダメージ。",
