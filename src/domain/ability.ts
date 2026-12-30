@@ -929,12 +929,7 @@ const abilityHooks = {
                     : 1.0,
         },
     },
-    "Fire-Mane": {
-        attacker: {
-            // ゲーム内の説明文は「技の威力が 1.5 倍」だが、計算式では【3】攻撃補正に乗る
-            attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_1_5X),
-        },
-    },
+    "Fire-Mane": typePowerAbilityHooks("Fire", POWER_MODIFIER_1_5X),
     Hustle: {
         attacker: {
             attackFloorModifier: ({ move }) =>
