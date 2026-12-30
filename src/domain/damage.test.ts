@@ -2396,6 +2396,52 @@ describe("calculateDamageFactors", () => {
                 }),
             ).toStrictEqual(TRIPLE_AXEL_POWERS)
         })
+
+        describe("ほのおのたてがみ", () => {
+            const FIRE_BLAST_POWER = 110
+            const FLAME_CHARGE_POWER = 50
+            const FIRE_MANE_POWER_MODIFIER = 1.5
+            const SPECIAL_ATTACK = 199
+            const ATTACK = 97
+
+            it.each<{
+                name: string
+                moveId: MoveId
+                attack: number
+                power: number
+                powerModifier: number
+            }>([
+                {
+                    name: "特殊のほのお技は威力の補正が1.5倍になり、とくこうは変わらない",
+                    moveId: "Fire-Blast",
+                    attack: SPECIAL_ATTACK,
+                    power: FIRE_BLAST_POWER,
+                    powerModifier: FIRE_MANE_POWER_MODIFIER,
+                },
+                {
+                    name: "物理のほのお技は威力の補正が1.5倍になり、こうげきは変わらない",
+                    moveId: "Flame-Charge",
+                    attack: ATTACK,
+                    power: FLAME_CHARGE_POWER,
+                    powerModifier: FIRE_MANE_POWER_MODIFIER,
+                },
+                {
+                    name: "ほのお以外の技は威力の補正が1倍のままで、とくこうも変わらない",
+                    moveId: "Hyper-Voice",
+                    attack: SPECIAL_ATTACK,
+                    power: HYPER_VOICE_POWER,
+                    powerModifier: NO_POWER_MODIFIER,
+                },
+            ])("$nameこと", ({ moveId, attack, power, powerModifier }) => {
+                const formula = formulaOf({
+                    moveId,
+                    attacker: csMegaPyroarFromMale(),
+                    defender: hdHippowdon(),
+                })
+                expect(formula.attack).toBe(attack)
+                expect(formula.hits).toStrictEqual([{ power, powerModifier }])
+            })
+        })
     })
 
     describe("攻撃と防御", () => {
@@ -2552,56 +2598,6 @@ describe("calculateDamageFactors", () => {
                     defender: hdHippowdon(),
                 }).attack,
             ).toBe(attacker.realStats.c * LIGHT_BALL_MULTIPLIER)
-        })
-
-        describe("ほのおのたてがみ", () => {
-            const FIRE_BLAST_POWER = 110
-            const FLAME_CHARGE_POWER = 50
-            /** とくこう 199 の 1.5 倍の 298.5 を五捨五超入した値。 */
-            const BOOSTED_SPECIAL_ATTACK = 298
-            /** こうげき 97 の 1.5 倍の 145.5 を五捨五超入した値。 */
-            const BOOSTED_ATTACK = 145
-            const SPECIAL_ATTACK = 199
-
-            it.each<{
-                name: string
-                moveId: MoveId
-                attack: number
-                power: number
-            }>([
-                {
-                    name: "特殊のほのお技はとくこうを1.5倍にし",
-                    moveId: "Fire-Blast",
-                    attack: BOOSTED_SPECIAL_ATTACK,
-                    power: FIRE_BLAST_POWER,
-                },
-                {
-                    name: "物理のほのお技はこうげきを1.5倍にし",
-                    moveId: "Flame-Charge",
-                    attack: BOOSTED_ATTACK,
-                    power: FLAME_CHARGE_POWER,
-                },
-                {
-                    name: "ほのお以外の技はとくこうを変えず",
-                    moveId: "Hyper-Voice",
-                    attack: SPECIAL_ATTACK,
-                    power: HYPER_VOICE_POWER,
-                },
-            ])("$name、威力の補正には含めないこと", ({
-                moveId,
-                attack,
-                power,
-            }) => {
-                const formula = formulaOf({
-                    moveId,
-                    attacker: csMegaPyroarFromMale(),
-                    defender: hdHippowdon(),
-                })
-                expect(formula.attack).toBe(attack)
-                expect(formula.hits).toStrictEqual([
-                    { power, powerModifier: NO_POWER_MODIFIER },
-                ])
-            })
         })
 
         it("防御側のファーコートは物理技の防御を2倍にすること", () => {
@@ -16972,8 +16968,8 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
     })
 
     describe("ほのおのたてがみの端数の処理", () => {
-        // 期待値は、1.5 倍をこうげき・とくこうに掛けて五捨五超入する仕様から手で計算した。
-        // どの組み合わせも、1.5 倍を威力に掛けると乱数が変わる
+        // 期待値は、1.5 倍を技の威力に掛けて五捨五超入する仕様から手で計算した。
+        // どの組み合わせも、1.5 倍をこうげき・とくこうに掛けると乱数が変わる
         const MAX_SP = 32
         const FLAMETHROWER_ATTACKER_SP = 17
         const HEAT_WAVE_ATTACKER_SP = 9
@@ -17012,6 +17008,40 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
                 abilityId: "Thick-Fat",
             }) as PokemonReal
 
+        it("ほのおのキバのダメージが実機での検証結果と一致すること", () => {
+            const FIRE_FANG_ATTACKER_SP = 12
+            const RAICHU_DEFENSE_SP = 8
+            const VERIFIED_DAMAGES = [
+                84, 85, 87, 88, 90, 91, 93, 94, 96, 97, 99, 100,
+            ]
+            const rolls = calculateDamage({
+                moveId: "Fire-Fang",
+                attacker: pokemon({
+                    pokemonId: "Mega-Pyroar",
+                    sp: {
+                        h: 0,
+                        a: FIRE_FANG_ATTACKER_SP,
+                        b: 0,
+                        c: 0,
+                        d: 0,
+                        s: 0,
+                    },
+                    natureId: "Bold",
+                    abilityId: "Fire-Mane",
+                }) as PokemonReal,
+                defender: pokemon({
+                    pokemonId: "Alolan-Raichu",
+                    sp: { h: 0, a: 0, b: RAICHU_DEFENSE_SP, c: 0, d: 0, s: 0 },
+                    natureId: "Lonely",
+                    abilityId: "Surge-Surfer",
+                }) as PokemonReal,
+            })
+            expect(rolls).toStrictEqual([
+                84, 85, 87, 87, 88, 90, 90, 91, 93, 93, 94, 96, 96, 97, 99, 100,
+            ])
+            expect([...new Set(rolls)]).toStrictEqual(VERIFIED_DAMAGES)
+        })
+
         it.each<{ name: string; input: CalculateDamageInput; rolls: number[] }>(
             [
                 {
@@ -17022,8 +17052,8 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
                         defender: galarianSlowking(),
                     },
                     rolls: [
-                        142, 144, 145, 147, 148, 150, 151, 154, 156, 157, 159,
-                        160, 162, 163, 165, 168,
+                        144, 145, 147, 148, 150, 151, 153, 154, 157, 159, 160,
+                        162, 163, 165, 166, 169,
                     ],
                 },
                 {
@@ -17034,12 +17064,12 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
                         defender: galarianSlowking(),
                     },
                     rolls: [
-                        42, 42, 42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48, 48,
-                        48, 49,
+                        42, 43, 43, 43, 45, 45, 45, 46, 46, 46, 48, 48, 48, 49,
+                        49, 51,
                     ],
                 },
             ],
-        )("$nameは、能力に1.5倍を掛けて丸めたダメージになること", ({
+        )("$nameは、威力に1.5倍を掛けて丸めたダメージになること", ({
             input,
             rolls,
         }) => {
@@ -17058,9 +17088,9 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
             }
         }>([
             {
-                name: "かえんほうしゃは92〜110で、確定3発・乱数2発",
-                moveId: "Flamethrower",
-                specialAttackSp: FLAMETHROWER_ATTACKER_SP,
+                name: "ねっぷうは92〜110で、確定3発・乱数2発",
+                moveId: "Heat-Wave",
+                specialAttackSp: HEAT_WAVE_ATTACKER_SP,
                 rolls: [
                     92, 92, 96, 96, 96, 98, 98, 102, 102, 102, 104, 104, 104,
                     108, 108, 110,
@@ -17074,9 +17104,9 @@ describe("calculateDamage: メガストーン経由の新メガ", () => {
                 },
             },
             {
-                name: "ねっぷうは96〜114で、確定2発",
-                moveId: "Heat-Wave",
-                specialAttackSp: HEAT_WAVE_ATTACKER_SP,
+                name: "かえんほうしゃは96〜114で、確定2発",
+                moveId: "Flamethrower",
+                specialAttackSp: FLAMETHROWER_ATTACKER_SP,
                 rolls: [
                     96, 96, 98, 98, 98, 102, 102, 102, 104, 104, 108, 108, 108,
                     110, 110, 114,
