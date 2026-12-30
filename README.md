@@ -12,7 +12,7 @@
 
 ゲームのバージョン 1.3.0、レギュレーション M-D に対応しています。
 
-AI に相談しながら計算したいときは、[ai-rotom](https://github.com/nonz250/ai-rotom) を使えます。
+AI に相談しながら計算したいときは、このライブラリを使っている [ai-rotom](https://github.com/nonz250/ai-rotom) を使えます。
 
 ## インストール
 
