@@ -828,6 +828,68 @@ describe("runBatch", () => {
         )
     })
 
+    it("場のほかのポケモンのフェアリーオーラを指定すると、フェアリー技だけを強めたcalcと同じ範囲と確定数を出すこと", () => {
+        const gardevoir = {
+            pokemonId: "Gardevoir",
+            natureId: "Modest",
+            sp: "0,0,0,32,0,0",
+            abilityId: "Synchronize",
+            moves: ["Moonblast", "Dazzling-Gleam", "Psychic"],
+        }
+        const megaGardevoir = {
+            ...gardevoir,
+            pokemonId: "Mega-Gardevoir",
+            abilityId: "Pixilate",
+            moves: ["Hyper-Voice"],
+        }
+        const garchomp = {
+            pokemonId: "Garchomp",
+            natureId: "Hardy",
+            sp: "0,0,0,0,0,0",
+            abilityId: "Rough-Skin",
+        }
+        const shared = { battleFormat: "doubles", fairyAuraOnField: true }
+        const rangesWithFairyAura = [
+            ["Moonblast", 264, 312],
+            ["Dazzling-Gleam", 168, 198],
+            ["Psychic", 94, 112],
+            ["Hyper-Voice", 276, 326],
+        ]
+        const rows = rowsOf(
+            batchOf([gardevoir, megaGardevoir], [garchomp], {
+                json: true,
+                ...shared,
+            }),
+        )
+
+        expect(
+            rows.map(({ moveId, summary }) => [
+                moveId,
+                summary.minDamage,
+                summary.maxDamage,
+            ]),
+        ).toStrictEqual(rangesWithFairyAura)
+        expect(rows.map(summaryAndKnockOut)).toStrictEqual(
+            [gardevoir, megaGardevoir].flatMap((attacker) =>
+                attacker.moves.map((moveId) =>
+                    summaryAndKnockOut(
+                        calcOf(moveId, {
+                            attacker: attacker.pokemonId,
+                            attackerNature: attacker.natureId,
+                            attackerSp: attacker.sp,
+                            attackerAbility: attacker.abilityId,
+                            defender: garchomp.pokemonId,
+                            defenderNature: garchomp.natureId,
+                            defenderSp: garchomp.sp,
+                            defenderAbility: garchomp.abilityId,
+                            ...shared,
+                        }),
+                    ),
+                ),
+            ),
+        )
+    })
+
     it("あめのうるおいボディの確定数はcalcと同じくもうどくのダメージを含めないこと", () => {
         const shared = {
             defenderStatus: "badly-poisoned",

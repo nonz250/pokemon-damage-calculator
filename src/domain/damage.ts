@@ -194,6 +194,8 @@ export interface CalculateDamageInput {
     weatherId?: WeatherId | undefined
     /** 攻守以外の場のポケモンが天候の効果を無くすとくせいを持つ状態。攻守のノーてんきは自分で判定する */
     isWeatherNegated?: boolean
+    /** 攻守以外の場のポケモンがフェアリーオーラを持つ状態。攻守のフェアリーオーラは自分で判定する */
+    isFairyAuraOnField?: boolean
     terrainId?: TerrainId
     /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
     isGravity?: boolean
@@ -774,6 +776,7 @@ export const toCombatContext = ({
     party,
     stockpileCount,
     isWeatherNegated,
+    isFairyAuraOnField,
     weatherId,
     terrainId,
     isGravity,
@@ -805,6 +808,7 @@ export const toCombatContext = ({
     attackerParty: party,
     attackerStockpileCount: stockpileCount,
     weatherEffectsNegated: isWeatherNegated === true,
+    fairyAuraOnField: isFairyAuraOnField === true,
     weatherId,
     terrainId,
     gravity: isGravity === true,

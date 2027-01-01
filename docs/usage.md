@@ -172,6 +172,22 @@ $ pdc calc 10まんボルト --attacker ライチュウ --attacker-ability ひ�
 急所率: 1/24（ランク 0）
 ```
 
+### 場のほかのポケモンのフェアリーオーラ
+
+ダブルバトルで攻撃側の味方などがフェアリーオーラを持っている場合は、`--fairy-aura-on-field` を付けてください。  
+フェアリー技の威力が約 1.33 倍になります。  
+`calc`・`sp`・`batch` で使えます。
+
+```console
+$ pdc calc ムーンフォース --attacker サーナイト --attacker-ability シンクロ --attacker-nature ひかえめ --attacker-sp c32 --defender ガブリアス --defender-ability さめはだ --battle-format doubles --fairy-aura-on-field
+264 266 270 272 276 278 282 284 288 290 294 296 300 302 306 312
+264 - 312 (144.3% - 170.5%)
+確定 1 発
+急所率: 1/24（ランク 0）
+```
+
+※ 攻撃側か防御側がフェアリーオーラを持っている場合は、付ける必要はありません。付けても倍率が掛かるのは 1 回だけです。
+
 ### ランク
 
 ランクは `a,b,c,d,s` の順に 5 つ並べます。次の例は、いかくで攻撃が 1 段階下がったガブリアスです。
@@ -464,6 +480,9 @@ console.log(calculateKnockOut(rolls, defender.realStats.h))
 メテオビームとエレクトロビームでは、攻撃側の `ranks` に力をためる前のランクを渡します。ためるときに上がるとくこうは `calculateDamage` が計算に入れます。乱数 16 個を `calculateKnockOut` に渡すと、どの使用も同じダメージとして数えます。使うたびに上がるとくこうを確定数に入れるときは、`calculateKnockOutDamage` の結果を `calculateKnockOut` に渡します。持ち物のメトロノームで、使うたびに上がる倍率を確定数に入れるときも同じです。マルチスケイルや半減きのみのように、本体には最初の 1 発だけ掛かる効果も、乱数 16 個を渡すとどの使用にも掛かるので、同じように `calculateKnockOutDamage` を使います。
 
 きまぐレーザーの威力が 2 倍になったときのダメージは、`isPowerDoubled` に `true` を渡して計算します。省略すると 2 倍にならないものとして計算します。2 倍にならない技に `true` を渡すと例外を投げます。技の威力が確率で 2 倍になるかは、`getMoves` で引いた技を `hasChanceToDoublePower` に渡して調べます。
+
+攻撃側と防御側のほかに、場のポケモンがフェアリーオーラを持っている場合は、`isFairyAuraOnField` に `true` を渡してください。  
+`--fairy-aura-on-field` を付けたときと同じ計算になります。
 
 攻撃するときに姿が変わるかは、`getAttackForm` に攻撃側のポケモンと技の ID を渡して調べます。姿が変わるなら変わったあとの姿の ID と実数値を、変わらなければ `undefined` を返します。変わったあとの実数値は `pokemon` が性格と SP から求めます。姿が変わる攻撃では、`realStats` を書き換えてもダメージには反映されないので、性格や SP を変えるときは `pokemon` で作り直します。
 

@@ -96,6 +96,8 @@ export const ja: Messages = {
             plusMinusAlly: "攻撃側の味方にプラスかマイナスのポケモンがいる。",
             steelySpiritAlly:
                 "攻撃側の味方にはがねのせいしんのポケモンがいる。",
+            fairyAuraOnField:
+                "場のほかのポケモンがフェアリーオーラを持っている。",
             critical: "技が急所に当たる。",
             criticalStage: "上乗せする急所ランク。",
             attackerStatus: `攻撃側の状態異常の ID。${STATUS_IDS} のどれか。`,
