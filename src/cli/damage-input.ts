@@ -84,6 +84,7 @@ export interface CalcOptions {
     helpingHand?: boolean
     plusMinusAlly?: boolean
     steelySpiritAlly?: boolean
+    fairyAuraOnField?: boolean
     critical?: boolean
     criticalStage?: string
     criticalByChance?: boolean
@@ -483,6 +484,7 @@ export const toCalculateDamageInput = (
         ...(options.steelySpiritAlly === true && {
             hasSteelySpiritAlly: true,
         }),
+        ...(options.fairyAuraOnField === true && { isFairyAuraOnField: true }),
         ...(options.critical === true && { isCritical: true }),
         ...(options.criticalStage !== undefined && {
             criticalStage: parseCriticalStage(options.criticalStage),
@@ -587,6 +589,7 @@ export const addSituationOptions = (
         .option("--helping-hand", options.helpingHand)
         .option("--plus-minus-ally", options.plusMinusAlly)
         .option("--steely-spirit-ally", options.steelySpiritAlly)
+        .option("--fairy-aura-on-field", options.fairyAuraOnField)
         .optionsGroup(groups.move)
         .option("--critical", options.critical)
         .option("--critical-stage <n>", options.criticalStage)

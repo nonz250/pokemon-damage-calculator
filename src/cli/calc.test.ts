@@ -1446,6 +1446,68 @@ describe("runCalc", () => {
         })
     })
 
+    describe("場のほかのポケモンのフェアリーオーラ", () => {
+        const RANGE_LINE_INDEX = 1
+        const KNOCK_OUT_LINE_INDEX = 2
+        const gardevoirOnGarchomp: CalcOptions = {
+            attacker: "サーナイト",
+            attackerNature: "ひかえめ",
+            attackerSp: "c32",
+            attackerAbility: "シンクロ",
+            defender: "ガブリアス",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "さめはだ",
+            battleFormat: "doubles",
+        }
+        const megaGardevoir: Partial<CalcOptions> = {
+            attacker: "メガサーナイト",
+            attackerAbility: "フェアリースキン",
+        }
+        const lineOf = (
+            move: string,
+            options: Partial<CalcOptions>,
+            index: number,
+        ) =>
+            runCalc(
+                move,
+                { ...gardevoirOnGarchomp, ...options },
+                "ja",
+            ).stdout.split("\n")[index]
+
+        it.each<[string, Partial<CalcOptions>, string, string]>([
+            ["ムーンフォース", {}, "200 - 236 ", "264 - 312 "],
+            ["マジカルシャイン", {}, "126 - 150 ", "168 - 198 "],
+            ["サイコキネシス", {}, "94 - 112 ", "94 - 112 "],
+            ["ハイパーボイス", megaGardevoir, "206 - 246 ", "276 - 326 "],
+        ])("%sの範囲が指定の有無に応じた値になること", (move, options, withoutAura, withAura) => {
+            expect(lineOf(move, options, RANGE_LINE_INDEX)).toMatch(
+                new RegExp(`^${withoutAura}`),
+            )
+            expect(
+                lineOf(
+                    move,
+                    { ...options, fairyAuraOnField: true },
+                    RANGE_LINE_INDEX,
+                ),
+            ).toMatch(new RegExp(`^${withAura}`))
+        })
+
+        it("指定すると確定数にも倍率を反映すること", () => {
+            // ガブリアスの HP は 183。指定なしの最大 150 では届かず、指定ありの最大 198 で届く
+            expect(lineOf("マジカルシャイン", {}, KNOCK_OUT_LINE_INDEX)).toBe(
+                "確定 2 発",
+            )
+            expect(
+                lineOf(
+                    "マジカルシャイン",
+                    { fairyAuraOnField: true },
+                    KNOCK_OUT_LINE_INDEX,
+                ),
+            ).toMatch(/^確定 2 発 \/ 乱数 1 発 /)
+        })
+    })
+
     describe("バトルスイッチのギルガルド", () => {
         const shieldOnGardevoir: CalcOptions = {
             attacker: "ギルガルド(シールドフォルム)",
@@ -4323,6 +4385,7 @@ describe("calc --help", () => {
         ["--defender-item", "育成のオプション:"],
         ["--weather", "場のオプション:"],
         ["--steely-spirit-ally", "場のオプション:"],
+        ["--fairy-aura-on-field", "場のオプション:"],
         ["--critical", "技のオプション:"],
         ["--hits", "技のオプション:"],
         ["--stockpile-count", "技のオプション:"],

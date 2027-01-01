@@ -102,6 +102,7 @@ export const en: Messages = {
             helpingHand: "The attacker received Helping Hand.",
             plusMinusAlly: "The attacker has a Plus or Minus ally.",
             steelySpiritAlly: "The attacker has a Steely Spirit ally.",
+            fairyAuraOnField: "Another Pokemon on the field has Fairy Aura.",
             critical: "The move lands a critical hit.",
             criticalStage: "Extra critical hit stage.",
             attackerStatus: `Attacker status ID (${STATUS_IDS}).`,

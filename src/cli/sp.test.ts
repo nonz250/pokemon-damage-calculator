@@ -527,6 +527,59 @@ describe("runSp", () => {
         })
     })
 
+    describe("場のほかのポケモンのフェアリーオーラ", () => {
+        const gardevoirOnGarchomp = {
+            attacker: "Gardevoir",
+            attackerNature: "Modest",
+            attackerSp: "c32",
+            attackerAbility: "Synchronize",
+            defender: "Garchomp",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "Rough-Skin",
+            battleFormat: "doubles",
+            turns: "1",
+        } as const satisfies Partial<SpOptions>
+
+        // HP 183 に対し、指定ありの最大ダメージは D 7 で 182、D 6 で 186 になる
+        it.each<[string, Pick<SpOptions, "fairyAuraOnField">, string]>([
+            ["省くとH 0 + D 0", {}, "H 0 + D 0 = 0 (最小)"],
+            [
+                "指定するとH 0 + D 7",
+                { fairyAuraOnField: true },
+                "H 0 + D 7 = 7 (最小)",
+            ],
+        ])("耐久調整の最小の組は、%sになること", (_name, options, expected) => {
+            const { stdout } = runSp(
+                "Dazzling-Gleam",
+                { ...gardevoirOnGarchomp, goal: "survive", ...options },
+                "ja",
+            )
+            expect(stdout.split("\n")).toContain(expected)
+        })
+
+        // HP 183 に対し、指定なしの最小ダメージは C 18 で 186、C 17 で 182 になる。指定ありは C 0 で 216 になる
+        const SPECIAL_ATTACK_POINTS_WITHOUT_AURA = 18
+        const SPECIAL_ATTACK_POINTS_WITH_AURA = 0
+
+        it.each<[string, Pick<SpOptions, "fairyAuraOnField">, number]>([
+            ["省くと18", {}, SPECIAL_ATTACK_POINTS_WITHOUT_AURA],
+            [
+                "指定すると0",
+                { fairyAuraOnField: true },
+                SPECIAL_ATTACK_POINTS_WITH_AURA,
+            ],
+        ])("火力調整のCは、%sになること", (_name, options, statPoints) => {
+            expect(
+                runSp(
+                    "Moonblast",
+                    { ...gardevoirOnGarchomp, goal: "knock-out", ...options },
+                    "ja",
+                ).stdout,
+            ).toBe(`1 回の使用までに確定で倒す C の能力ポイント: ${statPoints}`)
+        })
+    })
+
     describe("トリプルアクセルの当たる回数", () => {
         const weavileOnSylveon: SpOptions = {
             attacker: "マニューラ",
