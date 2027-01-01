@@ -140,6 +140,8 @@ export interface CombatContext {
     readonly attackerStockpileCount?: number | undefined
     /** 攻守以外の場のポケモンが天候の効果を無くすとくせいを持つ状態。ダブルの味方や対象外の相手は判定しないので入力で受け取る。攻守のノーてんきは自分で判定する */
     readonly weatherEffectsNegated?: boolean
+    /** 攻守以外の場のポケモンがフェアリーオーラを持つ状態。ダブルの味方や対象外の相手は判定しないので入力で受け取る。攻守のフェアリーオーラは自分で判定する */
+    readonly fairyAuraOnField?: boolean
     readonly weatherId?: WeatherId | undefined
     readonly terrainId?: TerrainId | undefined
     /** 場がじゅうりょく状態。ひこうタイプやふゆうなど接地しない理由があっても、場の全員が接地する */
@@ -200,7 +202,7 @@ export interface GroundedState
 export interface DefensiveContext
     extends Pick<
         ResolvedCombatContext,
-        "move" | "effectiveDefenderAbilityId" | "gravity"
+        "move" | "effectiveDefenderAbilityId" | "gravity" | "fairyAuraOnField"
     > {
     readonly attacker: Pick<GroundedState, "abilityId">
     readonly defender: GroundedState &

@@ -1247,12 +1247,17 @@ const fieldPowerModifierOf = (
 
 /**
  * 場に出ているとくせいによる【1】威力補正を取得する。
- * 攻守の両方が持っていても累積しないので、掛かるものを 1 つだけ選ぶ。
+ * 攻守と場のほかのポケモンのうち何匹が持っていても累積しないので、掛かるものを 1 つだけ選ぶ。
  * かたやぶりで消えないとくせいなので、実効防御側とくせいではなく素のとくせいを読む
  */
 export const getFieldPowerModifier = (ctx: DefensiveContext): number => {
-    const modifiers = [ctx.attacker.abilityId, ctx.defender.abilityId].map(
-        (abilityId) => fieldPowerModifierOf(abilityId, ctx.move),
+    const abilityIds: readonly (AbilityId | undefined)[] = [
+        ctx.attacker.abilityId,
+        ctx.defender.abilityId,
+        ctx.fairyAuraOnField === true ? "Fairy-Aura" : undefined,
+    ]
+    const modifiers = abilityIds.map((abilityId) =>
+        fieldPowerModifierOf(abilityId, ctx.move),
     )
     return modifiers.find((modifier) => modifier !== 1.0) ?? 1.0
 }

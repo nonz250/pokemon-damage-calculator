@@ -1859,6 +1859,8 @@ describe("calculateDamageFactors", () => {
     /** スキン系特性の威力補正 4915/4096。 */
     const SKIN_POWER_MODIFIER = 4915 / 4096
     const HELPING_HAND_POWER_MODIFIER = 1.5
+    const FAIRY_AURA_POWER_MODIFIER = 5448 / 4096
+    const SKIN_AND_FAIRY_AURA_POWER_MODIFIER = 6537 / 4096
     const NO_POWER_MODIFIER = 1
     const STAB = 1.5
     const ADAPTABILITY_STAB = 2
@@ -2359,6 +2361,44 @@ describe("calculateDamageFactors", () => {
                     },
                 ],
             })
+        })
+
+        it.each<[string, MoveId, PokemonId, AbilityId, number, number]>([
+            [
+                "フェアリー技の威力補正に入ること",
+                "Moonblast",
+                "Gardevoir",
+                "Synchronize",
+                NO_POWER_MODIFIER,
+                FAIRY_AURA_POWER_MODIFIER,
+            ],
+            [
+                // 4915 × 5448 / 4096 = 6537.3
+                "フェアリースキンの補正に掛け合わせて威力補正に入ること",
+                "Hyper-Voice",
+                "Mega-Gardevoir",
+                "Pixilate",
+                SKIN_POWER_MODIFIER,
+                SKIN_AND_FAIRY_AURA_POWER_MODIFIER,
+            ],
+            [
+                "フェアリー技でなければ威力補正に入らないこと",
+                "Psychic",
+                "Gardevoir",
+                "Synchronize",
+                NO_POWER_MODIFIER,
+                NO_POWER_MODIFIER,
+            ],
+        ])("場のほかのポケモンのフェアリーオーラは、%s", (_name, moveId, pokemonId, abilityId, withoutAura, withAura) => {
+            const powerModifiersOf = (isFairyAuraOnField: boolean) =>
+                formulaOf({
+                    moveId,
+                    attacker: zeroSpBuild(pokemonId, abilityId),
+                    defender: zeroSpBuild("Garchomp", "Rough-Skin"),
+                    isFairyAuraOnField,
+                }).hits.map(({ powerModifier }) => powerModifier)
+            expect(powerModifiersOf(false)).toStrictEqual([withoutAura])
+            expect(powerModifiersOf(true)).toStrictEqual([withAura])
         })
 
         it("スキン系とてだすけの補正は掛け合わせて威力補正に入ること", () => {
@@ -24234,6 +24274,33 @@ describe("calculateDamage: フェアリーオーラ", () => {
             defender: hdHippowdon({ abilityId: "Fairy-Aura" }),
         })
         expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it.each<[string, AbilityId, AbilityId]>([
+        ["攻守のどちらも持たなければ1回だけ掛かること", "Blaze", "Sand-Stream"],
+        ["攻撃側も持っていても累積しないこと", "Fairy-Aura", "Sand-Stream"],
+        ["防御側も持っていても累積しないこと", "Blaze", "Fairy-Aura"],
+        ["攻守の両方も持っていても累積しないこと", "Fairy-Aura", "Fairy-Aura"],
+        ["攻撃側がかたやぶりでも消えないこと", "Mold-Breaker", "Sand-Stream"],
+    ])("場のほかのポケモンのフェアリーオーラは、%s", (_name, attackerAbilityId, defenderAbilityId) => {
+        const actual = calculateDamage({
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard({ abilityId: attackerAbilityId }),
+            defender: hdHippowdon({ abilityId: defenderAbilityId }),
+            isFairyAuraOnField: true,
+        })
+        expect(actual).toStrictEqual(dazzlingGleamWithFairyAura)
+    })
+
+    it("場のほかのポケモンのフェアリーオーラにfalseを渡すと省略したときと同じダメージであること", () => {
+        const input = {
+            moveId: "Dazzling-Gleam",
+            attacker: csCharizard(),
+            defender: hdHippowdon(),
+        } as const
+        expect(
+            calculateDamage({ ...input, isFairyAuraOnField: false }),
+        ).toStrictEqual(calculateDamage(input))
     })
 })
 

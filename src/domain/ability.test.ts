@@ -3177,6 +3177,39 @@ describe("getFieldPowerModifier", () => {
         })
         expect(getFieldPowerModifier(ctx)).toBe(1.0)
     })
+
+    describe("場のほかのポケモンのフェアリーオーラ", () => {
+        const FAIRY_AURA_MODIFIER = 5448 / 4096
+        const NO_MODIFIER = 1
+        const fieldPowerModifierOf = (
+            moveId: MoveId,
+            fairyAuraOnField: boolean,
+        ) =>
+            getFieldPowerModifier(
+                resolveCombatContext({
+                    moveId,
+                    attacker: build("Espathra", "Speed-Boost"),
+                    defender: build("Espathra", "Speed-Boost"),
+                    fairyAuraOnField,
+                }),
+            )
+
+        it("フェアリー技を5448/4096倍にすること", () => {
+            expect(fieldPowerModifierOf("Dazzling-Gleam", true)).toBe(
+                FAIRY_AURA_MODIFIER,
+            )
+        })
+
+        it("フェアリー技でなければ1.0倍であること", () => {
+            expect(fieldPowerModifierOf("Lumina-Crash", true)).toBe(NO_MODIFIER)
+        })
+
+        it("falseならフェアリー技も1.0倍であること", () => {
+            expect(fieldPowerModifierOf("Dazzling-Gleam", false)).toBe(
+                NO_MODIFIER,
+            )
+        })
+    })
 })
 
 describe("getAttackerAttackFloorModifier: はりきり", () => {
