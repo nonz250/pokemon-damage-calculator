@@ -493,6 +493,55 @@ describe("2匹で攻撃するcalc", () => {
             expect(explicit.stderr).toBe("")
         })
 
+        const dragonDartsOnce = [
+            "--attacker",
+            "ドラパルト",
+            "--attacker-ability",
+            "クリアボディ",
+            "--hits",
+            "1",
+        ]
+
+        it.each<[string, readonly string[]]>([
+            [
+                "1匹目",
+                ["ドラゴンアロー", "じしん", ...dragonDartsOnce, ...garchomp],
+            ],
+            [
+                "2匹目",
+                ["じしん", "ドラゴンアロー", ...garchomp, ...dragonDartsOnce],
+            ],
+        ])("%sのドラゴンアローが1回だけ当たる計算でも、バトルの形式の省略とdoublesの結果が同じになること", async (_name, attacks) => {
+            const argv = [...attacks, ...metagross]
+            const omitted = await runCalcCommand(argv)
+            const explicit = await runCalcCommand([...argv, ...doubles])
+
+            expect(explicit.exitCode).toBe(0)
+            expect(omitted.exitCode).toBe(0)
+            expect(omitted.stdout).toBe(explicit.stdout)
+        })
+
+        it("範囲に防御側だけがいるドラゴンアローを1回にすると、バトルの形式を省いてもdoublesと同じエラーになること", async () => {
+            const argv = [
+                "ドラゴンアロー",
+                "じしん",
+                ...dragonDartsOnce,
+                "--lone-target",
+                ...garchomp,
+                ...metagross,
+            ]
+            const omitted = await runCalcCommand(argv)
+
+            expect(omitted).toStrictEqual({
+                stdout: "",
+                stderr: "1 匹目の攻撃側: hits の値が正しくない: 1",
+                exitCode: 2,
+            })
+            expect(await runCalcCommand([...argv, ...doubles])).toStrictEqual(
+                omitted,
+            )
+        })
+
         it("特性の省略と覚えない技を、何匹目の攻撃側かを添えて出すこと", async () => {
             const argv = [
                 "ねっぷう",

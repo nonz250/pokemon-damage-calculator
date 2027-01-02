@@ -117,11 +117,16 @@ const sharedOptionsOf = (options: CalcOptions) => ({
     ),
 })
 
+// 対戦形式を省いた入力のままでは、ダブルバトルでだけ正しい当たる回数が誤りになる
+const checkInDoubles = (input: CalculateDamageInput): void => {
+    calculateDamage({ ...input, battleFormat: "doubles" })
+}
+
 const TARGET_CHECK_MOVE: MoveId = "Earthquake"
 
 // 攻撃側の誤りにだけ何匹目かを添えるため、防御側と場の誤りは、誤りの無い攻撃で計算して先に見つける
 const checkTarget = (options: CalcOptions): void => {
-    calculateDamage(
+    checkInDoubles(
         toCalculateDamageInput(TARGET_CHECK_MOVE, {
             ...sharedOptionsOf(options),
             attacker: options.defender,
@@ -170,7 +175,7 @@ const resolveAttack = (
 ) => {
     const input = toCalculateDamageInput(moveId, options)
     // calculateCombinedAttack の例外からは何匹目の誤りかがわからないので、1 匹ずつ計算して先に見つける
-    calculateDamage(input)
+    checkInDoubles(input)
     const who = { attackOrder }
     const buildOptions = attackerBuildOptions(options)
     const build = parseBuild(buildOptions)
