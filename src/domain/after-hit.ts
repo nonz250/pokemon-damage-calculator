@@ -163,7 +163,7 @@ const changeRankByMove = (
     return changeRank(ctx, side, key, changedStages)
 }
 
-const resetDefenderRanks = (
+export const resetDefenderRanks = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext =>
     (Object.keys(ctx.defender.ranks) as (keyof Ranks)[]).reduce(

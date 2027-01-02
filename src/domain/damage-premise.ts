@@ -2,18 +2,25 @@ import {
     applyTerrainTypesByAbility,
     getAlternateFormIdByAbility,
     getAttackerTypes,
-    negatesDefenderBerries,
     ONE_HIT_KNOCK_OUT_FIXED_DAMAGE,
 } from "@/domain/ability"
 import {
     consumesDamageReducingItem,
     contextAfterUseByDefenderAbility,
     isDefenderItemRemovedByMove,
+    resetDefenderRanks,
 } from "@/domain/after-hit"
+import {
+    changeDefenderStatusByMove,
+    defenderInputAfterUse,
+    fieldInputAfterUse,
+} from "@/domain/after-use"
 import { changeBurnAfterBodyHit } from "@/domain/burn"
 import {
     type BattlePokemon,
+    changeTerrain,
     consumeAttackerItem,
+    loseDefenderItem,
     loseItem,
     type Ranks,
     type ResolvedCombatContext,
@@ -26,14 +33,11 @@ import {
     isSameRolls,
     toCombatContext,
 } from "@/domain/damage"
-import { curesStatusByItem, isConsumedByPowerModifier } from "@/domain/item"
+import { isConsumedByPowerModifier } from "@/domain/item"
 import { assumesRepeatedFirstUseDamage } from "@/domain/move"
 import type { PokemonId } from "@/domain/pokemon"
 import { meetsSuccessCondition } from "@/domain/power"
-import {
-    getDefenseChangingInflictedStatus,
-    isDefenderThawedByMove,
-} from "@/domain/status-infliction"
+import { getDefenseChangingInflictedStatus } from "@/domain/status-infliction"
 import type { TypeId } from "@/domain/type"
 
 /**
@@ -134,41 +138,27 @@ const attackerAfterUse = (
     }
 }
 
-const defenderAfterUse = (
-    { defender }: CalculateDamageInput,
+/** contextAfterUseByDefenderAbility が反映しない、技と持ち物による防御側と場の変化を加えた戦闘状態 */
+const contextAfterMoveAndItem = (
     ctx: ResolvedCombatContext,
     after: ResolvedCombatContext,
-): BattlePokemon => {
-    const status = getDefenseChangingInflictedStatus(ctx)
-    const isCuredByBerry =
-        status !== undefined &&
-        curesStatusByItem(ctx.defender.effectiveItemId, status) &&
-        !negatesDefenderBerries(ctx)
-    const losesItem =
-        after.defender.itemId === undefined ||
-        isDefenderItemRemovedByMove(ctx) ||
-        consumesDamageReducingItem(ctx) ||
-        isCuredByBerry
-    const nextDefender = {
-        ...(losesItem ? loseItem(defender) : defender),
-        abilityId: after.defender.abilityId,
-        // いつも写すと、ぎたいやてんきやで変わったタイプが、フィールドや天候が変わっても残る
-        types:
-            after.defender.types === ctx.defender.types
-                ? defender.types
-                : after.defender.types,
-        ranks:
-            ctx.move.removesOnHit === "defender-ranks"
-                ? {}
-                : after.defender.ranks,
-    }
-    if (isDefenderThawedByMove(ctx)) {
-        const { status: _thawedStatus, ...thawedDefender } = nextDefender
-        return thawedDefender
-    }
-    return status === undefined || isCuredByBerry
-        ? nextDefender
-        : { ...nextDefender, status }
+): ResolvedCombatContext => {
+    const withItem =
+        isDefenderItemRemovedByMove(ctx) || consumesDamageReducingItem(ctx)
+            ? loseDefenderItem(after)
+            : after
+    const withStatus = changeDefenderStatusByMove(
+        withItem,
+        ctx,
+        getDefenseChangingInflictedStatus(ctx),
+    )
+    const withRanks =
+        ctx.move.removesOnHit === "defender-ranks"
+            ? resetDefenderRanks(withStatus)
+            : withStatus
+    return ctx.move.removesOnHit === "terrain"
+        ? changeTerrain(withRanks, undefined)
+        : withRanks
 }
 
 const inputAfterUse = (
@@ -176,19 +166,11 @@ const inputAfterUse = (
     ctx: ResolvedCombatContext,
     after: ResolvedCombatContext,
 ): CalculateDamageInput => {
-    const { terrainId: _previousTerrainId, ...withoutTerrain } = input
-    const { terrainId, fieldWeatherId } = after
-    const keepsTerrain =
-        terrainId !== undefined && ctx.move.removesOnHit !== "terrain"
-    // weatherId で比べると、いつも晴れとして技を使うメガソーラーの攻撃側で、場の天候の変化がわからない
-    const changesWeather =
-        fieldWeatherId !== undefined && fieldWeatherId !== ctx.fieldWeatherId
+    const next = contextAfterMoveAndItem(ctx, after)
     return {
-        ...withoutTerrain,
-        ...(keepsTerrain && { terrainId }),
-        ...(changesWeather && { weatherId: fieldWeatherId }),
-        attacker: attackerAfterUse(input, ctx, after),
-        defender: defenderAfterUse(input, ctx, after),
+        ...fieldInputAfterUse(input, ctx, next),
+        attacker: attackerAfterUse(input, ctx, next),
+        defender: defenderInputAfterUse(input.defender, ctx, next),
         // ほかのタイプの技でも残すのは、オーラぐるまのように次の使用がでんき技になる技に、じゅうでんの補正が掛かるため
         isAttackerCharged:
             input.isAttackerCharged === true && ctx.move.type !== "Electric",
