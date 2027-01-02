@@ -828,6 +828,57 @@ describe("runBatch", () => {
         )
     })
 
+    it("攻撃側の味方のきんちょうかんを指定すると、半減きのみが発動しないcalcと同じ範囲と確定数を出すこと", () => {
+        const weavile = {
+            pokemonId: "Weavile",
+            natureId: "Adamant",
+            sp: "0,32,0,0,0,0",
+            abilityId: "Pressure",
+            moves: ["Knock-Off", "Night-Slash"],
+        }
+        const colburMetagross = {
+            pokemonId: "Metagross",
+            natureId: "Hardy",
+            sp: "0,0,0,0,0,0",
+            abilityId: "Clear-Body",
+            itemId: "Colbur-Berry",
+        }
+        const shared = { battleFormat: "doubles", unnerveAlly: true }
+        const rangesWithUnnerveAlly = [
+            ["Knock-Off", 138, 164],
+            ["Night-Slash", 102, 120],
+        ]
+        const rows = rowsOf(
+            batchOf([weavile], [colburMetagross], { json: true, ...shared }),
+        )
+
+        expect(
+            rows.map(({ moveId, summary }) => [
+                moveId,
+                summary.minDamage,
+                summary.maxDamage,
+            ]),
+        ).toStrictEqual(rangesWithUnnerveAlly)
+        expect(rows.map(summaryAndKnockOut)).toStrictEqual(
+            weavile.moves.map((moveId) =>
+                summaryAndKnockOut(
+                    calcOf(moveId, {
+                        attacker: weavile.pokemonId,
+                        attackerNature: weavile.natureId,
+                        attackerSp: weavile.sp,
+                        attackerAbility: weavile.abilityId,
+                        defender: colburMetagross.pokemonId,
+                        defenderNature: colburMetagross.natureId,
+                        defenderSp: colburMetagross.sp,
+                        defenderAbility: colburMetagross.abilityId,
+                        defenderItem: colburMetagross.itemId,
+                        ...shared,
+                    }),
+                ),
+            ),
+        )
+    })
+
     it("場のほかのポケモンのフェアリーオーラを指定すると、フェアリー技だけを強めたcalcと同じ範囲と確定数を出すこと", () => {
         const gardevoir = {
             pokemonId: "Gardevoir",

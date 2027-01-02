@@ -208,15 +208,29 @@ describe("createProgram のヘルプ", () => {
     })
 
     describe.each(["calc", "sp", "batch"])("%sのヘルプ", (command) => {
-        it.each<[Language, string]>([
-            ["ja", "場のほかのポケモンがフェアリーオーラを持っている。"],
-            ["en", "Another Pokemon on the field has Fairy Aura."],
-        ])("%sでは--fairy-aura-on-fieldを説明つきで出すこと", (language, description) => {
+        it.each<[Language, string, string]>([
+            [
+                "ja",
+                "--unnerve-ally",
+                "攻撃側の味方にきんちょうかんのポケモンがいる。",
+            ],
+            ["en", "--unnerve-ally", "The attacker has an Unnerve ally."],
+            [
+                "ja",
+                "--fairy-aura-on-field",
+                "場のほかのポケモンがフェアリーオーラを持っている。",
+            ],
+            [
+                "en",
+                "--fairy-aura-on-field",
+                "Another Pokemon on the field has Fairy Aura.",
+            ],
+        ])("%sでは%sを説明つきで出すこと", (language, flag, description) => {
             // 説明は端末の幅で折り返すので、空白を除いて比べる
             const withoutSpaces = (text: string) => text.replace(/\s/g, "")
 
             expect(withoutSpaces(helpOf(command, language))).toContain(
-                withoutSpaces(`--fairy-aura-on-field ${description}`),
+                withoutSpaces(`${flag} ${description}`),
             )
         })
     })

@@ -527,6 +527,67 @@ describe("runSp", () => {
         })
     })
 
+    describe("攻撃側の味方のきんちょうかん", () => {
+        const weavileOnMetagross = {
+            attacker: "Weavile",
+            attackerAbility: "Pressure",
+            defender: "Metagross",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "Clear-Body",
+            battleFormat: "doubles",
+        } as const satisfies Partial<SpOptions>
+
+        // 指定ありでは、H 10 の HP 165 が最大ダメージの 164 を耐え、H 9 では倒れる
+        it.each<[string, Pick<SpOptions, "unnerveAlly">, readonly string[]]>([
+            ["省くとH 0 + B 0", {}, ["H 0 + B 0 = 0 (最小)"]],
+            [
+                "指定するとH 4 + B 6とH 10 + B 0",
+                { unnerveAlly: true },
+                ["H 4 + B 6 = 10 (最小)", "H 10 + B 0 = 10 (最小)"],
+            ],
+        ])("ナモのみを持つ相手の耐久調整の最小の組は、%sになること", (_name, options, expected) => {
+            const { stdout } = runSp(
+                "Knock-Off",
+                {
+                    ...weavileOnMetagross,
+                    attackerNature: "Adamant",
+                    attackerSp: "a32",
+                    defenderItem: "Colbur-Berry",
+                    goal: "survive",
+                    turns: "1",
+                    ...options,
+                },
+                "ja",
+            )
+            expect(
+                stdout.split("\n").filter((line) => line.endsWith("(最小)")),
+            ).toStrictEqual(expected)
+        })
+
+        // HP 155 に対し、指定ありの最小ダメージの 2 回分は A 2 で 156、A 1 で 148 になる
+        it.each<[string, Pick<SpOptions, "unnerveAlly">, string]>([
+            ["省くとなし", {}, "なし"],
+            ["指定すると2", { unnerveAlly: true }, "2"],
+        ])("オボンのみを持つ相手の火力調整のAは、%sになること", (_name, options, expected) => {
+            expect(
+                runSp(
+                    "Night-Slash",
+                    {
+                        ...weavileOnMetagross,
+                        attackerNature: "Hardy",
+                        attackerSp: "0,0,0,0,0,0",
+                        defenderItem: "Sitrus-Berry",
+                        goal: "knock-out",
+                        turns: "2",
+                        ...options,
+                    },
+                    "ja",
+                ).stdout,
+            ).toBe(`2 回の使用までに確定で倒す A の能力ポイント: ${expected}`)
+        })
+    })
+
     describe("場のほかのポケモンのフェアリーオーラ", () => {
         const gardevoirOnGarchomp = {
             attacker: "Gardevoir",
