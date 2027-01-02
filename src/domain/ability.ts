@@ -10,6 +10,7 @@ import { isGendered } from "@/domain/gender"
 import {
     type FixedDamageId,
     getDefenseStatKey,
+    type InflictedStatus,
     type Move,
     type MoveCategory,
     type MoveFlag,
@@ -121,11 +122,14 @@ type StatusHpChangeHook = (
 ) => number | undefined
 type ContactHpChangeHook = (contactorMaxHp: number) => number
 type BerryHpRecoveryHook = (maxHp: number) => number
-export interface BurnPreventionInput {
+export interface StatusPreventionInput {
     /** ノーてんきの打ち消しを反映した場の天候。 */
     readonly fieldWeatherId: WeatherId | undefined
 }
-type BurnPreventionHook = (input: BurnPreventionInput) => boolean
+type StatusPreventionHook = (
+    status: InflictedStatus,
+    input: StatusPreventionInput,
+) => boolean
 /** 接触した攻撃側のとくせいの変え方。overwrite は持ち主と同じとくせいにし、swap は持ち主と入れ替える */
 export type ContactAbilityChange = "overwrite" | "swap"
 type HitRankChangeHook = (category: MoveCategory) => number
@@ -283,8 +287,8 @@ interface AbilityHooks {
     attackRankChangeOnLowered?: number
     /** 相手の技で下がらない、持ち主の能力。かたやぶりで消えるのに DefenderHooks に置かない理由は preventsItemRemoval と同じ。防御側は実効とくせいを読む */
     ranksNotLoweredByMoves?: readonly (keyof Ranks)[]
-    /** 持ち主がやけどになるのを防ぐ。相手のとくせいによるやけども防ぐので側のフックに分けない */
-    preventsBurn?: BurnPreventionHook
+    /** 持ち主が状態異常になるのを防ぐ。相手の技だけでなく、とくせいによる状態異常も防ぐので側のフックに分けない */
+    preventsStatus?: StatusPreventionHook
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -333,7 +337,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     opponentAttackRankChangeOnGain: false,
     attackRankChangeOnLowered: false,
     ranksNotLoweredByMoves: false,
-    preventsBurn: false,
+    preventsStatus: false,
     blocksIndirectDamage: false,
     ignoresSandstorm: false,
     weatherHpChange: false,
@@ -544,7 +548,10 @@ const typeAttackModifier =
     ({ move }) =>
         move.type === typeId ? modifier : 1.0
 
-const alwaysPreventsBurn: BurnPreventionHook = () => true
+const preventsOnly =
+    (preventedStatus: InflictedStatus): StatusPreventionHook =>
+    (status) =>
+        status === preventedStatus
 
 const preventsLoweringAllRanks: AbilityHooks = {
     ranksNotLoweredByMoves: ["a", "b", "c", "d", "s"],
@@ -854,7 +861,7 @@ const abilityHooks = {
         defender: {
             attackModifier: typeAttackModifier("Ghost", ATTACK_MODIFIER_HALF),
         },
-        preventsBurn: alwaysPreventsBurn,
+        preventsStatus: () => true,
     },
     "Water-Bubble": {
         attacker: {
@@ -863,7 +870,7 @@ const abilityHooks = {
         defender: {
             attackModifier: typeAttackModifier("Fire", ATTACK_MODIFIER_HALF),
         },
-        preventsBurn: alwaysPreventsBurn,
+        preventsStatus: preventsOnly("burn"),
     },
     Plus: { attacker: { attackModifier: alliedSpecialAttack } },
     Minus: { attacker: { attackModifier: alliedSpecialAttack } },
@@ -1104,14 +1111,21 @@ const abilityHooks = {
         ranksNotLoweredByMoves: ["b"],
     },
     "Water-Veil": {
-        preventsBurn: alwaysPreventsBurn,
+        preventsStatus: preventsOnly("burn"),
     },
     "Thermal-Exchange": {
-        preventsBurn: alwaysPreventsBurn,
+        preventsStatus: preventsOnly("burn"),
+    },
+    Limber: {
+        preventsStatus: preventsOnly("paralysis"),
+    },
+    Immunity: {
+        preventsStatus: preventsOnly("poison"),
     },
     "Leaf-Guard": {
         // 実効天候で見ると、技を使うときだけ晴れとして扱うメガソーラーでも防いでしまう
-        preventsBurn: ({ fieldWeatherId }) => fieldWeatherId === "Sunny",
+        preventsStatus: (_status, { fieldWeatherId }) =>
+            fieldWeatherId === "Sunny",
     },
     "Magic-Guard": {
         blocksIndirectDamage: true,
@@ -1757,12 +1771,13 @@ export const preventsRankLoweringByAbility = (
     )
 }
 
-export const preventsBurnByAbility = (
+export const preventsStatusByAbility = (
     abilityId: AbilityId | undefined,
-    input: BurnPreventionInput,
+    status: InflictedStatus,
+    input: StatusPreventionInput,
 ): boolean => {
     if (abilityId === undefined) return false
-    return getAbilityHooks(abilityId)?.preventsBurn?.(input) ?? false
+    return getAbilityHooks(abilityId)?.preventsStatus?.(status, input) ?? false
 }
 
 /** とくせいが技以外のダメージを受けないか判定する。 */
