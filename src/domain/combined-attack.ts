@@ -233,7 +233,6 @@ const toDamageInput = (
     battleFormat: "doubles",
 })
 
-/** 1 回の攻撃の結果。 */
 interface AttackOutcome {
     readonly ctx: ResolvedCombatContext
     readonly bounds: DamageBounds

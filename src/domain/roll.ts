@@ -336,6 +336,7 @@ const MAXIMUM_HITS_PER_USE = 10
 
 /** みがわりが無いことを表す残り HP。 */
 const NO_SUBSTITUTE_HP = 0
+const NO_SUBSTITUTE_HITS = 0
 
 /** 撃破判定に使えるみがわりの残り HP の最小値。 */
 const MINIMUM_SUBSTITUTE_HP = 1
@@ -1302,9 +1303,7 @@ export const isKnockOutGuaranteedWithin = (
     )
 }
 
-/** 1 回の使用のあとの、防御側の状態。 */
 export interface StateAfterUse {
-    /** この状態になる組み合わせ数。 */
     readonly count: bigint
     /** この状態になるときに、使用が与えたダメージの合計の最小値。firstBodyHits の発では、消費する HP ではなく hits のダメージで数える */
     readonly minDamage: number
@@ -1320,12 +1319,10 @@ export interface StateAfterUse {
     readonly substituteHits: number
 }
 
-/** 1 回の使用のあとの、起こりうるすべての状態。 */
 export interface StatesAfterUse {
     readonly states: readonly StateAfterUse[]
     /** すべての組み合わせ数。states の count の合計 */
     readonly total: bigint
-    /** 1 回の使用の発の数。 */
     readonly hitCount: number
 }
 
@@ -1339,7 +1336,6 @@ const hitInState = (
     return hit.bySubstituteHits?.[hitsOnSubstitute - 1] ?? hit
 }
 
-/** 受けた発のダメージの範囲を、使用の合計に足した状態。 */
 const addDamageRange = (
     state: StateAfterUse,
     minDamage: number,
@@ -1419,7 +1415,6 @@ const statesAfterBodyHit = (
     return states
 }
 
-/** 残り HP と持ち物などが同じ状態を 1 つにまとめる */
 const mergeStates = (states: readonly StateAfterUse[]): StateAfterUse[] => {
     const merged = new Map<string, StateAfterUse>()
     for (const state of states) {
@@ -1467,7 +1462,7 @@ export const countStatesAfterUse = (
             hp,
             itemConsumed: false,
             substituteHp: damage.substituteHp,
-            substituteHits: 0,
+            substituteHits: NO_SUBSTITUTE_HITS,
         },
     ]
     for (const [hitIndex, useHit] of hits.entries())

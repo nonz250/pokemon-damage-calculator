@@ -80,12 +80,10 @@ export const fieldInputAfterUse = <
     }
 }
 
-/** 1 回の使用の攻撃の受け方。 */
 export interface UseReception {
     readonly hitCount: number
     /** みがわりが受けた攻撃の数。残りの攻撃は本体が受けている */
     readonly substituteHits: number
-    /** 受けた攻撃で防御側の持ち物が無くなったか。 */
     readonly itemConsumed: boolean
 }
 
