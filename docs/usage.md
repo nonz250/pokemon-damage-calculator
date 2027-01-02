@@ -188,6 +188,22 @@ $ pdc calc ムーンフォース --attacker サーナイト --attacker-ability �
 
 ※ 攻撃側か防御側がフェアリーオーラを持っている場合は、付ける必要はありません。付けても倍率が掛かるのは 1 回だけです。
 
+### 攻撃側の味方のきんちょうかん
+
+ダブルバトルで攻撃側の味方がきんちょうかんを持っている場合は、`--unnerve-ally` を付けてください。  
+防御側の半減きのみや回復のきのみが発動しないものとして計算します。  
+`calc`・`sp`・`batch` で使えます。
+
+```console
+$ pdc calc つじぎり --attacker マニューラ --attacker-ability プレッシャー --attacker-nature いじっぱり --attacker-sp a32 --defender メタグロス --defender-ability クリアボディ --defender-item ナモのみ --battle-format doubles --unnerve-ally
+102 102 102 104 104 108 108 108 110 110 114 114 114 116 116 120
+102 - 120 (65.8% - 77.4%)
+確定 2 発
+急所率: 1/8（ランク +1）
+```
+
+※ 攻撃側がきんちょうかんを持っている場合は、付ける必要はありません。
+
 ### ランク
 
 ランクは `a,b,c,d,s` の順に 5 つ並べます。次の例は、いかくで攻撃が 1 段階下がったガブリアスです。
@@ -483,6 +499,9 @@ console.log(calculateKnockOut(rolls, defender.realStats.h))
 
 攻撃側と防御側のほかに、場のポケモンがフェアリーオーラを持っている場合は、`isFairyAuraOnField` に `true` を渡してください。  
 `--fairy-aura-on-field` を付けたときと同じ計算になります。
+
+攻撃側の味方がきんちょうかんを持っている場合は、`hasUnnerveAlly` に `true` を渡してください。  
+`--unnerve-ally` を付けたときと同じ計算になります。
 
 攻撃するときに姿が変わるかは、`getAttackForm` に攻撃側のポケモンと技の ID を渡して調べます。姿が変わるなら変わったあとの姿の ID と実数値を、変わらなければ `undefined` を返します。変わったあとの実数値は `pokemon` が性格と SP から求めます。姿が変わる攻撃では、`realStats` を書き換えてもダメージには反映されないので、性格や SP を変えるときは `pokemon` で作り直します。
 
