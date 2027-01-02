@@ -233,6 +233,7 @@ $ pdc calc じしん ねっぷう --attacker ガブリアス --attacker-ability 
 - 次のオプションは一緒に使えません。付けるとエラーになります
     - `--turns`、`--critical-by-chance`、`--defender-move`
     - `--residual-damage`、`--stealth-rock`、`--spikes`、`--defender-toxic-turns`、`--defender-bound`、`--defender-bound-turns`、`--defender-attacks`、`--defender-contacts`
+- シェルアームズのように物理か特殊かが変わる技の分類と、効果の無い技の「効果なし」は出しません。効果の無い技のダメージは 0 - 0 になります
 - 1 匹目の技の範囲に 2 匹目がいる場合は、減ったあとの HP を 2 匹目の `--attacker-current-hp` で渡してください
 
 ### ランク
