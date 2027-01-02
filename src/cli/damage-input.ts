@@ -128,6 +128,98 @@ export interface CalcOptions {
     json?: boolean
 }
 
+/** attack は直前の --attacker の攻撃に、shared は 2 匹の攻撃に共通で掛ける。single-attacker は 2 匹の攻撃と一緒に使えない */
+export type CalcOptionScope = "attack" | "shared" | "single-attacker"
+
+export const CALC_OPTION_SCOPES: Readonly<
+    Record<keyof CalcOptions, CalcOptionScope>
+> = {
+    attacker: "attack",
+    attackerNature: "attack",
+    attackerSp: "attack",
+    attackerAbility: "attack",
+    attackerItem: "attack",
+    attackerStatus: "attack",
+    attackerRanks: "attack",
+    attackerCurrentHp: "attack",
+    attackerGender: "attack",
+    attackerConsumedItem: "attack",
+    attackerIngrained: "attack",
+    attackerMagnetRisen: "attack",
+    attackerSlowStartEnded: "attack",
+    defender: "shared",
+    defenderNature: "shared",
+    defenderSp: "shared",
+    defenderAbility: "shared",
+    defenderItem: "shared",
+    defenderStatus: "shared",
+    defenderRanks: "shared",
+    defenderCurrentHp: "shared",
+    defenderGender: "shared",
+    defenderConsumedItem: "shared",
+    defenderIngrained: "shared",
+    defenderMagnetRisen: "shared",
+    defenderSlowStartEnded: "shared",
+    weather: "shared",
+    weatherNegated: "shared",
+    terrain: "shared",
+    gravity: "shared",
+    trickRoom: "shared",
+    attackerTailwind: "shared",
+    defenderTailwind: "shared",
+    battleFormat: "shared",
+    loneTarget: "attack",
+    reflect: "shared",
+    lightScreen: "shared",
+    auroraVeil: "shared",
+    friendGuarded: "shared",
+    helpingHand: "attack",
+    plusMinusAlly: "attack",
+    steelySpiritAlly: "attack",
+    unnerveAlly: "attack",
+    fairyAuraOnField: "shared",
+    critical: "attack",
+    criticalStage: "attack",
+    criticalByChance: "single-attacker",
+    defenderSwitchedIn: "shared",
+    defenderMinimized: "shared",
+    defenderProtected: "shared",
+    defenderDefenseless: "shared",
+    defenderSubstitute: "shared",
+    defenderSubstituteHp: "shared",
+    defenderEndured: "shared",
+    residualDamage: "single-attacker",
+    stealthRock: "single-attacker",
+    spikes: "single-attacker",
+    defenderToxicTurns: "single-attacker",
+    defenderBound: "single-attacker",
+    defenderBoundTurns: "single-attacker",
+    defenderAttacks: "single-attacker",
+    defenderContacts: "single-attacker",
+    attackerMovingAfterDefender: "attack",
+    attackerMovingLast: "attack",
+    attackerDamagedThisTurn: "attack",
+    defenderDamagedThisTurn: "shared",
+    defenderDisguiseBroken: "shared",
+    attackerRanksLoweredThisTurn: "attack",
+    attackerMoveFailedLastTurn: "attack",
+    moveAlreadyUsedThisTurn: "attack",
+    attackerCharged: "attack",
+    attackerFireBoosted: "attack",
+    attackerLiberoOrProteanUsed: "attack",
+    powerDoubled: "attack",
+    hits: "attack",
+    consecutiveUses: "attack",
+    timesHit: "attack",
+    faintedAllies: "attack",
+    damageTakenThisTurn: "attack",
+    party: "attack",
+    stockpileCount: "attack",
+    turns: "single-attacker",
+    defenderMove: "single-attacker",
+    json: "shared",
+}
+
 /** 計算時点のポケモン単体の状態と性別のオプション。 */
 export interface BattleStateOptions {
     status: string | undefined
@@ -364,20 +456,21 @@ export const defaultHitsInfosOf = (
 }
 
 /**
- * ja: 確率で威力が 2 倍になる技を、どちらの威力の前提で計算したかの情報を、技ごとに返します。
- * en: Tells, for each move that may double its power by chance, which power the calculation assumed.
+ * ja: 確率で威力が 2 倍になる技を、どちらの威力の前提で計算したかの情報を、技ごとに返します。doubledKind は、2 倍にしたときの情報の種類です。
+ * en: Tells, for each move that may double its power by chance, which power the calculation assumed. doubledKind is the kind of info for doubled power.
  */
 export const powerDoublingInfosOf = (
     who: Who,
     pokemonId: PokemonId,
     options: Pick<CalcOptions, "powerDoubled">,
     moveIds: readonly MoveId[],
+    doubledKind: "powerDoubled" | "powerDoubledOnce" = "powerDoubled",
 ): readonly CliInfo[] =>
     moveIds.flatMap((moveId): readonly CliInfo[] => {
         const move = getMoves(moveId)
         if (move === undefined || !hasChanceToDoublePower(move)) return []
         const kind =
-            options.powerDoubled === true ? "powerDoubled" : "powerNotDoubled"
+            options.powerDoubled === true ? doubledKind : "powerNotDoubled"
         return [{ kind, who, pokemonId, moveId }]
     })
 

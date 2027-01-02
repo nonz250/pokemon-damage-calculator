@@ -683,13 +683,14 @@ describe("withUsageErrors", () => {
             [
                 "Lumina-Crash",
                 "Earthquake",
+                "Tackle",
                 "--attacker",
                 "Espathra",
                 "--defender",
                 "Hippowdon",
             ],
-            "エラー: 'calc' の引数が多すぎる: 1 個のところ 2 個ある（Lumina-Crash、Earthquake）\n",
-            "error: too many arguments for 'calc'. Expected 1 argument but got 2: Lumina-Crash, Earthquake.\n",
+            "エラー: 'calc' の引数が多すぎる: 2 個のところ 3 個ある（Lumina-Crash、Earthquake、Tackle）\n",
+            "error: too many arguments for 'calc'. Expected 2 arguments but got 3: Lumina-Crash, Earthquake, Tackle.\n",
         ],
     ])("calcの使い方の誤り（%s）を表示の言語で出すこと", async (_, argv, ja, en) => {
         // too many arguments は親のあるコマンドでだけ for 'calc' を付けるので、親の下で動かす

@@ -33,6 +33,7 @@ const candidatesOf = (suggestions: readonly string[]): string =>
 const whoOf = (who: Who): string => {
     if (who === "attacker") return "攻撃側の"
     if (who === "defender") return "防御側の"
+    if ("attackOrder" in who) return `${who.attackOrder} 匹目の`
     return `${who.position} の`
 }
 
@@ -53,6 +54,8 @@ export const ja: Messages = {
         },
         arguments: {
             moveId: "技の ID。",
+            secondMoveId:
+                "2 匹目が使う技の ID。--attacker も 2 つ書くと、2 匹が書いた順に 1 回ずつ同じ防御側を攻撃したときのダメージと、倒せる確率を出す。攻撃側のオプションは、直前に書いた --attacker のポケモンに掛かる。",
             pokemonId: "ポケモンの ID。",
             kind: (kinds) => `${kinds.join(ID_SEPARATOR)} のどれか。`,
             query: "ID か名前の一部。表記の揺れは無視する。含むものが無ければ近い ID を出す。省くとその種類の ID をすべて出す。",
@@ -237,6 +240,21 @@ export const ja: Messages = {
             "later-uses-succeed":
                 "前提: この技は続けて使うと 2 回目が失敗するが、2 回目以降も成功し、1 回目のダメージが続くものとして数える",
         },
+        attackDamage: (order, pokemon, move, damage) =>
+            `${order}. ${pokemon}の${move}: ${damage}`,
+        totalDamage: (damage) => `合計: ${damage}`,
+        combinedKnockOut: (probability) =>
+            `2 匹の攻撃で倒せる確率: ${probability}`,
+        combinedAttackPremises: {
+            "added-effects-excluded":
+                "前提: 1 匹目の技の確率で起きる追加効果と変化技の効果は、2 匹目の計算に入れない。必ず起きる追加効果にも、こごえるかぜで下がる素早さのように入れないものがある",
+            "defender-reactions-excluded":
+                "前提: 1 匹目の攻撃を受けた防御側の特性や持ち物による能力の変化と交代は、2 匹目の計算に入れない",
+            "berry-before-item-removal":
+                "前提: 1 匹目のはたきおとすで持ち物が無くなる前に、防御側が回復のきのみを食べるものとして数える",
+            "protection-remains":
+                "前提: 1 匹目の技でまもるが解けることは、2 匹目の計算に入れない",
+        },
         criticalHit: (value, cause) => `急所率: ${value}（${cause}）`,
         criticalHitAlways: "必ず急所",
         criticalHitNever: "急所に当たらない",
@@ -282,6 +300,8 @@ export const ja: Messages = {
     },
     infos: {
         prefix: "情報: ",
+        assumedDoubles:
+            "--battle-format が指定されていないので、ダブルバトルとして計算した。",
         defaultAbility: (who, pokemon, ability, abilities) =>
             `${whoOf(who)}${pokemon}は特性が指定されていないので、1 つ目の特性の${ability}で計算した（持てる特性: ${abilities.join(LIST_SEPARATOR)}）。`,
         attackForm: (who, pokemon, ability, attackForm) =>
@@ -290,6 +310,8 @@ export const ja: Messages = {
             `${whoOf(who)}${pokemon}の${move}は当たる回数が指定されていないので、${hits} 発とも当たる前提で計算した。`,
         powerDoubled: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}の${move}は、2 回目以降の使用も威力が 2 倍になる前提で計算した。`,
+        powerDoubledOnce: (who, pokemon, move) =>
+            `${whoOf(who)}${pokemon}の${move}は、威力が 2 倍になる前提で計算した。`,
         powerNotDoubled: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}の${move}は威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。`,
     },
@@ -330,6 +352,16 @@ export const ja: Messages = {
         invalid: (field, reason) => `${field} の値が正しくない: ${reason}`,
         unknownKey: (field) => `${field} は知らないキー`,
         missingKey: (field) => `${field} が無い`,
+        attackPosition: (order) => `${order} 匹目の攻撃側`,
+        tooManyAttackers: (attackers, maximum) =>
+            `--attacker は ${maximum} つまで指定できる: ${attackers} つある`,
+        attackerCountMismatch: (attackers, moves) =>
+            `--attacker と技の数が合わない: --attacker は ${attackers} つ、技は ${moves} つある`,
+        optionBeforeAttacker: (flag) =>
+            `${flag} が最初の --attacker より前にある: --attacker を 2 つ書くときは、掛けるポケモンの --attacker のあとに書く`,
+        singleAttackerOption: (flag) => `${flag} は 2 匹の攻撃と一緒に使えない`,
+        combinedAttackInSingles:
+            "2 匹の攻撃はダブルバトルでだけ計算できる: --battle-format を省くか doubles を渡す",
         usage: {
             prefix: "エラー: ",
             missingArgument: (name) =>

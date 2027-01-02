@@ -6,6 +6,11 @@ import {
     unownedAbilityWarningsOf,
 } from "@/cli/build"
 import {
+    countAttackers,
+    runCombinedCalc,
+    type WrittenOption,
+} from "@/cli/combined-calc"
+import {
     addDamageInputOptions,
     attackerBuildOptions,
     type CalcOptions,
@@ -316,27 +321,65 @@ export const runCalc = (
     }
 }
 
+const SINGLE_ATTACKER = 1
+
+const recordWrittenOptions = (
+    command: Command,
+    written: WrittenOption[],
+): Command => {
+    for (const option of command.options)
+        command.on(`option:${option.name()}`, (value: string | null) => {
+            written.push({
+                key: option.attributeName() as keyof CalcOptions,
+                flag: option.long ?? option.flags,
+                value: value ?? true,
+            })
+        })
+    return command
+}
+
 export const createCalcCommand = (language: Language): Command => {
     const { help } = messagesOf(language)
-    return withHelp(
+    const written: WrittenOption[] = []
+    const command = withHelp(
         withUsageErrors(
             addDamageInputOptions(
                 new Command("calc")
                     .description(help.commands.calc)
                     .argument("<moveId>", help.arguments.moveId)
+                    .argument("[moveId2]", help.arguments.secondMoveId)
                     .option("--turns <n>", help.calc.turns)
                     .option("--critical-by-chance", help.calc.criticalByChance)
                     .option("--defender-move <moveId>", help.calc.defenderMove)
                     .option("--json", help.jsonWithWarnings),
                 language,
-            ).action((moveId: string, options: CalcOptions) => {
-                const result = runCalc(moveId, options, language)
-                if (result.stdout !== "") console.log(result.stdout)
-                if (result.stderr !== "") console.error(result.stderr)
-                process.exitCode = result.exitCode
-            }),
+            ).action(
+                (
+                    moveId: string,
+                    secondMoveId: string | undefined,
+                    options: CalcOptions,
+                ) => {
+                    // 攻撃側が 1 匹なら、最初の --attacker より前に書いた攻撃側のオプションも受け取るので、書いた順を使わない
+                    const result =
+                        secondMoveId === undefined &&
+                        countAttackers(written) === SINGLE_ATTACKER
+                            ? runCalc(moveId, options, language)
+                            : runCombinedCalc(
+                                  secondMoveId === undefined
+                                      ? [moveId]
+                                      : [moveId, secondMoveId],
+                                  options,
+                                  written,
+                                  language,
+                              )
+                    if (result.stdout !== "") console.log(result.stdout)
+                    if (result.stderr !== "") console.error(result.stderr)
+                    process.exitCode = result.exitCode
+                },
+            ),
             language,
         ),
         language,
     )
+    return recordWrittenOptions(command, written)
 }

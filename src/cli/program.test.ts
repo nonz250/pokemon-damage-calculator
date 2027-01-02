@@ -293,7 +293,7 @@ describe("createProgram のヘルプ", () => {
     it("日本語ではサブコマンドのヘルプの見出しと既定値の注記を日本語で出すこと", () => {
         const lines = helpOf("calc", "ja").split("\n")
 
-        expect(lines[0]).toBe("使い方: pdc calc [options] <moveId>")
+        expect(lines[0]).toBe("使い方: pdc calc [options] <moveId> [moveId2]")
         expect(lines).toContain("引数:")
         expect(lines).toContain("オプション:")
         expect(lines).toContain("全体のオプション:")
@@ -321,7 +321,7 @@ describe("createProgram のヘルプ", () => {
     it("英語ではcommanderの見出しと既定値の注記を英語のまま出すこと", () => {
         const lines = helpOf("calc", "en").split("\n")
 
-        expect(lines[0]).toBe("Usage: pdc calc [options] <moveId>")
+        expect(lines[0]).toBe("Usage: pdc calc [options] <moveId> [moveId2]")
         expect(lines).toContain("Arguments:")
         expect(lines).toContain("Options:")
         expect(lines).toContain("Global Options:")

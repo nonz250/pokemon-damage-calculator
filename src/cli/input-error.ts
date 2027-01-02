@@ -73,6 +73,20 @@ export type InputErrorDetail =
           readonly field: string
           readonly reason: InvalidReason
       }
+    | {
+          readonly kind: "tooManyAttackers"
+          readonly attackers: number
+          readonly maximum: number
+      }
+    | {
+          readonly kind: "attackerCountMismatch"
+          readonly attackers: number
+          readonly moves: number
+      }
+    /** flag は --attacker-sp のようなオプションの名前 */
+    | { readonly kind: "optionBeforeAttacker"; readonly flag: string }
+    | { readonly kind: "singleAttackerOption"; readonly flag: string }
+    | { readonly kind: "combinedAttackInSingles" }
 
 /** 項目を名前で出すときの、種類と ID から名前を引く関数 */
 export type NameOf = (kind: CatalogKind, id: string) => string
@@ -142,6 +156,16 @@ export const describeInputError = (
                 detail.raw,
                 detail.choices,
             )
+        case "tooManyAttackers":
+            return errors.tooManyAttackers(detail.attackers, detail.maximum)
+        case "attackerCountMismatch":
+            return errors.attackerCountMismatch(detail.attackers, detail.moves)
+        case "optionBeforeAttacker":
+            return errors.optionBeforeAttacker(detail.flag)
+        case "singleAttackerOption":
+            return errors.singleAttackerOption(detail.flag)
+        case "combinedAttackInSingles":
+            return errors.combinedAttackInSingles
         case "invalid":
             switch (detail.reason.kind) {
                 case "unknownKey":
@@ -180,9 +204,10 @@ export const invalidValueError = (field: string, value: string): InputError =>
         reason: { kind: "value", value },
     })
 
-/** 例外が起きた batch の中の場所。技は表示の言語の名前にするので、文字列にせず持つ */
+/** 例外が起きた場所。2 匹で攻撃する calc では 1 から数える攻撃の順番、batch では要素の位置で、表示の言語で変わるものは文字列にせず持つ */
 export type ErrorPosition =
     | string
+    | { readonly attackOrder: number }
     | {
           readonly attacker: string
           readonly moveId: MoveId

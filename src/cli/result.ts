@@ -47,10 +47,12 @@ const nameIn =
     (kind, id) =>
         inputNameOf(kind, id, language)
 
-const positionText = (position: ErrorPosition, language: Language): string =>
-    typeof position === "string"
-        ? position
-        : `${position.attacker} ${displayNameOf("move", position.moveId, language)} → ${position.defender}`
+const positionText = (position: ErrorPosition, language: Language): string => {
+    if (typeof position === "string") return position
+    if ("attackOrder" in position)
+        return messagesOf(language).errors.attackPosition(position.attackOrder)
+    return `${position.attacker} ${displayNameOf("move", position.moveId, language)} → ${position.defender}`
+}
 
 /** ライブラリが入力の誤りに投げる例外の文の形 */
 const LIBRARY_INVALID_VALUE = /^Invalid ((?:(?!: ).)+): (.*)$/s
@@ -134,8 +136,12 @@ export const errorResult = (
     }
 }
 
-/** 警告の主語。calc と sp は攻撃側か防御側、batch は並びの中の位置 */
-export type Who = "attacker" | "defender" | { readonly position: string }
+/** 警告の主語。calc と sp は攻撃側か防御側、2 匹で攻撃する calc の攻撃側は 1 から数える攻撃の順番、batch は並びの中の位置 */
+export type Who =
+    | "attacker"
+    | "defender"
+    | { readonly attackOrder: number }
+    | { readonly position: string }
 
 /** 計算は続けた警告。文にするのは表示の直前 */
 export type CliWarning =
@@ -192,6 +198,7 @@ export const formatWarnings = (
 
 /** 警告ではない、何で計算したかの情報。文にするのは表示の直前 */
 export type CliInfo =
+    | { readonly kind: "assumedDoubles" }
     | {
           readonly kind: "defaultAbility"
           readonly who: Who
@@ -214,7 +221,7 @@ export type CliInfo =
           readonly hits: number
       }
     | {
-          readonly kind: "powerDoubled" | "powerNotDoubled"
+          readonly kind: "powerDoubled" | "powerDoubledOnce" | "powerNotDoubled"
           readonly who: Who
           readonly pokemonId: PokemonId
           readonly moveId: MoveId
@@ -223,6 +230,8 @@ export type CliInfo =
 const infoMessage = (info: CliInfo, language: Language): string => {
     const { infos } = messagesOf(language)
     switch (info.kind) {
+        case "assumedDoubles":
+            return infos.assumedDoubles
         case "defaultAbility":
             return infos.defaultAbility(
                 info.who,
@@ -247,6 +256,7 @@ const infoMessage = (info: CliInfo, language: Language): string => {
                 info.hits,
             )
         case "powerDoubled":
+        case "powerDoubledOnce":
         case "powerNotDoubled":
             return infos[info.kind](
                 info.who,

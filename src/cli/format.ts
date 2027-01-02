@@ -4,7 +4,9 @@ import type { Language } from "@/cli/language"
 import { messagesOf } from "@/cli/messages"
 import type {
     Build,
+    CombinedAttackResult,
     CriticalHit,
+    DamageRange,
     DamageSummary,
     KnockOut,
     KnockOutStatPoints,
@@ -147,10 +149,48 @@ export const toPokemonJson = (
  * en: Formats the damage range and its ratios to the max HP in one line.
  */
 export const formatDamageRange = (
-    { minDamage, maxDamage, minDamageRatio, maxDamageRatio }: DamageSummary,
+    { minDamage, maxDamage, minDamageRatio, maxDamageRatio }: DamageRange,
     language: Language,
 ): string =>
     `${minDamage} - ${maxDamage} (${formatPercent(minDamageRatio, language)} - ${formatPercent(maxDamageRatio, language)})`
+
+/** 2 匹の攻撃のうちの 1 匹の結果。pokemonId は計算に使ったポケモン（メガシンカ後） */
+export interface AttackLine {
+    readonly pokemonId: PokemonId
+    readonly moveId: MoveId
+    readonly damage: DamageRange
+}
+
+const FIRST_ATTACK_ORDER = 1
+
+/**
+ * ja: 2 匹の攻撃の結果を、1 匹ずつのダメージ、合計、倒せる確率、前提の順に並べます。末尾に改行は付けません。
+ * en: Lays out each attack, the total, the knock out chance and the premises of a combined attack. No trailing newline.
+ */
+export const formatCombinedAttack = (
+    attacks: readonly AttackLine[],
+    {
+        total,
+        knockOutProbability,
+        premises,
+    }: Pick<CombinedAttackResult, "total" | "knockOutProbability" | "premises">,
+    language: Language,
+): string => {
+    const { output } = messagesOf(language)
+    return [
+        ...attacks.map(({ pokemonId, moveId, damage }, index) =>
+            output.attackDamage(
+                index + FIRST_ATTACK_ORDER,
+                displayNameOf("pokemon", pokemonId, language),
+                displayNameOf("move", moveId, language),
+                formatDamageRange(damage, language),
+            ),
+        ),
+        output.totalDamage(formatDamageRange(total, language)),
+        output.combinedKnockOut(formatPercent(knockOutProbability, language)),
+        ...premises.map((premise) => output.combinedAttackPremises[premise]),
+    ].join("\n")
+}
 
 const NO_EFFECT = 0
 
