@@ -7,6 +7,13 @@ export {
     getCatalog,
 } from "@/domain/catalog"
 export type { BattlePokemon, Ranks } from "@/domain/combat-context"
+export {
+    type CombinedAttack,
+    type CombinedAttackInput,
+    type CombinedAttackResult,
+    calculateCombinedAttack,
+    type DamageRange,
+} from "@/domain/combined-attack"
 export type { CriticalChance, CriticalHit } from "@/domain/critical"
 export {
     type CalculateDamageInput,

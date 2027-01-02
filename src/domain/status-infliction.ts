@@ -1,7 +1,9 @@
 // タイプ・とくせい・接地を横断するため、ability.ts に置くと grounded.ts 経由で循環参照になる
 import {
     type AbilityId,
+    blocksAddedEffectsByAbility,
     getDefenderDefenseModifier,
+    preventsStatusByAbility,
     removesAddedEffectsByAbility,
 } from "@/domain/ability"
 import type {
@@ -43,27 +45,36 @@ export const isDefenderThawedByMove = ({
     defender.status === "freeze" && move.type === "Fire"
 
 /**
- * 技の追加効果で防御側がなり、防御側の特性による防御補正が変わる状態異常を取得する。無ければ undefined。
+ * 技の追加効果で必ず防御側がなる状態異常を取得する。ならなければ undefined。
  * きのみですぐ治る場合も、状態異常にはなるので返す
  */
-export const getDefenseChangingInflictedStatus = (
+export const getInflictedStatus = (
     ctx: ResolvedCombatContext,
 ): InflictedStatus | undefined => {
     const { attacker, defender, effectiveDefenderAbilityId } = ctx
     const status = ctx.move.inflictedStatus
-    if (
-        status === undefined ||
+    return status === undefined ||
         defender.status !== undefined ||
         removesAddedEffectsByAbility(attacker.abilityId) ||
+        blocksAddedEffectsByAbility(effectiveDefenderAbilityId) ||
+        preventsStatusByAbility(effectiveDefenderAbilityId, status, ctx) ||
         isStatusPreventedByTypeOrTerrain(
             status,
             defender,
             effectiveDefenderAbilityId,
             ctx,
         )
-    )
-        return undefined
-    // 状態異常を防ぐ特性を見ないのは、防御補正が状態異常で変わる特性の持ち主が、防ぐ特性を同時に持てないため
+        ? undefined
+        : status
+}
+
+/** getInflictedStatus のうち、防御側の特性による防御補正が変わる状態異常を取得する。無ければ undefined */
+export const getDefenseChangingInflictedStatus = (
+    ctx: ResolvedCombatContext,
+): InflictedStatus | undefined => {
+    const { defender, effectiveDefenderAbilityId } = ctx
+    const status = getInflictedStatus(ctx)
+    if (status === undefined) return undefined
     const changesDefense =
         getDefenderDefenseModifier(effectiveDefenderAbilityId, ctx) !==
         getDefenderDefenseModifier(effectiveDefenderAbilityId, {

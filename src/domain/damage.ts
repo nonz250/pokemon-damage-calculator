@@ -1857,7 +1857,7 @@ export const resolveHitCount = (
     return hits ?? defaultHits ?? min
 }
 
-const isExplosiveMoveBlocked = (ctx: ResolvedCombatContext): boolean =>
+export const isExplosiveMoveBlocked = (ctx: ResolvedCombatContext): boolean =>
     ctx.move.flags?.includes("explosive") === true &&
     // かたやぶりの技には効かないので、場全体に効くとくせいでもノーてんきと違い実効とくせいを読む
     (blocksExplosiveMovesByAbility(ctx.attacker.abilityId) ||

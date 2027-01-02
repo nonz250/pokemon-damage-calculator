@@ -289,6 +289,8 @@ interface AbilityHooks {
     ranksNotLoweredByMoves?: readonly (keyof Ranks)[]
     /** 持ち主が状態異常になるのを防ぐ。相手の技だけでなく、とくせいによる状態異常も防ぐので側のフックに分けない */
     preventsStatus?: StatusPreventionHook
+    /** 相手の技の追加効果を受けない。かたやぶりで消えるのに DefenderHooks に置かない理由は preventsItemRemoval と同じ。防御側は実効とくせいを読む */
+    blocksAddedEffects?: boolean
     /** 技以外のダメージを受けない。回復は受ける。持ち主自身の HP に効くので側のフックに分けない */
     blocksIndirectDamage?: boolean
     /** すなあらしのダメージを受けない。 */
@@ -338,6 +340,7 @@ const AFFECTS_DEFENSIVE_TYPE_MULTIPLIER = {
     attackRankChangeOnLowered: false,
     ranksNotLoweredByMoves: false,
     preventsStatus: false,
+    blocksAddedEffects: false,
     blocksIndirectDamage: false,
     ignoresSandstorm: false,
     weatherHpChange: false,
@@ -1106,7 +1109,10 @@ const abilityHooks = {
     "Clear-Body": preventsLoweringAllRanks,
     "White-Smoke": preventsLoweringAllRanks,
     "Mirror-Armor": preventsLoweringAllRanks,
-    "Shield-Dust": preventsLoweringAllRanks,
+    "Shield-Dust": {
+        ...preventsLoweringAllRanks,
+        blocksAddedEffects: true,
+    },
     "Big-Pecks": {
         ranksNotLoweredByMoves: ["b"],
     },
@@ -1778,6 +1784,13 @@ export const preventsStatusByAbility = (
 ): boolean => {
     if (abilityId === undefined) return false
     return getAbilityHooks(abilityId)?.preventsStatus?.(status, input) ?? false
+}
+
+export const blocksAddedEffectsByAbility = (
+    abilityId: AbilityId | undefined,
+): boolean => {
+    if (abilityId === undefined) return false
+    return getAbilityHooks(abilityId)?.blocksAddedEffects === true
 }
 
 /** とくせいが技以外のダメージを受けないか判定する。 */

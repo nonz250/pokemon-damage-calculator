@@ -1,15 +1,29 @@
 import { negatesDefenderBerries } from "@/domain/ability"
 import {
+    changeDefenderToMoveType,
+    contextAfterHit,
+    isDefenderItemRemovedByMove,
+    usesUpWeaknessPolicy,
+} from "@/domain/after-hit"
+import {
     type BattlePokemon,
     changeDefenderStatus,
+    changeTerrain,
     loseDefenderItem,
     loseItem,
     type ResolvedCombatContext,
 } from "@/domain/combat-context"
-import type { CalculateDamageInput } from "@/domain/damage"
+import {
+    type CalculateDamageInput,
+    isExplosiveMoveBlocked,
+} from "@/domain/damage"
 import { curesStatusByItem } from "@/domain/item"
 import type { InflictedStatus } from "@/domain/move"
-import { isDefenderThawedByMove } from "@/domain/status-infliction"
+import { meetsSuccessCondition } from "@/domain/power"
+import {
+    getInflictedStatus,
+    isDefenderThawedByMove,
+} from "@/domain/status-infliction"
 
 /**
  * 技で防御側の状態異常が変わったあとの戦闘状態。ctx は技を使う時点の戦闘状態で、inflictedStatus は技が起こす状態異常。
@@ -65,3 +79,48 @@ export const fieldInputAfterUse = <
         ...(changesWeather && { weatherId: fieldWeatherId }),
     }
 }
+
+/** 1 回の使用の攻撃の受け方。 */
+export interface UseReception {
+    readonly hitCount: number
+    /** みがわりが受けた攻撃の数。残りの攻撃は本体が受けている */
+    readonly substituteHits: number
+    /** 受けた攻撃で防御側の持ち物が無くなったか。 */
+    readonly itemConsumed: boolean
+}
+
+/** 1 回の使用で防御側にダメージを与えたあとの戦闘状態。残り HP とみがわりは変えない */
+export const contextAfterUse = (
+    ctx: ResolvedCombatContext,
+    { hitCount, substituteHits, itemConsumed }: UseReception,
+): ResolvedCombatContext => {
+    let current = ctx
+    for (let hitIndex = 0; hitIndex < hitCount; hitIndex++)
+        current = contextAfterHit(current, hitIndex >= substituteHits)
+    // removesOnHit に書かないのは、フィールドが無いと失敗するだけで、威力がフィールドで変わらないため
+    if (ctx.move.failsUnless === "terrain-exists")
+        current = changeTerrain(current, undefined)
+    if (substituteHits >= hitCount) return current
+    const losesItem =
+        itemConsumed ||
+        isDefenderItemRemovedByMove(ctx) ||
+        usesUpWeaknessPolicy(ctx)
+    return changeDefenderToMoveType(
+        changeDefenderStatusByMove(
+            losesItem ? loseDefenderItem(current) : current,
+            ctx,
+            getInflictedStatus(ctx),
+        ),
+    )
+}
+
+/** 攻撃側が技を使ったことでひんしになるか。dealsDamage は、技が防御側にダメージを与えたか */
+export const faintsAttackerByUse = (
+    ctx: ResolvedCombatContext,
+    dealsDamage: boolean,
+): boolean =>
+    ctx.move.fixedDamage === "main-remaining-hp"
+        ? dealsDamage
+        : ctx.move.flags?.includes("explosive") === true &&
+          meetsSuccessCondition(ctx) &&
+          !isExplosiveMoveBlocked(ctx)

@@ -1,0 +1,762 @@
+import { describe, expect, it } from "vitest"
+import type { AbilityId } from "@/domain/ability"
+import type { BattlePokemon } from "@/domain/combat-context"
+import {
+    type CombinedAttack,
+    type CombinedAttackInput,
+    calculateCombinedAttack,
+} from "@/domain/combined-attack"
+import { type CalculateDamageInput, calculateDamage } from "@/domain/damage"
+import type { ItemId } from "@/domain/item"
+import {
+    MAXIMUM_STAT_POINT,
+    MINIMUM_STAT_POINT,
+    type PokemonId,
+    type PokemonReal,
+    pokemon,
+} from "@/domain/pokemon"
+
+const ROLL_COUNT = 16
+const PAIR_COUNT = ROLL_COUNT * ROLL_COUNT
+
+const real = (
+    pokemonId: PokemonId,
+    abilityId: AbilityId,
+    {
+        itemId,
+        h = MINIMUM_STAT_POINT,
+        a = MINIMUM_STAT_POINT,
+    }: { itemId?: ItemId; h?: number; a?: number } = {},
+): PokemonReal => {
+    const built = pokemon({
+        pokemonId,
+        sp: {
+            h,
+            a,
+            b: MINIMUM_STAT_POINT,
+            c: MINIMUM_STAT_POINT,
+            d: MINIMUM_STAT_POINT,
+            s: MINIMUM_STAT_POINT,
+        },
+        natureId: "Hardy",
+        abilityId,
+        ...(itemId !== undefined && { itemId }),
+    })
+    if (built === undefined) throw new Error(`No ${pokemonId}`)
+    return built
+}
+
+const garchomp = real("Garchomp", "Sand-Veil")
+const charizard = real("Charizard", "Blaze")
+const weavile = real("Weavile", "Pressure")
+const bulkyMetagross = (itemId?: ItemId) =>
+    real("Metagross", "Clear-Body", {
+        h: MAXIMUM_STAT_POINT,
+        ...(itemId !== undefined && { itemId }),
+    })
+
+const earthquake: CombinedAttack = { moveId: "Earthquake", attacker: garchomp }
+const heatWave: CombinedAttack = { moveId: "Heat-Wave", attacker: charizard }
+const knockOff: CombinedAttack = { moveId: "Knock-Off", attacker: weavile }
+const stoneEdge: CombinedAttack = { moveId: "Stone-Edge", attacker: garchomp }
+
+type Target = Omit<CombinedAttackInput, "attacks">
+
+const resultOf = (
+    target: Target,
+    first: CombinedAttack,
+    second: CombinedAttack,
+) => calculateCombinedAttack({ ...target, attacks: [first, second] })
+
+type Bounds = readonly [min: number, max: number]
+
+const boundsOf = ({
+    minDamage,
+    maxDamage,
+}: {
+    minDamage: number
+    maxDamage: number
+}): Bounds => [minDamage, maxDamage]
+
+/** 1 匹だけの計算をダブルバトルで行ったときの範囲 */
+const singleBounds = (
+    input: Omit<CalculateDamageInput, "battleFormat">,
+): Bounds => {
+    const rolls = calculateDamage({ ...input, battleFormat: "doubles" })
+    return [Math.min(...rolls), Math.max(...rolls)]
+}
+
+describe("calculateCombinedAttack", () => {
+    it.each<
+        [
+            string,
+            CombinedAttack,
+            CombinedAttack,
+            BattlePokemon,
+            Bounds,
+            Bounds,
+            number,
+        ]
+    >([
+        [
+            "持ち物の無い相手へのじしんとねっぷう",
+            earthquake,
+            heatWave,
+            bulkyMetagross(),
+            [84, 102],
+            [96, 114],
+            227,
+        ],
+        [
+            "オボンのみの相手へのじしんとねっぷう",
+            earthquake,
+            heatWave,
+            bulkyMetagross("Sitrus-Berry"),
+            [84, 102],
+            [96, 114],
+            131,
+        ],
+        [
+            "オボンのみの相手へのねっぷうとじしん",
+            heatWave,
+            earthquake,
+            bulkyMetagross("Sitrus-Berry"),
+            [96, 114],
+            [84, 102],
+            0,
+        ],
+        [
+            "シュカのみの相手へのじしんとねっぷう",
+            earthquake,
+            heatWave,
+            bulkyMetagross("Shuca-Berry"),
+            [42, 51],
+            [96, 114],
+            0,
+        ],
+        [
+            "シュカのみの相手へのはたきおとすとじしん",
+            knockOff,
+            earthquake,
+            bulkyMetagross("Shuca-Berry"),
+            [102, 122],
+            [84, 102],
+            255,
+        ],
+        [
+            "マルチスケイルの相手へのストーンエッジとねっぷう",
+            stoneEdge,
+            heatWave,
+            real("Dragonite", "Multiscale"),
+            [50, 59],
+            [21, 25],
+            0,
+        ],
+    ])("%sで、1匹ずつのダメージと倒せる確率を返すこと", (_name, first, second, defender, firstBounds, secondBounds, knockOutPairs) => {
+        const result = resultOf({ defender }, first, second)
+        expect(result.attacks.map(boundsOf)).toStrictEqual([
+            firstBounds,
+            secondBounds,
+        ])
+        expect(boundsOf(result.total)).toStrictEqual([
+            firstBounds[0] + secondBounds[0],
+            firstBounds[1] + secondBounds[1],
+        ])
+        expect(result.knockOutProbability).toBe(knockOutPairs / PAIR_COUNT)
+    })
+
+    it("ダメージの割合は最大HPに対する値にすること", () => {
+        const defender = bulkyMetagross()
+        const { attacks, total } = resultOf(
+            { defender: { ...defender, currentHp: 100 } },
+            earthquake,
+            heatWave,
+        )
+        const maxHp = defender.realStats.h
+        expect(attacks[0].minDamageRatio).toBe(84 / maxHp)
+        expect(attacks[1].maxDamageRatio).toBe(114 / maxHp)
+        expect(total.minDamageRatio).toBe(180 / maxHp)
+        expect(total.maxDamageRatio).toBe(216 / maxHp)
+    })
+
+    it("1匹目の乱数で残りHPが変わると、残りHPで威力が変わる技の範囲と合計を、残りHPごとに求めること", () => {
+        const { attacks, total } = resultOf(
+            { defender: garchomp },
+            { moveId: "Round", attacker: real("Sylveon", "Cute-Charm") },
+            { moveId: "Hard-Press", attacker: real("Metagross", "Clear-Body") },
+        )
+        expect(attacks.map(boundsOf)).toStrictEqual([
+            [28, 34],
+            [63, 76],
+        ])
+        expect(boundsOf(total)).toStrictEqual([92, 109])
+    })
+
+    it("attacksが2つでなければ拒否すること", () => {
+        const attacksOf = (attacks: unknown) => () =>
+            calculateCombinedAttack({
+                defender: garchomp,
+                attacks: attacks as CombinedAttackInput["attacks"],
+            })
+        expect(attacksOf([earthquake])).toThrow("Invalid attacks length: 1")
+        expect(attacksOf([earthquake, heatWave, knockOff])).toThrow(
+            "Invalid attacks length: 3",
+        )
+        expect(attacksOf(undefined)).toThrow(
+            "Invalid attacks length: undefined",
+        )
+    })
+
+    it("2匹目の入力の誤りは、1匹目だけで必ず倒せる相手でも拒否すること", () => {
+        expect(() =>
+            resultOf(
+                { defender: { ...bulkyMetagross(), currentHp: 1 } },
+                earthquake,
+                { ...heatWave, consecutiveUses: 0 },
+            ),
+        ).toThrow("Invalid consecutiveUses: 0")
+    })
+
+    describe("倒せる確率", () => {
+        const noDamage: CombinedAttack = {
+            moveId: "Thunderbolt",
+            attacker: real("Raichu", "Static"),
+        }
+        const groundTarget = real("Garchomp", "Rough-Skin")
+        const pikachu = real("Pikachu", "Static", { itemId: "Focus-Sash" })
+
+        it("満タンの相手はきあいのタスキでHP1で耐え、2匹目の攻撃で倒れること", () => {
+            const result = resultOf({ defender: pikachu }, earthquake, heatWave)
+            expect(boundsOf(result.attacks[0])).toStrictEqual([212, 252])
+            expect(result.knockOutProbability).toBe(1)
+        })
+
+        it("きあいのタスキで耐えた相手は、2匹目のダメージが0なら倒れないこと", () => {
+            const lightningRod = {
+                ...pikachu,
+                abilityId: "Lightning-Rod",
+            } as const
+            expect(
+                resultOf({ defender: lightningRod }, earthquake, noDamage)
+                    .knockOutProbability,
+            ).toBe(0)
+            const damaged = {
+                ...lightningRod,
+                currentHp: lightningRod.realStats.h - 1,
+            }
+            expect(
+                resultOf({ defender: damaged }, earthquake, noDamage)
+                    .knockOutProbability,
+            ).toBe(1)
+        })
+
+        it("1匹目だけで倒れる組み合わせを含めること", () => {
+            const currentHp = 31
+            const defender = { ...groundTarget, currentHp }
+            const round: CombinedAttack = {
+                moveId: "Round",
+                attacker: real("Sylveon", "Cute-Charm"),
+            }
+            const { attacks, knockOutProbability } = resultOf(
+                { defender },
+                round,
+                noDamage,
+            )
+            const knockOutRolls = calculateDamage({
+                ...round,
+                defender,
+                battleFormat: "doubles",
+            }).filter((roll) => roll >= currentHp)
+            expect(boundsOf(attacks[1])).toStrictEqual([0, 0])
+            expect(knockOutRolls.length).toBeGreaterThan(0)
+            expect(knockOutRolls.length).toBeLessThan(ROLL_COUNT)
+            expect(knockOutProbability).toBe(knockOutRolls.length / ROLL_COUNT)
+        })
+
+        it("こらえる相手は、2匹目の攻撃でも倒れないこと", () => {
+            expect(
+                resultOf(
+                    {
+                        defender: pikachu,
+                        defenderState: { endured: true },
+                    },
+                    earthquake,
+                    earthquake,
+                ).knockOutProbability,
+            ).toBe(0)
+        })
+
+        it("まもる相手には、2匹ともダメージを与えないこと", () => {
+            const { total, knockOutProbability } = resultOf(
+                { defender: pikachu, defenderState: { protected: true } },
+                earthquake,
+                heatWave,
+            )
+            expect(boundsOf(total)).toStrictEqual([0, 0])
+            expect(knockOutProbability).toBe(0)
+        })
+
+        it("1匹目の攻撃でみがわりが壊れると、2匹目の攻撃が本体に当たること", () => {
+            const target = {
+                defender: pikachu,
+                defenderState: { substitute: true },
+            }
+            expect(
+                resultOf(target, earthquake, noDamage).knockOutProbability,
+            ).toBe(0)
+            expect(
+                resultOf(
+                    { ...target, defender: { ...pikachu, currentHp: 1 } },
+                    earthquake,
+                    heatWave,
+                ).knockOutProbability,
+            ).toBe(1)
+        })
+
+        it("1匹目の攻撃でみがわりが残ると、2匹目の攻撃もみがわりに当たること", () => {
+            const sturdySubstituteHp = 999
+            expect(
+                resultOf(
+                    {
+                        defender: { ...pikachu, currentHp: 1 },
+                        defenderState: {
+                            substitute: true,
+                            substituteHp: sturdySubstituteHp,
+                        },
+                    },
+                    earthquake,
+                    heatWave,
+                ).knockOutProbability,
+            ).toBe(0)
+        })
+
+        it("連続技の途中でみがわりが壊れても、2匹目で必ず倒せるなら確率が1になること", () => {
+            expect(
+                resultOf(
+                    {
+                        defender: {
+                            ...real("Mudsdale", "Stamina"),
+                            currentHp: 1,
+                        },
+                        defenderState: { substitute: true, substituteHp: 20 },
+                    },
+                    {
+                        moveId: "Rock-Blast",
+                        attacker: real("Rhyperior", "Solid-Rock"),
+                        hits: 5,
+                    },
+                    {
+                        moveId: "Hyper-Voice",
+                        attacker: real("Sylveon", "Cute-Charm"),
+                    },
+                ).knockOutProbability,
+            ).toBe(1)
+        })
+
+        it("きあいのハチマキは2回とも耐えることがあり、はたきおとすのあとは耐えないこと", () => {
+            const focusBandOdds = 10
+            const defender = {
+                ...pikachu,
+                itemId: "Focus-Band",
+                currentHp: 1,
+            } as const
+            expect(
+                resultOf({ defender }, earthquake, earthquake)
+                    .knockOutProbability,
+            ).toBe(1 - 1 / focusBandOdds ** 2)
+            expect(
+                resultOf({ defender }, knockOff, earthquake)
+                    .knockOutProbability,
+            ).toBe(1)
+        })
+
+        it("ばけのかわは1匹目の攻撃で剥がれ、2匹目の攻撃は本体に当たること", () => {
+            const mimikyu = real("Mimikyu", "Disguise")
+            const ironHead: CombinedAttack = {
+                moveId: "Iron-Head",
+                attacker: real("Metagross", "Clear-Body", {
+                    a: MAXIMUM_STAT_POINT,
+                }),
+            }
+            const [min] = singleBounds({ ...ironHead, defender: mimikyu })
+            expect(min).toBeGreaterThanOrEqual(mimikyu.realStats.h)
+            expect(
+                resultOf({ defender: mimikyu }, ironHead, noDamage)
+                    .knockOutProbability,
+            ).toBe(0)
+            expect(
+                resultOf({ defender: mimikyu }, ironHead, ironHead)
+                    .knockOutProbability,
+            ).toBe(1)
+        })
+    })
+
+    describe("1匹目の攻撃のあとの状態の引き継ぎ", () => {
+        const neutral = (pokemonId: PokemonId, itemId?: ItemId) =>
+            real(pokemonId, "Pressure", {
+                h: MAXIMUM_STAT_POINT,
+                ...(itemId !== undefined && { itemId }),
+            })
+        const withoutItem = (holder: PokemonReal): BattlePokemon => {
+            const { itemId: _lostItemId, ...rest } = holder
+            return { ...rest, consumedItem: true }
+        }
+        const hex: CombinedAttack = {
+            moveId: "Hex",
+            attacker: real("Gengar", "Cursed-Body"),
+        }
+        const nuzzle: CombinedAttack = {
+            moveId: "Nuzzle",
+            attacker: real("Raichu", "Static"),
+        }
+        const inferno: CombinedAttack = {
+            moveId: "Inferno",
+            attacker: charizard,
+        }
+        const thunderbolt: CombinedAttack = {
+            moveId: "Thunderbolt",
+            attacker: real("Raichu", "Static"),
+        }
+        const iceSpinner: CombinedAttack = {
+            moveId: "Ice-Spinner",
+            attacker: weavile,
+        }
+        const bodySlam: CombinedAttack = {
+            moveId: "Body-Slam",
+            attacker: real("Snorlax", "Immunity"),
+        }
+        const hippowdon = neutral("Hippowdon")
+        const slowbro = neutral("Slowbro")
+        const farigiraf = real("Farigiraf", "Cud-Chew")
+
+        it.each<
+            [string, CombinedAttack, CombinedAttack, Target, Partial<Target>]
+        >([
+            [
+                "アシッドボムで下がるとくぼう",
+                { moveId: "Acid-Spray", attacker: hex.attacker },
+                heatWave,
+                { defender: slowbro },
+                { defender: { ...slowbro, ranks: { d: -2 } } },
+            ],
+            [
+                "クリアスモッグで戻るランク",
+                { moveId: "Clear-Smog", attacker: hex.attacker },
+                earthquake,
+                { defender: { ...slowbro, ranks: { b: 2 } } },
+                { defender: slowbro },
+            ],
+            [
+                "くだけるよろいで下がるぼうぎょ",
+                stoneEdge,
+                bodySlam,
+                { defender: real("Garbodor", "Weak-Armor") },
+                {
+                    defender: {
+                        ...real("Garbodor", "Weak-Armor"),
+                        ranks: { b: -1 },
+                    },
+                },
+            ],
+            [
+                "連続技の回数だけ、じきゅうりょくで上がるぼうぎょ",
+                {
+                    moveId: "Rock-Blast",
+                    attacker: real("Rhyperior", "Solid-Rock"),
+                    hits: 3,
+                },
+                bodySlam,
+                { defender: real("Mudsdale", "Stamina") },
+                {
+                    defender: {
+                        ...real("Mudsdale", "Stamina"),
+                        ranks: { b: 3 },
+                    },
+                },
+            ],
+            [
+                "すなはきで変わる天候",
+                bodySlam,
+                { moveId: "Weather-Ball", attacker: charizard },
+                { defender: real("Sandaconda", "Sand-Spit") },
+                { weatherId: "Sandstorm" },
+            ],
+            [
+                "こぼれダネで変わるフィールド",
+                bodySlam,
+                {
+                    moveId: "Energy-Ball",
+                    attacker: real("Venusaur", "Overgrow"),
+                },
+                { defender: real("Arboliva", "Seed-Sower") },
+                { terrainId: "Grassy-Terrain" },
+            ],
+            [
+                "サイコファングで壊れる壁",
+                { moveId: "Psychic-Fangs", attacker: weavile },
+                earthquake,
+                { defender: hippowdon, screens: { isReflect: true } },
+                { screens: {} },
+            ],
+            [
+                "ほっぺすりすりのまひ",
+                nuzzle,
+                hex,
+                { defender: slowbro },
+                { defender: { ...slowbro, status: "paralysis" } },
+            ],
+            [
+                "キラースピンのどく",
+                { moveId: "Mortal-Spin", attacker: hex.attacker },
+                hex,
+                { defender: slowbro },
+                { defender: { ...slowbro, status: "poison" } },
+            ],
+            [
+                "れんごくのやけど",
+                inferno,
+                hex,
+                { defender: slowbro },
+                { defender: { ...slowbro, status: "burn" } },
+            ],
+            [
+                "ほのおタイプの技で解けるこおり",
+                heatWave,
+                hex,
+                { defender: { ...slowbro, status: "freeze" } },
+                { defender: slowbro },
+            ],
+            [
+                "ラムのみで治るまひ",
+                nuzzle,
+                knockOff,
+                { defender: neutral("Slowbro", "Lum-Berry") },
+                { defender: withoutItem(neutral("Slowbro", "Lum-Berry")) },
+            ],
+            [
+                "はたきおとすで無くなる持ち物",
+                knockOff,
+                knockOff,
+                { defender: neutral("Hippowdon", "Leftovers") },
+                { defender: withoutItem(neutral("Hippowdon", "Leftovers")) },
+            ],
+            [
+                "使って無くなる半減きのみ",
+                earthquake,
+                knockOff,
+                { defender: bulkyMetagross("Shuca-Berry") },
+                { defender: withoutItem(bulkyMetagross("Shuca-Berry")) },
+            ],
+            [
+                "割れるふうせん",
+                bodySlam,
+                earthquake,
+                { defender: bulkyMetagross("Air-Balloon") },
+                { defender: withoutItem(bulkyMetagross("Air-Balloon")) },
+            ],
+            [
+                "使い終えるじゃくてんほけん",
+                earthquake,
+                knockOff,
+                { defender: bulkyMetagross("Weakness-Policy") },
+                { defender: withoutItem(bulkyMetagross("Weakness-Policy")) },
+            ],
+            [
+                "へんしょくで変わるタイプ",
+                earthquake,
+                { moveId: "Energy-Ball", attacker: charizard },
+                { defender: real("Snorlax", "Color-Change") },
+                {
+                    defender: {
+                        ...real("Snorlax", "Color-Change"),
+                        types: ["Ground"],
+                    },
+                },
+            ],
+            [
+                "さまようたましいで入れ替わる特性",
+                { moveId: "Body-Slam", attacker: real("Persian", "Fur-Coat") },
+                earthquake,
+                { defender: real("Hippowdon", "Wandering-Spirit") },
+                { defender: real("Hippowdon", "Fur-Coat") },
+            ],
+            [
+                "ダメおしの2倍になる、このターンに受けたダメージ",
+                bodySlam,
+                { moveId: "Assurance", attacker: weavile },
+                { defender: hippowdon },
+                { isDefenderDamagedThisTurn: true },
+            ],
+        ])("%sを2匹目の計算に引き継ぐこと", (_name, first, second, target, changed) => {
+            const { attacks } = resultOf(target, first, second)
+            const expected = singleBounds({ ...target, ...changed, ...second })
+            expect(expected).not.toStrictEqual(
+                singleBounds({ ...target, ...second }),
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(expected)
+        })
+
+        it.each<[string, CombinedAttack, CombinedAttack, Target]>([
+            [
+                "ほのおタイプでない技を受けた相手のこおり",
+                earthquake,
+                hex,
+                { defender: { ...slowbro, status: "freeze" } },
+            ],
+            [
+                "じゅうなんの相手の状態異常",
+                nuzzle,
+                hex,
+                { defender: real("Ditto", "Limber") },
+            ],
+            [
+                "りんぷんの相手の状態異常",
+                inferno,
+                hex,
+                { defender: real("Vivillon", "Shield-Dust") },
+            ],
+            [
+                "ねんちゃくの相手の持ち物",
+                knockOff,
+                knockOff,
+                {
+                    defender: real("Goodra", "Sticky-Hold", {
+                        itemId: "Leftovers",
+                    }),
+                },
+            ],
+            [
+                "効果抜群でない技を受けた相手のじゃくてんほけん",
+                bodySlam,
+                knockOff,
+                { defender: bulkyMetagross("Weakness-Policy") },
+            ],
+            [
+                "交代で出てきた扱い",
+                bodySlam,
+                {
+                    moveId: "Night-Slash",
+                    attacker: real("Weavile", "Stakeout"),
+                },
+                { defender: hippowdon, isDefenderSwitchedIn: true },
+            ],
+        ])("%sは、1匹目の攻撃のあとも変わらないこと", (_name, first, second, target) => {
+            const { attacks } = resultOf(target, first, second)
+            expect(boundsOf(attacks[0])).not.toStrictEqual([0, 0])
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ ...target, ...second }),
+            )
+        })
+
+        it.each<[string, CombinedAttack]>([
+            ["アイススピナー", iceSpinner],
+            [
+                "アイアンローラー",
+                {
+                    moveId: "Steel-Roller",
+                    attacker: real("Metagross", "Clear-Body"),
+                },
+            ],
+        ])("%sで消えるフィールドを2匹目の計算に引き継ぐこと", (_name, first) => {
+            const { attacks } = resultOf(
+                { defender: farigiraf, terrainId: "Electric-Terrain" },
+                first,
+                thunderbolt,
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ defender: farigiraf, ...thunderbolt }),
+            )
+        })
+
+        it("1匹目がフィールドを消しても、防御側が持つシードは消える前に発動していること", () => {
+            const defender = neutral("Hippowdon", "Electric-Seed")
+            const { attacks } = resultOf(
+                { defender, terrainId: "Electric-Terrain" },
+                iceSpinner,
+                bodySlam,
+            )
+            const boosted = { ...withoutItem(defender), ranks: { b: 1 } }
+            const expected = singleBounds({ defender: boosted, ...bodySlam })
+            expect(expected).not.toStrictEqual(
+                singleBounds({ defender, ...bodySlam }),
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(expected)
+        })
+
+        it("1匹目がフィールドを消しても、2匹目が持つシードは消える前に発動していること", () => {
+            const { attacks } = resultOf(
+                {
+                    defender: hippowdon,
+                    terrainId: "Electric-Terrain",
+                },
+                iceSpinner,
+                {
+                    moveId: "Acrobatics",
+                    attacker: real("Talonflame", "Flame-Body", {
+                        itemId: "Electric-Seed",
+                    }),
+                },
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({
+                    defender: hippowdon,
+                    moveId: "Acrobatics",
+                    attacker: real("Talonflame", "Flame-Body"),
+                }),
+            )
+        })
+
+        it.each<[string, CombinedAttack, Target, CombinedAttack]>([
+            [
+                "半減きのみ",
+                earthquake,
+                {
+                    defender: real("Charizard", "Blaze", {
+                        itemId: "Charti-Berry",
+                    }),
+                },
+                stoneEdge,
+            ],
+            [
+                "ふうせん",
+                earthquake,
+                { defender: bulkyMetagross("Air-Balloon") },
+                earthquake,
+            ],
+            [
+                "マルチスケイル",
+                earthquake,
+                { defender: real("Dragonite", "Multiscale") },
+                stoneEdge,
+            ],
+            [
+                "壁",
+                {
+                    moveId: "Brick-Break",
+                    attacker: weavile,
+                },
+                {
+                    defender: real("Gengar", "Cursed-Body"),
+                    screens: { isReflect: true },
+                },
+                knockOff,
+            ],
+        ])("1匹目の技が効果なしなら、%sが残ること", (_name, first, target, second) => {
+            const { attacks } = resultOf(target, first, second)
+            expect(boundsOf(attacks[0])).toStrictEqual([0, 0])
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ ...target, ...second }),
+            )
+        })
+
+        it("みがわりが1匹目の攻撃を防ぐと、追加効果で状態異常にならないこと", () => {
+            const target = {
+                defender: slowbro,
+                defenderState: { substitute: true },
+            }
+            expect(
+                boundsOf(resultOf(target, nuzzle, hex).attacks[1]),
+            ).toStrictEqual(singleBounds({ ...target, ...hex }))
+        })
+    })
+})

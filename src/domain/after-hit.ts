@@ -188,7 +188,7 @@ export const isDefenderItemRemovedByMove = (
     isPowerConditionMet("defender-has-removable-item", ctx) &&
     !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
 
-const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
+export const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
     isLostOnSuperEffectiveHitByItem(
         ctx.defender.effectiveItemId,
         getFinalTypeEffectiveness(ctx),
@@ -268,7 +268,7 @@ export const contextAfterHit = (
     ].reduce((current, change) => change(current), ranked)
 }
 
-const changeDefenderToMoveType = (
+export const changeDefenderToMoveType = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => {
     const { attacker, defender, move } = ctx
