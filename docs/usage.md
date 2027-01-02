@@ -204,6 +204,37 @@ $ pdc calc つじぎり --attacker マニューラ --attacker-ability プレッ�
 
 ※ 攻撃側がきんちょうかんを持っている場合は、付ける必要はありません。
 
+### 2 匹で同じ相手を攻撃する計算
+
+ダブルバトルで 2 匹が同じターンに同じ相手を攻撃したときの、ダメージと倒せる確率を計算します。  
+技と `--attacker` を、攻撃する順に 2 つずつ書いてください。  
+`calc` で使えます。
+
+```console
+$ pdc calc じしん ねっぷう --attacker ガブリアス --attacker-ability さめはだ --attacker リザードン --attacker-ability もうか --defender メタグロス --defender-ability クリアボディ --defender-sp h32 --battle-format doubles
+1. ガブリアスのじしん: 84 - 102 (44.9% - 54.5%)
+2. リザードンのねっぷう: 96 - 114 (51.3% - 61.0%)
+合計: 180 - 216 (96.3% - 115.5%)
+2 匹の攻撃で倒せる確率: 88.7%
+```
+
+オプションを掛ける相手は、次のとおりです。
+
+| オプション | 掛ける相手 |
+|---|---|
+| `--attacker-tailwind` を除く `--attacker-` で始まるもの、`--helping-hand`、`--critical`、`--hits`、`--lone-target` など、攻撃側の 1 匹に関わるもの | 直前に書いた `--attacker` のポケモン |
+| 防御側のオプション、天候や壁など場のオプション、`--attacker-tailwind` | 2 匹の両方。どこに書いても結果は同じ |
+
+2 匹の特性のうち、フェアリーオーラ、はがねのせいしん、プラス、マイナス、ノーてんき、きんちょうかんは、オプションを付けなくてももう片方の攻撃に反映します。  
+1 匹目の攻撃で変わった残り HP や持ち物などは 2 匹目の計算に引き継ぎ、引き継がないものがあるときは前提の行を出します。  
+詳しくは、[ライブラリの 2 匹の集中攻撃](#2-匹の集中攻撃)を見てください。
+
+- `--battle-format` を省くと、ダブルバトルとして計算します。`singles` はエラーになります
+- 次のオプションは一緒に使えません。付けるとエラーになります
+    - `--turns`、`--critical-by-chance`、`--defender-move`
+    - `--residual-damage`、`--stealth-rock`、`--spikes`、`--defender-toxic-turns`、`--defender-bound`、`--defender-bound-turns`、`--defender-attacks`、`--defender-contacts`
+- 1 匹目の技の範囲に 2 匹目がいる場合は、減ったあとの HP を 2 匹目の `--attacker-current-hp` で渡してください
+
 ### ランク
 
 ランクは `a,b,c,d,s` の順に 5 つ並べます。次の例は、いかくで攻撃が 1 段階下がったガブリアスです。
