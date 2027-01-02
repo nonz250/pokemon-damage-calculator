@@ -33,6 +33,7 @@ import {
     type CombinedAttack,
     type CombinedAttackInput,
     calculateCombinedAttack,
+    getAttackForm,
 } from "@/index"
 
 /** コマンドラインに書かれたオプション。flag は --attacker-sp のような長い名前 */
@@ -166,7 +167,8 @@ const resolveAttack = (
         ...unownedAbilityWarningsOf(who, buildOptions, build, attacker),
         ...learnsetWarningsOf(who, attacker.pokemonId, input.moveId),
     ]
-    return { input, build, infos, warnings }
+    const attackForm = getAttackForm(attacker, input.moveId)
+    return { input, build, attackForm, infos, warnings }
 }
 
 /**
@@ -221,11 +223,15 @@ export const runCombinedCalc = (
         return {
             stdout: json
                 ? JSON.stringify({
-                      attacks: attacks.map(({ input, build, damage }) => ({
-                          attacker: toPokemonJson(build, input.attacker),
-                          moveId: input.moveId,
-                          damage,
-                      })),
+                      attacks: attacks.map(
+                          ({ input, build, attackForm, damage }) => ({
+                              attacker: toPokemonJson(build, input.attacker),
+                              // attacker.realStats は指定した姿の値なので、これが無いと damage と食い違って見える
+                              ...(attackForm !== undefined && { attackForm }),
+                              moveId: input.moveId,
+                              damage,
+                          }),
+                      ),
                       defender: toPokemonJson(defenderBuild, defender),
                       total: result.total,
                       knockOutProbability: result.knockOutProbability,

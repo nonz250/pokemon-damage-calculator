@@ -309,6 +309,20 @@ describe("2匹で攻撃するcalc", () => {
             expect(parsed.premises).toStrictEqual([])
         })
 
+        it("--jsonで、姿が変わって攻撃する攻撃側だけに攻撃するときの姿を出すこと", async () => {
+            const { attacks } = await jsonOf([
+                "せいなるつるぎ",
+                "じしん",
+                "--attacker",
+                "ギルガルド(シールドフォルム)",
+                ...garchomp,
+                ...metagross,
+            ])
+
+            expect(attacks[0].attackForm.pokemonId).toBe("Blade-Aegislash")
+            expect(attacks[1]).not.toHaveProperty("attackForm")
+        })
+
         it.each<[string, readonly string[], string, string]>([
             [
                 "確率で起きる追加効果",
