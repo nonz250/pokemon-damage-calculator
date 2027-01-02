@@ -73,6 +73,20 @@ export type InputErrorDetail =
           readonly field: string
           readonly reason: InvalidReason
       }
+    | {
+          readonly kind: "tooManyAttackers"
+          readonly attackers: number
+          readonly maximum: number
+      }
+    | {
+          readonly kind: "attackerCountMismatch"
+          readonly attackers: number
+          readonly moves: number
+      }
+    /** flag は --attacker-sp のようなオプションの名前 */
+    | { readonly kind: "optionBeforeAttacker"; readonly flag: string }
+    | { readonly kind: "singleAttackerOption"; readonly flag: string }
+    | { readonly kind: "combinedAttackInSingles" }
 
 /** 項目を名前で出すときの、種類と ID から名前を引く関数 */
 export type NameOf = (kind: CatalogKind, id: string) => string
@@ -142,6 +156,16 @@ export const describeInputError = (
                 detail.raw,
                 detail.choices,
             )
+        case "tooManyAttackers":
+            return errors.tooManyAttackers(detail.attackers, detail.maximum)
+        case "attackerCountMismatch":
+            return errors.attackerCountMismatch(detail.attackers, detail.moves)
+        case "optionBeforeAttacker":
+            return errors.optionBeforeAttacker(detail.flag)
+        case "singleAttackerOption":
+            return errors.singleAttackerOption(detail.flag)
+        case "combinedAttackInSingles":
+            return errors.combinedAttackInSingles
         case "invalid":
             switch (detail.reason.kind) {
                 case "unknownKey":

@@ -1,7 +1,12 @@
 import type { CalcOptions } from "@/cli/damage-input"
 import type { ChoiceField } from "@/cli/input-error"
 import type { Who } from "@/cli/result"
-import type { CatalogKind, DamagePremise, ResidualEffectId } from "@/index"
+import type {
+    CatalogKind,
+    CombinedAttackPremise,
+    DamagePremise,
+    ResidualEffectId,
+} from "@/index"
 
 /** calc・sp・batch が共有する計算の入力のオプション。キーは commander の attributeName と同じ */
 export type DamageInputOptionKey = Exclude<
@@ -43,6 +48,7 @@ export interface Messages {
         readonly commands: Readonly<Record<CommandName, string>>
         readonly arguments: {
             readonly moveId: string
+            readonly secondMoveId: string
             readonly pokemonId: string
             /** kinds は search で探せる種類の識別子 */
             readonly kind: (kinds: readonly string[]) => string
@@ -122,6 +128,18 @@ export interface Messages {
         ) => string
         /** 確定数や能力ポイントの前提を示す行 */
         readonly damagePremises: Readonly<Record<DamagePremise, string>>
+        /** 2 匹の攻撃のうちの 1 匹の行。order は 1 から数える攻撃の順番 */
+        readonly attackDamage: (
+            order: number,
+            pokemon: string,
+            move: string,
+            damage: string,
+        ) => string
+        readonly totalDamage: (damage: string) => string
+        readonly combinedKnockOut: (probability: string) => string
+        readonly combinedAttackPremises: Readonly<
+            Record<CombinedAttackPremise, string>
+        >
         /** value は急所率の値、cause はその値になった要因 */
         readonly criticalHit: (value: string, cause: string) => string
         readonly criticalHitAlways: string
@@ -177,6 +195,8 @@ export interface Messages {
     readonly infos: {
         /** 情報の行の頭に付ける語 */
         readonly prefix: string
+        /** 2 匹の攻撃で、省いたバトルの形式をダブルバトルとして計算した */
+        readonly assumedDoubles: string
         /** abilities は持てる特性の表示の言語の名前で、ability はその 1 つ目 */
         readonly defaultAbility: (
             who: Who,
@@ -243,6 +263,17 @@ export interface Messages {
         readonly unknownKey: (field: string) => string
         /** batch のファイルの必須のキーが無い。field は invalid と同じ */
         readonly missingKey: (field: string) => string
+        readonly tooManyAttackers: (
+            attackers: number,
+            maximum: number,
+        ) => string
+        readonly attackerCountMismatch: (
+            attackers: number,
+            moves: number,
+        ) => string
+        readonly optionBeforeAttacker: (flag: string) => string
+        readonly singleAttackerOption: (flag: string) => string
+        readonly combinedAttackInSingles: string
         /** ライブラリの例外の Invalid <項目>: <値> の値に入る英語の句 */
         readonly libraryPhrases: Readonly<Partial<Record<string, string>>>
         /** ライブラリの例外の Invalid party: missing <ID> の値。pokemon は入力に戻る表示の言語の名前か ID */

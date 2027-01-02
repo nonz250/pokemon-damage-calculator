@@ -24,7 +24,11 @@ const STAT_POINTS_SUBJECTS = {
 } as const
 
 const whoText = (who: Who): string =>
-    typeof who === "string" ? who : who.position
+    typeof who === "string"
+        ? who
+        : "attackOrder" in who
+          ? `attacker ${who.attackOrder}`
+          : who.position
 
 /** 英語で単数の形（OHKO、1 use）にする数 */
 const SINGULAR_COUNT = 1
@@ -59,6 +63,8 @@ export const en: Messages = {
         },
         arguments: {
             moveId: "Move ID.",
+            secondMoveId:
+                "Move ID of the second attacker. With two --attacker options, prints the damage and the knock out chance when both attack the same defender once in the order written. Attacker options apply to the --attacker written just before them.",
             pokemonId: "Pokemon ID.",
             kind: (kinds) => `One of ${kinds.join(LIST_SEPARATOR)}.`,
             query: "Part of the ID or a name, ignoring loose spelling. Close IDs when nothing contains it. Every ID of the kind when left out.",
@@ -244,6 +250,21 @@ export const en: Messages = {
             "later-uses-succeed":
                 "Assumption: this move fails if used again in a row, but later uses are counted as succeeding with the damage of the first use",
         },
+        attackDamage: (order, pokemon, move, damage) =>
+            `${order}. ${pokemon}'s ${move}: ${damage}`,
+        totalDamage: (damage) => `Total: ${damage}`,
+        combinedKnockOut: (probability) =>
+            `Chance to knock out with both attacks: ${probability}`,
+        combinedAttackPremises: {
+            "added-effects-excluded":
+                "Assumption: chance-based added effects and status move effects of the first move are not counted in the second attack",
+            "defender-reactions-excluded":
+                "Assumption: stat changes and switching caused by the defender's ability or item after the first attack are not counted in the second attack",
+            "berry-before-item-removal":
+                "Assumption: the defender is counted as eating its healing berry before the first attacker's Knock Off removes it",
+            "protection-remains":
+                "Assumption: the first move lifting the defender's protection is not counted in the second attack",
+        },
         criticalHit: (value, cause) =>
             `Critical hit chance: ${value} (${cause})`,
         criticalHitAlways: "always",
@@ -290,6 +311,8 @@ export const en: Messages = {
     },
     infos: {
         prefix: "Info: ",
+        assumedDoubles:
+            "--battle-format is not given; calculated as a double battle.",
         defaultAbility: (who, pokemon, ability, abilities) =>
             `${whoText(who)} (${pokemon}) has no ability given; calculated with ${ability}, the first of ${abilities.join(LIST_SEPARATOR)}.`,
         attackForm: (who, pokemon, ability, attackForm) =>
@@ -340,6 +363,16 @@ export const en: Messages = {
         invalid: (field, reason) => `Invalid ${field}: ${reason}`,
         unknownKey: (field) => `Invalid ${field}: unknown key`,
         missingKey: (field) => `Invalid ${field}: missing`,
+        tooManyAttackers: (attackers, maximum) =>
+            `--attacker can be given up to ${maximum} times but got ${attackers}`,
+        attackerCountMismatch: (attackers, moves) =>
+            `the numbers of --attacker and moves differ (--attacker: ${attackers}, moves: ${moves})`,
+        optionBeforeAttacker: (flag) =>
+            `${flag} is before the first --attacker: with two --attacker options, write it after the --attacker it applies to`,
+        singleAttackerOption: (flag) =>
+            `${flag} can't be used with two attackers`,
+        combinedAttackInSingles:
+            "two attackers can only be calculated in doubles: leave out --battle-format or give doubles",
         usage: {
             prefix: "error: ",
             missingArgument: (name) => `missing required argument '${name}'`,

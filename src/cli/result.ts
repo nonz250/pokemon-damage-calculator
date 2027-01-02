@@ -134,8 +134,12 @@ export const errorResult = (
     }
 }
 
-/** 警告の主語。calc と sp は攻撃側か防御側、batch は並びの中の位置 */
-export type Who = "attacker" | "defender" | { readonly position: string }
+/** 警告の主語。calc と sp は攻撃側か防御側、2 匹で攻撃する calc の攻撃側は 1 から数える攻撃の順番、batch は並びの中の位置 */
+export type Who =
+    | "attacker"
+    | "defender"
+    | { readonly attackOrder: number }
+    | { readonly position: string }
 
 /** 計算は続けた警告。文にするのは表示の直前 */
 export type CliWarning =
@@ -192,6 +196,7 @@ export const formatWarnings = (
 
 /** 警告ではない、何で計算したかの情報。文にするのは表示の直前 */
 export type CliInfo =
+    | { readonly kind: "assumedDoubles" }
     | {
           readonly kind: "defaultAbility"
           readonly who: Who
@@ -223,6 +228,8 @@ export type CliInfo =
 const infoMessage = (info: CliInfo, language: Language): string => {
     const { infos } = messagesOf(language)
     switch (info.kind) {
+        case "assumedDoubles":
+            return infos.assumedDoubles
         case "defaultAbility":
             return infos.defaultAbility(
                 info.who,
