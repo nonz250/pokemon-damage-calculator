@@ -3,6 +3,7 @@ import { type BuildOptions, NO_ABILITY_ID } from "@/cli/build"
 import { createCalcCommand } from "@/cli/calc"
 import {
     attackerBuildOptions,
+    CALC_OPTION_SCOPES,
     type CalcOptions,
     defenderBuildOptions,
     learnsetWarningsOf,
@@ -952,5 +953,36 @@ describe("toCalculateDamageInput", () => {
                 party: "Unknown",
             }),
         ).toThrow("Unknown pokemon: Unknown")
+    })
+})
+
+describe("CALC_OPTION_SCOPES", () => {
+    const registered = createCalcCommand("ja").options
+    const flagsOf = (scope: string) =>
+        registered
+            .filter(
+                (option) =>
+                    CALC_OPTION_SCOPES[
+                        option.attributeName() as keyof CalcOptions
+                    ] === scope,
+            )
+            .map((option) => option.long)
+
+    it("分類した項目がcalcに登録したオプションと一致すること", () => {
+        expect(Object.keys(CALC_OPTION_SCOPES).sort()).toStrictEqual(
+            registered.map((option) => option.attributeName()).sort(),
+        )
+    })
+
+    it("--attacker-で始まるオプションのうち、おいかぜだけを2匹に共通にすること", () => {
+        expect(
+            flagsOf("shared").filter((flag) => flag?.startsWith("--attacker")),
+        ).toStrictEqual(["--attacker-tailwind"])
+    })
+
+    it("防御側のオプションを1匹の攻撃だけに掛けないこと", () => {
+        expect(
+            flagsOf("attack").filter((flag) => flag?.startsWith("--defender")),
+        ).toStrictEqual([])
     })
 })
