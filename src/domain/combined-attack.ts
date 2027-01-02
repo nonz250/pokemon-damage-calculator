@@ -343,7 +343,7 @@ const premisesOf = (
         ({ substituteHits }) => substituteHits < after.hitCount,
     )
     const premises: [CombinedAttackPremise, boolean][] = [
-        ["added-effects-excluded", excludesAddedEffects(ctx)],
+        ["added-effects-excluded", hitsBody && excludesAddedEffects(ctx)],
         ["defender-reactions-excluded", hitsBody && reactsToAttack(ctx)],
         [
             "berry-before-item-removal",

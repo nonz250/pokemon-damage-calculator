@@ -1144,6 +1144,27 @@ describe("calculateCombinedAttack", () => {
             ).toStrictEqual([])
         })
 
+        it("1匹目の攻撃をみがわりがすべて受けるなら added-effects-excluded を返さないこと", () => {
+            expect(
+                premisesOf(bodySlam, {
+                    defender: bulkyMetagross(),
+                    defenderState: { substitute: true },
+                }),
+            ).toStrictEqual([])
+        })
+
+        it("みがわりがあっても本体に当たる音の技なら added-effects-excluded を返すこと", () => {
+            expect(
+                premisesOf(
+                    { moveId: "Bug-Buzz", attacker: snorlax },
+                    {
+                        defender: bulkyMetagross(),
+                        defenderState: { substitute: true },
+                    },
+                ),
+            ).toStrictEqual(["added-effects-excluded"])
+        })
+
         it("1匹目の攻撃をみがわりがすべて受けるなら defender-reactions-excluded を返さないこと", () => {
             expect(
                 premisesOf(earthquake, {
