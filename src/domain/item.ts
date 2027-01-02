@@ -3,8 +3,8 @@ import {
     type AbilityId,
     doublesBerryEffectByAbility,
     getBerryHpRecoveryByAbility,
+    negatesDefenderBerries,
     negatesItemByAbility,
-    negatesOpponentBerriesByAbility,
 } from "@/domain/ability"
 import type { Ranks, ResolvedCombatContext } from "@/domain/combat-context"
 import { FIRST_HIT_INDEX } from "@/domain/foundation"
@@ -189,13 +189,13 @@ const choiceItemHooks = (category: Move["category"]): ItemHooks => ({
 
 /**
  * きのみの持ち主と相手のとくせいを反映した、半減きのみのダメージ補正を取得する。
- * 持ち主は防御側で、攻撃側の きんちょうかん で発動しなくなり、持ち主の じゅくせい で 1/4 になる。
- * どちらも素のとくせいを読む。かたやぶりは自分が技を出すときだけ相手のとくせいを無視するので、
- * 防御側のかたやぶりでは攻撃側の きんちょうかん は消えない。
+ * 持ち主は防御側で、攻撃側か攻撃側の味方の きんちょうかん で発動しなくなり、持ち主の じゅくせい で 1/4 になる。
+ * 攻撃側と持ち主のとくせいは素のとくせいを読む。かたやぶりは自分が技を出すときだけ相手のとくせいを無視するので、
+ * 防御側のかたやぶりでは攻撃側と攻撃側の味方の きんちょうかん は消えない。
  * 半減きのみの効き方を変える判定はこの関数に集める
  */
 const resistBerryModifier = (ctx: ItemContext): number => {
-    if (negatesOpponentBerriesByAbility(ctx.attacker.abilityId)) return 1.0
+    if (negatesDefenderBerries(ctx)) return 1.0
     return doublesBerryEffectByAbility(ctx.defender.abilityId)
         ? RIPENED_RESIST_BERRY_MODIFIER
         : RESIST_BERRY_MODIFIER
@@ -218,7 +218,7 @@ const resistBerryHooks = (typeId: TypeId): ItemHooks => ({
 
 /**
  * きのみの持ち主と相手のとくせいを反映した、回復のきのみの撃破判定での効果を返す。
- * 攻撃側の きんちょうかん で食べられず、持ち主の じゅくせい で回復量が 2 倍、ほおぶくろ で最大 HP の 1/3 を足す。
+ * 攻撃側か攻撃側の味方の きんちょうかん で食べられず、持ち主の じゅくせい で回復量が 2 倍、ほおぶくろ で最大 HP の 1/3 を足す。
  * どれも技を受けるときの効果ではないので素のとくせいを読む。
  * 最大 HP が小さく発動の HP か回復量が 0 になるなら、食べても何も変わらないので効かない持ち物にする
  */
@@ -226,8 +226,7 @@ const healingBerryItem = (
     ctx: ItemContext,
     berryHpRecovery: number,
 ): KnockOutItem | undefined => {
-    if (negatesOpponentBerriesByAbility(ctx.attacker.abilityId))
-        return undefined
+    if (negatesDefenderBerries(ctx)) return undefined
     const maxHp = ctx.defender.realStats.h
     const triggerHp = Math.floor(maxHp / HEALING_BERRY_TRIGGER_DENOMINATOR)
     // じゅくせいは切り捨てた回復量を 2 倍にする

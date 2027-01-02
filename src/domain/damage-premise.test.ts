@@ -678,6 +678,14 @@ describe("getDamagePremise", () => {
                 },
             ],
             [
+                "攻撃側の味方のきんちょうかんで、ラムのみを食べられない相手へのほっぺすりすり",
+                "Nuzzle",
+                {
+                    defender: miloticWith("Lum-Berry"),
+                    hasUnnerveAlly: true,
+                },
+            ],
+            [
                 "みがわりのある相手へのほっぺすりすり",
                 "Nuzzle",
                 { defenderState: { substitute: true } },
@@ -969,6 +977,13 @@ describe("getDamagePremise", () => {
                 {
                     attacker: real("Garchomp", "Unnerve"),
                     defender: gengar("Kasib-Berry"),
+                },
+            ],
+            [
+                "攻撃側の味方のきんちょうかんで半減きのみが働かない相手",
+                {
+                    defender: gengar("Kasib-Berry"),
+                    hasUnnerveAlly: true,
                 },
             ],
             [
@@ -1602,6 +1617,16 @@ describe("getDamagePremise", () => {
                     defender: real("Cofagrigus", "Mummy", "Colbur-Berry"),
                 },
                 "first-use-state-repeats",
+            ],
+            [
+                "ミイラで攻撃側のきんちょうかんが無くなっても、味方のきんちょうかんが残ってナモのみが働かないかみくだく",
+                "Crunch",
+                {
+                    attacker: real("Tyranitar", "Unnerve"),
+                    defender: real("Cofagrigus", "Mummy", "Colbur-Berry"),
+                    hasUnnerveAlly: true,
+                },
+                undefined,
             ],
             [
                 "1回目でナモのみが無くなるだけの、ミイラの相手へのかみくだく",

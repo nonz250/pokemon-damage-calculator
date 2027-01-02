@@ -1446,6 +1446,87 @@ describe("runCalc", () => {
         })
     })
 
+    describe("攻撃側の味方のきんちょうかん", () => {
+        const weavileOnMetagross: CalcOptions = {
+            attacker: "マニューラ",
+            attackerNature: "いじっぱり",
+            attackerSp: "a32",
+            attackerAbility: "プレッシャー",
+            defender: "メタグロス",
+            defenderNature: "Hardy",
+            defenderSp: "0,0,0,0,0,0",
+            defenderAbility: "クリアボディ",
+            defenderItem: "ナモのみ",
+            battleFormat: "doubles",
+        }
+        const scizorOnSylveon: Partial<CalcOptions> = {
+            attacker: "ハッサム",
+            attackerAbility: "テクニシャン",
+            defender: "ニンフィア",
+            defenderAbility: "メロメロボディ",
+            defenderItem: "リリバのみ",
+        }
+        const linesOf = (move: string, options: Partial<CalcOptions> = {}) =>
+            runCalc(
+                move,
+                { ...weavileOnMetagross, ...options },
+                "ja",
+            ).stdout.split("\n")
+
+        it.each<[string, string, Partial<CalcOptions>, string, string]>([
+            [
+                "ナモのみの相手へのはたきおとす",
+                "はたきおとす",
+                {},
+                "69 - 82 ",
+                "138 - 164 ",
+            ],
+            [
+                "ナモのみの相手へのつじぎり",
+                "つじぎり",
+                {},
+                "51 - 60 ",
+                "102 - 120 ",
+            ],
+            [
+                "リリバのみの相手へのテクニシャンのバレットパンチ",
+                "バレットパンチ",
+                scizorOnSylveon,
+                "81 - 96 ",
+                "162 - 192 ",
+            ],
+        ])("%sの範囲が指定の有無に応じた値になること", (_name, move, options, withoutAlly, withAlly) => {
+            expect(linesOf(move, options)).toContainEqual(
+                expect.stringMatching(new RegExp(`^${withoutAlly}`)),
+            )
+            expect(
+                linesOf(move, { ...options, unnerveAlly: true }),
+            ).toContainEqual(expect.stringMatching(new RegExp(`^${withAlly}`)))
+        })
+
+        it("指定するとオボンのみの回復を確定数と確率に含めないこと", () => {
+            const sitrusBerryHolder: Partial<CalcOptions> = {
+                attackerNature: "Hardy",
+                attackerSp: "a16",
+                defenderItem: "オボンのみ",
+                turns: "2",
+            }
+            const range = expect.stringMatching(/^84 - 102 /)
+            const withoutAlly = linesOf("つじぎり", sitrusBerryHolder)
+            const withAlly = linesOf("つじぎり", {
+                ...sitrusBerryHolder,
+                unnerveAlly: true,
+            })
+
+            expect(withoutAlly).toContainEqual(range)
+            expect(withAlly).toContainEqual(range)
+            // 最大 HP は 155。オボンのみで 38 回復すると、2 回で倒せるのは 256 通りのうち 33 通りになる
+            expect(withoutAlly).toContain("確定 3 発 / 乱数 2 発 (12.9%)")
+            // 最小ダメージ 84 の 2 回分の 168 が最大 HP を上回る
+            expect(withAlly).toContain("確定 2 発")
+        })
+    })
+
     describe("場のほかのポケモンのフェアリーオーラ", () => {
         const RANGE_LINE_INDEX = 1
         const KNOCK_OUT_LINE_INDEX = 2
@@ -4385,6 +4466,7 @@ describe("calc --help", () => {
         ["--defender-item", "育成のオプション:"],
         ["--weather", "場のオプション:"],
         ["--steely-spirit-ally", "場のオプション:"],
+        ["--unnerve-ally", "場のオプション:"],
         ["--fairy-aura-on-field", "場のオプション:"],
         ["--critical", "技のオプション:"],
         ["--hits", "技のオプション:"],

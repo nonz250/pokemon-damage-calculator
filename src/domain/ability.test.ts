@@ -59,6 +59,7 @@ import {
     isImmuneByAbility,
     isUngroundedByAbility,
     movesLastInPriorityByAbility,
+    negatesDefenderBerries,
     negatesItemByAbility,
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
@@ -1421,6 +1422,36 @@ describe("negatesOpponentBerriesByAbility", () => {
         expect(negatesOpponentBerriesByAbility(uncheckedId("Unknown"))).toBe(
             false,
         )
+    })
+})
+
+describe("negatesDefenderBerries", () => {
+    const negatesBerriesOn = (
+        attackerAbilityId: AbilityId,
+        unnerveAlly: { attackerHasUnnerveAlly?: boolean } = {},
+    ) =>
+        negatesDefenderBerries(
+            resolveCombatContext({
+                moveId: "Lumina-Crash",
+                attacker: build("Espathra", attackerAbilityId),
+                defender: build("Espathra", "Speed-Boost"),
+                ...unnerveAlly,
+            }),
+        )
+
+    it.each<[string, AbilityId, { attackerHasUnnerveAlly?: boolean }]>([
+        ["攻撃側だけ", "Unnerve", {}],
+        ["攻撃側の味方だけ", "Speed-Boost", { attackerHasUnnerveAlly: true }],
+        ["攻撃側と味方の両方", "Unnerve", { attackerHasUnnerveAlly: true }],
+    ])("%sがきんちょうかんなら、防御側のきのみの発動を止めること", (_name, abilityId, unnerveAlly) => {
+        expect(negatesBerriesOn(abilityId, unnerveAlly)).toBe(true)
+    })
+
+    it.each<[string, { attackerHasUnnerveAlly?: boolean }]>([
+        ["省略", {}],
+        ["falseに", { attackerHasUnnerveAlly: false }],
+    ])("攻撃側がきんちょうかんでなく、味方の指定を%sすると、防御側のきのみの発動を止めないこと", (_name, unnerveAlly) => {
+        expect(negatesBerriesOn("Speed-Boost", unnerveAlly)).toBe(false)
     })
 })
 

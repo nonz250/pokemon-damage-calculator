@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import itemsJson from "@/data/items.json"
 import typesJson from "@/data/types.json"
 import { resolveCombatContext } from "@/domain/combat-context"
+import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import {
     curesStatusByItem,
     getAttackerItemAttackModifier,
@@ -29,6 +30,7 @@ import {
     resolveEffectiveItemId,
     TYPE_BOOST_ITEM_IDS,
 } from "@/domain/item"
+import type { MoveId } from "@/domain/move"
 import { type PokemonReal, pokemon } from "@/domain/pokemon"
 import {
     STATUS_CONDITIONS,
@@ -286,6 +288,10 @@ describe("getAttackerItemDamageModifier", () => {
 })
 
 describe("getDefenderItemDamageModifier", () => {
+    const SUPER_EFFECTIVE = 2
+    const NEUTRAL_EFFECTIVENESS = 1
+    const NO_MODIFIER = 1
+
     const waterMoveCtx = resolveCombatContext({
         moveId: "Wave-Crash",
         attacker: main,
@@ -502,6 +508,44 @@ describe("getDefenderItemDamageModifier", () => {
                 0,
             ),
         ).toBe(1.0)
+    })
+
+    it.each<[string, ItemId, MoveId, PokemonReal, number]>([
+        [
+            "効果抜群で受けるイトケのみ",
+            "Passho-Berry",
+            "Wave-Crash",
+            targetHippowdon,
+            SUPER_EFFECTIVE,
+        ],
+        [
+            "じゅくせいの相手のイトケのみ",
+            "Passho-Berry",
+            "Wave-Crash",
+            targetRipenHippowdon,
+            SUPER_EFFECTIVE,
+        ],
+        [
+            "ホズのみ",
+            "Chilan-Berry",
+            "Hyper-Voice",
+            targetHippowdon,
+            NEUTRAL_EFFECTIVENESS,
+        ],
+    ])("攻撃側の味方のきんちょうかんは%sを発動させないこと", (_name, itemId, moveId, defender, typeEffectiveness) => {
+        expect(
+            getDefenderItemDamageModifier(
+                itemId,
+                resolveCombatContext({
+                    moveId,
+                    attacker: main,
+                    defender,
+                    attackerHasUnnerveAlly: true,
+                }),
+                typeEffectiveness,
+                FIRST_HIT_INDEX,
+            ),
+        ).toBe(NO_MODIFIER)
     })
 
     it("防御側のきんちょうかんは自分のイトケのみに効かないこと", () => {
@@ -1246,6 +1290,7 @@ describe("getDefenderKnockOutItem", () => {
         itemId: ItemId | undefined,
         defender: PokemonReal = targetHippowdon,
         attacker: PokemonReal = main,
+        attackerHasUnnerveAlly = false,
     ) =>
         getDefenderKnockOutItem(
             itemId,
@@ -1253,6 +1298,7 @@ describe("getDefenderKnockOutItem", () => {
                 moveId: "Lumina-Crash",
                 attacker,
                 defender,
+                attackerHasUnnerveAlly,
             }),
         )
     const hippowdonWithMaxHp = (h: number): PokemonReal => ({
@@ -1343,6 +1389,26 @@ describe("getDefenderKnockOutItem", () => {
         expect(knockOutItemOf(itemId, targetHippowdon, unnerveMain)).toBe(
             undefined,
         )
+    })
+
+    it.each<[string, ItemId, PokemonReal]>([
+        ["オボンのみ", "Sitrus-Berry", targetHippowdon],
+        ["オレンのみ", "Oran-Berry", targetHippowdon],
+        ["じゅくせいの相手のオボンのみ", "Sitrus-Berry", targetRipenHippowdon],
+        ["じゅくせいの相手のオレンのみ", "Oran-Berry", targetRipenHippowdon],
+        [
+            "ほおぶくろの相手のオボンのみ",
+            "Sitrus-Berry",
+            { ...targetHippowdon, abilityId: "Cheek-Pouch" },
+        ],
+    ])("攻撃側の味方のきんちょうかんで%sを食べられないこと", (_name, itemId, defender) => {
+        expect(knockOutItemOf(itemId, defender, main, true)).toBeUndefined()
+    })
+
+    it("攻撃側の味方のきんちょうかんはきあいのタスキに効かないこと", () => {
+        expect(
+            knockOutItemOf("Focus-Sash", targetHippowdon, main, true),
+        ).toStrictEqual({ kind: "survive-at-full-hp" })
     })
 
     it("防御側のきんちょうかんは自分のオボンのみに効かないこと", () => {

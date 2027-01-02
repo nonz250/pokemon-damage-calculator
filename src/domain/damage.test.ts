@@ -7166,6 +7166,20 @@ describe("連続技とおやこあいの途中で変わる状態", () => {
             ])
         })
 
+        it("攻撃側の味方のきんちょうかんでオボンのみを食べられない相手には、2発とも1.5倍が掛かること", () => {
+            const input: CalculateDamageInput = {
+                ...knockOffBy(
+                    gardevoir,
+                    holding("Sitrus-Berry", {
+                        currentHp: HIGHEST_HP_ALWAYS_EATING,
+                    }),
+                ),
+                hasUnnerveAlly: true,
+            }
+            expect(rangeOn(input)).toStrictEqual(BOOSTED_TOTAL)
+            expect(powerModifiersOn(input)).toStrictEqual([BOOSTED, BOOSTED])
+        })
+
         it.each<[string, BattlePokemon]>([
             [
                 "オボンのみを食べない乱数がある相手",
@@ -24208,6 +24222,59 @@ describe("calculateDamage: きんちょうかん", () => {
             }),
         })
         expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+
+    it.each<[string, buildOptions, buildOptions]>([
+        ["オッカのみ", {}, { itemId: "Occa-Berry" }],
+        [
+            "じゅくせいの相手のオッカのみ",
+            {},
+            { itemId: "Occa-Berry", abilityId: "Ripen" },
+        ],
+        [
+            "かたやぶりの相手のオッカのみ",
+            {},
+            { itemId: "Occa-Berry", abilityId: "Mold-Breaker" },
+        ],
+        [
+            "攻撃側もきんちょうかんを持つときのオッカのみ",
+            { abilityId: "Unnerve" },
+            { itemId: "Occa-Berry" },
+        ],
+    ])("攻撃側の味方のきんちょうかんは、%sを発動させないこと", (_name, attacker, defender) => {
+        const actual = calculateDamage({
+            moveId: "Flamethrower",
+            attacker: csCharizard(attacker),
+            defender: asMetagross(defender),
+            hasUnnerveAlly: true,
+        })
+        expect(actual).toStrictEqual(flamethrowerBerryBlockedByUnnerve)
+    })
+
+    it.each<ItemId>([
+        "Life-Orb",
+        "Leftovers",
+        "Focus-Sash",
+    ])("攻撃側の味方のきんちょうかんは、きのみでない%sを持つ相手へのダメージを変えないこと", (itemId) => {
+        const input = {
+            moveId: "Knock-Off",
+            attacker: csCharizard(),
+            defender: asMetagross({ itemId }),
+        } as const
+        expect(
+            calculateDamage({ ...input, hasUnnerveAlly: true }),
+        ).toStrictEqual(calculateDamage(input))
+    })
+
+    it("攻撃側の味方のきんちょうかんにfalseを渡すと省略したときと同じダメージであること", () => {
+        const input = {
+            moveId: "Flamethrower",
+            attacker: csCharizard(),
+            defender: asMetagross({ itemId: "Occa-Berry" }),
+        } as const
+        expect(
+            calculateDamage({ ...input, hasUnnerveAlly: false }),
+        ).toStrictEqual(calculateDamage(input))
     })
 })
 

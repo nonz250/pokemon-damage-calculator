@@ -1642,6 +1642,10 @@ export const negatesOpponentBerriesByAbility = (
     return getAbilityHooks(abilityId)?.negatesOpponentBerries === true
 }
 
+export const negatesDefenderBerries = (ctx: AbilityContext): boolean =>
+    ctx.attackerHasUnnerveAlly === true ||
+    negatesOpponentBerriesByAbility(ctx.attacker.abilityId)
+
 /** 特性が相手の担う役割の能力ランクを無視するか判定する。 */
 export const ignoresOpponentRanksByAbility = (
     abilityId: AbilityId | undefined,
