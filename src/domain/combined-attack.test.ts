@@ -926,4 +926,172 @@ describe("calculateCombinedAttack", () => {
             ])
         })
     })
+    describe("前提", () => {
+        const snorlax = real("Snorlax", "Immunity")
+        const bodySlam: CombinedAttack = {
+            moveId: "Body-Slam",
+            attacker: snorlax,
+        }
+        const premisesOf = (first: CombinedAttack, target: Target) =>
+            resultOf(target, first, earthquake).premises
+
+        it("引き継がないものが無ければ空の配列を返すこと", () => {
+            expect(premisesOf(earthquake, { defender: snorlax })).toStrictEqual(
+                [],
+            )
+        })
+
+        it.each<[string, CombinedAttack, BattlePokemon]>([
+            ["確率で起きる追加効果を持つ技", bodySlam, snorlax],
+            ["変化技", { moveId: "Protect", attacker: snorlax }, snorlax],
+            [
+                "ちからずくの攻撃側が使う変化技",
+                {
+                    moveId: "Protect",
+                    attacker: real("Conkeldurr", "Sheer-Force"),
+                },
+                snorlax,
+            ],
+        ])("1匹目が%sなら added-effects-excluded を返すこと", (_name, first, defender) => {
+            expect(premisesOf(first, { defender })).toStrictEqual([
+                "added-effects-excluded",
+            ])
+        })
+
+        it.each<[string, CombinedAttack, BattlePokemon]>([
+            [
+                "必ず能力を下げる技",
+                { moveId: "Acid-Spray", attacker: snorlax },
+                snorlax,
+            ],
+            [
+                "必ず状態異常にする技",
+                { moveId: "Nuzzle", attacker: snorlax },
+                snorlax,
+            ],
+            [
+                "ちからずくの攻撃側の技",
+                {
+                    ...bodySlam,
+                    attacker: real("Conkeldurr", "Sheer-Force"),
+                },
+                snorlax,
+            ],
+            ["りんぷんの相手への技", bodySlam, real("Vivillon", "Shield-Dust")],
+            ["効果の無い相手への技", bodySlam, real("Gengar", "Cursed-Body")],
+        ])("1匹目が%sなら added-effects-excluded を返さないこと", (_name, first, defender) => {
+            expect(premisesOf(first, { defender })).toStrictEqual([])
+        })
+
+        it.each<AbilityId>([
+            "Water-Compaction",
+            "Justified",
+            "Thermal-Exchange",
+            "Rattled",
+            "Anger-Point",
+            "Defiant",
+            "Competitive",
+            "Weak-Armor",
+            "Emergency-Exit",
+        ])("防御側の特性が%sなら defender-reactions-excluded を返すこと", (abilityId) => {
+            expect(
+                premisesOf(earthquake, {
+                    defender: real("Snorlax", abilityId),
+                }),
+            ).toStrictEqual(["defender-reactions-excluded"])
+        })
+
+        it.each<ItemId>([
+            "White-Herb",
+            "Weakness-Policy",
+            "Eject-Button",
+        ])("防御側の持ち物が%sなら defender-reactions-excluded を返し、ぶきようなら返さないこと", (itemId) => {
+            expect(
+                premisesOf(earthquake, {
+                    defender: real("Snorlax", "Immunity", { itemId }),
+                }),
+            ).toStrictEqual(["defender-reactions-excluded"])
+            expect(
+                premisesOf(earthquake, {
+                    defender: real("Snorlax", "Klutz", { itemId }),
+                }),
+            ).toStrictEqual([])
+        })
+
+        it("1匹目の攻撃をみがわりがすべて受けるなら defender-reactions-excluded を返さないこと", () => {
+            expect(
+                premisesOf(earthquake, {
+                    defender: real("Snorlax", "Justified"),
+                    defenderState: { substitute: true },
+                }),
+            ).toStrictEqual([])
+        })
+
+        it.each<ItemId>([
+            "Sitrus-Berry",
+            "Oran-Berry",
+        ])("1匹目がはたきおとすで、防御側が%sを食べられるなら berry-before-item-removal を返すこと", (itemId) => {
+            const defender = real("Snorlax", "Immunity", { itemId })
+            expect(premisesOf(knockOff, { defender })).toStrictEqual([
+                "berry-before-item-removal",
+            ])
+            expect(premisesOf(earthquake, { defender })).toStrictEqual([])
+        })
+
+        it.each<[string, CombinedAttack, BattlePokemon]>([
+            [
+                "きんちょうかんの攻撃側",
+                { ...knockOff, attacker: real("Weavile", "Unnerve") },
+                real("Snorlax", "Immunity", { itemId: "Sitrus-Berry" }),
+            ],
+            [
+                "ねんちゃくの相手",
+                knockOff,
+                real("Snorlax", "Sticky-Hold", { itemId: "Sitrus-Berry" }),
+            ],
+            [
+                "回復のきのみでない持ち物の相手",
+                knockOff,
+                real("Snorlax", "Immunity", { itemId: "Leftovers" }),
+            ],
+        ])("%sでは berry-before-item-removal を返さないこと", (_name, first, defender) => {
+            expect(premisesOf(first, { defender })).toStrictEqual([])
+        })
+
+        it.each<MoveId>([
+            "Feint",
+            "Phantom-Force",
+        ])("まもる相手への1匹目が%sなら protection-remains を返すこと", (moveId) => {
+            const defender = bulkyMetagross()
+            const first = { moveId, attacker: snorlax }
+            expect(
+                premisesOf(first, {
+                    defender,
+                    defenderState: { protected: true },
+                }),
+            ).toStrictEqual(["protection-remains"])
+            expect(premisesOf(first, { defender })).toStrictEqual([])
+        })
+
+        it("まもるを解かないみらいよちでは protection-remains を返さないこと", () => {
+            expect(
+                premisesOf(
+                    { moveId: "Future-Sight", attacker: snorlax },
+                    {
+                        defender: garchomp,
+                        defenderState: { protected: true },
+                    },
+                ),
+            ).toStrictEqual([])
+        })
+
+        it("当てはまる前提をすべて返すこと", () => {
+            expect(
+                premisesOf(bodySlam, { defender: real("Snorlax", "Rattled") }),
+            ).toStrictEqual([
+                "added-effects-excluded",
+                "defender-reactions-excluded",
+            ])
+        })
+    })
 })

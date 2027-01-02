@@ -10,6 +10,7 @@ export type { BattlePokemon, Ranks } from "@/domain/combat-context"
 export {
     type CombinedAttack,
     type CombinedAttackInput,
+    type CombinedAttackPremise,
     type CombinedAttackResult,
     calculateCombinedAttack,
     type DamageRange,

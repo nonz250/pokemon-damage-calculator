@@ -1,9 +1,12 @@
 import {
     type AbilityId,
+    blocksAddedEffectsByAbility,
     getDefenderSurvival,
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
+    removesAddedEffectsByAbility,
 } from "@/domain/ability"
+import { isDefenderItemRemovedByMove } from "@/domain/after-hit"
 import {
     contextAfterUse,
     defenderInputAfterUse,
@@ -22,9 +25,12 @@ import {
     type DefenderTransientState,
     toCombatContext,
 } from "@/domain/damage"
+import type { ItemId } from "@/domain/item"
+import type { MoveId } from "@/domain/move"
 import {
     countStatesAfterUse,
     KNOCKED_OUT_HP,
+    type KnockOutItem,
     probabilityOf,
     type StateAfterUse,
     type StatesAfterUse,
@@ -85,6 +91,16 @@ export interface CombinedAttackInput extends DefenderAndFieldInput {
 }
 
 /**
+ * ja: 2 匹の攻撃の計算が置いている前提の ID です。added-effects-excluded は、1 匹目の技の確率で起きる追加効果と変化技の効果を引き継がないことを表します。defender-reactions-excluded は、攻撃を受けた防御側の特性や持ち物による能力の変化と交代を引き継がないことを表します。berry-before-item-removal は、はたきおとすで持ち物が無くなる前に回復のきのみを食べるものとして数えたことを表します。protection-remains は、1 匹目の技でまもるが解けることを引き継がないことを表します。
+ * en: The ID of a premise behind the combined attack. added-effects-excluded: chance-based added effects and status move effects of the first move do not carry over. defender-reactions-excluded: stat changes and switching caused by the target's ability or item do not carry over. berry-before-item-removal: a healing berry is counted as eaten before Knock Off removes the item. protection-remains: the first move lifting Protect does not carry over.
+ */
+export type CombinedAttackPremise =
+    | "added-effects-excluded"
+    | "defender-reactions-excluded"
+    | "berry-before-item-removal"
+    | "protection-remains"
+
+/**
  * ja: ダメージの最小と最大と、最大 HP に対する割合です。割合は丸めません。
  * en: The minimum and maximum damage, and their unrounded ratios to the maximum HP.
  */
@@ -115,11 +131,35 @@ export interface CombinedAttackResult {
      * en: The probability that the target is knocked out by the end of both attacks, including by the first one alone.
      */
     readonly knockOutProbability: number
+    /**
+     * ja: 計算が置いている前提のうち、この入力に当てはまるものすべてです。無ければ空の配列です。
+     * en: Every premise that applies to this input. Empty when there is none.
+     */
+    readonly premises: readonly CombinedAttackPremise[]
 }
 
 const FAIRY_AURA: AbilityId = "Fairy-Aura"
 const STEELY_SPIRIT: AbilityId = "Steely-Spirit"
 const PLUS_MINUS: readonly AbilityId[] = ["Plus", "Minus"]
+
+const REACTING_ABILITIES: readonly AbilityId[] = [
+    "Water-Compaction",
+    "Justified",
+    "Thermal-Exchange",
+    "Rattled",
+    "Anger-Point",
+    "Defiant",
+    "Competitive",
+    "Weak-Armor",
+    "Emergency-Exit",
+]
+const REACTING_ITEMS: readonly ItemId[] = [
+    "White-Herb",
+    "Weakness-Policy",
+    "Eject-Button",
+]
+// ignoresProtect で決めないのは、みらいよちがまもるを解かずに当たるため
+const PROTECTION_LIFTING_MOVES: readonly MoveId[] = ["Feint", "Phantom-Force"]
 
 const ATTACK_COUNT = 2
 const NO_DAMAGE = 0
@@ -198,6 +238,8 @@ interface AttackOutcome {
     readonly ctx: ResolvedCombatContext
     readonly bounds: DamageBounds
     readonly after: StatesAfterUse
+    readonly dealsDamage: boolean
+    readonly item: KnockOutItem | undefined
     /** 攻撃がみがわりに当たるか。すりぬけや音の技では、みがわりがあっても当たらない */
     readonly hitsSubstitute: boolean
 }
@@ -205,9 +247,12 @@ interface AttackOutcome {
 const resolveAttack = (input: CalculateDamageInput): AttackOutcome => {
     const ctx = resolveCombatContext(toCombatContext(input))
     const damage = calculateKnockOutDamage(input)
+    const bounds = boundsOf(calculateDamage(input))
     return {
         ctx,
-        bounds: boundsOf(calculateDamage(input)),
+        bounds,
+        dealsDamage: bounds.maxDamage !== NO_DAMAGE,
+        item: damage.item,
         after: countStatesAfterUse(damage, ctx.defender.currentHp),
         hitsSubstitute: damage.substituteHp !== undefined,
     }
@@ -266,6 +311,50 @@ const targetAfterAttack = (
     }
 }
 
+const excludesAddedEffects = ({
+    attacker,
+    move,
+    effectiveDefenderAbilityId,
+}: ResolvedCombatContext): boolean =>
+    move.sheerForceEligible === true &&
+    move.changedRanks === undefined &&
+    move.inflictedStatus === undefined &&
+    !removesAddedEffectsByAbility(attacker.abilityId) &&
+    !blocksAddedEffectsByAbility(effectiveDefenderAbilityId)
+
+const reactsToAttack = ({
+    defender: { abilityId, effectiveItemId },
+}: ResolvedCombatContext): boolean =>
+    (abilityId !== undefined && REACTING_ABILITIES.includes(abilityId)) ||
+    (effectiveItemId !== undefined && REACTING_ITEMS.includes(effectiveItemId))
+
+const premisesOf = (
+    { ctx, after, dealsDamage, item }: AttackOutcome,
+    defenderState: DefenderTransientState | undefined,
+): CombinedAttackPremise[] => {
+    if (ctx.move.category === "status") return ["added-effects-excluded"]
+    if (!dealsDamage) return []
+    const hitsBody = after.states.some(
+        ({ substituteHits }) => substituteHits < after.hitCount,
+    )
+    const premises: [CombinedAttackPremise, boolean][] = [
+        ["added-effects-excluded", excludesAddedEffects(ctx)],
+        ["defender-reactions-excluded", hitsBody && reactsToAttack(ctx)],
+        [
+            "berry-before-item-removal",
+            hitsBody &&
+                item?.kind === "heal-at-hp" &&
+                isDefenderItemRemovedByMove(ctx),
+        ],
+        [
+            "protection-remains",
+            defenderState?.protected === true &&
+                PROTECTION_LIFTING_MOVES.includes(ctx.moveId),
+        ],
+    ]
+    return premises.filter(([, applies]) => applies).map(([id]) => id)
+}
+
 /**
  * ja: 同じターンに 2 匹が 1 回ずつ同じ相手を攻撃したときの、1 匹ずつのダメージ、合計、倒せる確率を返します。1 匹目の攻撃で変わった残り HP、持ち物、能力ランク、場の状態などを 2 匹目の計算に引き継ぎます。
  * en: Returns the damage of each attack, their total, and the knock-out probability when two Pokemon each attack the same target once in the same turn. Remaining HP, item, ranks, field and so on changed by the first attack carry over to the second.
@@ -306,7 +395,7 @@ export const calculateCombinedAttack = (
             secondAttack.attacker.abilityId,
         ),
     )
-    const dealsDamage = first.bounds.maxDamage !== NO_DAMAGE
+    const { dealsDamage } = first
     const isFirstAttackerFainted = faintsAttackerByUse(first.ctx, dealsDamage)
     const { states, total, hitCount } = first.after
 
@@ -356,5 +445,6 @@ export const calculateCombinedAttack = (
             knockOut.numerator,
             knockOut.denominator,
         ),
+        premises: premisesOf(first, target.defenderState),
     }
 }
