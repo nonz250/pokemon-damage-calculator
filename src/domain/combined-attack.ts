@@ -1,7 +1,13 @@
-import { getDefenderSurvival } from "@/domain/ability"
+import {
+    type AbilityId,
+    getDefenderSurvival,
+    negatesOpponentBerriesByAbility,
+    negatesWeatherByAbility,
+} from "@/domain/ability"
 import {
     contextAfterUse,
     defenderInputAfterUse,
+    faintsAttackerByUse,
     fieldInputAfterUse,
 } from "@/domain/after-use"
 import {
@@ -111,6 +117,10 @@ export interface CombinedAttackResult {
     readonly knockOutProbability: number
 }
 
+const FAIRY_AURA: AbilityId = "Fairy-Aura"
+const STEELY_SPIRIT: AbilityId = "Steely-Spirit"
+const PLUS_MINUS: readonly AbilityId[] = ["Plus", "Minus"]
+
 const ATTACK_COUNT = 2
 const NO_DAMAGE = 0
 
@@ -158,10 +168,30 @@ const toDamageRange = (
     maxDamageRatio: maxDamage / maxHp,
 })
 
+/** 味方の特性が攻撃に与える効果。効果が無い項目を false で返すと利用者の指定を消すので、入れない */
+const allyEffectsOf = (
+    abilityId: AbilityId | undefined,
+): Partial<CalculateDamageInput> => ({
+    ...(abilityId === FAIRY_AURA && { isFairyAuraOnField: true }),
+    ...(abilityId === STEELY_SPIRIT && { hasSteelySpiritAlly: true }),
+    ...(abilityId !== undefined &&
+        PLUS_MINUS.includes(abilityId) && { hasPlusMinusAlly: true }),
+    ...(negatesWeatherByAbility(abilityId) && { isWeatherNegated: true }),
+    ...(negatesOpponentBerriesByAbility(abilityId) && {
+        hasUnnerveAlly: true,
+    }),
+})
+
 const toDamageInput = (
     target: DefenderAndFieldInput,
     attack: CombinedAttack,
-): CalculateDamageInput => ({ ...target, ...attack, battleFormat: "doubles" })
+    allyAbilityId: AbilityId | undefined,
+): CalculateDamageInput => ({
+    ...target,
+    ...attack,
+    ...allyEffectsOf(allyAbilityId),
+    battleFormat: "doubles",
+})
 
 /** 1 回の攻撃の結果。 */
 interface AttackOutcome {
@@ -264,23 +294,34 @@ export const calculateCombinedAttack = (
             secondAttack.attacker,
             target.terrainId,
         ),
+        ...(firstAttack.moveId === secondAttack.moveId && {
+            isMoveAlreadyUsedThisTurn: true,
+        }),
     }
 
-    const first = resolveAttack(toDamageInput(settledTarget, firstAttack))
+    const first = resolveAttack(
+        toDamageInput(
+            settledTarget,
+            firstAttack,
+            secondAttack.attacker.abilityId,
+        ),
+    )
     const dealsDamage = first.bounds.maxDamage !== NO_DAMAGE
+    const isFirstAttackerFainted = faintsAttackerByUse(first.ctx, dealsDamage)
     const { states, total, hitCount } = first.after
 
     const pairs = states.map((state) => {
-        const nextTarget = dealsDamage
-            ? targetAfterAttack(
-                  settledTarget,
-                  first,
-                  contextAfterUse(first.ctx, { ...state, hitCount }),
-                  state,
-              )
-            : settledTarget
+        const after = dealsDamage
+            ? contextAfterUse(first.ctx, { ...state, hitCount })
+            : first.ctx
         const second = resolveAttack(
-            toDamageInput(nextTarget, settledSecondAttack),
+            toDamageInput(
+                dealsDamage
+                    ? targetAfterAttack(settledTarget, first, after, state)
+                    : settledTarget,
+                settledSecondAttack,
+                isFirstAttackerFainted ? undefined : after.attacker.abilityId,
+            ),
         )
         const knockOutCount =
             state.hp === KNOCKED_OUT_HP

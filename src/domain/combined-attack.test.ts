@@ -8,6 +8,7 @@ import {
 } from "@/domain/combined-attack"
 import { type CalculateDamageInput, calculateDamage } from "@/domain/damage"
 import type { ItemId } from "@/domain/item"
+import type { MoveId } from "@/domain/move"
 import {
     MAXIMUM_STAT_POINT,
     MINIMUM_STAT_POINT,
@@ -757,6 +758,172 @@ describe("calculateCombinedAttack", () => {
             expect(
                 boundsOf(resultOf(target, nuzzle, hex).attacks[1]),
             ).toStrictEqual(singleBounds({ ...target, ...hex }))
+        })
+    })
+    describe("味方どうしの効果", () => {
+        const gardevoir = real("Gardevoir", "Synchronize")
+        const moonblast: CombinedAttack = {
+            moveId: "Moonblast",
+            attacker: gardevoir,
+        }
+        const plusAttack: CombinedAttack = {
+            moveId: "Thunderbolt",
+            attacker: real("Raichu", "Plus"),
+        }
+        const sunnyHeatWave = {
+            defender: bulkyMetagross(),
+            weatherId: "Sunny",
+        } as const satisfies Target
+
+        const allyEffects: [
+            AbilityId,
+            CombinedAttack,
+            Target,
+            Partial<CalculateDamageInput>,
+        ][] = [
+            [
+                "Fairy-Aura",
+                moonblast,
+                { defender: garchomp },
+                { isFairyAuraOnField: true },
+            ],
+            [
+                "Steely-Spirit",
+                { moveId: "Iron-Head", attacker: gardevoir },
+                { defender: garchomp },
+                { hasSteelySpiritAlly: true },
+            ],
+            [
+                "Plus",
+                plusAttack,
+                { defender: bulkyMetagross() },
+                { hasPlusMinusAlly: true },
+            ],
+            [
+                "Minus",
+                plusAttack,
+                { defender: bulkyMetagross() },
+                { hasPlusMinusAlly: true },
+            ],
+            ["Cloud-Nine", heatWave, sunnyHeatWave, { isWeatherNegated: true }],
+            [
+                "Unnerve",
+                heatWave,
+                { defender: bulkyMetagross("Occa-Berry") },
+                { hasUnnerveAlly: true },
+            ],
+        ]
+
+        /** 防御側の状態を変えない、味方の攻撃 */
+        const allyAttack = (abilityId: AbilityId): CombinedAttack => ({
+            moveId: "Protect",
+            attacker: real("Persian", abilityId),
+        })
+
+        it.each(
+            allyEffects,
+        )("2匹目が%sを持つと、1匹目が1匹だけの計算に味方の効果を渡した結果と同じになること", (abilityId, attack, target, effect) => {
+            const { attacks } = resultOf(target, attack, allyAttack(abilityId))
+            const expected = singleBounds({ ...target, ...attack, ...effect })
+            expect(expected).not.toStrictEqual(
+                singleBounds({ ...target, ...attack }),
+            )
+            expect(boundsOf(attacks[0])).toStrictEqual(expected)
+        })
+
+        it.each(
+            allyEffects,
+        )("1匹目が%sを持つと、2匹目が1匹だけの計算に味方の効果を渡した結果と同じになること", (abilityId, attack, target, effect) => {
+            const { attacks } = resultOf(target, allyAttack(abilityId), attack)
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ ...target, ...attack, ...effect }),
+            )
+        })
+
+        it("フェアリーオーラの味方がいると、サーナイトのムーンフォースが198〜234になること", () => {
+            expect(
+                boundsOf(
+                    resultOf(
+                        { defender: garchomp },
+                        moonblast,
+                        allyAttack("Pressure"),
+                    ).attacks[0],
+                ),
+            ).toStrictEqual([150, 176])
+            expect(
+                boundsOf(
+                    resultOf(
+                        { defender: garchomp },
+                        moonblast,
+                        allyAttack("Fairy-Aura"),
+                    ).attacks[0],
+                ),
+            ).toStrictEqual([198, 234])
+        })
+
+        it("効果の無い味方でも、利用者が指定した味方の効果を残すこと", () => {
+            const { attacks } = resultOf(
+                { defender: garchomp, isFairyAuraOnField: true },
+                moonblast,
+                allyAttack("Pressure"),
+            )
+            expect(boundsOf(attacks[0])).toStrictEqual([198, 234])
+        })
+
+        it("1匹目がミイラの相手に接触してフェアリーオーラを失うと、2匹目には効かないこと", () => {
+            const defender = real("Cofagrigus", "Mummy")
+            const { attacks } = resultOf(
+                { defender },
+                { ...knockOff, attacker: real("Weavile", "Fairy-Aura") },
+                moonblast,
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ defender, ...moonblast }),
+            )
+        })
+
+        it.each<[string, MoveId, BattlePokemon, boolean]>([
+            ["じばくで倒れる", "Self-Destruct", bulkyMetagross(), false],
+            [
+                "効果の無い相手へのじばくで倒れる",
+                "Self-Destruct",
+                real("Gengar", "Cursed-Body"),
+                false,
+            ],
+            [
+                "しめりけの相手へのじばくに失敗する",
+                "Self-Destruct",
+                real("Politoed", "Damp"),
+                true,
+            ],
+            ["いのちがけで倒れる", "Final-Gambit", bulkyMetagross(), false],
+            [
+                "効果の無い相手へのいのちがけに失敗する",
+                "Final-Gambit",
+                real("Gengar", "Cursed-Body"),
+                true,
+            ],
+        ])("1匹目が%sとき、倒れた場合だけ2匹目にフェアリーオーラが効かないこと", (_name, moveId, defender, isFairyAuraOnField) => {
+            const { attacks } = resultOf(
+                { defender },
+                { moveId, attacker: real("Persian", "Fairy-Aura") },
+                moonblast,
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ defender, ...moonblast, isFairyAuraOnField }),
+            )
+        })
+
+        it("2匹ともりんしょうを使うと、2匹目の威力だけが2倍になること", () => {
+            const round: CombinedAttack = {
+                moveId: "Round",
+                attacker: real("Sylveon", "Cute-Charm"),
+            }
+            const { attacks } = resultOf({ defender: garchomp }, round, round)
+            expect(attacks.map(boundsOf)).toStrictEqual([
+                [28, 34],
+                [56, 67],
+            ])
         })
     })
 })
