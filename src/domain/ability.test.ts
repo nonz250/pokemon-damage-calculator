@@ -64,10 +64,11 @@ import {
     negatesOpponentBerriesByAbility,
     negatesWeatherByAbility,
     piercesProtectByAbility,
-    preventsBurnByAbility,
     preventsRankLoweringByAbility,
+    preventsStatusByAbility,
     removesAddedEffectsByAbility,
     removesContactByAbility,
+    type StatusPreventionInput,
     survivesAtFullHpByAbility,
 } from "@/domain/ability"
 import { resolveCombatContext } from "@/domain/combat-context"
@@ -75,6 +76,7 @@ import { FIRST_HIT_INDEX } from "@/domain/foundation"
 import type { Gender } from "@/domain/gender"
 import {
     getMoves,
+    type InflictedStatus,
     type Move,
     type MoveCategory,
     type MoveId,
@@ -1745,40 +1747,57 @@ describe("getContactAbilityChangeByAbility", () => {
     })
 })
 
-describe("preventsBurnByAbility", () => {
+describe("preventsStatusByAbility", () => {
     const noWeather = { fieldWeatherId: undefined }
+    const inflictedStatuses: readonly InflictedStatus[] = [
+        "burn",
+        "paralysis",
+        "poison",
+    ]
+    const preventedStatusesOf = (
+        abilityId: AbilityId | undefined,
+        input: StatusPreventionInput = noWeather,
+    ) =>
+        inflictedStatuses.filter((status) =>
+            preventsStatusByAbility(abilityId, status, input),
+        )
 
-    it.each<AbilityId>([
-        "Water-Veil",
-        "Water-Bubble",
-        "Thermal-Exchange",
-        "Purifying-Salt",
-    ])("%sは天候によらずやけどを防ぐこと", (abilityId) => {
-        expect(preventsBurnByAbility(abilityId, noWeather)).toBe(true)
+    it.each<[AbilityId, InflictedStatus]>([
+        ["Water-Veil", "burn"],
+        ["Water-Bubble", "burn"],
+        ["Thermal-Exchange", "burn"],
+        ["Limber", "paralysis"],
+        ["Immunity", "poison"],
+    ])("%sは天候によらず%sだけを防ぐこと", (abilityId, status) => {
+        expect(preventedStatusesOf(abilityId)).toStrictEqual([status])
     })
 
-    it("リーフガードは場の天候がにほんばれのときだけやけどを防ぐこと", () => {
-        expect(
-            preventsBurnByAbility("Leaf-Guard", { fieldWeatherId: "Sunny" }),
-        ).toBe(true)
-        expect(
-            preventsBurnByAbility("Leaf-Guard", { fieldWeatherId: "Rain" }),
-        ).toBe(false)
-        expect(preventsBurnByAbility("Leaf-Guard", noWeather)).toBe(false)
+    it("きよめのしおは天候によらずどの状態異常も防ぐこと", () => {
+        expect(preventedStatusesOf("Purifying-Salt")).toStrictEqual(
+            inflictedStatuses,
+        )
     })
 
-    it("やけどを防がないとくせいはfalseを返すこと", () => {
-        expect(preventsBurnByAbility("Guts", noWeather)).toBe(false)
+    it("リーフガードは場の天候がにほんばれのときだけ、どの状態異常も防ぐこと", () => {
+        expect(
+            preventedStatusesOf("Leaf-Guard", { fieldWeatherId: "Sunny" }),
+        ).toStrictEqual(inflictedStatuses)
+        expect(
+            preventedStatusesOf("Leaf-Guard", { fieldWeatherId: "Rain" }),
+        ).toStrictEqual([])
+        expect(preventedStatusesOf("Leaf-Guard")).toStrictEqual([])
+    })
+
+    it("状態異常を防がないとくせいはfalseを返すこと", () => {
+        expect(preventedStatusesOf("Guts")).toStrictEqual([])
     })
 
     it("abilityIdがundefinedのときはfalseを返すこと", () => {
-        expect(preventsBurnByAbility(undefined, noWeather)).toBe(false)
+        expect(preventedStatusesOf(undefined)).toStrictEqual([])
     })
 
     it("未登録のabilityIdはfalseを返すこと", () => {
-        expect(preventsBurnByAbility(uncheckedId("Unknown"), noWeather)).toBe(
-            false,
-        )
+        expect(preventedStatusesOf(uncheckedId("Unknown"))).toStrictEqual([])
     })
 })
 

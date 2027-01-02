@@ -40,6 +40,7 @@ describe("公開 API", () => {
             "STAT_KEYS",
             "TYPELESS",
             "assumesRepeatedFirstUseDamage",
+            "calculateCombinedAttack",
             "calculateConfusionSelfDamage",
             "calculateCriticalHit",
             "calculateDamage",

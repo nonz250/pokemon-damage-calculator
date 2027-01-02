@@ -163,7 +163,7 @@ const changeRankByMove = (
     return changeRank(ctx, side, key, changedStages)
 }
 
-const resetDefenderRanks = (
+export const resetDefenderRanks = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext =>
     (Object.keys(ctx.defender.ranks) as (keyof Ranks)[]).reduce(
@@ -188,7 +188,7 @@ export const isDefenderItemRemovedByMove = (
     isPowerConditionMet("defender-has-removable-item", ctx) &&
     !preventsItemRemovalByAbility(ctx.effectiveDefenderAbilityId)
 
-const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
+export const usesUpWeaknessPolicy = (ctx: ResolvedCombatContext): boolean =>
     isLostOnSuperEffectiveHitByItem(
         ctx.defender.effectiveItemId,
         getFinalTypeEffectiveness(ctx),
@@ -221,8 +221,14 @@ const changeRanksByMove = (
     hitsBody: boolean,
 ): ResolvedCombatContext => {
     if (!changesStateOnEveryHit(ctx)) return ctx
+    const losesDefenderRankChange =
+        ctx.move.sheerForceEligible === true &&
+        removesAddedEffectsByAbility(ctx.attacker.abilityId)
     const ranked = (ctx.move.changedRanks ?? [])
-        .filter(({ side }) => hitsBody || side === "attacker")
+        .filter(
+            ({ side }) =>
+                side === "attacker" || (hitsBody && !losesDefenderRankChange),
+        )
         .reduce(changeRankByMove, ctx)
     return hitsBody && ctx.move.removesOnHit === "defender-ranks"
         ? resetDefenderRanks(ranked)
@@ -268,7 +274,7 @@ export const contextAfterHit = (
     ].reduce((current, change) => change(current), ranked)
 }
 
-const changeDefenderToMoveType = (
+export const changeDefenderToMoveType = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => {
     const { attacker, defender, move } = ctx

@@ -523,6 +523,92 @@ console.log(weaknesses.map(({ name }) => name.ja))
 
 `createBuild` と `pokemon` は、SP が範囲を超えると例外を投げます。`pokemon` は、ポケモンや性格の ID が登録されていないときに `undefined` を返します。そのほかに公開している関数と型は [src/index.ts](../src/index.ts) を見てください。
 
+### 2 匹の集中攻撃
+
+ダブルバトルで 2 匹が同じターンに同じ相手を攻撃したときのダメージと倒せる確率は、`calculateCombinedAttack` で求めます。  
+`attacks` には、2 匹の攻撃を攻撃する順に並べて渡してください。  
+防御側と場の状態には、1 匹目が攻撃する前のものを渡してください。
+
+```ts
+import { calculateCombinedAttack, createBuild, pokemon } from "@nonz250/pokemon-damage-calculator"
+
+const garchomp = pokemon(
+    createBuild({
+        pokemonId: "Garchomp",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Rough-Skin",
+    }),
+)
+const charizard = pokemon(
+    createBuild({
+        pokemonId: "Charizard",
+        sp: { h: 0, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Blaze",
+    }),
+)
+const metagross = pokemon(
+    createBuild({
+        pokemonId: "Metagross",
+        sp: { h: 32, a: 0, b: 0, c: 0, d: 0, s: 0 },
+        natureId: "Hardy",
+        abilityId: "Clear-Body",
+        itemId: "Sitrus-Berry",
+    }),
+)
+if (garchomp === undefined || charizard === undefined || metagross === undefined)
+    throw new Error("Invalid build")
+
+const { attacks, total, knockOutProbability, premises } = calculateCombinedAttack({
+    defender: metagross,
+    attacks: [
+        { moveId: "Earthquake", attacker: garchomp },
+        { moveId: "Heat-Wave", attacker: charizard },
+    ],
+})
+console.log(attacks.map(({ minDamage, maxDamage }) => `${minDamage} - ${maxDamage}`))
+// [ '84 - 102', '96 - 114' ]
+console.log(`${total.minDamage} - ${total.maxDamage}`)
+// 180 - 216
+console.log(knockOutProbability)
+// 0.51171875
+console.log(premises)
+// []
+```
+
+1 匹目の攻撃で変わった残り HP、持ち物、能力ランク、天候などを、2 匹目の計算に引き継ぎます。  
+2 匹の特性のうち、フェアリーオーラ、はがねのせいしん、プラス、マイナス、ノーてんき、きんちょうかんは、もう片方の攻撃にも反映します。  
+1 匹目がとんぼがえり、ボルトチェンジ、クイックターンでダメージを与えたときは、控えがいて必ず交代できるものとして計算し、1 匹目の特性を 2 匹目の攻撃に反映しません。  
+2 匹目のダメージが 1 匹目の乱数で変わる場合は、`total` が 1 匹ずつの最小と最大の和と一致しないことがあります。  
+防御側にみがわりがある場合は、2 匹とも、みがわりが受けた攻撃の数を反映してダメージの範囲を求めます。
+
+`premises` には、計算が置いている前提の ID のうち、当てはまるものがすべて入ります。
+
+| ID | 前提 |
+|---|---|
+| `added-effects-excluded` | 1 匹目の技の確率で起きる追加効果と、変化技の効果を 2 匹目に引き継がない。こごえるかぜで下がる素早さのように、必ず起きる追加効果にも引き継がないものがある |
+| `defender-reactions-excluded` | じゃくてんほけんやせいぎのこころのような、攻撃を受けた防御側の能力の変化と交代を 2 匹目に引き継がない |
+| `berry-before-item-removal` | 1 匹目のはたきおとすで持ち物が無くなる前に、オボンのみかオレンのみを食べる |
+| `protection-remains` | 1 匹目の技でまもるが解けることを 2 匹目に引き継がない |
+
+計算に含めず、`premises` にも入らない影響があります。次の一覧は主なもので、載っていない影響もあります。
+
+- 1 匹目の技の範囲に 2 匹目がいるときに、2 匹目が受けるダメージ。減ったあとの HP は 2 匹目の `attacker` の `currentHp` で渡してください
+- 1 匹目が反動やさめはだなどで倒れ、1 匹目の特性の効果が無くなること。じばくやいのちがけで倒れる場合は計算に含めます
+- どろぼうやついばむのように、はたきおとすのほかの技で、防御側の持ち物が無くなること
+- マジシャンやわるいてぐせで、防御側の持ち物が変わること
+- レッドカードで 1 匹目が交代し、防御側のレッドカードが無くなること
+- 1 匹目の技を無効にした防御側の特性で、HP が回復したり能力が上がったりすること。ちくでんやひらいしんが当てはまります
+- 1 匹目の技で 1 匹目の能力が上がったときに、びんじょうの防御側の能力も上がること
+- ドラゴンテールやともえなげで、防御側が交代すること
+- うちおとすで、防御側が接地すること
+- 攻撃する 2 匹の片方のしめりけで、もう片方のじばくなどが失敗すること
+- 攻撃する 2 匹の片方のひらいしんやよびみずが、もう片方の単体を狙う技を引き寄せること
+- 1 匹目がじばくなどで倒れて、2 匹目のおはかまいりの威力が上がること。倒れた 1 匹目の分は、2 匹目の `faintedAllies` に 1 を足して渡してください
+- ふしょくの攻撃側が、どくタイプやはがねタイプの防御側をどくにすること
+- ねっとう、ねっさのだいち、シャカシャカほうで、防御側のこおりが解けること
+
 ## 対応していないもの
 
 - テラスタルには対応していません

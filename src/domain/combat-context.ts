@@ -598,6 +598,14 @@ export const changeDefenderTypes = (
     defender: resolveBattlePokemon("defender", { ...ctx.defender, types }),
 })
 
+export const changeDefenderStatus = (
+    ctx: ResolvedCombatContext,
+    status: StatusCondition | undefined,
+): ResolvedCombatContext => ({
+    ...ctx,
+    defender: resolveBattlePokemon("defender", { ...ctx.defender, status }),
+})
+
 export const loseDefenderItem = (
     ctx: ResolvedCombatContext,
 ): ResolvedCombatContext => ({

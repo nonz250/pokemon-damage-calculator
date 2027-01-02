@@ -3,6 +3,7 @@ import {
     calculateDamageSummary,
     calculateKnockOut,
     calculateKnockOutProbability,
+    countStatesAfterUse,
     isKnockOutGuaranteedWithin,
     isKnockOutPossibleWithin,
     type KnockOutDamage,
@@ -4032,5 +4033,300 @@ describe("isKnockOutGuaranteedWithin", () => {
         expect(() => isKnockOutGuaranteedWithin({ hits: [] }, 30, 0)).toThrow(
             "Invalid hits length: 0",
         )
+    })
+})
+
+describe("countStatesAfterUse", () => {
+    const maxHp = 100
+    const halfHp = 50
+    const knockedOutHp = 0
+    const survivedHp = 1
+    const substituteHp = 20
+    const focusBand = {
+        kind: "survive-by-chance",
+        survivals: 1,
+        outOf: 10,
+    } as const satisfies KnockOutItem
+    const tenOrTwenty = toDamageDistribution([[10, 20]])
+    const thirtyOrForty = toDamageDistribution([[30, 40]])
+    const unchanged = {
+        itemConsumed: false,
+        substituteHp: 0,
+        substituteHits: 0,
+    }
+
+    it("ダメージごとに、残りHPと組み合わせ数とダメージの範囲を返すこと", () => {
+        expect(
+            countStatesAfterUse(
+                { hits: [toDamageDistribution([[10, 20, 20]])], maxHp },
+                maxHp,
+            ),
+        ).toStrictEqual({
+            states: [
+                {
+                    ...unchanged,
+                    count: 1n,
+                    minDamage: 10,
+                    maxDamage: 10,
+                    hp: 90,
+                },
+                {
+                    ...unchanged,
+                    count: 2n,
+                    minDamage: 20,
+                    maxDamage: 20,
+                    hp: 80,
+                },
+            ],
+            total: 3n,
+            hitCount: 1,
+        })
+    })
+
+    it("連続技では、同じ残りHPになる組み合わせをまとめること", () => {
+        const { states, total, hitCount } = countStatesAfterUse(
+            { hits: [tenOrTwenty, tenOrTwenty], maxHp },
+            maxHp,
+        )
+        expect(states.map(({ hp, count }) => [hp, count])).toStrictEqual([
+            [80, 1n],
+            [70, 2n],
+            [60, 1n],
+        ])
+        expect(total).toBe(4n)
+        expect(hitCount).toBe(2)
+    })
+
+    it("倒れた組み合わせは残りHPを0にし、倒れたあとの攻撃のダメージも範囲に含めること", () => {
+        expect(
+            countStatesAfterUse(
+                { hits: [tenOrTwenty, thirtyOrForty], maxHp },
+                10,
+            ).states,
+        ).toStrictEqual([
+            {
+                ...unchanged,
+                count: 4n,
+                minDamage: 40,
+                maxDamage: 60,
+                hp: knockedOutHp,
+            },
+        ])
+    })
+
+    it("満タンで倒れるダメージを受けると、きあいのタスキで耐えて持ち物が無くなること", () => {
+        const fatal = {
+            hits: [toDamageDistribution([[150, 160]])],
+            maxHp,
+            item: { kind: "survive-at-full-hp" },
+        } as const satisfies KnockOutDamage
+        expect(countStatesAfterUse(fatal, maxHp).states).toStrictEqual([
+            {
+                ...unchanged,
+                count: 2n,
+                minDamage: 150,
+                maxDamage: 160,
+                hp: survivedHp,
+                itemConsumed: true,
+            },
+        ])
+        expect(countStatesAfterUse(fatal, maxHp - 1).states).toStrictEqual([
+            {
+                ...unchanged,
+                count: 2n,
+                minDamage: 150,
+                maxDamage: 160,
+                hp: knockedOutHp,
+            },
+        ])
+    })
+
+    it("きあいのハチマキは無くならず、耐える組み合わせと倒れる組み合わせに分けること", () => {
+        const { states, total } = countStatesAfterUse(
+            {
+                hits: [toDamageDistribution([[50, 150]])],
+                maxHp,
+                item: focusBand,
+            },
+            maxHp,
+        )
+        expect(
+            states.map(({ hp, count, itemConsumed }) => [
+                hp,
+                count,
+                itemConsumed,
+            ]),
+        ).toStrictEqual([
+            [50, 10n, false],
+            [survivedHp, 1n, false],
+            [knockedOutHp, 9n, false],
+        ])
+        expect(total).toBe(20n)
+    })
+
+    it("回復のきのみは、発動のHP以下になった組み合わせでだけ食べること", () => {
+        const { states } = countStatesAfterUse(
+            {
+                hits: [toDamageDistribution([[49, 50]])],
+                maxHp,
+                item: { kind: "heal-at-hp", triggerHp: halfHp, hpRecovery: 25 },
+            },
+            maxHp,
+        )
+        expect(
+            states.map(({ hp, itemConsumed }) => [hp, itemConsumed]),
+        ).toStrictEqual([
+            [51, false],
+            [75, true],
+        ])
+    })
+
+    it("半減きのみは、受けた攻撃で使って無くなること", () => {
+        const { states } = countStatesAfterUse(
+            {
+                hits: [thirtyOrForty],
+                maxHp,
+                item: {
+                    kind: "reduce-hit",
+                    hits: [toDamageDistribution([[15, 20]])],
+                },
+            },
+            maxHp,
+        )
+        expect(
+            states.map(({ hp, itemConsumed }) => [hp, itemConsumed]),
+        ).toStrictEqual([
+            [85, true],
+            [80, true],
+        ])
+    })
+
+    it("みがわりが受けた攻撃の数を数え、壊れた攻撃の余りを本体に与えないこと", () => {
+        const { states } = countStatesAfterUse(
+            {
+                hits: [tenOrTwenty, thirtyOrForty],
+                maxHp,
+                substituteHp,
+            },
+            maxHp,
+        )
+        expect(
+            states.map(({ hp, substituteHp, substituteHits, count }) => [
+                hp,
+                substituteHp,
+                substituteHits,
+                count,
+            ]),
+        ).toStrictEqual([
+            [maxHp, 0, 2, 2n],
+            [70, 0, 1, 1n],
+            [60, 0, 1, 1n],
+        ])
+    })
+
+    it("みがわりが残ったら、みがわりの残りHPを返すこと", () => {
+        expect(
+            countStatesAfterUse(
+                { hits: [tenOrTwenty], maxHp, substituteHp },
+                maxHp,
+            ).states.map(({ hp, substituteHp }) => [hp, substituteHp]),
+        ).toStrictEqual([
+            [maxHp, 10],
+            [maxHp, 0],
+        ])
+    })
+
+    it("本体が最初に受ける攻撃を防いだときは、消費したHPではなく技のダメージを範囲にすること", () => {
+        expect(
+            countStatesAfterUse(
+                {
+                    hits: [thirtyOrForty],
+                    firstBodyHits: [toDamageDistribution([[12, 12]])],
+                    maxHp,
+                },
+                maxHp,
+            ).states,
+        ).toStrictEqual([
+            { ...unchanged, count: 2n, minDamage: 30, maxDamage: 40, hp: 88 },
+        ])
+    })
+
+    it("1回目の使用だけ違うダメージがあれば、そのダメージで数えること", () => {
+        expect(
+            countStatesAfterUse(
+                {
+                    hits: [thirtyOrForty],
+                    firstUse: { hits: [tenOrTwenty] },
+                    maxHp,
+                },
+                maxHp,
+            ).states.map(({ hp }) => hp),
+        ).toStrictEqual([90, 80])
+    })
+
+    it.each<[string, KnockOutDamage, number]>([
+        ["持ち物が無い", { hits: [tenOrTwenty, thirtyOrForty], maxHp }, halfHp],
+        [
+            "きあいのハチマキを持つ",
+            {
+                hits: [tenOrTwenty, thirtyOrForty],
+                maxHp,
+                item: focusBand,
+            },
+            halfHp,
+        ],
+        [
+            "回復のきのみを持つ",
+            {
+                hits: [thirtyOrForty, thirtyOrForty, thirtyOrForty],
+                maxHp,
+                item: { kind: "heal-at-hp", triggerHp: halfHp, hpRecovery: 10 },
+            },
+            maxHp,
+        ],
+        [
+            "みがわりが受けた攻撃の数でダメージが変わる",
+            {
+                hits: [tenOrTwenty, tenOrTwenty, tenOrTwenty],
+                usesBySubstituteHits: [
+                    { hits: [tenOrTwenty, thirtyOrForty, thirtyOrForty] },
+                    { hits: [tenOrTwenty, tenOrTwenty, thirtyOrForty] },
+                    { hits: [tenOrTwenty, tenOrTwenty, tenOrTwenty] },
+                ],
+                substituteHp,
+                maxHp,
+            },
+            70,
+        ],
+        ["こらえている", { hits: [thirtyOrForty], endured: true, maxHp }, 30],
+        [
+            "満タンで耐える",
+            {
+                hits: [toDamageDistribution([[90, 110]]), tenOrTwenty],
+                survivesAtFullHp: true,
+                maxHp,
+            },
+            maxHp,
+        ],
+    ])("%s相手では、倒れた組み合わせの割合が1回の使用で倒せる確率と同じになること", (_name, damage, hp) => {
+        const { states, total } = countStatesAfterUse(damage, hp)
+        const knockedOut = states
+            .filter((state) => state.hp === knockedOutHp)
+            .reduce((sum, { count }) => sum + count, 0n)
+        expect(Number(knockedOut) / Number(total)).toBe(
+            calculateKnockOutProbability(damage, hp, 1),
+        )
+    })
+
+    it("技以外のHPの増減を渡すと拒否すること", () => {
+        expect(() =>
+            countStatesAfterUse(
+                {
+                    hits: [tenOrTwenty],
+                    hpChanges: { beforeFirstUse: [-10], betweenUses: [] },
+                },
+                maxHp,
+            ),
+        ).toThrow("Invalid hpChanges: not supported")
     })
 })

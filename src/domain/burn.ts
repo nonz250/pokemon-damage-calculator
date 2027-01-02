@@ -1,7 +1,7 @@
 // タイプ・とくせい・接地を横断するため、ability.ts に置くと grounded.ts 経由で循環参照になる
 import {
     burnsAttackerOnBodyHitByAbility,
-    preventsBurnByAbility,
+    preventsStatusByAbility,
 } from "@/domain/ability"
 import {
     burnAttacker,
@@ -20,7 +20,7 @@ const isAttackerBurnedOnBodyHit = (ctx: ResolvedCombatContext): boolean => {
     return (
         burnsAttackerOnBodyHitByAbility(defender.abilityId) &&
         attacker.status === undefined &&
-        !preventsBurnByAbility(attacker.abilityId, ctx) &&
+        !preventsStatusByAbility(attacker.abilityId, "burn", ctx) &&
         !isStatusPreventedByTypeOrTerrain(
             "burn",
             attacker,

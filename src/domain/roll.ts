@@ -336,6 +336,7 @@ const MAXIMUM_HITS_PER_USE = 10
 
 /** みがわりが無いことを表す残り HP。 */
 const NO_SUBSTITUTE_HP = 0
+const NO_SUBSTITUTE_HITS = 0
 
 /** 撃破判定に使えるみがわりの残り HP の最小値。 */
 const MINIMUM_SUBSTITUTE_HP = 1
@@ -757,7 +758,7 @@ const resolveKnockOutDamage = (
 }
 
 /** 場合の数の比を割合にする。 */
-const probabilityOf = (favorable: bigint, total: bigint): number => {
+export const probabilityOf = (favorable: bigint, total: bigint): number => {
     const divisor = Number(total)
     if (Number.isFinite(divisor)) return Number(favorable) / divisor
     // 分母が double の範囲を超えると Number() が Infinity になり、そのまま割ると NaN になる。
@@ -938,6 +939,53 @@ const freshBodyHitOf = (
         : { distribution: fullHpHit, keepsItem: held }
 }
 
+/**
+ * 確率で耐える持ち物は倒れる遷移を outOf 通りに分けるので、ほかの遷移も outOf 倍して分母を揃える。
+ * 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
+ */
+const scaleByChance = (
+    combinations: bigint,
+    item: KnockOutItem | undefined,
+): bigint =>
+    item?.kind === "survive-by-chance"
+        ? combinations * BigInt(item.outOf)
+        : combinations
+
+/**
+ * 本体が 1 発を受けたあとの残り HP と持ち物ごとに、組み合わせ数を place に渡す。body の held は、この発で使う持ち物を除いたもの。
+ * 配列で返さないのは、乱数ごとに配列を作ると能力ポイントの逆算が遅くなるため
+ */
+const placeBodyAfterHit = (
+    { hp, held }: BodyState,
+    hitDamage: number,
+    combinations: bigint,
+    floor: number,
+    damage: ResolvedKnockOutDamage,
+    place: (hp: number, held: boolean, combinations: bigint) => void,
+) => {
+    const { item, maxHp } = damage
+    const next = Math.max(hp - hitDamage, floor)
+    if (next !== KNOCKED_OUT_HP) {
+        const eatenHp = eatenHpOf(next, held, damage)
+        if (eatenHp === undefined)
+            place(next, held, scaleByChance(combinations, item))
+        else place(eatenHp, false, scaleByChance(combinations, item))
+        return
+    }
+    // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
+    if (held && item?.kind === "survive-at-full-hp" && hp === maxHp)
+        place(SURVIVED_HP, false, combinations)
+    else if (item?.kind === "survive-by-chance") {
+        const survivals = BigInt(item.survivals)
+        place(SURVIVED_HP, held, combinations * survivals)
+        place(
+            KNOCKED_OUT_HP,
+            held,
+            combinations * (BigInt(item.outOf) - survivals),
+        )
+    } else place(KNOCKED_OUT_HP, held, combinations)
+}
+
 /** 1 発ぶん状態を進める。floorOf は残り HP ごとの、この発で倒れずに残る HP の下限 */
 const advanceHit = (
     counts: KnockOutCounts,
@@ -946,15 +994,9 @@ const advanceHit = (
     damage: ResolvedKnockOutDamage,
 ): KnockOutCounts => {
     const { hit } = knockOutHit
-    const { item, maxHp } = damage
-    const chance =
-        item?.kind === "survive-by-chance"
-            ? { survivals: BigInt(item.survivals), outOf: BigInt(item.outOf) }
-            : undefined
-    // 確率で耐える持ち物は倒れる遷移を outOf 通りに分けるので、ほかの遷移も outOf 倍して分母を揃える。
-    // 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
+    const { maxHp } = damage
     const scaled = (combinations: bigint) =>
-        chance === undefined ? combinations : combinations * chance.outOf
+        scaleByChance(combinations, damage.item)
     const substituteHit =
         counts.unhit.hp === maxHp ? (knockOutHit.fullHpHit ?? hit) : hit
     const substitute = counts.substitute.map(() => 0n)
@@ -988,37 +1030,18 @@ const advanceHit = (
     const receive = (
         remaining: number,
         count: bigint,
-        { distribution, keepsItem: keeps }: BodyHit,
+        { distribution, keepsItem }: BodyHit,
     ) => {
         const floor = floorOf(remaining)
-        for (const outcome of distribution.outcomes) {
-            const combinations = count * outcome.count
-            const next = Math.max(remaining - outcome.damage, floor)
-            if (next !== KNOCKED_OUT_HP) {
-                const eatenHp = eatenHpOf(next, keeps, damage)
-                if (eatenHp === undefined)
-                    place(next, keeps, scaled(combinations))
-                else place(eatenHp, false, scaled(combinations))
-                continue
-            }
-            // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
-            if (
-                keeps &&
-                item?.kind === "survive-at-full-hp" &&
-                remaining === maxHp
+        for (const outcome of distribution.outcomes)
+            placeBodyAfterHit(
+                { hp: remaining, held: keepsItem },
+                outcome.damage,
+                count * outcome.count,
+                floor,
+                damage,
+                place,
             )
-                place(SURVIVED_HP, false, scaled(combinations))
-            else if (chance === undefined)
-                place(KNOCKED_OUT_HP, false, combinations)
-            else {
-                place(SURVIVED_HP, false, combinations * chance.survivals)
-                place(
-                    KNOCKED_OUT_HP,
-                    false,
-                    combinations * (chance.outOf - chance.survivals),
-                )
-            }
-        }
     }
     const freshBodyHit = freshBodyHitOf(knockOutHit, counts.unhit, maxHp)
     if (counts.fresh !== 0n)
@@ -1278,4 +1301,197 @@ export const isKnockOutGuaranteedWithin = (
         hits,
         ({ body, total }) => (body[KNOCKED_OUT_HP] ?? 0n) === total,
     )
+}
+
+export interface StateAfterUse {
+    readonly count: bigint
+    /** この状態になるときに、使用が与えたダメージの合計の最小値。firstBodyHits の発では、消費する HP ではなく hits のダメージで数える */
+    readonly minDamage: number
+    /** この状態になるときに、使用が与えたダメージの合計の最大値。数え方は minDamage と同じ */
+    readonly maxDamage: number
+    /** 本体の残り HP。0 なら倒れている */
+    readonly hp: number
+    /** 無くなる持ち物がこの使用で無くなったか。 */
+    readonly itemConsumed: boolean
+    /** みがわりの残り HP。みがわりが無いか壊れたあとは 0 */
+    readonly substituteHp: number
+    /** この使用でみがわりが受けた発の数。残りの発は本体が受けている */
+    readonly substituteHits: number
+}
+
+export interface StatesAfterUse {
+    readonly states: readonly StateAfterUse[]
+    /** すべての組み合わせ数。states の count の合計 */
+    readonly total: bigint
+    readonly hitCount: number
+}
+
+/** この状態の本体かみがわりが受ける発。みがわりが受けた発の数で変わる発では、その数の発に差し替える */
+const hitInState = (
+    hit: KnockOutHit,
+    { substituteHp, substituteHits }: StateAfterUse,
+): KnockOutHit => {
+    const hitsOnSubstitute =
+        substituteHp === NO_SUBSTITUTE_HP ? substituteHits : substituteHits + 1
+    return hit.bySubstituteHits?.[hitsOnSubstitute - 1] ?? hit
+}
+
+const addDamageRange = (
+    state: StateAfterUse,
+    minDamage: number,
+    maxDamage: number,
+): StateAfterUse => ({
+    ...state,
+    minDamage: state.minDamage + minDamage,
+    maxDamage: state.maxDamage + maxDamage,
+})
+
+const addDistributionRange = (
+    state: StateAfterUse,
+    { outcomes }: DamageDistribution,
+): StateAfterUse => {
+    const damages = outcomes.map(({ damage }) => damage)
+    return addDamageRange(state, Math.min(...damages), Math.max(...damages))
+}
+
+const statesAfterSubstituteHit = (
+    state: StateAfterUse,
+    { hit, fullHpHit }: KnockOutHit,
+    { item, maxHp }: ResolvedKnockOutDamage,
+): StateAfterUse[] => {
+    const { outcomes } = state.hp === maxHp ? (fullHpHit ?? hit) : hit
+    return outcomes.map((outcome) => ({
+        ...addDamageRange(state, outcome.damage, outcome.damage),
+        count: scaleByChance(state.count * outcome.count, item),
+        // 壊れた発の余りは本体に及ばない
+        substituteHp: Math.max(
+            state.substituteHp - outcome.damage,
+            NO_SUBSTITUTE_HP,
+        ),
+        substituteHits: state.substituteHits + 1,
+    }))
+}
+
+const statesAfterBodyHit = (
+    state: StateAfterUse,
+    hit: KnockOutHit,
+    isFirstBodyHit: boolean,
+    startsWithConsumable: boolean,
+    damage: ResolvedKnockOutDamage,
+): StateAfterUse[] => {
+    const { maxHp } = damage
+    const body = {
+        hp: state.hp,
+        held: startsWithConsumable && !state.itemConsumed,
+    }
+    const { distribution, keepsItem } = isFirstBodyHit
+        ? freshBodyHitOf(hit, body, maxHp)
+        : bodyHitOf(hit, body.held)
+    const replacesDamage = isFirstBodyHit && hit.firstBodyHit !== undefined
+    const floor =
+        damage.endured || (damage.survivesAtFullHp && state.hp === maxHp)
+            ? SURVIVED_HP
+            : KNOCKED_OUT_HP
+    const states: StateAfterUse[] = []
+    for (const outcome of distribution.outcomes) {
+        const damaged = replacesDamage
+            ? addDistributionRange(state, hit.hit)
+            : addDamageRange(state, outcome.damage, outcome.damage)
+        placeBodyAfterHit(
+            { hp: state.hp, held: keepsItem },
+            outcome.damage,
+            state.count * outcome.count,
+            floor,
+            damage,
+            (hp, held, count) =>
+                states.push({
+                    ...damaged,
+                    count,
+                    hp,
+                    itemConsumed: startsWithConsumable && !held,
+                }),
+        )
+    }
+    return states
+}
+
+const mergeStates = (states: readonly StateAfterUse[]): StateAfterUse[] => {
+    const merged = new Map<string, StateAfterUse>()
+    for (const state of states) {
+        const key = [
+            state.hp,
+            state.itemConsumed,
+            state.substituteHp,
+            state.substituteHits,
+        ].join()
+        const same = merged.get(key)
+        merged.set(
+            key,
+            same === undefined
+                ? state
+                : {
+                      ...state,
+                      count: same.count + state.count,
+                      minDamage: Math.min(same.minDamage, state.minDamage),
+                      maxDamage: Math.max(same.maxDamage, state.maxDamage),
+                  },
+        )
+    }
+    return [...merged.values()]
+}
+
+/**
+ * 1 回目の使用のあとの状態を、残り HP と持ち物などの組ごとに数える。
+ * 撃破判定の KnockOutCounts を使わないのは、ダメージの最小と最大や、みがわりが受けた発の数を持たせると、能力ポイントの逆算が遅くなるため
+ * @throws 撃破判定と同じ入力の誤りがある場合と、この関数では数えない hpChanges がある場合。
+ */
+export const countStatesAfterUse = (
+    knockOutDamage: KnockOutDamage,
+    hp: number,
+): StatesAfterUse => {
+    if (knockOutDamage.hpChanges !== undefined)
+        throw new Error("Invalid hpChanges: not supported")
+    const damage = resolveKnockOutDamage(knockOutDamage, hp)
+    const startsWithConsumable = initialCounts(damage).unhit.held
+    const [hits = damage.hits] = damage.useHits
+    let states: readonly StateAfterUse[] = [
+        {
+            count: 1n,
+            minDamage: NO_DAMAGE,
+            maxDamage: NO_DAMAGE,
+            hp,
+            itemConsumed: false,
+            substituteHp: damage.substituteHp,
+            substituteHits: NO_SUBSTITUTE_HITS,
+        },
+    ]
+    for (const [hitIndex, useHit] of hits.entries())
+        states = mergeStates(
+            states.flatMap((state) => {
+                const hit = hitInState(useHit, state)
+                // 倒れた組み合わせにも発のダメージを足すのは、技のダメージの範囲が、倒れたあとの発も含むため
+                if (state.hp === KNOCKED_OUT_HP)
+                    return {
+                        ...addDistributionRange(state, hit.hit),
+                        count: scaleByChance(
+                            state.count * hit.hit.total,
+                            damage.item,
+                        ),
+                    }
+                return state.substituteHp === NO_SUBSTITUTE_HP
+                    ? statesAfterBodyHit(
+                          state,
+                          hit,
+                          hitIndex === state.substituteHits,
+                          startsWithConsumable,
+                          damage,
+                      )
+                    : statesAfterSubstituteHit(state, hit, damage)
+            }),
+        )
+    return {
+        states,
+        total: states.reduce((sum, { count }) => sum + count, 0n),
+        hitCount: hits.length,
+    }
 }
