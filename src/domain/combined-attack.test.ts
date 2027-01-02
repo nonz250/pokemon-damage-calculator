@@ -430,6 +430,21 @@ describe("calculateCombinedAttack", () => {
         const slowbro = neutral("Slowbro")
         const farigiraf = real("Farigiraf", "Cud-Chew")
 
+        it("ちからずくの攻撃側のアシッドボムでは、とくぼうが下がらないこと", () => {
+            const acidSpray = {
+                moveId: "Acid-Spray",
+                attacker: real("Conkeldurr", "Sheer-Force"),
+            } as const
+            const { attacks } = resultOf(
+                { defender: slowbro },
+                acidSpray,
+                heatWave,
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({ defender: slowbro, ...heatWave }),
+            )
+        })
+
         it.each<
             [string, CombinedAttack, CombinedAttack, Target, Partial<Target>]
         >([

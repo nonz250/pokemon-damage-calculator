@@ -221,8 +221,14 @@ const changeRanksByMove = (
     hitsBody: boolean,
 ): ResolvedCombatContext => {
     if (!changesStateOnEveryHit(ctx)) return ctx
+    const losesDefenderRankChange =
+        ctx.move.sheerForceEligible === true &&
+        removesAddedEffectsByAbility(ctx.attacker.abilityId)
     const ranked = (ctx.move.changedRanks ?? [])
-        .filter(({ side }) => hitsBody || side === "attacker")
+        .filter(
+            ({ side }) =>
+                side === "attacker" || (hitsBody && !losesDefenderRankChange),
+        )
         .reduce(changeRankByMove, ctx)
     return hitsBody && ctx.move.removesOnHit === "defender-ranks"
         ? resetDefenderRanks(ranked)
