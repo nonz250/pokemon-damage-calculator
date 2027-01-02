@@ -327,8 +327,20 @@ describe("2匹で攻撃するcalc", () => {
             [
                 "確率で起きる追加効果",
                 ["ねっぷう", "じしん", ...charizard, ...garchomp, ...metagross],
-                "前提: 1 匹目の技の確率で起きる追加効果と変化技の効果は、2 匹目の計算に入れない",
-                "Assumption: chance-based added effects and status move effects of the first move are not counted in the second attack",
+                "前提: 1 匹目の技の確率で起きる追加効果と変化技の効果は、2 匹目の計算に入れない。必ず起きる追加効果にも、こごえるかぜで下がる素早さのように入れないものがある",
+                "Assumption: chance-based added effects and status move effects of the first move are not counted in the second attack, nor are some guaranteed added effects such as the Speed drop of Icy Wind",
+            ],
+            [
+                "必ず起きる追加効果",
+                [
+                    "こごえるかぜ",
+                    "じしん",
+                    ...weavile,
+                    ...garchomp,
+                    ...dragonite,
+                ],
+                "前提: 1 匹目の技の確率で起きる追加効果と変化技の効果は、2 匹目の計算に入れない。必ず起きる追加効果にも、こごえるかぜで下がる素早さのように入れないものがある",
+                "Assumption: chance-based added effects and status move effects of the first move are not counted in the second attack, nor are some guaranteed added effects such as the Speed drop of Icy Wind",
             ],
             [
                 "防御側の持ち物の反応",

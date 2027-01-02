@@ -247,7 +247,7 @@ export const ja: Messages = {
             `2 匹の攻撃で倒せる確率: ${probability}`,
         combinedAttackPremises: {
             "added-effects-excluded":
-                "前提: 1 匹目の技の確率で起きる追加効果と変化技の効果は、2 匹目の計算に入れない",
+                "前提: 1 匹目の技の確率で起きる追加効果と変化技の効果は、2 匹目の計算に入れない。必ず起きる追加効果にも、こごえるかぜで下がる素早さのように入れないものがある",
             "defender-reactions-excluded":
                 "前提: 1 匹目の攻撃を受けた防御側の特性や持ち物による能力の変化と交代は、2 匹目の計算に入れない",
             "berry-before-item-removal":

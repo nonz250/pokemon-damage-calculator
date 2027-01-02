@@ -257,7 +257,7 @@ export const en: Messages = {
             `Chance to knock out with both attacks: ${probability}`,
         combinedAttackPremises: {
             "added-effects-excluded":
-                "Assumption: chance-based added effects and status move effects of the first move are not counted in the second attack",
+                "Assumption: chance-based added effects and status move effects of the first move are not counted in the second attack, nor are some guaranteed added effects such as the Speed drop of Icy Wind",
             "defender-reactions-excluded":
                 "Assumption: stat changes and switching caused by the defender's ability or item after the first attack are not counted in the second attack",
             "berry-before-item-removal":
