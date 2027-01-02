@@ -20,7 +20,6 @@ import {
 } from "@/domain/combat-context"
 import {
     type CalculateDamageInput,
-    calculateDamage,
     calculateKnockOutDamage,
     type DefenderTransientState,
     toCombatContext,
@@ -117,8 +116,8 @@ export interface DamageRange {
  */
 export interface CombinedAttackResult {
     /**
-     * ja: 攻撃した順に並べた、1 匹ずつのダメージの範囲です。2 匹目の範囲は、1 匹目の攻撃のあとに起こりうるすべての状態を含みます。1 匹目の攻撃で倒れた相手は、残り HP が 1 のものとして範囲に含めます。1 匹目の範囲は、みがわりが受ける攻撃の数を反映するので、みがわりがあると calculateDamage の範囲と違うことがあります。
-     * en: The damage range of each attack in order. The second range covers every state the first attack can leave. A target knocked out by the first attack is included as if it had 1 HP left. The first range reflects how many hits the substitute takes, so it can differ from the range of calculateDamage when the target has a substitute.
+     * ja: 攻撃した順に並べた、1 匹ずつのダメージの範囲です。2 匹目の範囲は、1 匹目の攻撃のあとに起こりうるすべての状態を含みます。1 匹目の攻撃で倒れた相手は、残り HP が 1 のものとして範囲に含めます。どちらの範囲も、みがわりが受ける攻撃の数を反映するので、みがわりがあると calculateDamage の範囲と違うことがあります。
+     * en: The damage range of each attack in order. The second range covers every state the first attack can leave. A target knocked out by the first attack is included as if it had 1 HP left. Both ranges reflect how many hits the substitute takes, so they can differ from the range of calculateDamage when the target has a substitute.
      */
     readonly attacks: readonly [DamageRange, DamageRange]
     /**
@@ -189,11 +188,6 @@ const addFractions = (a: Fraction, b: Fraction): Fraction =>
               denominator: a.denominator * b.denominator,
           }
 
-const boundsOf = (rolls: readonly number[]): DamageBounds => ({
-    minDamage: Math.min(...rolls),
-    maxDamage: Math.max(...rolls),
-})
-
 const unionOf = (bounds: readonly DamageBounds[]): DamageBounds => ({
     minDamage: Math.min(...bounds.map(({ minDamage }) => minDamage)),
     maxDamage: Math.max(...bounds.map(({ maxDamage }) => maxDamage)),
@@ -252,13 +246,14 @@ interface AttackOutcome {
 const resolveAttack = (input: CalculateDamageInput): AttackOutcome => {
     const ctx = resolveCombatContext(toCombatContext(input))
     const damage = calculateKnockOutDamage(input)
-    const bounds = boundsOf(calculateDamage(input))
+    const after = countStatesAfterUse(damage, ctx.defender.currentHp)
+    const bounds = unionOf(after.states)
     return {
         ctx,
         bounds,
         dealsDamage: bounds.maxDamage !== NO_DAMAGE,
         item: damage.item,
-        after: countStatesAfterUse(damage, ctx.defender.currentHp),
+        after,
         hitsSubstitute: damage.substituteHp !== undefined,
     }
 }
@@ -439,7 +434,7 @@ export const calculateCombinedAttack = (
     const maxHp = target.defender.realStats.h
     return {
         attacks: [
-            toDamageRange(unionOf(states), maxHp),
+            toDamageRange(first.bounds, maxHp),
             toDamageRange(secondBounds, maxHp),
         ],
         total: toDamageRange(totalBounds, maxHp),

@@ -193,7 +193,7 @@ describe("calculateCombinedAttack", () => {
         expect(boundsOf(total)).toStrictEqual([92, 109])
     })
 
-    describe("みがわりと1匹目の範囲", () => {
+    describe("みがわりとダメージの範囲", () => {
         const dragonite = real("Dragonite", "Multiscale")
         const rockBlast: CombinedAttack = {
             moveId: "Rock-Blast",
@@ -202,6 +202,10 @@ describe("calculateCombinedAttack", () => {
         }
         // みがわりの HP は 41 で、半減した 1 発は 13〜16 なので、4 発ともマルチスケイルで半減する
         const halvedRockBlast: Bounds = [52, 64]
+        const protect: CombinedAttack = {
+            moveId: "Protect",
+            attacker: weavile,
+        }
 
         it("みがわりが途中で壊れる連続技では、みがわりが受けた攻撃を反映し、合計と矛盾しないこと", () => {
             const { attacks, total } = resultOf(
@@ -223,6 +227,39 @@ describe("calculateCombinedAttack", () => {
             expect(total.maxDamage).toBeLessThanOrEqual(
                 first.maxDamage + second.maxDamage,
             )
+        })
+
+        it("1匹目がみがわりに触れないとき、2匹目と合計の範囲がみがわりの受けた攻撃を反映すること", () => {
+            const { attacks, total } = resultOf(
+                {
+                    defender: dragonite,
+                    defenderState: { substitute: true },
+                },
+                protect,
+                rockBlast,
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(halvedRockBlast)
+            expect(boundsOf(total)).toStrictEqual(halvedRockBlast)
+        })
+
+        it("1匹目がみがわりのHPを減らしたとき、2匹目と合計の範囲が残りのみがわりの受けた攻撃を反映すること", () => {
+            const { attacks, total } = resultOf(
+                {
+                    defender: dragonite,
+                    defenderState: { substitute: true },
+                },
+                {
+                    moveId: "Rock-Slide",
+                    attacker: real("Sylveon", "Cute-Charm"),
+                },
+                rockBlast,
+            )
+            // みがわりの残り HP は 22〜25 で、ロックブラストは 2 発目で壊す。本体への 1 発目までの 3 発が 13〜16、4 発目が 26〜32 になる
+            expect(attacks.map(boundsOf)).toStrictEqual([
+                [16, 19],
+                [65, 80],
+            ])
+            expect(boundsOf(total)).toStrictEqual([81, 99])
         })
 
         it("みがわりがすべての攻撃を受けるとき、合計が1匹ずつの範囲の和になること", () => {
@@ -267,10 +304,14 @@ describe("calculateCombinedAttack", () => {
                 dragonite,
             ],
             ["効果の無い相手への技", earthquake, real("Gengar", "Levitate")],
-        ])("みがわりが無ければ、%sの範囲が1匹だけの計算と同じになること", (_name, first, defender) => {
+        ])("みがわりが無ければ、%sの範囲が何匹目でも1匹だけの計算と同じになること", (_name, attack, defender) => {
+            const expected = singleBounds({ defender, ...attack })
             expect(
-                boundsOf(resultOf({ defender }, first, heatWave).attacks[0]),
-            ).toStrictEqual(singleBounds({ defender, ...first }))
+                boundsOf(resultOf({ defender }, attack, heatWave).attacks[0]),
+            ).toStrictEqual(expected)
+            expect(
+                boundsOf(resultOf({ defender }, protect, attack).attacks[1]),
+            ).toStrictEqual(expected)
         })
     })
 
