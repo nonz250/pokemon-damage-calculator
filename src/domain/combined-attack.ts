@@ -117,8 +117,8 @@ export interface DamageRange {
  */
 export interface CombinedAttackResult {
     /**
-     * ja: 攻撃した順に並べた、1 匹ずつのダメージの範囲です。2 匹目の範囲は、1 匹目の攻撃のあとに起こりうるすべての状態を含みます。1 匹目の攻撃で倒れた相手は、残り HP が 1 のものとして範囲に含めます。
-     * en: The damage range of each attack in order. The second range covers every state the first attack can leave. A target knocked out by the first attack is included as if it had 1 HP left.
+     * ja: 攻撃した順に並べた、1 匹ずつのダメージの範囲です。2 匹目の範囲は、1 匹目の攻撃のあとに起こりうるすべての状態を含みます。1 匹目の攻撃で倒れた相手は、残り HP が 1 のものとして範囲に含めます。1 匹目の範囲は、みがわりが受ける攻撃の数を反映するので、みがわりがあると calculateDamage の範囲と違うことがあります。
+     * en: The damage range of each attack in order. The second range covers every state the first attack can leave. A target knocked out by the first attack is included as if it had 1 HP left. The first range reflects how many hits the substitute takes, so it can differ from the range of calculateDamage when the target has a substitute.
      */
     readonly attacks: readonly [DamageRange, DamageRange]
     /**
@@ -431,20 +431,15 @@ export const calculateCombinedAttack = (
     })
 
     const secondBounds = unionOf(pairs.map(({ second }) => second))
-    const isSecondSteady = pairs.every(
-        ({ second }) =>
-            second.minDamage === secondBounds.minDamage &&
-            second.maxDamage === secondBounds.maxDamage,
+    const totalBounds = unionOf(
+        pairs.map((pair) => sumOf(pair.first, pair.second)),
     )
-    const totalBounds = isSecondSteady
-        ? sumOf(first.bounds, secondBounds)
-        : unionOf(pairs.map((pair) => sumOf(pair.first, pair.second)))
     // 状態ごとに割ってから足すと、必ず倒せる計算の確率が丸めで 1 にならないことがある
     const knockOut = pairs.map((pair) => pair.knockOut).reduce(addFractions)
     const maxHp = target.defender.realStats.h
     return {
         attacks: [
-            toDamageRange(first.bounds, maxHp),
+            toDamageRange(unionOf(states), maxHp),
             toDamageRange(secondBounds, maxHp),
         ],
         total: toDamageRange(totalBounds, maxHp),

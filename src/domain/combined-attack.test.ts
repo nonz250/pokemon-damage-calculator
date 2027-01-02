@@ -193,6 +193,87 @@ describe("calculateCombinedAttack", () => {
         expect(boundsOf(total)).toStrictEqual([92, 109])
     })
 
+    describe("みがわりと1匹目の範囲", () => {
+        const dragonite = real("Dragonite", "Multiscale")
+        const rockBlast: CombinedAttack = {
+            moveId: "Rock-Blast",
+            attacker: garchomp,
+            hits: 4,
+        }
+        // みがわりの HP は 41 で、半減した 1 発は 13〜16 なので、4 発ともマルチスケイルで半減する
+        const halvedRockBlast: Bounds = [52, 64]
+
+        it("みがわりが途中で壊れる連続技では、みがわりが受けた攻撃を反映し、合計と矛盾しないこと", () => {
+            const { attacks, total } = resultOf(
+                {
+                    defender: dragonite,
+                    defenderState: { substitute: true },
+                },
+                rockBlast,
+                {
+                    moveId: "Hard-Press",
+                    attacker: real("Metagross", "Clear-Body"),
+                },
+            )
+            const [first, second] = attacks
+            expect(boundsOf(first)).toStrictEqual(halvedRockBlast)
+            expect(total.minDamage).toBeGreaterThanOrEqual(
+                first.minDamage + second.minDamage,
+            )
+            expect(total.maxDamage).toBeLessThanOrEqual(
+                first.maxDamage + second.maxDamage,
+            )
+        })
+
+        it("みがわりがすべての攻撃を受けるとき、合計が1匹ずつの範囲の和になること", () => {
+            const sturdySubstituteHp = 999
+            const target = {
+                defender: dragonite,
+                defenderState: {
+                    substitute: true,
+                    substituteHp: sturdySubstituteHp,
+                },
+            }
+            const { attacks, total } = resultOf(target, rockBlast, heatWave)
+            const second = singleBounds({ ...target, ...heatWave })
+            expect(attacks.map(boundsOf)).toStrictEqual([
+                halvedRockBlast,
+                second,
+            ])
+            expect(boundsOf(total)).toStrictEqual([
+                halvedRockBlast[0] + second[0],
+                halvedRockBlast[1] + second[1],
+            ])
+        })
+
+        it.each<[string, CombinedAttack, BattlePokemon]>([
+            ["マルチスケイルの相手への連続技", rockBlast, dragonite],
+            [
+                "オボンのみの相手への連続技",
+                rockBlast,
+                bulkyMetagross("Sitrus-Berry"),
+            ],
+            [
+                "途中で倒れる相手への連続技",
+                rockBlast,
+                { ...dragonite, currentHp: 1 },
+            ],
+            [
+                "おやこあいの攻撃側の技",
+                {
+                    ...stoneEdge,
+                    attacker: real("Garchomp", "Parental-Bond"),
+                },
+                dragonite,
+            ],
+            ["効果の無い相手への技", earthquake, real("Gengar", "Levitate")],
+        ])("みがわりが無ければ、%sの範囲が1匹だけの計算と同じになること", (_name, first, defender) => {
+            expect(
+                boundsOf(resultOf({ defender }, first, heatWave).attacks[0]),
+            ).toStrictEqual(singleBounds({ defender, ...first }))
+        })
+    })
+
     it("attacksが2つでなければ拒否すること", () => {
         const attacksOf = (attacks: unknown) => () =>
             calculateCombinedAttack({
