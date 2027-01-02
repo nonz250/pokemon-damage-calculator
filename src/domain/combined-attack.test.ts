@@ -929,6 +929,36 @@ describe("calculateCombinedAttack", () => {
             )
         })
 
+        it.each<[string, MoveId, BattlePokemon, boolean]>([
+            ["とんぼがえりで交代する", "U-turn", bulkyMetagross(), false],
+            [
+                "ボルトチェンジで交代する",
+                "Volt-Switch",
+                bulkyMetagross(),
+                false,
+            ],
+            ["クイックターンで交代する", "Flip-Turn", bulkyMetagross(), false],
+            [
+                "効果の無い相手へのボルトチェンジで交代しない",
+                "Volt-Switch",
+                garchomp,
+                true,
+            ],
+        ])("1匹目が%sとき、交代した場合だけ2匹目にフェアリーオーラが効かないこと", (_name, moveId, defender, isFairyAuraOnField) => {
+            const { attacks } = resultOf(
+                { defender },
+                { moveId, attacker: real("Persian", "Fairy-Aura") },
+                moonblast,
+            )
+            expect(boundsOf(attacks[1])).toStrictEqual(
+                singleBounds({
+                    defender,
+                    ...moonblast,
+                    isFairyAuraOnField,
+                }),
+            )
+        })
+
         it("2匹ともりんしょうを使うと、2匹目の威力だけが2倍になること", () => {
             const round: CombinedAttack = {
                 moveId: "Round",

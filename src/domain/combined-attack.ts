@@ -161,6 +161,12 @@ const REACTING_ITEMS: readonly ItemId[] = [
 // ignoresProtect で決めないのは、みらいよちがまもるを解かずに当たるため
 const PROTECTION_LIFTING_MOVES: readonly MoveId[] = ["Feint", "Phantom-Force"]
 
+const SWITCHING_MOVES: readonly MoveId[] = [
+    "U-turn",
+    "Volt-Switch",
+    "Flip-Turn",
+]
+
 const ATTACK_COUNT = 2
 const NO_DAMAGE = 0
 
@@ -395,7 +401,9 @@ export const calculateCombinedAttack = (
         ),
     )
     const { dealsDamage } = first
-    const isFirstAttackerFainted = faintsAttackerByUse(first.ctx, dealsDamage)
+    const leavesField =
+        faintsAttackerByUse(first.ctx, dealsDamage) ||
+        (dealsDamage && SWITCHING_MOVES.includes(firstAttack.moveId))
     const { states, total, hitCount } = first.after
 
     const pairs = states.map((state) => {
@@ -408,7 +416,7 @@ export const calculateCombinedAttack = (
                     ? targetAfterAttack(settledTarget, first, after, state)
                     : settledTarget,
                 settledSecondAttack,
-                isFirstAttackerFainted ? undefined : after.attacker.abilityId,
+                leavesField ? undefined : after.attacker.abilityId,
             ),
         )
         const knockOutCount =
