@@ -310,6 +310,8 @@ export const ja: Messages = {
             `${whoOf(who)}${pokemon}の${move}は当たる回数が指定されていないので、${hits} 発とも当たる前提で計算した。`,
         powerDoubled: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}の${move}は、2 回目以降の使用も威力が 2 倍になる前提で計算した。`,
+        powerDoubledOnce: (who, pokemon, move) =>
+            `${whoOf(who)}${pokemon}の${move}は、威力が 2 倍になる前提で計算した。`,
         powerNotDoubled: (who, pokemon, move) =>
             `${whoOf(who)}${pokemon}の${move}は威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。`,
     },

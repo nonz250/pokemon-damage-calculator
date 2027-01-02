@@ -505,25 +505,35 @@ describe("2匹で攻撃するcalc", () => {
             )
         })
 
-        it("威力を2倍にした攻撃では、2回目以降の使用の前提を出さないこと", async () => {
-            const fickleBeam = [
+        it.each<[string, readonly string[], string, string]>([
+            [
+                "省いた",
+                [],
+                "情報: 1 匹目のカミツオロチのきまぐレーザーは威力が 2 倍になることがあるが、指定されていないので、2 倍にならない前提で計算した。",
+                "Info: attacker 1 (Hydrapple) may use Fickle Beam with doubled power; calculated assuming the power is not doubled.",
+            ],
+            [
+                "付けた",
+                ["--power-doubled"],
+                "情報: 1 匹目のカミツオロチのきまぐレーザーは、威力が 2 倍になる前提で計算した。",
+                "Info: attacker 1 (Hydrapple) was calculated assuming the power of Fickle Beam is doubled.",
+            ],
+        ])("--power-doubledを%sとき、計算に使った威力の前提を出すこと", async (_name, powerDoubled, ja, en) => {
+            const argv = [
                 "きまぐレーザー",
                 "ねっぷう",
                 "--attacker",
                 "カミツオロチ",
                 "--attacker-ability",
-                "かんそうはだ",
+                "さいせいりょく",
+                ...powerDoubled,
+                ...charizard,
+                ...metagross,
+                ...doubles,
             ]
-            const rest = [...charizard, ...metagross, ...doubles]
-            const messageOf = async (argv: readonly string[]) =>
-                (await runCalcCommand(argv)).stderr
 
-            expect(await messageOf([...fickleBeam, ...rest])).toContain(
-                "2 倍にならない前提で計算した",
-            )
-            expect(
-                await messageOf([...fickleBeam, "--power-doubled", ...rest]),
-            ).not.toContain("きまぐレーザー")
+            expect((await runCalcCommand(argv, "ja")).stderr).toBe(ja)
+            expect((await runCalcCommand(argv, "en")).stderr).toBe(en)
         })
     })
 

@@ -456,20 +456,21 @@ export const defaultHitsInfosOf = (
 }
 
 /**
- * ja: 確率で威力が 2 倍になる技を、どちらの威力の前提で計算したかの情報を、技ごとに返します。
- * en: Tells, for each move that may double its power by chance, which power the calculation assumed.
+ * ja: 確率で威力が 2 倍になる技を、どちらの威力の前提で計算したかの情報を、技ごとに返します。doubledKind は、2 倍にしたときの情報の種類です。
+ * en: Tells, for each move that may double its power by chance, which power the calculation assumed. doubledKind is the kind of info for doubled power.
  */
 export const powerDoublingInfosOf = (
     who: Who,
     pokemonId: PokemonId,
     options: Pick<CalcOptions, "powerDoubled">,
     moveIds: readonly MoveId[],
+    doubledKind: "powerDoubled" | "powerDoubledOnce" = "powerDoubled",
 ): readonly CliInfo[] =>
     moveIds.flatMap((moveId): readonly CliInfo[] => {
         const move = getMoves(moveId)
         if (move === undefined || !hasChanceToDoublePower(move)) return []
         const kind =
-            options.powerDoubled === true ? "powerDoubled" : "powerNotDoubled"
+            options.powerDoubled === true ? doubledKind : "powerNotDoubled"
         return [{ kind, who, pokemonId, moveId }]
     })
 

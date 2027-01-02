@@ -156,12 +156,13 @@ const resolveAttack = (
         ...defaultAbilityInfosOf(who, buildOptions, attacker),
         ...attackFormInfosOf(who, attacker, [input.moveId]),
         ...defaultHitsInfosOf(who, attacker.pokemonId, options, [input.moveId]),
-        // 2 倍にした情報の文は 2 回目以降の使用の前提を述べるので、1 回ずつの攻撃には出さない
-        ...(options.powerDoubled === true
-            ? []
-            : powerDoublingInfosOf(who, attacker.pokemonId, options, [
-                  input.moveId,
-              ])),
+        ...powerDoublingInfosOf(
+            who,
+            attacker.pokemonId,
+            options,
+            [input.moveId],
+            "powerDoubledOnce",
+        ),
     ]
     const warnings: readonly CliWarning[] = [
         ...unownedAbilityWarningsOf(who, buildOptions, build, attacker),

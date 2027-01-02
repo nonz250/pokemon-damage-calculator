@@ -219,7 +219,7 @@ export type CliInfo =
           readonly hits: number
       }
     | {
-          readonly kind: "powerDoubled" | "powerNotDoubled"
+          readonly kind: "powerDoubled" | "powerDoubledOnce" | "powerNotDoubled"
           readonly who: Who
           readonly pokemonId: PokemonId
           readonly moveId: MoveId
@@ -254,6 +254,7 @@ const infoMessage = (info: CliInfo, language: Language): string => {
                 info.hits,
             )
         case "powerDoubled":
+        case "powerDoubledOnce":
         case "powerNotDoubled":
             return infos[info.kind](
                 info.who,

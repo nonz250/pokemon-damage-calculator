@@ -223,6 +223,12 @@ export interface Messages {
             pokemon: string,
             move: string,
         ) => string
+        /** 1 回だけ使う計算で、威力を 2 倍にした */
+        readonly powerDoubledOnce: (
+            who: Who,
+            pokemon: string,
+            move: string,
+        ) => string
         readonly powerNotDoubled: (
             who: Who,
             pokemon: string,

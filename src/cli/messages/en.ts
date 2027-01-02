@@ -321,6 +321,8 @@ export const en: Messages = {
             `${whoText(who)} (${pokemon}) has no hit count given for ${move}; calculated assuming all ${hits} hits land.`,
         powerDoubled: (who, pokemon, move) =>
             `${whoText(who)} (${pokemon}) was calculated assuming the power of ${move} is doubled on every use.`,
+        powerDoubledOnce: (who, pokemon, move) =>
+            `${whoText(who)} (${pokemon}) was calculated assuming the power of ${move} is doubled.`,
         powerNotDoubled: (who, pokemon, move) =>
             `${whoText(who)} (${pokemon}) may use ${move} with doubled power; calculated assuming the power is not doubled.`,
     },
