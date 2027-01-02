@@ -47,10 +47,12 @@ const nameIn =
     (kind, id) =>
         inputNameOf(kind, id, language)
 
-const positionText = (position: ErrorPosition, language: Language): string =>
-    typeof position === "string"
-        ? position
-        : `${position.attacker} ${displayNameOf("move", position.moveId, language)} → ${position.defender}`
+const positionText = (position: ErrorPosition, language: Language): string => {
+    if (typeof position === "string") return position
+    if ("attackOrder" in position)
+        return messagesOf(language).errors.attackPosition(position.attackOrder)
+    return `${position.attacker} ${displayNameOf("move", position.moveId, language)} → ${position.defender}`
+}
 
 /** ライブラリが入力の誤りに投げる例外の文の形 */
 const LIBRARY_INVALID_VALUE = /^Invalid ((?:(?!: ).)+): (.*)$/s

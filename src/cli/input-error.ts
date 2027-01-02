@@ -204,9 +204,10 @@ export const invalidValueError = (field: string, value: string): InputError =>
         reason: { kind: "value", value },
     })
 
-/** 例外が起きた batch の中の場所。技は表示の言語の名前にするので、文字列にせず持つ */
+/** 例外が起きた場所。2 匹で攻撃する calc では 1 から数える攻撃の順番、batch では要素の位置で、表示の言語で変わるものは文字列にせず持つ */
 export type ErrorPosition =
     | string
+    | { readonly attackOrder: number }
     | {
           readonly attacker: string
           readonly moveId: MoveId

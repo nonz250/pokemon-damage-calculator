@@ -610,19 +610,112 @@ describe("2匹で攻撃するcalc", () => {
             })
         })
 
-        it("2匹目の攻撃側の誤りも、1匹の計算と同じ文で出すこと", async () => {
+        it.each<[string, readonly string[], string, string]>([
+            [
+                "ポケモンの名前",
+                ["--attacker", "Unknown"],
+                "ポケモンが見つからない: Unknown",
+                "Unknown pokemon: Unknown",
+            ],
+            [
+                "能力ポイント",
+                [...garchomp, "--attacker-sp", "a3x"],
+                "sp.a の値が正しくない: 3x",
+                "Invalid sp.a: 3x",
+            ],
+            [
+                "最大HPを超える残りHP",
+                [...garchomp, "--attacker-current-hp", "9999"],
+                "currentHp の値が正しくない: 9999",
+                "Invalid currentHp: 9999",
+            ],
+            [
+                "技に合わない当たる回数",
+                [...garchomp, "--hits", "3"],
+                "hits の値が正しくない: 3",
+                "Invalid hits: 3",
+            ],
+        ])("攻撃側の%sの誤りに、何匹目かを添えること", async (_name, invalid, ja, en) => {
+            const asFirst = [
+                "じしん",
+                "ねっぷう",
+                ...invalid,
+                ...charizard,
+                ...metagross,
+            ]
+            const asSecond = [
+                "ねっぷう",
+                "じしん",
+                ...charizard,
+                ...invalid,
+                ...metagross,
+            ]
+
+            expect(await runCalcCommand(asFirst, "ja")).toStrictEqual({
+                stdout: "",
+                stderr: `1 匹目の攻撃側: ${ja}`,
+                exitCode: 2,
+            })
+            expect((await runCalcCommand(asSecond, "ja")).stderr).toBe(
+                `2 匹目の攻撃側: ${ja}`,
+            )
+            expect((await runCalcCommand(asFirst, "en")).stderr).toBe(
+                `attacker 1: ${en}`,
+            )
+            expect((await runCalcCommand(asSecond, "en")).stderr).toBe(
+                `attacker 2: ${en}`,
+            )
+        })
+
+        it.each<[string, readonly string[], string]>([
+            [
+                "ポケモンの名前",
+                ["--defender", "Unknown"],
+                "ポケモンが見つからない: Unknown",
+            ],
+            [
+                "能力ポイント",
+                [...metagross, "--defender-sp", "a3x"],
+                "sp.a の値が正しくない: 3x",
+            ],
+            [
+                "最大HPを超える残りHP",
+                [...metagross, "--defender-current-hp", "9999"],
+                "currentHp の値が正しくない: 9999",
+            ],
+            [
+                "みがわりの残りHP",
+                [
+                    ...metagross,
+                    "--defender-substitute",
+                    "--defender-substitute-hp",
+                    "0",
+                ],
+                "substituteHp の値が正しくない: 0",
+            ],
+            [
+                "天候",
+                [...metagross, "--weather", "Unknown"],
+                "天候が見つからない: Unknown",
+            ],
+        ])("防御側と場の%sの誤りには、何匹目かを添えないこと", async (_name, target, ja) => {
+            expect(
+                await runCalcCommand([...earthquakeAndHeatWave, ...target]),
+            ).toStrictEqual({ stdout: "", stderr: ja, exitCode: 2 })
+        })
+
+        it("攻撃側が1匹なら、攻撃側の誤りに何匹目かを添えないこと", async () => {
             expect(
                 await runCalcCommand([
                     "じしん",
-                    "ねっぷう",
                     ...garchomp,
-                    "--attacker",
-                    "Unknown",
+                    "--attacker-sp",
+                    "a3x",
                     ...metagross,
                 ]),
             ).toStrictEqual({
                 stdout: "",
-                stderr: "ポケモンが見つからない: Unknown",
+                stderr: "sp.a の値が正しくない: 3x",
                 exitCode: 2,
             })
         })

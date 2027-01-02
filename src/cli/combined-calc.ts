@@ -18,7 +18,7 @@ import {
     toCalculateDamageInput,
 } from "@/cli/damage-input"
 import { formatCombinedAttack, toPokemonJson } from "@/cli/format"
-import { InputError } from "@/cli/input-error"
+import { InputError, withPosition } from "@/cli/input-error"
 import type { Language } from "@/cli/language"
 import {
     type CliInfo,
@@ -33,7 +33,9 @@ import {
     type CombinedAttack,
     type CombinedAttackInput,
     calculateCombinedAttack,
+    calculateDamage,
     getAttackForm,
+    type MoveId,
 } from "@/index"
 
 /** コマンドラインに書かれたオプション。flag は --attacker-sp のような長い名前 */
@@ -104,6 +106,29 @@ const findByScope = (
 export const countAttackers = (written: readonly WrittenOption[]): number =>
     written.filter(isAttacker).length
 
+const sharedOptionsOf = (options: CalcOptions) => ({
+    attackerNature: DEFAULT_NATURE_ID,
+    attackerSp: DEFAULT_STAT_POINTS,
+    ...Object.fromEntries(
+        Object.entries(options).filter(
+            ([key]) =>
+                CALC_OPTION_SCOPES[key as keyof CalcOptions] === "shared",
+        ),
+    ),
+})
+
+const TARGET_CHECK_MOVE: MoveId = "Earthquake"
+
+// 攻撃側の誤りにだけ何匹目かを添えるため、防御側と場の誤りは、誤りの無い攻撃で計算して先に見つける
+const checkTarget = (options: CalcOptions): void => {
+    calculateDamage(
+        toCalculateDamageInput(TARGET_CHECK_MOVE, {
+            ...sharedOptionsOf(options),
+            attacker: options.defender,
+        } as CalcOptions),
+    )
+}
+
 const optionsOfAttacks = (
     options: CalcOptions,
     written: readonly WrittenOption[],
@@ -122,19 +147,15 @@ const optionsOfAttacks = (
             kind: "singleAttackerOption",
             flag: unsupported.flag,
         })
-    const shared = Object.entries(options).filter(
-        ([key]) => CALC_OPTION_SCOPES[key as keyof CalcOptions] === "shared",
-    )
+    const shared = sharedOptionsOf(options)
     const optionsOf = (segment: readonly WrittenOption[]): CalcOptions =>
         ({
-            attackerNature: DEFAULT_NATURE_ID,
-            attackerSp: DEFAULT_STAT_POINTS,
-            ...Object.fromEntries([
-                ...shared,
-                ...segment
+            ...shared,
+            ...Object.fromEntries(
+                segment
                     .filter(({ key }) => CALC_OPTION_SCOPES[key] === "attack")
                     .map(({ key, value }) => [key, value]),
-            ]),
+            ),
         }) as CalcOptions
     return [
         optionsOf(written.slice(first, second)),
@@ -148,6 +169,8 @@ const resolveAttack = (
     attackOrder: number,
 ) => {
     const input = toCalculateDamageInput(moveId, options)
+    // calculateCombinedAttack の例外からは何匹目の誤りかがわからないので、1 匹ずつ計算して先に見つける
+    calculateDamage(input)
     const who = { attackOrder }
     const buildOptions = attackerBuildOptions(options)
     const build = parseBuild(buildOptions)
@@ -203,8 +226,13 @@ export const runCombinedCalc = (
                 moves: moveIds.length,
             })
         const [firstOptions, secondOptions] = optionsOfAttacks(options, written)
-        const first = resolveAttack(firstMoveId, firstOptions, FIRST_ORDER)
-        const second = resolveAttack(secondMoveId, secondOptions, attackers)
+        checkTarget(options)
+        const first = withPosition({ attackOrder: FIRST_ORDER }, () =>
+            resolveAttack(firstMoveId, firstOptions, FIRST_ORDER),
+        )
+        const second = withPosition({ attackOrder: attackers }, () =>
+            resolveAttack(secondMoveId, secondOptions, attackers),
+        )
         if (first.input.battleFormat === "singles")
             throw new InputError({ kind: "combinedAttackInSingles" })
         const { attack: firstAttack, target } = splitInput(first.input)

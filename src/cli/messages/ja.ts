@@ -352,6 +352,7 @@ export const ja: Messages = {
         invalid: (field, reason) => `${field} の値が正しくない: ${reason}`,
         unknownKey: (field) => `${field} は知らないキー`,
         missingKey: (field) => `${field} が無い`,
+        attackPosition: (order) => `${order} 匹目の攻撃側`,
         tooManyAttackers: (attackers, maximum) =>
             `--attacker は ${maximum} つまで指定できる: ${attackers} つある`,
         attackerCountMismatch: (attackers, moves) =>

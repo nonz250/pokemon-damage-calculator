@@ -365,6 +365,7 @@ export const en: Messages = {
         invalid: (field, reason) => `Invalid ${field}: ${reason}`,
         unknownKey: (field) => `Invalid ${field}: unknown key`,
         missingKey: (field) => `Invalid ${field}: missing`,
+        attackPosition: (order) => `attacker ${order}`,
         tooManyAttackers: (attackers, maximum) =>
             `--attacker can be given up to ${maximum} times but got ${attackers}`,
         attackerCountMismatch: (attackers, moves) =>

@@ -269,6 +269,8 @@ export interface Messages {
         readonly unknownKey: (field: string) => string
         /** batch のファイルの必須のキーが無い。field は invalid と同じ */
         readonly missingKey: (field: string) => string
+        /** 2 匹の攻撃で、攻撃側の誤りの文の前に付ける語。order は 1 から数える攻撃の順番 */
+        readonly attackPosition: (order: number) => string
         readonly tooManyAttackers: (
             attackers: number,
             maximum: number,
