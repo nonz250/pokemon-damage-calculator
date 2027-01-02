@@ -938,6 +938,53 @@ const freshBodyHitOf = (
         : { distribution: fullHpHit, keepsItem: held }
 }
 
+/**
+ * 確率で耐える持ち物は倒れる遷移を outOf 通りに分けるので、ほかの遷移も outOf 倍して分母を揃える。
+ * 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
+ */
+const scaleByChance = (
+    combinations: bigint,
+    item: KnockOutItem | undefined,
+): bigint =>
+    item?.kind === "survive-by-chance"
+        ? combinations * BigInt(item.outOf)
+        : combinations
+
+/**
+ * 本体が 1 発を受けたあとの残り HP と持ち物ごとに、組み合わせ数を place に渡す。body の held は、この発で使う持ち物を除いたもの。
+ * 配列で返さないのは、乱数ごとに配列を作ると能力ポイントの逆算が遅くなるため
+ */
+const placeBodyAfterHit = (
+    { hp, held }: BodyState,
+    hitDamage: number,
+    combinations: bigint,
+    floor: number,
+    damage: ResolvedKnockOutDamage,
+    place: (hp: number, held: boolean, combinations: bigint) => void,
+) => {
+    const { item, maxHp } = damage
+    const next = Math.max(hp - hitDamage, floor)
+    if (next !== KNOCKED_OUT_HP) {
+        const eatenHp = eatenHpOf(next, held, damage)
+        if (eatenHp === undefined)
+            place(next, held, scaleByChance(combinations, item))
+        else place(eatenHp, false, scaleByChance(combinations, item))
+        return
+    }
+    // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
+    if (held && item?.kind === "survive-at-full-hp" && hp === maxHp)
+        place(SURVIVED_HP, false, combinations)
+    else if (item?.kind === "survive-by-chance") {
+        const survivals = BigInt(item.survivals)
+        place(SURVIVED_HP, held, combinations * survivals)
+        place(
+            KNOCKED_OUT_HP,
+            held,
+            combinations * (BigInt(item.outOf) - survivals),
+        )
+    } else place(KNOCKED_OUT_HP, held, combinations)
+}
+
 /** 1 発ぶん状態を進める。floorOf は残り HP ごとの、この発で倒れずに残る HP の下限 */
 const advanceHit = (
     counts: KnockOutCounts,
@@ -946,15 +993,9 @@ const advanceHit = (
     damage: ResolvedKnockOutDamage,
 ): KnockOutCounts => {
     const { hit } = knockOutHit
-    const { item, maxHp } = damage
-    const chance =
-        item?.kind === "survive-by-chance"
-            ? { survivals: BigInt(item.survivals), outOf: BigInt(item.outOf) }
-            : undefined
-    // 確率で耐える持ち物は倒れる遷移を outOf 通りに分けるので、ほかの遷移も outOf 倍して分母を揃える。
-    // 持たない入力で 1 倍を掛けるとすべての撃破判定が遅くなるので、掛け算を通さない
+    const { maxHp } = damage
     const scaled = (combinations: bigint) =>
-        chance === undefined ? combinations : combinations * chance.outOf
+        scaleByChance(combinations, damage.item)
     const substituteHit =
         counts.unhit.hp === maxHp ? (knockOutHit.fullHpHit ?? hit) : hit
     const substitute = counts.substitute.map(() => 0n)
@@ -988,37 +1029,18 @@ const advanceHit = (
     const receive = (
         remaining: number,
         count: bigint,
-        { distribution, keepsItem: keeps }: BodyHit,
+        { distribution, keepsItem }: BodyHit,
     ) => {
         const floor = floorOf(remaining)
-        for (const outcome of distribution.outcomes) {
-            const combinations = count * outcome.count
-            const next = Math.max(remaining - outcome.damage, floor)
-            if (next !== KNOCKED_OUT_HP) {
-                const eatenHp = eatenHpOf(next, keeps, damage)
-                if (eatenHp === undefined)
-                    place(next, keeps, scaled(combinations))
-                else place(eatenHp, false, scaled(combinations))
-                continue
-            }
-            // 持ち物が耐えるのは、こらえる・満タンで耐える下限でも倒れる発だけ
-            if (
-                keeps &&
-                item?.kind === "survive-at-full-hp" &&
-                remaining === maxHp
+        for (const outcome of distribution.outcomes)
+            placeBodyAfterHit(
+                { hp: remaining, held: keepsItem },
+                outcome.damage,
+                count * outcome.count,
+                floor,
+                damage,
+                place,
             )
-                place(SURVIVED_HP, false, scaled(combinations))
-            else if (chance === undefined)
-                place(KNOCKED_OUT_HP, false, combinations)
-            else {
-                place(SURVIVED_HP, false, combinations * chance.survivals)
-                place(
-                    KNOCKED_OUT_HP,
-                    false,
-                    combinations * (chance.outOf - chance.survivals),
-                )
-            }
-        }
     }
     const freshBodyHit = freshBodyHitOf(knockOutHit, counts.unhit, maxHp)
     if (counts.fresh !== 0n)
