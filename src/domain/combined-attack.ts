@@ -91,8 +91,8 @@ export interface CombinedAttackInput extends DefenderAndFieldInput {
 }
 
 /**
- * ja: 2 匹の攻撃の計算が置いている前提の ID です。added-effects-excluded は、1 匹目の技の確率で起きる追加効果と変化技の効果を引き継がないことを表します。defender-reactions-excluded は、攻撃を受けた防御側の特性や持ち物による能力の変化と交代を引き継がないことを表します。berry-before-item-removal は、はたきおとすで持ち物が無くなる前に回復のきのみを食べるものとして数えたことを表します。protection-remains は、1 匹目の技でまもるが解けることを引き継がないことを表します。
- * en: The ID of a premise behind the combined attack. added-effects-excluded: chance-based added effects and status move effects of the first move do not carry over. defender-reactions-excluded: stat changes and switching caused by the target's ability or item do not carry over. berry-before-item-removal: a healing berry is counted as eaten before Knock Off removes the item. protection-remains: the first move lifting Protect does not carry over.
+ * ja: 2 匹の攻撃の計算が置いている前提の ID です。added-effects-excluded は、1 匹目の技の確率で起きる追加効果と変化技の効果を引き継がないことを表します。こごえるかぜで下がる素早さのように、必ず起きる追加効果にも引き継がないものがあります。defender-reactions-excluded は、攻撃を受けた防御側の特性や持ち物による能力の変化と交代を引き継がないことを表します。berry-before-item-removal は、はたきおとすで持ち物が無くなる前に回復のきのみを食べるものとして数えたことを表します。protection-remains は、1 匹目の技でまもるが解けることを引き継がないことを表します。
+ * en: The ID of a premise behind the combined attack. added-effects-excluded: chance-based added effects and status move effects of the first move do not carry over, nor do some guaranteed added effects such as the Speed drop of Icy Wind. defender-reactions-excluded: stat changes and switching caused by the target's ability or item do not carry over. berry-before-item-removal: a healing berry is counted as eaten before Knock Off removes the item. protection-remains: the first move lifting Protect does not carry over.
  */
 export type CombinedAttackPremise =
     | "added-effects-excluded"
