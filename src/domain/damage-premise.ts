@@ -2,7 +2,7 @@ import {
     applyTerrainTypesByAbility,
     getAlternateFormIdByAbility,
     getAttackerTypes,
-    negatesOpponentBerriesByAbility,
+    negatesDefenderBerries,
     ONE_HIT_KNOCK_OUT_FIXED_DAMAGE,
 } from "@/domain/ability"
 import {
@@ -143,7 +143,7 @@ const defenderAfterUse = (
     const isCuredByBerry =
         status !== undefined &&
         curesStatusByItem(ctx.defender.effectiveItemId, status) &&
-        !negatesOpponentBerriesByAbility(ctx.attacker.abilityId)
+        !negatesDefenderBerries(ctx)
     const losesItem =
         after.defender.itemId === undefined ||
         isDefenderItemRemovedByMove(ctx) ||

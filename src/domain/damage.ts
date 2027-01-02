@@ -216,6 +216,8 @@ export interface CalculateDamageInput {
     hasPlusMinusAlly?: boolean
     /** 攻撃側の味方にはがねのせいしんのポケモンがいる状態。 */
     hasSteelySpiritAlly?: boolean
+    /** 攻撃側の味方にきんちょうかんのポケモンがいる状態。 */
+    hasUnnerveAlly?: boolean
     isCritical?: boolean
     /** 技・とくせい・もちものに上乗せする急所ランク。整数で、負の値は段階の合計を 0 に丸める */
     criticalStage?: number
@@ -769,6 +771,7 @@ export const toCombatContext = ({
     isAttackerLiberoOrProteanUsed,
     hasPlusMinusAlly,
     hasSteelySpiritAlly,
+    hasUnnerveAlly,
     consecutiveUses,
     timesHit,
     faintedAllies,
@@ -801,6 +804,7 @@ export const toCombatContext = ({
     attackerLiberoOrProteanUsed: isAttackerLiberoOrProteanUsed === true,
     attackerHasPlusMinusAlly: hasPlusMinusAlly === true,
     attackerHasSteelySpiritAlly: hasSteelySpiritAlly === true,
+    attackerHasUnnerveAlly: hasUnnerveAlly === true,
     attackerConsecutiveUses: consecutiveUses,
     attackerTimesHit: timesHit,
     attackerFaintedAllies: faintedAllies,
